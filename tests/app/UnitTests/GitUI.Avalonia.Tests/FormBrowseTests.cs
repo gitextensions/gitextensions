@@ -4079,6 +4079,66 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("mnubtnCopyWorktreePath")]
+    [TestCase("mnubtnShowWorktreeInFolder")]
+    public async Task Browse_worktree_context_should_target_the_clicked_checkout(string action)
+    {
+        using GitModuleTestHelper repository = new("worktree-actions");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
+        string linked = Path.Combine(repository.TemporaryPath, "linked checkout");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "-b", "linked-branch", "--", linked.Quote() }).Should().BeTrue();
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        FieldInfo clipboardField = typeof(WinFormsShims.ShimHost).GetField("_clipboard", BindingFlags.NonPublic | BindingFlags.Static)!;
+        object? previousClipboard = clipboardField.GetValue(null);
+        WinFormsShims.IClipboard clipboard = Substitute.For<WinFormsShims.IClipboard>();
+        WinFormsShims.IOsShell previousShell = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>()).Returns(true);
+        try
+        {
+            WinFormsShims.ShimHost.Clipboard = clipboard;
+            WinFormsShims.ShimHost.OsShell = shell;
+            form.Show();
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            RepoObjectsTree.TestAccessor tree = form.GetLogicalDescendants().OfType<RepoObjectsTree>().Single().GetTestAccessor();
+            TreeViewItem? FindLinked() => tree.TreeView.GetVisualDescendants().OfType<TreeViewItem>().SingleOrDefault(item =>
+                item.Tag is WorktreeNode worktree && Path.TrimEndingDirectorySeparator(worktree.Worktree.Path) == linked);
+            await WaitUntilAsync(() => FindLinked() is not null);
+            TreeViewItem node = FindLinked()!;
+            string target = ((WorktreeNode)node.Tag!).Worktree.Path;
+            Control hit = node.GetVisualDescendants().OfType<Border>().First(border =>
+                border.Name == "PART_LayoutRoot" && border.TemplatedParent == node);
+            Click(form, hit, MouseButton.Right);
+            await WaitUntilAsync(() => tree.ContextMenu.IsOpen);
+            MenuItem item = tree.ContextMenu.Items.OfType<MenuItem>().Single(command => command.Name == action);
+            item.IsEnabled.Should().BeTrue();
+            Click(TopLevel.GetTopLevel(item)!, item, MouseButton.Left);
+            await WaitUntilAsync(() => !tree.ContextMenu.IsOpen);
+            if (action == "mnubtnCopyWorktreePath")
+            {
+                clipboard.Received(1).SetText(target);
+                shell.ReceivedCalls().Should().BeEmpty();
+            }
+            else
+            {
+                shell.Received(1).TryLaunch(target, WinFormsShims.OsShellLaunchKind.OpenDirectory);
+                clipboard.DidNotReceive().SetText(Arg.Any<string>());
+            }
+
+            form.UICommands.Module.WorkingDir.Should().Be(module.WorkingDir);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = previousShell;
+            clipboardField.SetValue(null, previousClipboard);
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]
