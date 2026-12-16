@@ -294,20 +294,14 @@ internal static class AvaloniaThemeResources
 
         // DashboardTheme mixes WinForms system roles and fixed palette entries. Publish both in the active dictionary.
         DashboardTheme dashboard = isDark ? DashboardTheme.Dark : DashboardTheme.Light;
-        PublishDashboard("LogoBackground", dashboard.LogoBackColor);
-        PublishDashboard("StartBackground", dashboard.StartBackColor);
-        PublishDashboard("ContributeBackground", dashboard.ContributeBackColor);
-        PublishDashboard("LinkForeground", dashboard.PrimaryText);
-        PublishDashboard("LinkHoverForeground", dashboard.AccentedText);
-        PublishDashboard("Heading", dashboard.SecondaryHeadingText);
-        PublishDashboard("Branch", dashboard.SecondaryText);
-        PublishDashboard("HeaderBackground", dashboard.HeaderBackColor);
-        PublishDashboard("SearchBackground", dashboard.SearchBackColor);
-        resources["GitExtensionsDashboardBackdropBrush"] = DashboardBackdrop(dashboard);
+        string[] roles = ["LogoBackground", "StartBackground", "ContributeBackground", "LinkForeground",
+            "LinkHoverForeground", "Heading", "Branch", "HeaderBackground", "SearchBackground"];
+        foreach (string role in roles)
+        {
+            SetBrush(resources, "GitExtensionsDashboard" + role + "Brush", ResolveDashboardColor(settings, dashboard, role));
+        }
 
-        void PublishDashboard(string role, DrawingColor color)
-            => SetBrush(resources, "GitExtensionsDashboard" + role + "Brush",
-                color.IsSystemColor ? ResolveSystemColor(settings, color.ToKnownColor()) : color);
+        resources["GitExtensionsDashboardBackdropBrush"] = DashboardBackdrop(dashboard);
 
         SetBrush(resources, "GitExtensionsCommitEditorBackgroundBrush", commitEditorBackground);
         SetBrush(resources, "GitExtensionsCommitEditorErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(commitEditorBackground));
@@ -660,6 +654,29 @@ internal static class AvaloniaThemeResources
             DestinationRect = new RelativeRect(new Rect(default, theme.BackgroundImage.Size), RelativeUnit.Absolute),
         };
     }
+
+    // Publish and resolve the same role even when the Dashboard refreshes before the application resources.
+    private static DrawingColor ResolveDashboardColor(ThemeSettings settings, DashboardTheme theme, string role)
+    {
+        DrawingColor color = role switch
+        {
+            "LogoBackground" => theme.LogoBackColor,
+            "StartBackground" => theme.StartBackColor,
+            "ContributeBackground" => theme.ContributeBackColor,
+            "LinkForeground" => theme.PrimaryText,
+            "LinkHoverForeground" => theme.AccentedText,
+            "Heading" => theme.SecondaryHeadingText,
+            "Branch" => theme.SecondaryText,
+            "HeaderBackground" => theme.HeaderBackColor,
+            "SearchBackground" => theme.SearchBackColor,
+            _ => throw new ArgumentOutOfRangeException(nameof(role))
+        };
+
+        return color.IsSystemColor ? ResolveSystemColor(settings, color.ToKnownColor()) : color;
+    }
+
+    internal static SolidColorBrush DashboardPaletteBrush(DashboardTheme theme, string role)
+        => DashboardBrush(role, ToMediaColor(ResolveDashboardColor(ThemeModule.Settings, theme, role)));
 
     // Detached controls can receive a palette before Application resources change. Never mutate a shared brush for a local override.
     internal static SolidColorBrush DashboardBrush(string role, MediaColor color)

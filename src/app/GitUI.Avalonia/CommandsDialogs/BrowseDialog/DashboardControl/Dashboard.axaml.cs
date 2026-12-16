@@ -86,22 +86,16 @@ public partial class Dashboard : GitModuleControl
         {
             // Avalonia paints the fixed tile through the shared Dashboard palette.
             ((ScrollViewer)Content!).Background = AvaloniaThemeResources.DashboardBackdrop(selectedTheme);
-            pnlLogo.Background = AvaloniaThemeResources.DashboardBrush("LogoBackground", ResolveColor(selectedTheme.LogoBackColor));
-            flpnlStart.Background = AvaloniaThemeResources.DashboardBrush("StartBackground", ResolveColor(selectedTheme.StartBackColor));
-            flpnlContribute.Background = AvaloniaThemeResources.DashboardBrush("ContributeBackground", ResolveColor(selectedTheme.ContributeBackColor));
-            Resources["GitExtensionsDashboardLinkForegroundBrush"] = AvaloniaThemeResources.DashboardBrush("LinkForeground", ResolveColor(selectedTheme.PrimaryText));
-            Resources["GitExtensionsDashboardLinkHoverForegroundBrush"] = AvaloniaThemeResources.DashboardBrush("LinkHoverForeground", ResolveColor(selectedTheme.AccentedText));
-            lblContribute.Foreground = AvaloniaThemeResources.DashboardBrush("Heading", ResolveColor(selectedTheme.SecondaryHeadingText));
+            pnlLogo.Background = AvaloniaThemeResources.DashboardPaletteBrush(selectedTheme, "LogoBackground");
+            flpnlStart.Background = AvaloniaThemeResources.DashboardPaletteBrush(selectedTheme, "StartBackground");
+            flpnlContribute.Background = AvaloniaThemeResources.DashboardPaletteBrush(selectedTheme, "ContributeBackground");
+            Resources["GitExtensionsDashboardLinkForegroundBrush"] = AvaloniaThemeResources.DashboardPaletteBrush(selectedTheme, "LinkForeground");
+            Resources["GitExtensionsDashboardLinkHoverForegroundBrush"] = AvaloniaThemeResources.DashboardPaletteBrush(selectedTheme, "LinkHoverForeground");
+            lblContribute.Foreground = AvaloniaThemeResources.DashboardPaletteBrush(selectedTheme, "Heading");
             AvaloniaThemeResources.ApplyRepositoryColors(userRepositoriesList, selectedTheme);
-            Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", userRepositoriesList.MainBackColor);
 
-            return;
-
-            // Avalonia colors snapshot ARGB, so resolve the original system roles when applying the palette.
-            static Avalonia.Media.Color ResolveColor(System.Drawing.Color color)
-                => AvaloniaThemeResources.ToMediaColor(color.IsSystemColor
-                    ? AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, color.ToKnownColor())
-                    : color);
+            // ApplyRepositoryColors resolves MainBackColor from this same system role.
+            Background = AvaloniaThemeResources.ResolveSystemBrush(System.Drawing.KnownColor.Window);
         }
 
         void InitDashboardLayout()
