@@ -214,6 +214,7 @@ run_flatpak_routes()
         FormRemotes_should_block_draft_input Save_conflict_side_should_publish
         OpenMergetool_should_forward_the_real_conflict_files FormSubmodules_should_remove_only
         Cherry_pick_and_revert_should_block_apply Ssh_settings_input_should_restore
+        Browse_worktree_context_should_target_the_clicked_checkout FileStatusList_should_open_only_existing_worktree_files
         Browse_reveal_should AutoFindPuttyPaths_should FormAddSubmodule_should_block_draft_input Submodule_branch_picker_should_cancel
         Reset_selected_lines_should_keep EditNetSpell_should_preserve_the_original_paste
         FileStatusList_should_move_the_reviewed FileStatusList_should_preserve_exports

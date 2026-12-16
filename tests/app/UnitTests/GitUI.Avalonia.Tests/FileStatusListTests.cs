@@ -2418,16 +2418,82 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase(false)]
-    [TestCase(true)]
-    public void FileStatusList_should_keep_the_neighbor_staged_when_unstaging_or_deleting_a_literal_path(bool delete)
+    public async Task FileStatusList_should_open_only_existing_worktree_files_and_report_a_missing_submodule()
+    {
+        using JoinableTaskContextTestScope context = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        const string name = "worktree file.txt";
+        repository.CreateRepoFile("", name, "worktree text");
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, repository.Module));
+        using FileStatusList control = new() { UICommandsSource = source };
+        Window window = new() { Width = 360, Height = 240, Content = control };
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        FieldInfo messageField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        object? previousMessages = messageField.GetValue(null);
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>()).Returns(true);
+        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedGitItems.Should().BeEmpty();
+            control.FindControl<MenuItem>("tsmiOpenInVisualStudio")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            shell.ReceivedCalls().Should().BeEmpty();
+
+            GitItemStatus file = new(name) { IsTracked = true };
+            GitItemStatus missing = new("absent-submodule") { IsSubmodule = true, IsTracked = true };
+            control.SetDiffs(new GitRevision(ObjectId.IndexId), new GitRevision(ObjectId.WorkTreeId), [file, missing]);
+            control.SelectedGitItem = file;
+            MenuItem open = control.FindControl<MenuItem>("tsmiOpenWorkingDirectoryFile")!;
+            open.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            shell.Received(1).TryLaunch(Path.Join(repository.Module.WorkingDir, name), WinFormsShims.OsShellLaunchKind.Open);
+
+            control.SelectedGitItem = missing;
+            open.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            shell.ReceivedCalls().Should().ContainSingle();
+            await control.OpenSubmoduleAsync();
+            messages.Received(1).Show(Arg.Any<WinFormsShims.IWin32Window?>(),
+                Arg.Is<string?>(text => text != null && text.Contains(missing.Name, StringComparison.Ordinal)),
+                Arg.Any<string?>(), Arg.Any<WinFormsShims.MessageBoxButtons>(), Arg.Any<WinFormsShims.MessageBoxIcon>(),
+                Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
+            messageField.SetValue(null, previousMessages);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void FileStatusList_should_keep_the_neighbor_staged_when_unstaging_or_deleting_a_literal_path(bool delete, bool directory)
     {
         using JoinableTaskContextTestScope context = new();
         using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
         const string selectedName = "file[1].txt";
         const string otherName = "file1.txt";
         repository.Module.GitExecutable.RunCommand("commit --quiet --allow-empty -m initial").Should().BeTrue();
-        repository.CreateRepoFile("", selectedName, "selected file");
+        if (directory)
+        {
+            Directory.CreateDirectory(Path.Join(repository.Module.WorkingDir, selectedName));
+            repository.CreateRepoFile(selectedName, "child.txt", "inside selected directory");
+        }
+        else
+        {
+            repository.CreateRepoFile("", selectedName, "selected file");
+        }
+
         repository.CreateRepoFile("", otherName, "other file");
         repository.Module.GitExecutable.RunCommand("--literal-pathspecs add -- file[1].txt file1.txt").Should().BeTrue();
 
@@ -2464,6 +2530,7 @@ public sealed class FileStatusListTests
             repository.Module.GitExecutable.GetOutput("diff --cached --name-only -z")
                 .Split('\0', StringSplitOptions.RemoveEmptyEntries).Should().Equal(otherName);
             File.Exists(Path.Combine(repository.Module.WorkingDir, selectedName)).Should().Be(!delete);
+            Directory.Exists(Path.Combine(repository.Module.WorkingDir, selectedName)).Should().BeFalse();
             File.ReadAllText(Path.Combine(repository.Module.WorkingDir, otherName)).Should().Be("other file");
         }
         finally
