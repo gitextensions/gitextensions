@@ -333,6 +333,10 @@ public sealed class FormFixHomeDiscoveryTests
         Dispatcher.UIThread.RunJobs();
         Button browse = form.FindControl<Button>("otherHomeBrowse")!;
         browse.IsEffectivelyEnabled.Should().BeTrue();
+        browse.Should().BeOfType<GitUI.Compat.IconButton>().Which.Icon.Should().NotBeNull();
+        browse.Bounds.Width.Should().Be(130);
+        browse.Bounds.Height.Should().Be(25);
+        form.AcceptButton.Should().BeNull();
         controls.OtherHomeDirectory.IsEffectivelyEnabled.Should().BeTrue();
         form.ClickControl(browse);
 

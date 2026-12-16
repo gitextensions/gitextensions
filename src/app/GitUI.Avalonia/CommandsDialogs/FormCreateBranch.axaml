@@ -68,7 +68,7 @@
                                 Margin="3" Height="57"
                                 Header="Orphan">
           <WrapPanel x:Name="flowLayoutPanel1" Orientation="Horizontal">
-            <CheckBox x:Name="chkCreateOrphan" Margin="11,3,3,3"
+            <CheckBox x:Name="chkCreateOrphan" Margin="11,3,3,3" MinWidth="101"
                       Height="19" MinHeight="0"
                       Content="Create or_phan" />
             <CheckBox x:Name="chkClearOrphan" Margin="3"

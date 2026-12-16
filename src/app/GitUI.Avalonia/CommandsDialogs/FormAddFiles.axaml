@@ -42,8 +42,7 @@
             Canvas.Top="3"
             Width="75"
             Height="25"
-            Content="Add files"
-            IsDefault="True" />
+            Content="Add files" />
     <CheckBox x:Name="force"
               Canvas.Left="71"
               Canvas.Top="32"

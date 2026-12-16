@@ -436,6 +436,8 @@ public sealed class MergeBranchTests
     {
         IReadOnlyList<IGitRef> refs = [CreateRef("one"), CreateRef("two"), CreateRef("three")];
         using FormSelectMultipleBranches form = new(refs);
+        form.AcceptButton.Should().BeNull();
+        form.FindControl<Button>("okButton")!.IsDefault.Should().BeFalse();
         try
         {
             form.Show();
@@ -443,6 +445,7 @@ public sealed class MergeBranchTests
             form.UpdateLayout();
 
             ListBox branches = form.FindControl<ListBox>("Branches")!;
+            branches.ContainerFromIndex(0)!.Bounds.Height.Should().Be(18);
             ClickRow(2);
             ClickRow(0);
             form.GetSelectedBranches().Should().Equal([refs[0], refs[2]],

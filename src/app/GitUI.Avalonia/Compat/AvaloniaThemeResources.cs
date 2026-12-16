@@ -167,7 +167,7 @@ internal static class AvaloniaThemeResources
             : DrawingColor.FromArgb(233, 233, 233);
         DrawingColor nativeButtonDisabledForeground = isDark
             ? DrawingColor.FromArgb(204, 204, 204)
-            : DrawingColor.FromArgb(160, 160, 160);
+            : ResolveNativeSystemColor(false, KnownColor.GrayText);
         DrawingColor nativeTabBorder = isDark
             ? DrawingColor.FromArgb(59, 59, 59)
             : DrawingColor.FromArgb(229, 229, 229);
@@ -405,7 +405,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeToggleDisabledBorderBrush",
             ResolveNativeSystemColor(isDark, isDark ? KnownColor.ButtonShadow : KnownColor.ScrollBar));
         SetBrush(resources, "GitExtensionsNativeToggleDisabledTextBrush",
-            ResolveNativeSystemColor(isDark, KnownColor.ControlDark));
+            ResolveNativeSystemColor(isDark, isDark ? KnownColor.ButtonHighlight : KnownColor.GrayText));
         SetBrush(resources, "GitExtensionsNativeToggleDisabledFillBrush", isDark ? ResolveNativeSystemColor(isDark, KnownColor.ControlDark) : DrawingColor.FromArgb(195, 195, 195));
         SetBrush(resources, "GitExtensionsNativeToggleDisabledGlyphBrush", isDark ? ResolveNativeSystemColor(isDark, KnownColor.GrayText) : DrawingColor.White);
         SetBrush(resources, "GitExtensionsNativeRadioInactiveCenterBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.Desktop : KnownColor.Window));

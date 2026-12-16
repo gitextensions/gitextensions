@@ -1022,6 +1022,35 @@ public sealed partial class PreviewabilityTests
     }
 
     [AvaloniaTest]
+    public void State_driver_should_hold_the_preview_link_through_focus_and_restore_the_latest_visibility()
+    {
+        HyperlinkButton link = new()
+        {
+            Name = "_NO_TRANSLATE_lblShowPreview",
+            Content = "Preview",
+            Classes = { "gitextensions-native-link-label" },
+        };
+        StackPanel content = new() { Children = { new TextBox(), link } };
+        Window host = new() { Content = content };
+        try
+        {
+            host.Show();
+            Dispatcher.UIThread.RunJobs();
+            link.GotFocus += (_, _) => Dispatcher.UIThread.Post(() => link.IsVisible = false);
+            ComponentStateDriver driver = new(host);
+            driver.Inspect(content);
+
+            driver.Issues.Should().BeEmpty();
+            driver.Checks.Should().Contain(entry => entry.Contains("focused GitExtensionsNativeLinkForegroundBrush"));
+            link.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void State_driver_should_measure_button_and_edit_template_parts()
     {
         Button button = new() { Content = "Action" };

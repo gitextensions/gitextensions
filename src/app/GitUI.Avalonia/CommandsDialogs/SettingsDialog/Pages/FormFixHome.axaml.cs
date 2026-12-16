@@ -36,7 +36,6 @@ public sealed partial class FormFixHome : GitExtensionsFormBase
     {
         InitializeComponent();
         WireEvents();
-        AcceptButton = ok;
         InitializeComplete();
 
         if (!AppPlatform.IsWindows)

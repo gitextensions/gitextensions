@@ -19,7 +19,6 @@ public sealed partial class FormAddFiles : GitModuleForm
         ShowFiles.Click += ShowFilesClick;
         AddFiles.Click += AddFilesClick;
         Filter.Text = addFile ?? ".";
-        AcceptButton = AddFiles;
 
         InitializeComplete();
     }
