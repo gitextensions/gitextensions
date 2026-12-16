@@ -138,6 +138,7 @@
           "items": {
             "enum": [
               "windows",
+              "linux",
               "linux-wayland",
               "linux-x11",
               "flatpak",
