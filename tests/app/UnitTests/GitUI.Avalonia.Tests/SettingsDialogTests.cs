@@ -1003,6 +1003,23 @@ public sealed class SettingsDialogTests
         }
     }
 
+    [Test]
+    public void Common_settings_registry_lookup_should_be_limited_to_Windows()
+    {
+        typeof(CommonLogic).GetMethod(nameof(CommonLogic.GetRegistryValue))!
+            .GetCustomAttributes(typeof(System.Runtime.Versioning.SupportedOSPlatformAttribute), false)
+            .Cast<System.Runtime.Versioning.SupportedOSPlatformAttribute>().Single().PlatformName.Should().Be("windows");
+        if (OperatingSystem.IsWindows())
+        {
+            const string subkey = @"Control Panel\International";
+            const string key = "sShortDate";
+            using Microsoft.Win32.RegistryKey? locale = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(subkey);
+            string expected = locale!.GetValue(key).Should().BeOfType<string>().Which;
+            CommonLogic.GetRegistryValue(Microsoft.Win32.Registry.CurrentUser, subkey, key).Should().Be(expected);
+            CommonLogic.GetRegistryValue(Microsoft.Win32.Registry.CurrentUser, subkey, Guid.NewGuid().ToString()).Should().BeEmpty();
+        }
+    }
+
     [AvaloniaTest]
     public void Common_settings_logic_should_register_the_original_file_picker_title()
     {

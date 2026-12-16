@@ -84,6 +84,22 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    public void FormCreateWorktree_should_replace_native_invalid_filename_characters_in_the_target()
+    {
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        commands.GetService(typeof(IGitBranchNameNormaliser)).Returns(Substitute.For<IGitBranchNameNormaliser>());
+        string root = Path.Combine(Path.GetTempPath(), "worktree");
+        using FormCreateWorktree form = new(commands, root);
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        accessor.SetBranches([CreateBranch("main")]);
+        accessor.SelectNewBranch("feature/topic");
+        accessor.WorktreeDirectory.Text.Should().Be($"{root}_feature_topic");
+        accessor.SelectNewBranch("feature&topic");
+        accessor.WorktreeDirectory.Text.Should().Be($"{root}_feature&topic");
+    }
+
+    [AvaloniaTest]
     public async Task FormCreateWorktree_should_reject_the_checked_out_branch_as_a_new_branch()
     {
         string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");

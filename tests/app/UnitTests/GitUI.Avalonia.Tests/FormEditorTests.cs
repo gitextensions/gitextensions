@@ -198,6 +198,22 @@ public sealed class FormEditorTests
     }
 
     [AvaloniaTest]
+    public async Task FormEditor_should_resolve_an_absolute_file_without_a_working_directory()
+    {
+        string path = Path.Combine(_workingDirectory, "outside repository.txt");
+        File.WriteAllText(path, "editor preview");
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), string.Empty);
+        GitUICommands commands = new(_serviceContainer, module);
+        string.IsNullOrEmpty(module.WorkingDir).Should().BeTrue();
+        using FormEditor form = new(commands, path, showWarning: false);
+        WorkflowViewTestSupport.EditorAccessor accessor = form.GetEditorTestAccessor();
+        await WaitUntilAsync(() => accessor.FileViewer.GetText() == "editor preview");
+        accessor.FileViewer.TextEditor.Text = "saved";
+        form.GetTestAccessor().SaveChanges();
+        File.ReadAllText(path).Should().Be("saved");
+    }
+
+    [AvaloniaTest]
     public async Task FormEditor_should_load_the_requested_line_track_changes_and_preserve_the_file_preamble()
     {
         UTF8Encoding encoding = new(encoderShouldEmitUTF8Identifier: true);

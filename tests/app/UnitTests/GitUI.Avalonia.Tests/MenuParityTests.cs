@@ -109,6 +109,28 @@ public sealed class MenuParityTests
             .Should().Be($"folder/file.txt{Environment.NewLine}.");
     }
 
+    [Test]
+    public void Copy_paths_menu_should_convert_the_joined_path_and_skip_only_the_unprefixed_root()
+    {
+        List<string> converted = [];
+        string prefix = Path.Combine("root", "working tree");
+        string child = Path.Combine("files", "read me.txt");
+        string result = CopyPathsToolStripMenuItemTestSupport.Accessor.GetFilePaths(
+            [null, string.Empty, child, child], prefix, ConvertPath);
+        converted.Should().Equal(prefix, Path.Combine(prefix, child));
+        result.Should().Be($"<{prefix}>{Environment.NewLine}<{Path.Combine(prefix, child)}>");
+        converted.Clear();
+        CopyPathsToolStripMenuItemTestSupport.Accessor.GetFilePaths([string.Empty, child], string.Empty, ConvertPath)
+            .Should().Be($".{Environment.NewLine}<{child}>");
+        converted.Should().Equal(child);
+
+        string ConvertPath(string path)
+        {
+            converted.Add(path);
+            return $"<{path}>";
+        }
+    }
+
     [AvaloniaTest]
     public void Copy_paths_menu_should_preserve_FileStatusList_translation_identities()
     {
