@@ -59,9 +59,9 @@ internal static class CompositionRunner
         string ownershipPath = Path.Combine(Path.GetDirectoryName(familyManifest) ?? ".", "state-ownership.json").Replace('\\', '/');
         JsonObject ownership = File.Exists(CompositionEvidence.Resolve(repository, ownershipPath))
             ? CompositionEvidence.Load(repository, ownershipPath) : [];
-        HashSet<string> uniqueTypes = parts.Keys.Select(type => type.Split('.').Last())
-            .GroupBy(type => type, StringComparer.Ordinal).Where(group => group.Count() == 1)
-            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
+
+        // The inventory has no type comparison for exact links. Include their declarations in collision checks.
+        HashSet<string> uniqueTypes = UniqueConsumerTypes(parts.Keys, mappings.Values.SelectMany(row => CompositionEvidence.ReadStrings(row, "typeNames")));
         List<CompositionRow> decisions = [];
 
         foreach (JsonObject component in components.Cast<JsonObject>())
@@ -128,7 +128,10 @@ internal static class CompositionRunner
             }
 
             ThemeInspection inspection = ThemeInspection.Inspect(files, originals, unresolved);
-            CompositionDecision decision = CompositionEligibility.Check(files, proofs.Controls, proofs.VerifiedFamilies, mappedViews);
+            byte[]? linkedImage = source == twin && twin.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                && CompositionEvidence.ReadString(mapping, "analysisStatus") == "linkedExact" && files.ContainsKey(twin)
+                ? File.ReadAllBytes(CompositionEvidence.Resolve(repository, twin)) : null;
+            CompositionDecision decision = CompositionEligibility.Check(files, proofs.Controls, proofs.VerifiedFamilies, mappedViews, linkedImage);
             decision = decision with
             {
                 ViewIssues = [.. decision.ViewIssues, .. unresolved],
@@ -161,8 +164,8 @@ internal static class CompositionRunner
                     }
 
                     // A linked illustration is binary. Decoding it as source can map different bytes to the same text.
-                    reason = twin.EndsWith(".png", StringComparison.OrdinalIgnoreCase) && files.ContainsKey(twin)
-                        ? StatelessAssetReason(reviewed, File.ReadAllBytes(CompositionEvidence.Resolve(repository, twin)))
+                    reason = linkedImage is not null
+                        ? StatelessAssetReason(reviewed, linkedImage)
                         : StatelessReason(reviewed, content);
                 }
                 else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [string fullName]
@@ -329,6 +332,12 @@ internal static class CompositionRunner
             }
         }
     }
+
+    internal static HashSet<string> UniqueConsumerTypes(IEnumerable<string> comparedTypes, IEnumerable<string> mappedTypes)
+        => comparedTypes.Union(mappedTypes, StringComparer.Ordinal)
+            .GroupBy(type => type.Split('.').Last(), StringComparer.Ordinal)
+            .Where(group => group.Count() == 1)
+            .Select(group => group.Key).ToHashSet(StringComparer.Ordinal);
 
     internal static bool HasCompileLink(string repository, string source, string twin)
     {

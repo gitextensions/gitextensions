@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -14,6 +15,7 @@ using GitUI.Properties;
 using GitUI.UserControls;
 using GitUI.UserControls.Settings;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -224,6 +226,60 @@ public sealed class SmallControlParityTests
             return conflicts
                 ? $"{actionName} is currently in progress with merge conflicts."
                 : $"{actionName} is currently in progress.";
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Avatar_registration_should_use_the_desktop_shell()
+    {
+        const string Address = "https://www.gravatar.com";
+        WinFormsShims.IOsShell previous = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Address, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        using AvatarControl avatar = new();
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            avatar.FindControl<MenuItem>("registerGravatarToolStripMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            shell.Received(1).TryLaunch(Address, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = previous;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(null)]
+    [TestCase("commands")]
+    public void SettingsCheckBox_should_send_its_manual_anchor_to_the_desktop_shell(string? subfolder)
+    {
+        WinFormsShims.IOsShell previous = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        string url = GitUI.UserManual.UserManual.UrlFor(subfolder ?? "settings", "sorting");
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        SettingsCheckBox check = new()
+        {
+            Text = "Option",
+            ToolTipText = "Help",
+            ManualSectionSubfolder = subfolder,
+            ManualSectionAnchorName = "sorting",
+        };
+        Window window = new() { Content = check, Width = 300, Height = 100 };
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.ClickControl(check.FindControl<Control>("pictureBox")!);
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = previous;
+            window.Close();
         }
     }
 

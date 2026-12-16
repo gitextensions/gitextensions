@@ -16,6 +16,30 @@ public sealed class CompositionEligibilityTests
     };
     private static readonly HashSet<string> _mappedViews = new(["SimplePrompt", "QuickGitRefSelector"], StringComparer.Ordinal);
 
+    [Test]
+    public void Consumer_lookup_should_include_exact_links_and_reject_name_collisions()
+    {
+        HashSet<string> types = CompositionRunner.UniqueConsumerTypes(
+            ["App.Tree", "App.Node"], ["App.Tree", "Linked.BranchPathNode", "Linked.Node"]);
+        types.Should().BeEquivalentTo(["Tree", "BranchPathNode"]);
+    }
+
+    [Test]
+    public void Platform_inspection_should_recognize_only_a_standalone_linked_image()
+    {
+        byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        Dictionary<string, string> files = new() { ["Help.png"] = string.Empty };
+        HashSet<string> verified = new(StringComparer.Ordinal);
+        CompositionEligibility.Check(files, _controls, verified, _mappedViews, image).PlatformIssues.Should().BeEmpty();
+        CompositionEligibility.Check(files, _controls, verified, _mappedViews).PlatformIssues.Should().NotBeEmpty();
+        CompositionEligibility.Check(files, _controls, verified, _mappedViews, image[..^1]).PlatformIssues.Should().NotBeEmpty();
+        CompositionEligibility.Check(files, _controls, verified, _mappedViews, image[1..]).PlatformIssues.Should().NotBeEmpty();
+        files.Add(Code, "class View { void Read() => File.ReadAllText(path); }");
+        CompositionEligibility.Check(files, _controls, verified, _mappedViews, image).PlatformIssues.Should().HaveCount(2);
+    }
+
+    [TestCase("class Chart { protected sealed record Slice(int X); }", true)]
+    [TestCase("class Chart { partial class Slice { } }", false)]
     [TestCase("record Value(int X);", true)]
     [TestCase("enum Operation { Add, Remove }", true)]
     [TestCase("class Owner { void Call() => File.Delete(path); }", true)]

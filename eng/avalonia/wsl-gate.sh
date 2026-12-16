@@ -193,6 +193,10 @@ run_flatpak_routes()
         FormPush_should_route_the_Azure Bug_report_button_should_open File_context_action_should_use
         Opening_a_second_revision_should Opening_a_second_conflict_side_should Open_conflict_side_should_launch
         Settings_link_should_keep_its_original Missing_git_should_offer Report_should_supply_the_original_form
+        Avatar_registration_should SettingsCheckBox_should_send File_prompt_should_block_input
+        Output_history_input_should_copy Compare_to_branch_should_accept Browse_compare_to_branch_should_discard
+        Background_fetch_should_run_the_configured_command CommitInfoContextLinkTests
+        CommitInfoParagraphCopyTests ProxySwitcherPluginTests
     )
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
