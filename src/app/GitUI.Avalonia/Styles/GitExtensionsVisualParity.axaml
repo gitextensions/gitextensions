@@ -470,6 +470,7 @@
           <SolidColorBrush x:Key="GitExtensionsScrollBarThumbBackgroundBrush" Color="#33000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#0066CC" />
           <SolidColorBrush x:Key="GitExtensionsListColumnDividerBrush" Color="#E5F0FF" />
+          <SolidColorBrush x:Key="GitExtensionsListGridLineBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#B2C1E0" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#858585" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
@@ -722,7 +723,8 @@
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#171717" />
           <SolidColorBrush x:Key="GitExtensionsScrollBarThumbBackgroundBrush" Color="#33FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#426B9F" />
-          <SolidColorBrush x:Key="GitExtensionsListColumnDividerBrush" Color="#2D2D2D" />
+          <SolidColorBrush x:Key="GitExtensionsListColumnDividerBrush" Color="#495663" />
+          <SolidColorBrush x:Key="GitExtensionsListGridLineBrush" Color="#D7D7D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#2D2D2D" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#959595" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#232323" />
@@ -2392,6 +2394,7 @@
        Keep Fluent's selection states and template part names, but share one desktop tree
        template across repository, settings, diff-group, and full File tree surfaces. -->
   <Style Selector="TreeView.gitextensions-native-tree TreeViewItem">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="MinHeight" Value="18" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Template">
@@ -2447,6 +2450,9 @@
     </Setter>
   </Style>
   <!-- File Status uses a 14-DIP indent. Disabling root lines removes one indent from its native row layout. -->
+  <Style Selector="TreeView.gitextensions-native-tree TreeViewItem /template/ ToggleButton#PART_ExpandCollapseChevron:not(:disabled):not(:pointerover) /template/ Path#ChevronPath">
+    <Setter Property="Fill" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
   <Style Selector="TreeView.gitextensions-native-tree-no-root-lines TreeViewItem /template/ Panel#PART_ExpandCollapseChevronContainer">
     <Setter Property="Margin" Value="-10,0,4,0" />
   </Style>

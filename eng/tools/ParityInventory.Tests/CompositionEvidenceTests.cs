@@ -15,6 +15,62 @@ public sealed class CompositionEvidenceTests
     private const string FixtureHead = "0123456789abcdef0123456789abcdef01234567";
     private const string FamilyPath = "families.json";
 
+    [Test]
+    public void Multiple_types_must_have_the_same_measured_consumer()
+    {
+        Dictionary<string, string[]> routes = new()
+        {
+            ["A"] = ["one", "two"],
+            ["B"] = ["two", "three"],
+            ["C"] = ["three"],
+        };
+        CompositionRunner.CommonConsumers(["A", "B"], type => routes[type]).Should().Equal("two");
+        CompositionRunner.CommonConsumers(["A", "B", "C"], type => routes[type]).Should().BeEmpty();
+    }
+
+    [Test]
+    public void Only_an_empty_marker_with_its_own_abstract_declaration_can_use_measured_subclasses()
+    {
+        const string marker = "<UserControl xmlns='https://github.com/avaloniaui' />";
+        Dictionary<string, string> files = new()
+        {
+            ["Page.axaml"] = marker,
+            ["Page.axaml.cs"] = "namespace UI; public abstract partial class Page { }",
+        };
+        string? Resolve() => CompositionRunner.AbstractViewOwner("Page.axaml", files, ["UI.Page"]);
+
+        Resolve().Should().Be("UI.Page");
+        files["Page.axaml"] = marker.Replace("/>", "><Button /></UserControl>");
+        Resolve().Should().BeNull();
+        files["Page.axaml"] = marker.Replace("/>", "Background='Red' />");
+        Resolve().Should().BeNull();
+        files["Page.axaml"] = marker;
+        files["Page.axaml.cs"] = "namespace Other; public abstract partial class Page { }";
+        Resolve().Should().BeNull();
+        files["Page.axaml.cs"] = "namespace UI; public partial class Page { }";
+        Resolve().Should().BeNull();
+    }
+
+    [Test]
+    public void An_absorbed_control_must_match_the_complete_inventoried_host()
+    {
+        Dictionary<string, string> files = new()
+        {
+            ["Dialog.axaml"] = "<Window xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' x:Class='UI.Dialog' />",
+            ["Dialog.axaml.cs"] = "namespace UI; public partial class Dialog { }",
+        };
+        Dictionary<string, (string[] Original, string[] Twin)> parts = new()
+        {
+            ["UI.Dialog"] = ([], ["Dialog.axaml", "Dialog.axaml.cs"]),
+        };
+
+        CompositionRunner.HasCompleteHost(files, parts).Should().BeTrue();
+        parts["UI.Dialog"] = ([], ["Dialog.axaml", "Dialog.axaml.cs", "Dialog.Events.cs"]);
+        CompositionRunner.HasCompleteHost(files, parts).Should().BeFalse();
+        parts.Clear();
+        CompositionRunner.HasCompleteHost(files, parts).Should().BeFalse();
+    }
+
     [TestCase("", "Source.cs", "Link.cs", true)]
     [TestCase("", "Other.cs", "Link.cs", false)]
     [TestCase("", "Source.cs", "Other.cs", false)]

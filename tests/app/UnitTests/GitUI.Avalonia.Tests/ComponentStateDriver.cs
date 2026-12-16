@@ -108,15 +108,7 @@ internal sealed class ComponentStateDriver(Window host)
 
                 using IDisposable available = MakeAvailable(control);
 
-                NativeToolStrip? strip = control.GetLogicalAncestors().OfType<NativeToolStrip>()
-                    .FirstOrDefault(bar => !bar.IsOverflowOpen && bar.OverflowItems.Contains(control));
-                using IDisposable overflow = strip is null ? Disposable.Empty : Disposable.Create(strip.CloseOverflow);
-                if (strip is not null)
-                {
-                    strip.ShowOverflow();
-                    Layout();
-                }
-
+                using IDisposable overflow = ShowOverflow(control, out NativeToolStrip? strip);
                 using IDisposable range = RealizePage(control);
 
                 TopLevel? owner = TopLevel.GetTopLevel(control);
@@ -182,13 +174,7 @@ internal sealed class ComponentStateDriver(Window host)
                 {
                     menu.Open(target);
                     Layout();
-                    Require(menu.IsOpen, "context menu open");
-                    foreach (MenuItem item in menu.GetRealizedContainers().OfType<MenuItem>())
-                    {
-                        _target = $"{++Controls} {item.GetType().Name}#{item.Name}";
-                        Require(HasExtent(item) && TopLevel.GetTopLevel(item) is not null, "context item realized");
-                        Exercise(item);
-                    }
+                    InspectContextMenu(menu);
                 }
                 finally
                 {
@@ -202,6 +188,17 @@ internal sealed class ComponentStateDriver(Window host)
         if (Checked == 0)
         {
             Fail("no state measurement");
+        }
+    }
+
+    internal void InspectContextMenu(ContextMenu menu)
+    {
+        Require(menu.IsOpen, "context menu open");
+        foreach (MenuItem item in menu.GetRealizedContainers().OfType<MenuItem>())
+        {
+            _target = $"{++Controls} {item.GetType().Name}#{item.Name}";
+            Require(HasExtent(item) && TopLevel.GetTopLevel(item) is not null, "context item realized");
+            Exercise(item);
         }
     }
 
@@ -719,13 +716,30 @@ internal sealed class ComponentStateDriver(Window host)
         });
     }
 
+    private IDisposable ShowOverflow(Control control, out NativeToolStrip? strip)
+    {
+        strip = control.GetLogicalAncestors().OfType<NativeToolStrip>()
+            .FirstOrDefault(bar => !bar.IsOverflowOpen && bar.OverflowItems.Contains(control));
+        if (strip is null)
+        {
+            return Disposable.Empty;
+        }
+
+        strip.ShowOverflow();
+        Layout();
+        return Disposable.Create(strip.CloseOverflow);
+    }
+
     private void Focus(Control control, Action check)
     {
         // Selection and text notifications can hide a filter or disable a dependent edit mid-audit.
-        using IDisposable available = MakeAvailable(control);
-        control.Focus(NavigationMethod.Tab);
         Layout();
-        Require(control.IsEffectivelyVisible && control.IsEffectivelyEnabled && control.IsKeyboardFocusWithin, $"focused {control.GetType().Name}");
+        using IDisposable available = MakeAvailable(control);
+        using IDisposable overflow = ShowOverflow(control, out _);
+        bool focused = control.Focus(NavigationMethod.Tab);
+        Layout();
+        Require(control.IsEffectivelyVisible && control.IsEffectivelyEnabled && control.IsKeyboardFocusWithin,
+            $"focused {control.GetType().Name} (accepted {focused}, visible {control.IsEffectivelyVisible}, enabled {control.IsEffectivelyEnabled}, current {host.FocusManager?.GetFocusedElement()})");
         check();
         host.FocusManager?.Focus(null);
         Layout();
@@ -1067,6 +1081,7 @@ internal sealed class ComponentStateDriver(Window host)
             () => Brush("tree pressed frame", frame.Background, "Transparent"));
         if (toggle.IsEffectivelyVisible && item.ItemCount > 0)
         {
+            Brush("chevron glyph", Part<Avalonia.Controls.Shapes.Path>(toggle, "ChevronPath").Fill, WindowText);
             Hover(toggle, () => Brush("chevron hover", frame.Background, "Transparent"),
                 () => Brush("chevron pressed", frame.Background, "Transparent"));
         }

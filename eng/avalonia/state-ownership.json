@@ -934,5 +934,9 @@
   "src/app/GitUI/UserControls/RevisionGrid/Columns/NestledVirtualRef.cs": {
     "reason": "NestledVirtualRef exposes IGitRef names and tracking data. The revision grid owns all label rendering and interaction.",
     "sha256": "7b3a81c7eaa6ef25f95ec153ae25bce236c70f3e7d94fa54034bf87fbb06da46"
+  },
+  "src/app/GitUI/WindowPositionManager.cs": {
+    "reason": "WindowPositionManager reads window bounds and persists geometry. It returns placement data to the host, which owns the window and applies its visual state.",
+    "sha256": "6e47c592d5f638e71fa836158583b9d25d427b1f5c1fe106150b88aa2d370496"
   }
 }

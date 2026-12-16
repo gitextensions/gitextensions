@@ -61,8 +61,25 @@ public sealed partial class PreviewabilityTests
             foreach (ViewDescriptor view in views)
             {
                 ThemeMeasurement measurement = new();
-                PreviewabilityResult result = RenderPreview(view, (_, content) =>
-                    measurement.Inspect(content, view.Create is null ? XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)) : null, palette));
+                List<(string Path, ThemeMeasurement Measurement)> consumers = [];
+                PreviewabilityResult result = RenderPreview(view, (host, content) =>
+                {
+                    if (view.ViewType == typeof(GitUI.CommandsDialogs.FormRemotes))
+                    {
+                        content.GetVisualDescendants().OfType<CheckBox>()
+                            .Single(box => box.Name == "checkBoxSepPushUrl").IsChecked = true;
+                        Dispatcher.UIThread.RunJobs();
+                        host.UpdateLayout();
+                    }
+
+                    measurement.Inspect(content, view.Create is null ? XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)) : null, palette);
+                    foreach (Control control in CodeOnlyControls(content))
+                    {
+                        ThemeMeasurement nested = new();
+                        nested.Inspect(control, null, palette);
+                        consumers.Add(($"{view.Path}#{control.Name}", nested));
+                    }
+                });
                 if (result.Status != "passed")
                 {
                     measurement.Issues.Add($"{result.Status}: {result.ErrorMessage}");
@@ -73,19 +90,33 @@ public sealed partial class PreviewabilityTests
                     passed++;
                 }
 
-                await TestContext.Out.WriteLineAsync("theme-audit " + JsonSerializer.Serialize(new
+                await RecordAsync(view.Path, result.Status, measurement);
+                foreach ((string path, ThemeMeasurement nested) in consumers)
                 {
-                    view.Path,
-                    Theme = theme == custom ? "custom" : theme.Name,
-                    Panel = panel.Color.ToString(),
-                    Frame = result.Status,
-                    measurement.Checked,
-                    measurement.Issues,
-                    measurement.Passed,
-                }));
+                    await RecordAsync(path, result.Status, nested);
+                }
             }
 
+            await MeasureRepositoryNodesAsync((path, tree) =>
+            {
+                ThemeMeasurement nodes = new();
+                nodes.Inspect(tree, null, palette);
+                nodes.Issues.Should().BeEmpty($"{path} in {theme.Name}");
+                return RecordAsync(path, "passed", nodes);
+            });
             passed.Should().BeGreaterThan(0);
+
+            Task RecordAsync(string path, string frame, ThemeMeasurement measurement)
+                => TestContext.Out.WriteLineAsync("theme-audit " + JsonSerializer.Serialize(new
+                {
+                    Path = path,
+                    Theme = theme == custom ? "custom" : theme.Name,
+                    Panel = panel.Color.ToString(),
+                    Frame = frame,
+                    measurement.Checked,
+                    measurement.Issues,
+                    Passed = frame == "passed" && measurement.Passed,
+                }));
         }
     });
 
