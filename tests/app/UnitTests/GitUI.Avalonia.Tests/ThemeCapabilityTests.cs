@@ -158,6 +158,16 @@ public sealed partial class ThemeCapabilityTests
             userTheme.GetColor(AppColor.Branch).ToArgb().Should().Be(
                 System.Drawing.ColorTranslator.FromHtml("#123456").ToArgb());
 
+            userRepository.Delete(userThemeId);
+            userRepository.GetThemeIds().Should().NotContain(userThemeId);
+            userRepository.Save(userTheme);
+            userRepository.GetThemeIds().Should().Contain(userThemeId);
+            Theme reloaded = userRepository.GetTheme(userThemeId, ThemeVariations.None);
+            reloaded.GetColor(AppColor.PanelBackground).Should().Be(userTheme.GetColor(AppColor.PanelBackground));
+            reloaded.GetColor(AppColor.Branch).Should().Be(userTheme.GetColor(AppColor.Branch));
+            userRepository.Invoking(repository => repository.Delete(ThemeId.DefaultLight))
+                .Should().Throw<InvalidOperationException>();
+
             string applicationDirectory = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
             settingsAccessor.ApplicationDataPath = new Lazy<string?>(() => applicationDirectory);
             ThemePathProvider portablePathProvider = new();

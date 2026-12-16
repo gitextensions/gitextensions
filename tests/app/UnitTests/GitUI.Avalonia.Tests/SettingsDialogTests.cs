@@ -2005,6 +2005,59 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase("pictureAvatarHelp", "author-images-avatar-fallback")]
+    [TestCase("avatarProviderHelp", "author-images-avatar-provider")]
+    public void Avatar_settings_should_open_the_corresponding_help_section(string controlName, string section)
+    {
+        using AppearanceSettingsPage page = new();
+        WinFormsShims.IOsShell original = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        string url = GitUI.UserManual.UserManual.UrlFor("settings", section);
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            page.FindControl<Button>(controlName)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = original;
+        }
+    }
+
+    [AvaloniaTest]
+    public void Git_settings_should_offer_the_download_link_and_shell_picker_only_on_Windows()
+    {
+        using GitSettingsPage page = new();
+        Button browse = page.FindControl<Button>("BrowseLinuxToolsDir")!;
+        Button download = page.FindControl<Button>("downloadGitForWindows")!;
+        browse.IsVisible.Should().Be(OperatingSystem.IsWindows());
+        download.IsVisible.Should().Be(OperatingSystem.IsWindows());
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        WinFormsShims.IOsShell original = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        const string url = "https://github.com/gitextensions/gitextensions/wiki/Application-Dependencies#git";
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            download.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = original;
+        }
+    }
+
+    [AvaloniaTest]
     public void Settings_link_should_keep_its_original_text_range_and_use_its_manual_anchor()
     {
         WinFormsShims.IOsShell originalShell = WinFormsShims.ShimHost.OsShell;

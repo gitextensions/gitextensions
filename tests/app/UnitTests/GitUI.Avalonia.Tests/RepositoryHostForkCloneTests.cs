@@ -500,6 +500,34 @@ public sealed class RepositoryHostForkCloneTests
     }
 
     [AvaloniaTest]
+    public async Task ForkAndCloneForm_should_open_the_selected_search_result_homepage()
+    {
+        IHostedRepository repository = CreateRepository("portal", owner: "other", isFork: false);
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        host.SearchForRepository("query").Returns([repository]);
+        using ForkAndCloneForm form = CreateForm(host);
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
+        await accessor.SearchAsync("query", byUser: false).WaitAsync(TimeSpan.FromSeconds(5));
+        accessor.SelectSearchResult(0);
+
+        WinFormsShims.IOsShell original = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        const string target = "https://example.test/portal";
+        shell.TryLaunch(target, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            form.FindControl<Button>("openGitupPageBtn")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            shell.Received(1).TryLaunch(target, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = original;
+        }
+    }
+
+    [AvaloniaTest]
     public async Task ForkAndCloneForm_should_preserve_source_query_whitespace_rules()
     {
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();

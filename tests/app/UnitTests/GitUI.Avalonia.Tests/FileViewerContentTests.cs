@@ -711,6 +711,39 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    public async Task File_viewer_copy_commands_should_put_the_patch_or_the_selected_version_on_the_clipboard()
+    {
+        using FormEditor owner = new(_commands, fileName: null, showWarning: false);
+        FileViewer viewer = owner.FindControl<FileViewer>("fileViewer")!;
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(owner);
+        owner.Show();
+        try
+        {
+            const string patch = "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-before\n+after\n";
+            viewer.ViewPatch(patch);
+            owner.UpdateLayout();
+            await CopyAsync("copyPatchToolStripMenuItem", patch);
+
+            const string selection = "-before\n+after";
+            viewer.TextEditor.Select(viewer.TextEditor.Text.IndexOf(selection, StringComparison.Ordinal), selection.Length);
+            await CopyAsync("copyNewVersionToolStripMenuItem", "after");
+            await CopyAsync("copyOldVersionToolStripMenuItem", "before");
+            await CopyAsync("copyPatchToolStripMenuItem", selection);
+        }
+        finally
+        {
+            owner.Close();
+        }
+
+        async Task CopyAsync(string name, string expected)
+        {
+            viewer.FindControl<MenuItem>(name)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            string? actual = await owner.Clipboard!.TryGetTextAsync();
+            (actual?.ReplaceLineEndings("\n")).Should().Be(expected);
+        }
+    }
+
+    [AvaloniaTest]
     public async Task File_viewer_input_should_copy_selected_text_scroll_and_reset_for_a_different_document()
     {
         string first = Path.Combine(_workingDirectory, "many-lines.txt");
