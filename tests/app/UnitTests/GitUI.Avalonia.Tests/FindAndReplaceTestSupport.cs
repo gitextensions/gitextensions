@@ -7,6 +7,10 @@ namespace GitExtensionsTests;
 // parity-scaffolding: Preserves the search fixture's access to the actual editor and actions.
 internal static class FindAndReplaceTestSupport
 {
+    // parity-scaffolding: Deliver the native close request. Window.Close is always programmatic.
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "HandleClosing")]
+    public static extern bool HandleClosing(Window window, WindowCloseReason reason);
+
     public static TextBox GetReplacementTextBox(this FindAndReplaceForm form)
         => form.FindControl<TextBox>("txtReplaceWith")!;
 
