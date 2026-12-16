@@ -265,6 +265,7 @@ public static class TaskDialog
 
             Grid root = new()
             {
+                Classes = { "gitextensions-task-content" },
                 Margin = new Avalonia.Thickness(20),
                 ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             };

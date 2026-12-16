@@ -674,7 +674,10 @@ internal sealed class ComponentStateDriver(Window host)
                 if (control is Expander expander)
                 {
                     Require(control.Classes.Contains(":expanded") == expanded, "expander state");
-                    Require(Part<ContentPresenter>(expander, "PART_ContentPresenter").IsEffectivelyVisible == expanded, "expander client visibility");
+                    // The header toggle has a presenter of the same name. Inspect the details presenter.
+                    ContentPresenter client = expander.GetVisualDescendants().OfType<ContentPresenter>()
+                        .Single(item => item.TemplatedParent == expander && item.Name == "PART_ContentPresenter");
+                    Require(client.IsEffectivelyVisible == expanded, "expander client visibility");
                 }
                 else if (control is TreeViewItem tree && tree.ItemCount > 0)
                 {
