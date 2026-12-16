@@ -27,10 +27,9 @@ internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
             return;
         }
 
-        if (Interlocked.CompareExchange(ref _running, test.Id, null) is not null)
-        {
-            throw new InvalidOperationException("Counter attribution requires sequential NUnit cases per test host.");
-        }
+        // Coverage hosts run with no parallel workers. Avalonia may skip AfterTest when a test
+        // throws or is ignored. Restart the snapshot instead of attributing its hits to the next case.
+        _running = test.Id;
 
         FindTrackers(Prefix);
         foreach (Counters module in _modules.Values)
@@ -44,6 +43,11 @@ internal sealed class PlatformCoverageAttribute : Attribute, ITestAction
         if (Prefix is null)
         {
             return;
+        }
+
+        if (_running != test.Id)
+        {
+            throw new InvalidOperationException("Counter attribution requires sequential NUnit cases per test host.");
         }
 
         try

@@ -906,5 +906,9 @@
   "src/app/GitUI/Theming/HighlightingExtension.cs": {
     "reason": "HighlightingExtension transforms the brushes of a supplied editor run. The caller owns the run and the editor selection. This static conversion has no control or visual state of its own.",
     "sha256": "c5ce9d345b853ca50340659ae9d97e5422e312969b12a4f328c81d1693ac98c8"
+  },
+  "src/app/GitUI/LeftPanel/ContextMenu/IMenuItemsGenerator.cs": {
+    "reason": "IMenuItemsGenerator declares a lookup contract. ToolStripItemWithKey pairs a key with a borrowed control. The menu generator creates and owns the items and the pair sets no visual state.",
+    "sha256": "8991ecc8eaeef8ae8cc5d591400a72f22d16a439437b1fb1118c4f5631e4481f"
   }
 }

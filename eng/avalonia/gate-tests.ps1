@@ -149,6 +149,7 @@ function Invoke-WindowsHost([string]$Name, [string]$Project, [string]$TestFilter
     $arguments = @('test', $Project, '--no-build', '--no-restore', '--filter', $TestFilter, '--logger', "trx;LogFileName=$Name.trx", '--results-directory', $runDirectory)
     if ($Avalonia) { $arguments += '-p:BuildAvalonia=true' }
     if ($Coverage) {
+        $adapterArguments += 'NUnit.NumberOfTestWorkers=0'
         $prefix = Join-Path $runDirectory "$Name-coverage"
         $arguments += @("-p:PlatformCoverage=$prefix", '--environment', "GE_PLATFORM_COVERAGE=$prefix")
     }

@@ -125,6 +125,7 @@ run_tests()
     local filter=$1
     shift
     local -a results=()
+    local -a adapter=(NUnit.AssemblySelectLimit=100000)
 
     # eng/avalonia/gate.ps1 reads these results back through the Windows mount.
     if [[ -n "${GITEXTENSIONS_GATE_RESULTS:-}" ]]; then
@@ -132,6 +133,7 @@ run_tests()
         trap 'cp -a "$output/." "$GITEXTENSIONS_GATE_RESULTS/" && rm -r -- "$output"' EXIT
         results=(--logger "trx;LogFileName=${GITEXTENSIONS_GATE_TRX:-linux-focused.trx}" --results-directory "$output")
         if [[ "${GE_COLLECT_PLATFORM_COVERAGE:-0}" == 1 ]]; then
+            adapter+=(NUnit.NumberOfTestWorkers=0)
             results+=("-p:PlatformCoverage=$output/linux-coverage" --environment "GE_PLATFORM_COVERAGE=$output/linux-coverage")
         fi
     fi
@@ -144,7 +146,7 @@ run_tests()
         --no-restore \
         -v:minimal \
         "$@" "${results[@]}" \
-        -- NUnit.AssemblySelectLimit=100000
+        -- "${adapter[@]}"
 )
 
 run_runtime_smokes()
@@ -200,6 +202,13 @@ run_flatpak_routes()
         General_settings_should_route_the_clone_destination Settings_help_should_send_the_privacy
         Tools_terminal_menu_should Home_picker_should_start FormMergeBranch_should_open_the_strategy
         FormSubmodules_should_construct_and_display FormSubmodules_should_load_submodules
+        Command_log_input_should_copy Save_to_file_should_block ForkAndCloneForm_should_route_folder_picker
+        FormBrowse_terminal_hotkey_should_launch FormBrowse_terminal_toolbar_button_should_launch
+        TeamCity_settings_control_should_be Gource_start_should_persist_fields
+        Key_picker_cancellation_should_leave Custom_mergetool_item_should_launch
+        FormVerify_should_start_Ctrl_S FormVerify_should_preserve_the_destination
+        Working_directory_new_instance_should_launch Native_edit_should_handle_selection
+        Update_install_policy_should_never_launch
     )
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
@@ -207,13 +216,15 @@ run_flatpak_routes()
     cd "$mirror_root"
     # /tmp is private to Flatpak. Keep the SDK and results on the native build filesystem.
     local scratch
-    scratch=$(mktemp -d "$mirror_root/artifacts/Debug/flatpak-routes.XXXXXXXX")
+    scratch=$(mktemp -d "$HOME/.ge-routes.XXXXXXXX")
     mkdir -p "$destination"
     trap 'cp -a "$scratch/results/." "$destination/" && rm -r -- "$scratch"' EXIT
-    mkdir "$scratch/results"
+    # The normal application initializes a shared TMPDIR for tools launched on the host.
+    # The test host bypasses that startup and needs its own host-visible directory.
+    mkdir "$scratch/results" "$scratch/tmp"
     flatpak run --user --command=sh --cwd="$mirror_root" \
         --env=DOTNET_GENERATE_ASPNET_CERTIFICATE=false --env=DOTNET_NOLOGO=1 \
-        --env=GITEXTENSIONS_DEBUG_FAIL_FAST=1 --env=DOTNET_CLI_HOME="$scratch" \
+        --env=GITEXTENSIONS_DEBUG_FAIL_FAST=1 --env=DOTNET_CLI_HOME="$scratch" --env=TMPDIR="$scratch/tmp" \
         --env=NUGET_PACKAGES="$HOME/.nuget/packages" --env=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
         "$app_id" -ec '
         test -f /.flatpak-info
@@ -224,7 +235,7 @@ run_flatpak_routes()
             --no-build --no-restore -p:BuildAvalonia=true -m:1 -v:minimal \
             --filter "$3" --logger "trx;LogFileName=flatpak.trx" --results-directory "$2" \
             "-p:PlatformCoverage=$2/flatpak-coverage" --environment "GE_PLATFORM_COVERAGE=$2/flatpak-coverage" \
-            -- NUnit.AssemblySelectLimit=100000 NUnit.WorkDirectory="$2"
+            -- NUnit.AssemblySelectLimit=100000 NUnit.NumberOfTestWorkers=0 NUnit.WorkDirectory="$2"
         ' routes "$app_id" "$scratch/results" "$filter"
 )
 
