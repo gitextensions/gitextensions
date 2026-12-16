@@ -163,8 +163,9 @@ public sealed class FlatpakHostEnvironmentTests
     [UnsupportedOSPlatform("windows")]
     public void ShareFile_should_copy_a_sandbox_only_file_into_private_shared_storage()
     {
-        string root = Path.Combine(Path.GetTempPath(), "GitExtensions.FlatpakShare-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        // The application uses a host-visible TMPDIR. Exercise the sandbox-private mount explicitly.
+        string root = Path.Combine("/tmp", "GitExtensions.FlatpakShare-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         try
         {
             string source = Path.Combine(root, "patch.diff");
