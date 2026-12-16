@@ -898,6 +898,36 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Focus_underline_should_clear_for_spinners_and_read_only_multiline_viewers(bool dark)
+    {
+        NumericUpDown spinner = new() { Value = 42 };
+        TextBox text = new() { AcceptsReturn = true, Text = "Two lines\nwith text" };
+        Window window = Show(dark ? ThemeVariant.Dark : ThemeVariant.Light, new StackPanel { Children = { spinner, text } });
+        try
+        {
+            TextBox edit = Find<TextBox>(spinner, "PART_TextBox");
+            edit.Focus();
+            edit.IsFocused.Should().BeTrue();
+            Find<Border>(edit, "PART_BorderElement").Child.Should().BeNull();
+
+            text.Focus();
+            text.IsFocused.Should().BeTrue();
+            Border frame = Find<Border>(text, "PART_BorderElement");
+            frame.Child.Should().BeOfType<Border>();
+            text.IsReadOnly = true;
+            frame.Child.Should().BeNull();
+            text.IsReadOnly = false;
+            frame.Child.Should().BeOfType<Border>();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Native_numeric_edit_should_ignore_invalid_keys_and_accept_culture_specific_numbers()
     {
         NumericUpDown spinner = new() { Value = 123, NumberFormat = CultureInfo.GetCultureInfo("de-DE").NumberFormat };
