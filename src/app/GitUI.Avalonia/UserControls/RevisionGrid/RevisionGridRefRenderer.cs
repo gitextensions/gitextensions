@@ -531,7 +531,7 @@ internal static class RevisionGridRefRenderer
         }
 
         // Framework constraint: the native text line supplies the baseline instead of GDI font metrics.
-        using TextLayout text = new(" ", new Typeface(owner.FontFamily, owner.FontStyle, owner.FontWeight), owner.FontSize * scale, Brushes.Black);
+        using TextLayout text = new(" ", new Typeface(owner.FontFamily, owner.FontStyle, owner.FontWeight), owner.FontSize * scale, owner.Foreground);
         _ascent = text.TextLines.Count > 0 ? (int)Math.Round(text.TextLines[0].Baseline) : textHeight;
         _ascentFont = font;
         _ascentTextHeight = textHeight;
@@ -713,12 +713,12 @@ internal static class RevisionGridRefRenderer
                 ? TextTrimming.None
                 : TextTrimming.CharacterEllipsis;
 
-        public IBrush RefBrush => _refBrush ?? GetResourceBrush(_brushResourceKey, Brushes.Gray);
+        public IBrush RefBrush => _refBrush ?? GetResourceBrush(_brushResourceKey)
+            ?? new SolidColorBrush(ToMediaColor(GitRef is null ? AppColor.OtherTag.GetThemeColor() : GetHeadColor(GitRef)));
 
         public IBrush CapsuleBackgroundBrush
-            => GetResourceBrush(
-                AvaloniaThemeResources.KnownColorPrefix + System.Drawing.KnownColor.Window + "Brush",
-                GetResourceBrush("GitExtensionsPanelBackgroundBrush", Brushes.White));
+            => GetResourceBrush(AvaloniaThemeResources.KnownColorPrefix + System.Drawing.KnownColor.Window + "Brush")
+                ?? AvaloniaThemeResources.ResolveSystemBrush(System.Drawing.KnownColor.Window);
 
         internal IBrush TextBrush => new SolidColorBrush(
             ToMediaColor(ThemingColorHelper.Lerp(ToDrawingColor(RefBrush), DrawingColor.Black, 0.25F)));
@@ -836,7 +836,7 @@ internal static class RevisionGridRefRenderer
             _iconRenderer?.Draw(context,
                 (int)capsuleBounds.X + iconXOffset + Scale(IconPaddingLeftRight, _renderScaling),
                 (int)capsuleBounds.Y,
-                (refBrush as ISolidColorBrush)?.Color ?? Colors.Gray,
+                ToMediaColor(drawingRefColor),
                 pixelOrigin);
             int paddingLeftRight = Scale(PaddingLeftRight(Label), _renderScaling);
 
@@ -943,19 +943,19 @@ internal static class RevisionGridRefRenderer
             }
         }
 
-        private IBrush GetResourceBrush(string resourceKey, IBrush fallback)
+        private IBrush? GetResourceBrush(string resourceKey)
             => Application.Current?.TryGetResource(
                     resourceKey,
                     ActualThemeVariant,
                     out object? resource) == true
                 && resource is IBrush brush
                 ? brush
-                : fallback;
+                : null;
 
         private static DrawingColor ToDrawingColor(IBrush brush)
             => brush is ISolidColorBrush solid
                 ? DrawingColor.FromArgb(solid.Color.A, solid.Color.R, solid.Color.G, solid.Color.B)
-                : DrawingColor.Gray;
+                : AppColor.OtherTag.GetThemeColor();
 
         private static MediaColor ToMediaColor(DrawingColor color)
             => AvaloniaThemeResources.ToMediaColor(color);

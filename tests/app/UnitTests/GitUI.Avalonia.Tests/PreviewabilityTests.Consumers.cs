@@ -48,6 +48,14 @@ public sealed partial class PreviewabilityTests
     {
         switch (content)
         {
+            case GitUI.CommandsDialogs.BrowseDialog.DashboardControl.Dashboard dashboard:
+                dashboard.FindControl<GitUI.Compat.WinFormsControls.Panel>("pnlLogo")!.Background.Should().BeAssignableTo<ISolidColorBrush>();
+                owners.Add(typeof(GitUI.CommandsDialogs.BrowseDialog.DashboardControl.DashboardTheme).FullName!);
+                break;
+            case BugReporter.ExceptionDetails details:
+                details.FindControl<TreeView>("exceptionTreeView")!.SelectedItem.Should().BeOfType<TreeViewItem>();
+                owners.Add(typeof(BugReporter.Program).FullName!);
+                break;
             case EditNetSpell message:
                 EditNetSpellTestSupport.Accessor spelling = message.GetSpellTestAccessor();
                 spelling.MisspelledWords.Should().NotBeEmpty();

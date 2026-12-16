@@ -167,6 +167,12 @@ public sealed partial class PreviewabilityTests
             {
                 driver = new ComponentStateDriver(host);
                 InspectAdditionalConsumers(host, content, owners);
+                if (view.ViewType == typeof(GitUI.ConsoleEmulation.PlainText.PlainTextConsoleCommandRunner))
+                {
+                    content.GetVisualDescendants().OfType<AvaloniaEdit.TextEditor>().Single().Text.Should().Be("git status");
+                    owners.Add(typeof(GitUI.ConsoleEmulation.ConsoleEmulatorsRegistry).FullName!);
+                }
+
                 if (content is RevisionGridControl grid)
                 {
                     InspectGraph(host, grid, owners);
@@ -308,6 +314,14 @@ public sealed partial class PreviewabilityTests
                         {
                             owners.Add(diff.GetType().FullName!);
                             owners.Add(typeof(DiffHighlightService).FullName!);
+                            if (diff is GrepHighlightService && view.Path.EndsWith("/grep", StringComparison.Ordinal))
+                            {
+                                diff.TextMarkers.Should().NotBeEmpty();
+                                editor.Editor.Text.Should().Contain("worker").And.NotContain("\u001b");
+                                owners.Add(typeof(AnsiEscapeUtilities).FullName!);
+                                owners.Add(typeof(HighlightInfo).FullName!);
+                            }
+
                             if (editor.LineNumbersControl is { IsEffectivelyVisible: true, Bounds.Width: > 0 })
                             {
                                 owners.Add(typeof(DiffViewerLineNumberControl).FullName!);
@@ -316,6 +330,13 @@ public sealed partial class PreviewabilityTests
 
                         foreach (var transformer in document.LineTransformers)
                         {
+                            if (transformer is GitUI.Theming.ThemeBasedHighlighting && view.Path.EndsWith("/sample.cs", StringComparison.Ordinal))
+                            {
+                                document.VisualLines.SelectMany(line => line.Elements).Should().Contain(element =>
+                                    element.TextRunProperties.ForegroundBrush is ISolidColorBrush);
+                                owners.Add(typeof(GitUI.Theming.HighlightingExtension).FullName!);
+                            }
+
                             for (Type? type = transformer.GetType(); type?.Assembly == typeof(FileViewer).Assembly; type = type.BaseType)
                             {
                                 owners.Add(type.FullName!);
@@ -767,7 +788,13 @@ public sealed partial class PreviewabilityTests
 
         Add(() => new SettingControlBindingsCaptureSurface());
         Add(() => new GitUI.CommandsDialogs.AboutBoxDialog.FormContributors());
-        Add(() => new GitUI.ConsoleEmulation.PlainText.PlainTextConsoleCommandRunner());
+        Add(() =>
+        {
+            GitUI.ConsoleEmulation.ConsoleEmulatorsRegistry registry = new(
+                [], Substitute.For<GitCommands.Settings.ISetting<bool>>(), Substitute.For<GitCommands.Settings.ISetting<string>>(),
+                Substitute.For<GitCommands.Settings.ISetting<string>>(), () => AppSettings.ConEmuConsoleFont);
+            return (GitUI.ConsoleEmulation.PlainText.PlainTextConsoleCommandRunner)registry.CreateCommandController();
+        });
         Add(() =>
         {
             IGitModule module = Substitute.For<IGitModule>();
@@ -839,7 +866,7 @@ public sealed partial class PreviewabilityTests
             "combined" => viewer.ViewCombinedDiffAsync(item, "@@@ -1,1 -1,1 +4,2 @@@\n--removed\n++added\n  context\n", null, null),
             "range" => viewer.ViewRangeDiffAsync("sample.cs", "  1: unchanged\n  -: removed\n  text: context\n"),
             "difftastic" => viewer.ViewDifftasticAsync("sample.cs", "sample.cs --- Text\n1 before\n"),
-            "grep" => viewer.ViewGrepAsync(item, "12:worker content\n"),
+            "grep" => viewer.ViewGrepAsync(item, "12:\u001b[31mworker\u001b[0m content\n"),
             "COMMIT_EDITMSG" => viewer.ViewTextAsync(mode, "Summary\n\nDescription\n# Comment", CancellationToken.None),
             "git-rebase-todo" => viewer.ViewTextAsync(mode, "pick 1234567 Summary\n# Comment", CancellationToken.None),
             _ => viewer.ViewTextAsync(mode, "public class Sample { }", CancellationToken.None),
