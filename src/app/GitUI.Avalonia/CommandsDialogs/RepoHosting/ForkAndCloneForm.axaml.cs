@@ -403,8 +403,9 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         ContentControl firstHeader = isSearchResult ? columnHeaderSearchName : columnHeaderMyReposName;
         Grid header = (Grid)(firstHeader.Parent
             ?? throw new InvalidOperationException("The repository list header is not attached to its column grid."));
-        header.ColumnDefinitions = WinFormsListViewColumnSizer.CreateColumns(
-            isSearchResult ? _searchResultColumnWidths : _myRepositoryColumnWidths);
+        double[] widths = isSearchResult ? _searchResultColumnWidths : _myRepositoryColumnWidths;
+        header.ColumnDefinitions = WinFormsListViewColumnSizer.CreateColumns(widths);
+        ListGridLines.SetColumns(isSearchResult ? searchResultsLV : myReposLV, widths);
     }
 
     private void _forkBtn_Click(object sender, EventArgs e)

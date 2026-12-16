@@ -93,6 +93,39 @@ public sealed class BranchOperationsTests
     }
 
     [AvaloniaTest]
+    public void FormDeleteRemoteBranch_should_focus_and_select_the_default_branch_without_enabling_delete()
+    {
+        IGitRef remote = Substitute.For<IGitRef>();
+        remote.Name.Returns("origin/display/release");
+        remote.CompleteName.Returns("refs/remotes/origin/display/release");
+        remote.IsRemote.Returns(true);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetMergedRemoteBranches().Returns([]);
+        module.GetRemoteNames().Returns(["origin"]);
+        module.GetRefs(RefsFilter.Remotes).Returns([remote]);
+        module.GetRefs(RefsFilter.Heads).Returns([]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormDeleteRemoteBranch form = new(commands, remote.Name);
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            BranchComboBox selector = form.FindControl<BranchComboBox>("Branches")!;
+            ComboBox combo = selector.FindControl<ComboBox>("branches")!;
+            TextBox edit = combo.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "PART_EditableTextBox");
+            form.FindControl<Button>("Delete")!.IsEnabled.Should().BeFalse();
+            edit.Text.Should().Be(remote.Name);
+            edit.IsFocused.Should().BeTrue();
+            edit.SelectedText.Should().Be(remote.Name);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormDeleteRemoteBranch_should_show_local_tracking_candidates_for_the_selected_remote()
     {
         IGitRef remote = Substitute.For<IGitRef>();

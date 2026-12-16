@@ -312,7 +312,7 @@ public sealed class DashboardTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             ((Avalonia.Media.SolidColorBrush)caption.Foreground!).Color.Should().Be(Avalonia.Media.Color.Parse("#003399"));
-            ((Avalonia.Media.SolidColorBrush)task.Foreground!).Color.Should().Be(Avalonia.Media.Color.Parse("#0066CC"));
+            ((Avalonia.Media.SolidColorBrush)task.Foreground!).Color.Should().Be(Avalonia.Media.Color.Parse("#426B9F"));
             ((Avalonia.Media.SolidColorBrush)divider.Background!).Color.Should().Be(Avalonia.Media.Color.Parse("#2D2D2D"));
             task.Parent.Should().BeSameAs(header, "theme changes must repaint the existing group, not clear repository selection");
         }

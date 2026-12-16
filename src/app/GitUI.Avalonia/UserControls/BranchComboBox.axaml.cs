@@ -2,6 +2,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.Compat;
@@ -114,7 +115,10 @@ public partial class BranchComboBox : GitExtensionsControl
         OnSelectedValueChanged();
     }
 
-    public void Select() => branches.Focus();
+    public void Select() => Focus();
+
+    // Avalonia UserControl does not forward WinForms Focus to the nested editable combo.
+    public bool Focus() => branches.Focus(NavigationMethod.Tab);
 
     private void selectMultipleBranchesButton_Click(object? sender, EventArgs e)
     {

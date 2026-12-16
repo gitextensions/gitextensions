@@ -124,6 +124,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         delete.IsCheckedChanged += (_, _) => gitObject.Delete = delete.IsChecked == true;
         Grid.SetColumn(delete, 6);
         row.Children.Add(delete);
+        GitUI.Compat.ListGridLines.AddColumnDividers(row);
         return row;
 
         static TextBlock CreateCell(string text, int column)

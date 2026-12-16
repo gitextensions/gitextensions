@@ -99,6 +99,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
         sha1.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;
         sha1.TextWrapping = TextWrapping.Wrap;
         row.Children.Add(sha1);
+        ListGridLines.AddColumnDividers(row);
         return row;
 
         static TextBlock CreateCell(string text, int column, TextDecorationCollection? textDecorations)
