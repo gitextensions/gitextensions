@@ -73,6 +73,7 @@ public sealed class TypographyAndMetricsTests
                 TextBlock label = form.FindControl<TextBlock>("lblSelectFiles")!;
                 TextBox path = form.FindControl<TextBox>("txtFilePath")!;
                 Button browse = form.FindControl<Button>("btnBrowse")!;
+                browse.GetVisualDescendants().OfType<Border>().Should().ContainSingle(border => border.Name == "PART_NativeButtonChrome");
                 Button ok = form.FindControl<Button>("btnOk")!;
 
                 form.Bounds.Width.Should().BeApproximately(549, 0.8, "the {0:P0} capture should preserve the Designer client width", scale);

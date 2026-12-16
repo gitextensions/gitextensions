@@ -477,12 +477,19 @@ public sealed class CloneAndInitTests
 
             TextBlock info = form.FindControl<TextBlock>("Info")!;
             info.Bounds.Height.Should().BeGreaterThanOrEqualTo(info.FontSize * 2);
+            info.Parent.Should().BeOfType<Border>().Which.BorderThickness.Should().Be(new Avalonia.Thickness(1));
             form.MinHeight.Should().Be(form.MaxHeight);
             form.CanResize.Should().BeTrue();
             foreach (string name in new[] { "Ok", "LoadSSHKey", "FromBrowse", "ToBrowse" })
             {
                 Button button = form.FindControl<Button>(name)!;
                 button.Measure(Avalonia.Size.Infinity);
+                button.GetVisualDescendants().OfType<Border>().Should().ContainSingle(border => border.Name == "PART_NativeButtonChrome");
+                if (name is "FromBrowse" or "ToBrowse")
+                {
+                    button.HorizontalContentAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Stretch);
+                }
+
                 button.Bounds.Height.Should().BeGreaterThanOrEqualTo(button.DesiredSize.Height - button.Margin.Top - button.Margin.Bottom);
                 button.Bounds.Width.Should().BeGreaterThanOrEqualTo(button.DesiredSize.Width - button.Margin.Left - button.Margin.Right);
             }

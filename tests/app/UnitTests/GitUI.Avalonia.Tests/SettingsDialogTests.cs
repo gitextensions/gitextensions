@@ -231,6 +231,7 @@ public sealed class SettingsDialogTests
             gitStatus.Bounds.Width.Should().Be(615);
             gitRepair.Bounds.Size.Should().Be(new Avalonia.Size(85, 30));
             checklist.FindControl<Button>("Rescan")!.Bounds.Size.Should().Be(new Avalonia.Size(150, 30));
+            checklist.FindControl<Button>("Rescan")!.GetVisualDescendants().OfType<Border>().Should().ContainSingle(border => border.Name == "PART_NativeButtonChrome");
         }
         finally
         {

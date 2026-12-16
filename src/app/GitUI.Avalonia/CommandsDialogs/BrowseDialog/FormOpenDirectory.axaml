@@ -27,18 +27,18 @@
               IsEditable="True" />
     <compat:IconButton x:Name="folderGoUpButton"
                        Grid.Row="1" Grid.Column="3"
-                       Classes="gitextensions-icon-only"
+                       Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                        Width="26" Height="25"
                        compat:TranslationCompat.ToolTipPropertyName="toolTip1"
                        AutomationProperties.Name="Go to parent directory..."
                        Icon="{x:Static properties:Images.NavigateUp}" />
-    <compat:IconButton x:Name="folderBrowserButton"
+    <compat:IconButton x:Name="folderBrowserButton" Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                        Grid.Row="1" Grid.Column="5"
                        Width="135" Height="25"
                        Content="_Browse..."
                        Icon="{x:Static properties:Images.BrowseFileExplorer}" />
 
-    <compat:IconButton x:Name="Load"
+    <compat:IconButton x:Name="Load" Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                        Grid.Row="3" Grid.Column="3" Grid.ColumnSpan="3"
                        Width="164" Height="25"
                        Content="Open"
