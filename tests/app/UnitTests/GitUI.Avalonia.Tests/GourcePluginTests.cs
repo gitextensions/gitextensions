@@ -12,6 +12,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
@@ -294,6 +295,9 @@ public sealed class GourcePluginTests
         form.Show();
         Dispatcher.UIThread.RunJobs();
 
+        form.FindControl<Button>("button1")!.IsFocused.Should().BeTrue();
+        TextBlock link = form.FindControl<HyperlinkButton>("linkLabel1")!.GetVisualDescendants().OfType<TextBlock>().Single();
+        link.TextDecorations.Should().ContainSingle();
         form.ClickControl(form.FindControl<Button>("GourceBrowse")!);
         form.ClickControl(form.FindControl<Button>("WorkingDirBrowse")!);
 

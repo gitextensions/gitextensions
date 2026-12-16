@@ -221,6 +221,7 @@
       <SolidColorBrush x:Key="GitExtensionsRebaseDropBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsBranchSearchBorderBrush" Color="LightGray" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
+      <SolidColorBrush x:Key="GitExtensionsSystemLinkForegroundBrush" Color="Blue" />
       <SolidColorBrush x:Key="GitExtensionsChecklistStatusHoverBrush" Color="#C0C0FF" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRemovedBrush" Color="#FF0000" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRenamedBrush" Color="#BD7CFF" />
@@ -455,6 +456,8 @@
           <SolidColorBrush x:Key="GitExtensionsDataGridViewSelectionBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeGroupBoxBorderBrush" Color="#DCDCDC" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonBackgroundBrush" Color="#FDFDFD" />
+          <SolidColorBrush x:Key="GitExtensionsControlDarkActionBrush" Color="#FDFDFD" />
+          <SolidColorBrush x:Key="GitExtensionsControlDarkDisabledActionBrush" Color="#F9F9F9" />
           <x:Boolean x:Key="GitExtensionsNativeFlatButtonDarkMode">False</x:Boolean>
           <x:Boolean x:Key="GitExtensionsNativeToolStripSplitUseSystemVisualStyle">True</x:Boolean>
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripSplitProfessionalSelectedBrush" Color="#B3D7F2" />
@@ -516,7 +519,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#B2C1E0" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#858585" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#F6F6F6" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorControlDarkBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorInfoBrush" Color="#FFFFE1" />
@@ -722,6 +725,8 @@
           <SolidColorBrush x:Key="GitExtensionsDataGridViewSelectionBackgroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeGroupBoxBorderBrush" Color="#DCDCDC" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonBackgroundBrush" Color="#333333" />
+          <SolidColorBrush x:Key="GitExtensionsControlDarkActionBrush" Color="#4A4A4A" />
+          <SolidColorBrush x:Key="GitExtensionsControlDarkDisabledActionBrush" Color="#4A4A4A" />
           <x:Boolean x:Key="GitExtensionsNativeFlatButtonDarkMode">True</x:Boolean>
           <x:Boolean x:Key="GitExtensionsNativeToolStripSplitUseSystemVisualStyle">False</x:Boolean>
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripSplitProfessionalSelectedBrush" Color="#2F4159" />
@@ -1206,7 +1211,11 @@
   <Style Selector="TextBox.gitextensions-native-disabled-rich-edit:disabled /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledRichEditBackgroundBrush}" />
   </Style>
-  <Style Selector="TextBlock.gitextensions-native-disabled-caption:disabled">
+  <Style Selector="TextBlock.gitextensions-native-disabled-caption:disabled,
+                   HeaderedContentControl.gitextensions-group-box:disabled TextBlock.gitextensions-native-disabled-caption">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+  </Style>
+  <Style Selector="HeaderedContentControl.gitextensions-group-box:disabled /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
@@ -1883,6 +1892,12 @@
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
   </Style>
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter TextBlock">
+    <Setter Property="TextDecorations" Value="Underline" />
+  </Style>
+  <Style Selector="HyperlinkButton.gitextensions-system-link">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsSystemLinkForegroundBrush}" />
+  </Style>
   <Style Selector="compat|XhtmlTextBlock HyperlinkButton">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
   </Style>
@@ -2385,6 +2400,10 @@
   <Style Selector="PathIcon.gitextensions-grid-sort">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
+  <!-- A native DataGridView can receive focus before the first row has been realized. -->
+  <Style Selector="ListBox.gitextensions-data-grid-rows">
+    <Setter Property="Focusable" Value="True" />
+  </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows /template/ Border#border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
@@ -2473,6 +2492,17 @@
   <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
                    ListBox.gitextensions-data-grid-rows:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-data-grid-rows.gitextensions-cell-select ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBox.gitextensions-data-grid-rows.gitextensions-cell-select:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-cell-select ListBoxItem:selected Border.gitextensions-cell-highlight">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-cell-select ListBoxItem:selected TextBlock.gitextensions-current-cell">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSelectionForegroundBrush}" />
   </Style>
   <Style Selector="ListBox.gitextensions-native-list-box-selection ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter,
@@ -3009,6 +3039,12 @@
                    Button.gitextensions-dialog-action:disabled /template/ Border#PART_NativeButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonDisabledBorderBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-control-dark-action:not(:pointerover):not(:disabled) /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlDarkActionBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-control-dark-action:disabled /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlDarkDisabledActionBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=True]:disabled /template/ Border#PART_NativeButtonChrome,
                    Button.gitextensions-dialog-action[IsDefault=True]:disabled /template/ Border#PART_NativeButtonChrome">

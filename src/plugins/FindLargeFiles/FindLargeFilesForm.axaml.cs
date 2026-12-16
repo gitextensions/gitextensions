@@ -19,7 +19,6 @@ using GitUI;
 using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 using AvaloniaCheckBox = Avalonia.Controls.CheckBox;
-using AvaloniaControl = Avalonia.Controls.Control;
 using MessageBoxes = GitUI.MessageBoxes;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -67,7 +66,16 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
     private void WireControls()
     {
-        BranchesGrid.ItemTemplate = new FuncDataTemplate<GitObject>(CreateGitObjectRow, supportsRecycling: false);
+        // WinForms selects a cell rather than the full row in this grid.
+        Action<Grid> prepareRow = GitUI.Compat.ListGridLines.TrackCellSelection(BranchesGrid);
+        BranchesGrid.ItemTemplate = new FuncDataTemplate<GitObject>(
+            (item, scope) =>
+            {
+                Grid row = CreateGitObjectRow(item, scope);
+                prepareRow(row);
+                return row;
+            },
+            supportsRecycling: false);
         sHADataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
         pathDataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
         sizeDataGridViewTextBoxColumn.PointerReleased += Header_PointerReleased;
@@ -87,7 +95,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         base.OnClosed(e);
     }
 
-    private AvaloniaControl CreateGitObjectRow(GitObject? gitObject, INameScope? nameScope)
+    private Grid CreateGitObjectRow(GitObject? gitObject, INameScope? nameScope)
     {
         // Shared auto columns mirror the WinForms grid's DisplayedCells sizing.
         Grid row = new()
@@ -430,7 +438,9 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
             rows = rows.Reverse();
         }
 
+        object? selected = BranchesGrid.SelectedItem;
         BranchesGrid.ItemsSource = rows.ToList();
+        BranchesGrid.SelectedItem = selected ?? BranchesGrid.Items.Cast<GitObject>().FirstOrDefault();
     }
 
     private static string GenerateCommand(IEnumerable<GitObject> gitObjects, bool useWindowsBatch)

@@ -445,6 +445,8 @@ public sealed class DiffPatchDialogTests
             StackPanel branch = form.FindControl<StackPanel>("flowLayoutPanelBranch")!;
             Button create = form.FindControl<Button>("FormatPatch")!;
 
+            output.IsKeyboardFocusWithin.Should().BeTrue();
+            revisions.CanFocusRevisionGridWhenShown!().Should().BeFalse();
             root.Bounds.Should().Be(new Avalonia.Rect(0, 0, 824, 532));
             saveTo.Bounds.Should().Be(new Avalonia.Rect(3, 3, 818, 28));
             patches.Bounds.Should().Be(new Avalonia.Rect(3, 0, 40, 20));

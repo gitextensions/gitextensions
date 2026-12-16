@@ -77,7 +77,7 @@
     </Grid>
 
     <HeaderedContentControl x:Name="groupBox1"
-                            Classes="gitextensions-group-box"
+                            Classes="gitextensions-group-box gitextensions-native-group-border"
                             Grid.Row="1"
                             Margin="15,2,12,12"
                             Header="Result">
@@ -105,7 +105,7 @@
                  ScrollViewer.VerticalScrollBarVisibility="Auto" />
 
         <HeaderedContentControl x:Name="groupBoxCopy"
-                                Classes="gitextensions-group-box"
+                                Classes="gitextensions-group-box gitextensions-native-group-border"
                                 Grid.Row="2"
                                 IsEnabled="False"
                                 Header="Copy to clipboard">

@@ -6,9 +6,11 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils.GitUI.Theming;
 using AvaloniaApplication = Avalonia.Application;
 using AvaloniaFontFamily = Avalonia.Media.FontFamily;
 using AvaloniaPoint = Avalonia.Point;
+using DrawingColor = System.Drawing.Color;
 using MediaColor = Avalonia.Media.Color;
 
 namespace GitExtensions.Plugins.GitImpact;
@@ -44,9 +46,6 @@ public partial class ImpactControl : UserControl, IDisposable
     private const double LinesFontSize = 10 * 96d / 72d;
     private const double ScrollBarHeight = 16;
     private const double WheelScrollDistance = 120;
-    private const double DarkBackgroundLuminanceThreshold = 0.35;
-    private const double DarkAuthorLuminanceThreshold = 0.25;
-    private const double DarkAuthorLighteningFactor = 0.35;
     private const double WeekFontSize = 8 * 96d / 72d;
 
     private readonly Lock _dataLock = new();
@@ -430,8 +429,9 @@ public partial class ImpactControl : UserControl, IDisposable
                     // Create a new random brush for the author if none exists yet
                     if (!_brushes.ContainsKey(author))
                     {
-                        int colorValue = author.GetHashCode() | unchecked((int)0xFF000000);
-                        MediaColor color = AdaptAuthorColor(MediaColor.FromUInt32(unchecked((uint)colorValue)));
+                        // Preserve the source's process-local author hash and shared background adaptation.
+                        DrawingColor adapted = DrawingColor.FromArgb(author.GetHashCode() | unchecked((int)0xFF000000)).AdaptBackColor();
+                        MediaColor color = MediaColor.FromArgb(adapted.A, adapted.R, adapted.G, adapted.B);
                         _brushes.Add(author, new SolidColorBrush(color));
                     }
 
@@ -631,24 +631,4 @@ public partial class ImpactControl : UserControl, IDisposable
             && resource is IBrush brush
                 ? brush
                 : fallback;
-
-    private MediaColor AdaptAuthorColor(MediaColor color)
-    {
-        IBrush backgroundBrush = GetResourceBrush("GitExtensionsWindowBackgroundBrush", Brushes.White);
-        if (backgroundBrush is not ISolidColorBrush solidBackground
-            || GetLuminance(solidBackground.Color) >= DarkBackgroundLuminanceThreshold
-            || GetLuminance(color) >= DarkAuthorLuminanceThreshold)
-        {
-            return color;
-        }
-
-        return MediaColor.FromArgb(
-            color.A,
-            (byte)(color.R + ((255 - color.R) * DarkAuthorLighteningFactor)),
-            (byte)(color.G + ((255 - color.G) * DarkAuthorLighteningFactor)),
-            (byte)(color.B + ((255 - color.B) * DarkAuthorLighteningFactor)));
-
-        static double GetLuminance(MediaColor value)
-            => ((0.2126 * value.R) + (0.7152 * value.G) + (0.0722 * value.B)) / 255;
-    }
 }

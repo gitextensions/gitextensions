@@ -138,6 +138,19 @@ public sealed class FindLargeFilesPluginTests
 
             ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
             GitObject gitObject = grid.Items.Cast<GitObject>().Should().ContainSingle().Which;
+            grid.SelectedIndex.Should().Be(0);
+            form.UpdateLayout();
+            Border highlight = grid.GetVisualDescendants().OfType<Border>()
+                .Single(element => element.Classes.Contains("gitextensions-cell-highlight"));
+            Grid.GetColumn(highlight).Should().Be(0);
+            highlight.Background.Should().NotBeNull();
+            ListBoxItem row = (ListBoxItem)grid.ContainerFromIndex(0)!;
+            row.Focus();
+            form.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
+            form.KeyRelease(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
+            Grid.GetColumn(highlight).Should().Be(1);
+            form.ClickControl(row.GetVisualDescendants().OfType<TextBlock>().Single(cell => cell.Text == gitObject.SHA));
+            Grid.GetColumn(highlight).Should().Be(0);
             gitObject.Path.Should().Be("large.bin");
             gitObject.SizeInBytes.Should().Be(2048);
             gitObject.CommitCount.Should().Be(1);

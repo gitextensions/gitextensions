@@ -78,6 +78,7 @@ public sealed class ReleaseNotesGeneratorPluginTests
         form.MinHeight.Should().Be(454);
         form.FindControl<TextBox>("textBoxResult")!.IsReadOnly.Should().BeTrue();
         form.FindControl<Control>("groupBoxCopy")!.IsEnabled.Should().BeFalse();
+        form.FindControl<Control>("groupBoxCopy")!.Classes.Should().Contain("gitextensions-native-group-border");
         form.FindControl<Button>("buttonGenerate")!.Width.Should().Be(105);
         form.FindControl<Button>("buttonCopyAsHtml")!.Width.Should().Be(125);
 

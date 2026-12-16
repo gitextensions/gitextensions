@@ -49,6 +49,7 @@
                          Content="Create a _new branch:&#x0d;&#x0a;(from current commit)"
                          VerticalAlignment="Center" />
             <TextBox x:Name="txtNewBranchName"
+                     Classes="gitextensions-native-disabled-edit"
                      Grid.Row="1" Grid.Column="1"
                      VerticalAlignment="Center" />
           </Grid>

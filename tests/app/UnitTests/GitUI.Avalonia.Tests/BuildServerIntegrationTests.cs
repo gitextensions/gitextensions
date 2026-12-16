@@ -518,6 +518,8 @@ public sealed class BuildServerIntegrationTests
                 .Single(item => item.Tag is TeamCityIntegration.Build { Id: "BuildA" });
             ((TextBlock)build.Header!).Text.Should().Be("Build A (BuildA)");
             tree.SelectedItem.Should().BeSameAs(build);
+            tree.Classes.Should().Contain("gitextensions-explorer-tree");
+            buttonOK.IsDefault.Should().BeFalse();
             buttonOK.IsEnabled.Should().BeTrue();
 
             buttonOK.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

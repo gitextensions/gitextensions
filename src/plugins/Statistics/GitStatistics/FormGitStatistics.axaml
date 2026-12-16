@@ -19,7 +19,7 @@
       <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
     </Style>
     <Style Selector="Border.statisticsChart">
-      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabSelectedBackgroundBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabPageBackgroundBrush}" />
     </Style>
     <Style Selector="GridSplitter.statisticsSplitter">
       <Setter Property="Width" Value="6" />
