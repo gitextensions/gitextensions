@@ -1594,6 +1594,7 @@ internal sealed class ComponentStateDriver(Window host)
                 else if (text.TemplatedParent is NumericUpDown)
                 {
                     Brush("embedded focus rim", border.BorderBrush, "Transparent");
+                    Require(border.Child is null, "no inner spinner underline");
                 }
                 else if (!embedded && text.BorderThickness != default)
                 {
