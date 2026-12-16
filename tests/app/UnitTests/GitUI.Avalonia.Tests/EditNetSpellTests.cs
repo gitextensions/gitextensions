@@ -52,6 +52,32 @@ public sealed class EditNetSpellTests
     }
 
     [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [NonParallelizable]
+    public void EditNetSpell_should_use_bundled_dictionaries_when_the_windows_installation_has_none()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.Dictionary = "en-US";
+        AppSettings.GetTestAccessor().ApplicationExecutablePath = Path.Combine(Path.GetDirectoryName(settings.WindowPositionPath)!, "GitExtensions.exe");
+        Directory.Exists(AppSettings.GetDictionaryDir()).Should().BeFalse();
+
+        EditNetSpell control = new() { Text = "This sentnce has an error." };
+        EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            control.CheckSpelling();
+            accessor.DictionaryPath.Should().Be(Path.Combine(AppContext.BaseDirectory, "Dictionaries"));
+            accessor.MisspelledWords.Select(range => control.Text[range.Start..range.End]).Should().Contain("sentnce");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     [NonParallelizable]

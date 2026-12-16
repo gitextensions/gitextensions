@@ -116,6 +116,24 @@ public sealed class RemoteProcessRecoveryTests
     }
 
     [AvaloniaTest]
+    public async Task Remote_process_should_validate_the_configured_plink_before_resolving_the_command()
+    {
+        using AppSettingsTestScope settings = new();
+        string path = Path.Combine(_directory, "missing-plink");
+        AppSettings.Plink = path;
+        Action connect = () => FormRemoteProcess.TestAccessor.ConnectHost("example.invalid");
+        UserExternalOperationException error = connect.Should().Throw<UserExternalOperationException>().Which;
+        error.Context.Should().Contain(path);
+        error.InnerException.Should().BeOfType<FileNotFoundException>();
+
+        File.WriteAllText(path, string.Empty);
+        InvalidOperationException missing = new("Missing command interpreter");
+        Plink plink = new(new Executable(() => throw missing));
+        Func<Task> invoke = () => plink.ConnectAsync("example.invalid");
+        (await invoke.Should().ThrowAsync<InvalidOperationException>()).Which.Should().BeSameAs(missing);
+    }
+
+    [AvaloniaTest]
     [Platform(Include = "Win")]
     [TestCase("accepted then canceled")]
     [TestCase("blocked source edit")]

@@ -268,6 +268,22 @@ public sealed class FormPullTests
     }
 
     [AvaloniaTest]
+    public void FormPull_should_resolve_the_configured_merge_ref_when_the_branch_box_is_empty()
+    {
+        GitModule module = CreateRepositoryWithNewRemoteCommit(out _);
+        string branch = module.GetSelectedBranch();
+        module.SetSetting($"branch.{branch}.merge", $"refs/heads/{branch}");
+        using FormPull form = new(new GitUICommands(_serviceContainer, module), defaultRemoteBranch: null, defaultRemote: null, GitPullAction.Merge);
+        form.Show();
+        ComboBox branches = form.FindControl<ComboBox>("Branches")!;
+        branches.Text.Should().BeNullOrEmpty();
+        MethodInfo resolve = typeof(FormPull).GetMethod("CalculateRemoteBranchNameBasedOnBranchesText", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        resolve.Invoke(form, null).Should().Be(branch);
+        branches.Text = "release";
+        resolve.Invoke(form, null).Should().Be("release");
+    }
+
+    [AvaloniaTest]
     public void Pull_input_should_use_the_configured_upstream_and_leave_the_remote_branch_empty_on_reopen()
     {
         GitModule module = CreateRepositoryWithNewRemoteCommit(out ObjectId remoteCommit);

@@ -329,6 +329,9 @@ public sealed class GourcePluginTests
         using GourceStart form = new(executablePath, eventArgs, "--user-image-dir \"$(AVATARS)\"");
         GourceStartTestSupport.Accessor accessor = form.GetTestAccessor();
         ProcessStartInfo? launched = null;
+        string previousAvatar = Path.Combine(Path.GetTempPath(), "GitAvatars", Path.GetRandomFileName());
+        Directory.CreateDirectory(Path.GetDirectoryName(previousAvatar)!);
+        File.WriteAllText(previousAvatar, "previous author");
 
         accessor.StartGource(
             startInfo =>
@@ -338,6 +341,7 @@ public sealed class GourcePluginTests
             },
             avatars);
 
+        File.Exists(previousAvatar).Should().BeFalse();
         launched.Should().NotBeNull();
         launched!.FileName.Should().Be(executablePath);
         launched.WorkingDirectory.Should().Be(module.WorkingDir);
