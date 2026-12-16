@@ -4491,5 +4491,23 @@
     "status": "functional",
     "basedOn": "52d08e996c673df38d5eff1a34a59605597c773f",
     "notes": "Linked unchanged into GitUI.Avalonia for the same original report serialization and issue payload."
+  },
+  "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs": {
+    "twin": "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs",
+    "status": "functional",
+    "basedOn": "9e7ce54f6d793b69c260b192fac2663827905752",
+    "notes": "Port-only boundary. Routes shell launches through the desktop launcher or the XDG OpenURI portal."
+  },
+  "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs": {
+    "twin": "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs",
+    "status": "functional",
+    "basedOn": "9e7ce54f6d793b69c260b192fac2663827905752",
+    "notes": "Port-only boundary. Transfers clipboard data to and from the active desktop."
+  },
+  "src/app/GitUI.Avalonia/Compat/NativePicker.cs": {
+    "twin": "src/app/GitUI.Avalonia/Compat/NativePicker.cs",
+    "status": "functional",
+    "basedOn": "9e7ce54f6d793b69c260b192fac2663827905752",
+    "notes": "Port-only boundary. Delegates file and directory choice to the platform storage provider."
   }
 }

@@ -910,5 +910,17 @@
   "src/app/GitUI/LeftPanel/ContextMenu/IMenuItemsGenerator.cs": {
     "reason": "IMenuItemsGenerator declares a lookup contract. ToolStripItemWithKey pairs a key with a borrowed control. The menu generator creates and owns the items and the pair sets no visual state.",
     "sha256": "8991ecc8eaeef8ae8cc5d591400a72f22d16a439437b1fb1118c4f5631e4481f"
+  },
+  "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs": {
+    "reason": "AvaloniaOsShell owns no controls or visual states. Routes shell launches through the desktop launcher or the XDG OpenURI portal.",
+    "sha256": "aa5cecbce017c4251f0f3b908f7cfcf79b6621f512ca284d0ad730f3fd37c79c"
+  },
+  "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs": {
+    "reason": "AvaloniaClipboard owns no controls or visual states. Transfers clipboard data to and from the active desktop.",
+    "sha256": "020d361d094a9f580405ec689af7a8786b2692e5466c48f5f0568988bc6a2657"
+  },
+  "src/app/GitUI.Avalonia/Compat/NativePicker.cs": {
+    "reason": "NativePicker owns no controls or visual states. Delegates file and directory choice to the platform storage provider.",
+    "sha256": "1517d5f6ac296085b34327a54c1916eae8f31c274519ad60fe7a2e7cdd4ba2cc"
   }
 }

@@ -212,13 +212,17 @@ def evaluate(row, systems, calls=None):
         if proof and site["api"] != proof["api"]:
             raise ValueError(f"Mismatched API at {key}")
         tests = {system: sorted(hits.get(key, ())) for system, hits in systems.items()}
-        needed = ["windows", "linux"]
-        if site["requiresFlatpak"]:
+        # Keep OS checks on both desktops. Restrict only their statically dominated bodies.
+        system = site.get("operatingSystem")
+        if system not in (None, "windows", "linux", "macos"):
+            raise ValueError(f"Unknown OS requirement at {key}")
+        needed = ["windows", "linux"] if system is None else ([] if system == "macos" else [system])
+        if "linux" in needed and site["requiresFlatpak"]:
             needed.append("flatpak")
         missing = [system for system in needed if not tests.get(system)]
-        if site["conditional"] and not proof:
+        if needed and site["conditional"] and not proof:
             missing.append("branch proof")
-        result = dict(site, tests=tests, missing=missing)
+        result = dict(site, tests=tests, required=needed, missing=missing)
         if site["conditional"]:
             result["branch"] = proof
             result["lineHits"] = {system: len(hits.get(key[:2], ())) for system, hits in systems.items()}

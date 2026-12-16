@@ -209,6 +209,19 @@ run_flatpak_routes()
         FormVerify_should_start_Ctrl_S FormVerify_should_preserve_the_destination
         Working_directory_new_instance_should_launch Native_edit_should_handle_selection
         Update_install_policy_should_never_launch
+        FormBrowse_undo_last_commit Save_history_should_export FormPull_should_initialize_a_newly_pulled
+        FormPush_should_align_branch_headers FormRebase_should_update_the_selected_range
+        FormRemotes_should_block_draft_input Save_conflict_side_should_publish
+        OpenMergetool_should_forward_the_real_conflict_files FormSubmodules_should_remove_only
+        Cherry_pick_and_revert_should_block_apply Ssh_settings_input_should_restore
+        Browse_reveal_should AutoFindPuttyPaths_should FormAddSubmodule_should_block_draft_input Submodule_branch_picker_should_cancel
+        Reset_selected_lines_should_keep EditNetSpell_should_preserve_the_original_paste
+        FileStatusList_should_move_the_reviewed FileStatusList_should_preserve_exports
+        FormCommit_should_start_file_drag FormBrowse_quick_revision_filter_should_reload
+        FormFileHistory_should_allow_two FormCleanupRepository_should_block_filter
+        TestGetPlinkCompatibleUrl Clone_should_block_source_input Tools_menu_should_keep_the_current
+        Missing_git_find_action_should StartPushDialog_should_pull Selected_line_patch_failures_should
+        Git_tools_folder_input_should Filtered_HEAD_should_place_art
     )
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"

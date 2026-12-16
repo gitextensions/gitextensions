@@ -27,6 +27,24 @@ class PlatformCoverageTests(unittest.TestCase):
         row["platformSites"] = []
         self.assertFalse(evaluate(row, systems)["covered"])
 
+    def test_os_conditions_need_both_desktops_and_only_applicable_bodies_need_hits(self):
+        check = dict(path="View.cs", line=7, requiresFlatpak=False, conditional=False)
+        body = dict(check, line=8, requiresFlatpak=True, operatingSystem="windows")
+        row = dict(source="Source.cs", twin="View.cs", platformIssues=[], platformSites=[check, body])
+        systems = dict(windows={("View.cs", 7): {"Check"}, ("View.cs", 8): {"Run"}}, linux={})
+        evaluate = coverage["evaluate"]
+        self.assertFalse(evaluate(row, systems)["covered"])
+        systems["linux"]["View.cs", 7] = {"Check"}
+        self.assertTrue(evaluate(row, systems)["covered"])
+        body["operatingSystem"] = "linux"
+        self.assertEqual(evaluate(row, systems)["sites"][1]["missing"], ["linux", "flatpak"])
+        body["operatingSystem"] = "macos"
+        body["conditional"] = True
+        self.assertTrue(evaluate(row, systems)["covered"])
+        body["operatingSystem"] = "typo"
+        with self.assertRaises(ValueError):
+            evaluate(row, systems)
+
     def test_requires_a_passing_case_and_all_line_counters_in_the_same_session(self):
         with TemporaryDirectory() as temporary:
             directory = Path(temporary)

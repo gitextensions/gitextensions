@@ -41,9 +41,12 @@ assert report["stage"] == "completed" and report["error"] is None, report
 assert report["interfaces"] == {"fileChooser": True, "openUri": True}, report
 assert all(value is True for value in report["pickers"].values()), report
 assert all(value is True for value in report["shellActions"].values()), report
+assert report["confined"] and report["clipboardRoundTrip"] is True, report
+assert report["shell"] == "GitUI.Compat.AvaloniaOsShell", report
 manifest = {
     "schemaVersion": 1,
     "execution": "flatpak",
+    "clipboard": "AvaloniaClipboard and external xclip",
     "appId": app_id,
     "backendPresent": "passed",
     "pickerTransport": "org.freedesktop.portal.FileChooser",
@@ -51,7 +54,7 @@ manifest = {
     "defaultHandlerLaunchesObserved": 4,
     "openFileApplicationChooserAccepted": True,
     "pickerCancellationCompleted": True,
-    "backend": "wayland",
+    "backend": "x11",
     "settingsIsolation": "temporaryXdgHomeInsideDedicatedFlatpakId",
     "repositoryLocation": "outsideWorkingTree",
     "reports": ["present/report.json"],
@@ -109,6 +112,7 @@ app="$repo_root/artifacts/Debug/bin/GitExtensions.Avalonia/net10.0/GitExtensions
 if [[ -z "$flatpak_app_id" ]]; then
     [[ -x "$app" ]] || { echo "error: build the Avalonia solution before running the portal sweep" >&2; exit 2; }
 else
+    command -v xclip >/dev/null || { echo "error: xclip is required for independent clipboard verification" >&2; exit 2; }
     command -v flatpak >/dev/null 2>&1 || { echo "error: 'flatpak' is required" >&2; exit 2; }
     flatpak info --user "$flatpak_app_id" >/dev/null
 fi
@@ -278,10 +282,9 @@ fi
 if [[ -n "$flatpak_app_id" ]]; then
     env HOME="$flatpak_host_home" XDG_DATA_HOME="$flatpak_host_data_home" \
     flatpak run --user \
-        --nosocket=x11 \
-        --nosocket=fallback-x11 \
+        --socket=x11 \
+        --nosocket=wayland \
         --env=XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" \
-        --env=WAYLAND_DISPLAY="$WAYLAND_DISPLAY" \
         --env=XDG_CONFIG_HOME="$XDG_CONFIG_HOME" \
         --env=XDG_DATA_HOME="$XDG_DATA_HOME" \
         --env=HOST_XDG_DATA_HOME="$XDG_DATA_HOME" \
@@ -340,7 +343,7 @@ complete_picker()
     done
     [[ -n "$window" ]] || { echo "error: portal dialog '$title' was not found" >&2; return 1; }
     DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt"
-    DISPLAY="$host_display" xdotool windowactivate --sync "$window" 2>/dev/null || true
+    DISPLAY="$host_display" xdotool windowfocus --sync "$window" 2>/dev/null || true
     DISPLAY="$host_display" xdotool key ctrl+l
     sleep 0.25
     DISPLAY="$host_display" xdotool type --clearmodifiers "$selection"
@@ -382,7 +385,7 @@ cancel_picker()
     done
     [[ -n "$window" ]] || { echo "error: portal cancel dialog '$title' was not found" >&2; return 1; }
     DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt"
-    DISPLAY="$host_display" xdotool windowactivate --sync "$window" 2>/dev/null || true
+    DISPLAY="$host_display" xdotool windowfocus --sync "$window" 2>/dev/null || true
     DISPLAY="$host_display" xdotool key Escape
     for _ in {1..40}; do
         if [[ -s "$report" ]] && ! python3 - "$report" "$stage" <<'PY'
@@ -414,7 +417,7 @@ complete_app_chooser()
     done
     [[ -n "$window" ]] || { echo "error: portal application chooser was not found" >&2; return 1; }
     DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt"
-    DISPLAY="$host_display" xdotool windowactivate --sync "$window" 2>/dev/null || true
+    DISPLAY="$host_display" xdotool windowfocus --sync "$window" 2>/dev/null || true
     DISPLAY="$host_display" xdotool key Down
     DISPLAY="$host_display" xdotool key Return
     for _ in {1..40}; do
@@ -442,11 +445,18 @@ if [[ "$mode" == "present" ]]; then
     complete_picker saveFilePicker 'P8.2 Save file' "$probe_root/p82-saved.txt"
     cancel_picker cancelFilePicker 'P8.3 Cancel file'
     complete_app_chooser
+    if [[ -n "$flatpak_app_id" ]]; then
+        wait_for_stage clipboard
+        host_window=$(xdotool search --onlyvisible --name '^repository .*Git Extensions' | head -1)
+        xdotool windowfocus --sync "$host_window" key F12
+    fi
 fi
 wait_for_stage completed
 
 if [[ -n "$flatpak_app_id" ]]; then
     cp "$report" "$report_output"
+    timeout 10s xclip -o -selection clipboard > "$evidence_dir/clipboard.txt"
+    grep -Fx "$fixture_file" "$evidence_dir/clipboard.txt" >/dev/null
 fi
 
 if grep -Eiq 'Unhandled exception|fatal error|JIT debugger' "$stdout_log" "$stderr_log"; then
@@ -480,6 +490,22 @@ expected = Counter({str(Path(sys.argv[2])): 2, str(Path(sys.argv[3])): 1,
                     "https://portal-p82.example.invalid/": 1})
 assert Counter(lines) == expected, ("file, chooser, directory and URI must reach the recorder", lines)
 PYLAUNCH
+    python3 - "$dbus_log" <<'PYREQUEST'
+from pathlib import Path
+import re
+import sys
+
+requests = re.split(r"^method call ", Path(sys.argv[1]).read_text(), flags=re.M)
+for interface, method, argument in [
+    ("FileChooser", "OpenFile", "P8.2 Open file"),
+    ("FileChooser", "OpenFile", "P8.2 Open folder"),
+    ("FileChooser", "SaveFile", "P8.2 Save file"),
+    ("FileChooser", "OpenFile", "P8.3 Cancel file"),
+    ("OpenURI", "OpenURI", "https://portal-p82.example.invalid/"),
+]:
+    header = f"interface=org.freedesktop.portal.{interface}; member={method}"
+    assert any(header in request and f'string "{argument}"' in request for request in requests), (header, argument)
+PYREQUEST
     grep -E 'OpenFile|SaveFile|OpenURI|OpenDirectory' "$dbus_log" > "$evidence_dir/portal-methods.txt"
     for member in OpenFile SaveFile OpenURI OpenDirectory; do
         grep -F "member=$member" "$evidence_dir/portal-methods.txt" >/dev/null

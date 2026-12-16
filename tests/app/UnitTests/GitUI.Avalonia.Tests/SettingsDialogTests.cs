@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using Avalonia;
 using Avalonia.Automation;
@@ -52,6 +53,45 @@ public sealed class SettingsDialogTests
     public void SetUp()
     {
         GitUI.ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+    }
+
+    [AvaloniaTest]
+    [TestCase("plink.exe")]
+    [TestCase("TortoisePlink.exe")]
+    public void AutoFindPuttyPaths_should_find_all_three_tools_and_keep_an_existing_path(string client)
+    {
+        using GitModuleTestHelper repository = new("putty-tools");
+        string directory = repository.Module.WorkingDir;
+        string existing = Path.Join(directory, "custom.exe");
+        string plink = Path.Join(directory, client);
+        string pageant = Path.Join(directory, "pageant.exe");
+        File.WriteAllText(existing, string.Empty);
+        File.WriteAllText(plink, string.Empty);
+        SshSettingsPage page = new();
+        page.FindControl<TextBox>("PuttygenPath")!.Text = existing;
+
+        AutoFindPuttyPathsInDir(page, directory).Should().BeFalse();
+        File.WriteAllText(pageant, string.Empty);
+        AutoFindPuttyPathsInDir(page, directory).Should().BeTrue();
+
+        page.FindControl<TextBox>("PlinkPath")!.Text.Should().Be(plink);
+        page.FindControl<TextBox>("PuttygenPath")!.Text.Should().Be(existing);
+        page.FindControl<TextBox>("PageantPath")!.Text.Should().Be(pageant);
+    }
+
+    // parity-scaffolding: run directory discovery without relying on the Windows installer registry.
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern bool AutoFindPuttyPathsInDir(SshSettingsPage page, string directory);
+
+    [AvaloniaTest]
+    [Platform("Linux")]
+    public void AutoFindPuttyPaths_should_leave_the_paths_empty_without_a_Windows_installation()
+    {
+        SshSettingsPage page = new();
+        page.AutoFindPuttyPaths().Should().BeFalse();
+        page.FindControl<TextBox>("PlinkPath")!.Text.Should().BeNullOrEmpty();
+        page.FindControl<TextBox>("PuttygenPath")!.Text.Should().BeNullOrEmpty();
+        page.FindControl<TextBox>("PageantPath")!.Text.Should().BeNullOrEmpty();
     }
 
     [AvaloniaTest]
