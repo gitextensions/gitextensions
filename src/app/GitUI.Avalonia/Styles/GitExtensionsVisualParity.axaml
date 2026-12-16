@@ -595,11 +595,17 @@
           <SolidColorBrush x:Key="GitExtensionsInvalidFilterBackgroundBrush"
                            Color="#FFC8C8" />
           <SolidColorBrush x:Key="GitExtensionsResetSoftBackgroundBrush" Color="#80FF80" />
+          <SolidColorBrush x:Key="GitExtensionsValidSettingBackgroundBrush" Color="#80FF80" />
           <SolidColorBrush x:Key="GitExtensionsResetMixedBackgroundBrush" Color="#FFFF80" />
+          <SolidColorBrush x:Key="GitExtensionsWarningSettingBackgroundBrush" Color="#FFFF80" />
           <SolidColorBrush x:Key="GitExtensionsResetHardBackgroundBrush" Color="#FF8080" />
+          <SolidColorBrush x:Key="GitExtensionsInvalidSettingBackgroundBrush" Color="#FF8080" />
           <SolidColorBrush x:Key="GitExtensionsResetSoftForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsValidSettingForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsResetMixedForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsWarningSettingForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsResetHardForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsInvalidSettingForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsDiffEditorBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsDiffTextBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsDiffLineNumberBackgroundBrush" Color="#EBEBEB" />
@@ -854,11 +860,17 @@
           <SolidColorBrush x:Key="GitExtensionsInvalidFilterBackgroundBrush"
                            Color="#453030" />
           <SolidColorBrush x:Key="GitExtensionsResetSoftBackgroundBrush" Color="#63BE63" />
+          <SolidColorBrush x:Key="GitExtensionsValidSettingBackgroundBrush" Color="#63BE63" />
           <SolidColorBrush x:Key="GitExtensionsResetMixedBackgroundBrush" Color="#BEBE63" />
+          <SolidColorBrush x:Key="GitExtensionsWarningSettingBackgroundBrush" Color="#BEBE63" />
           <SolidColorBrush x:Key="GitExtensionsResetHardBackgroundBrush" Color="#BE6363" />
+          <SolidColorBrush x:Key="GitExtensionsInvalidSettingBackgroundBrush" Color="#BE6363" />
           <SolidColorBrush x:Key="GitExtensionsResetSoftForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsValidSettingForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsResetMixedForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsWarningSettingForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsResetHardForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsInvalidSettingForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsDiffEditorBackgroundBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsDiffTextBrush" Color="#F1F1F1" />
           <SolidColorBrush x:Key="GitExtensionsDiffLineNumberBackgroundBrush" Color="#252526" />
@@ -3021,6 +3033,18 @@
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.checklist-status.gitextensions-setting-valid">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsValidSettingBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsValidSettingForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.checklist-status.gitextensions-setting-warning">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWarningSettingBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWarningSettingForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.checklist-status.gitextensions-setting-invalid">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsInvalidSettingBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsInvalidSettingForegroundBrush}" />
   </Style>
   <Style Selector="Button.checklist-status:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsChecklistStatusHoverBrush}" />

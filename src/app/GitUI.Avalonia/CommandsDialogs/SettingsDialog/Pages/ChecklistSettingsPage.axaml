@@ -11,7 +11,7 @@
                 VerticalScrollBarVisibility="Auto">
     <HeaderedContentControl x:Name="groupBox1"
                             compat:TranslationCompat.TranslateText="False"
-                            Classes="gitextensions-group-box"
+                            Classes="gitextensions-group-box gitextensions-native-group-border"
                             Header=""
                             MinWidth="680"
                             Padding="0"

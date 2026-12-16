@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Avalonia.Controls;
-using Avalonia.Media;
 using GitCommands;
 using GitCommands.Config;
 using GitCommands.DiffMergeTools;
@@ -10,7 +9,6 @@ using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Ssh;
-using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
 using GitUI.Compat;
 using ResourceManager;
@@ -217,20 +215,13 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
         SaveAndRescan_Click(sender, e);
     }
 
-    private static void SetStatusColors(Button settingButton, System.Drawing.Color background)
+    // OtherColors is part of the Windows-only source set. The same status palette is
+    // published by AvaloniaThemeResources so an open page follows theme changes.
+    private static void SetStatusColors(Button settingButton, string status)
     {
-        settingButton.Background = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(background));
-        settingButton.Foreground = new SolidColorBrush(
-            AvaloniaThemeResources.ToMediaColor(ColorHelper.GetTextColor(background)));
-    }
-
-    // OtherColors is part of the Windows-only source set; preserve its exact portable color formula here.
-    private static System.Drawing.Color GetStatusColor(int red, int green, int blue)
-    {
-        System.Drawing.Color color = System.Drawing.Color.FromArgb(red, green, blue);
-        return WinFormsShims.Application.SystemColorMode == WinFormsShims.SystemColorMode.Dark
-            ? color.DimColor()
-            : color;
+        settingButton.Classes.Set("gitextensions-setting-valid", status == "valid");
+        settingButton.Classes.Set("gitextensions-setting-warning", status == "warning");
+        settingButton.Classes.Set("gitextensions-setting-invalid", status == "invalid");
     }
 
     private void ShellExtensionsRegistered_Click(object? sender, EventArgs e)
@@ -640,7 +631,7 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
     /// </summary>
     private static void RenderSettingSet(Button settingButton, Button settingFixButton, string text)
     {
-        SetStatusColors(settingButton, GetStatusColor(128, 255, 128));
+        SetStatusColors(settingButton, "valid");
         settingButton.Content = text;
         settingFixButton.IsVisible = false;
     }
@@ -650,14 +641,14 @@ public sealed partial class ChecklistSettingsPage : SettingsPageWithHeader
     /// </summary>
     private static void RenderSettingUnset(Button settingButton, Button settingFixButton, string text)
     {
-        SetStatusColors(settingButton, GetStatusColor(255, 128, 128));
+        SetStatusColors(settingButton, "invalid");
         settingButton.Content = text;
         settingFixButton.IsVisible = true;
     }
 
     private static void RenderSettingNotRecommended(Button settingButton, Button settingFixButton, string text)
     {
-        SetStatusColors(settingButton, GetStatusColor(255, 255, 128));
+        SetStatusColors(settingButton, "warning");
         settingButton.Content = text;
         settingFixButton.IsVisible = true;
     }

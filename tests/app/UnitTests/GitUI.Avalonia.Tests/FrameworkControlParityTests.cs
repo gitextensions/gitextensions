@@ -1063,6 +1063,30 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase("Valid", "Soft")]
+    [TestCase("Invalid", "Hard")]
+    [TestCase("Warning", "Mixed")]
+    public void Checklist_status_should_follow_the_original_palette_across_theme_changes(string status, string palette)
+    {
+        Button button = new() { Classes = { "checklist-status", "gitextensions-setting-" + status.ToLowerInvariant() } };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                window.RequestedThemeVariant = theme;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(button.Background).Should().Be(GetResourceColor($"GitExtensionsReset{palette}BackgroundBrush", theme));
+                GetColor(button.Foreground).Should().Be(GetResourceColor($"GitExtensionsReset{palette}ForegroundBrush", theme));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Settings_input_templates_should_use_native_disabled_colors(bool dark)

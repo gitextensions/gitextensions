@@ -21,8 +21,20 @@ public sealed class ThemeInspectionTests
     [TestCase("var paint = Color.FromRgb(255, 0, 0);")]
     [TestCase("var paint = Color.Parse(\"#ff0000\");")]
     [TestCase("label.Background = other;")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.ToMediaColor(userValue);")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.ToMediaColor(Other.ResolveSystemColor(value));")]
+    [TestCase("label.Foreground = Other.ResolveSystemBrush(KnownColor.Window);")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.ResolveSystemBrush(KnownColor.Red);")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.GetThemeBrush(unknown);")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.GetThemeBrush(\"UnknownBrush\");")]
     public void Inspect_should_reject_untraced_code(string statement)
         => Inspect("<Grid/>", statement).Issues.Should().NotBeEmpty();
+
+    [TestCase("new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(settings, KnownColor.Window)))")]
+    [TestCase("AvaloniaThemeResources.ResolveSystemBrush(KnownColor.WindowText)")]
+    [TestCase("AvaloniaThemeResources.GetThemeBrush(\"GitExtensionsWindowTextBrush\")")]
+    public void Inspect_should_follow_shared_conversions_and_brushes(string expression)
+        => Inspect("<Grid/>", $"label.Foreground = {expression};").Issues.Should().BeEmpty();
 
     [Test]
     public void Inspect_should_require_the_same_element_property_and_literal()

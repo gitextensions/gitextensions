@@ -332,6 +332,19 @@ public sealed class CompositionEvidenceTests
     public void Native_review_should_cover_windows_and_custom_drawing(string markup, bool paints, bool expected)
         => NativePairReview.Required(markup, paints).Should().Be(expected);
 
+    [Test]
+    public void Custom_drawing_should_be_visible_in_both_reviewed_pairs()
+    {
+        JsonArray pairs = [new JsonObject { ["drawings"] = new JsonArray("A.cs", "B.cs") }];
+        JsonObject review = new() { ["pairs"] = pairs };
+        NativePairReview.ReviewedDrawings(review).Should().BeEmpty();
+        JsonObject second = new();
+        pairs.Add(second);
+        NativePairReview.ReviewedDrawings(review).Should().BeEmpty();
+        second["drawings"] = new JsonArray("B.cs", "a.cs");
+        NativePairReview.ReviewedDrawings(review).Should().Equal("B.cs");
+    }
+
     [TestCase("reviewed", true)]
     [TestCase("missing pair", false)]
     [TestCase("same capture", false)]

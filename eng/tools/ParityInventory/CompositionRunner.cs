@@ -207,6 +207,25 @@ internal static class CompositionRunner
                 }
             }
 
+            if (inspection.CustomDrawing && inspection.Views.Length == 0 && stateViews.Length > 0)
+            {
+                // Require an explicit native pair for the renderer in a measured consumer.
+                // All its measured consumers must also pass the three headless palettes.
+                needsNative = true;
+                themeViews = stateViews;
+                string[] reviewed = [.. stateViews.Where(view => native?.ShowsDrawing(view, source) == true)];
+                if (reviewed.Length == 0)
+                {
+                    nativeIssues.Add($"Missing native review showing {source} in a measured consumer.");
+                }
+
+                foreach (string view in reviewed)
+                {
+                    nativeIssues.AddRange(native!.Check(view));
+                    layoutIssues.AddRange(native.LayoutFindings(view));
+                }
+            }
+
             string[] stateIssues = reason is not null ? [] :
                 [.. unresolved, .. views?.Check(stateViews, state: true) ?? ["Missing state audit."]];
             string[] themeIssues =

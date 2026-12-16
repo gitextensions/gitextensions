@@ -155,6 +155,15 @@ def build(root, variant):
         stash = repo.commit(repo.git('write-tree'), f'On main: {message}', tip, stash_index)
         repo.git('update-ref', '--create-reflog', '-m', f'On main: {message}', 'refs/stash', stash)
 
+    if variant == 'image-preview':
+        # The Browse tree reads the selected commit, never a staged or untracked picture.
+        # Keep main identical to the other variants and select this additional revision.
+        repo.git('read-tree', tip)
+        icon = Path(__file__).resolve().parents[2] / 'src/app/GitUI/Resources/Icons/DashboardFolderGit.png'
+        preview = repo.blob(icon.read_bytes())
+        repo.git('update-index', '--add', '--cacheinfo', f'100644,{preview},preview.png')
+        repo.ref('refs/heads/image-preview', repo.commit(repo.git('write-tree'), 'Preview a repository icon', tip))
+
     repo.git('reset', '--hard', '--quiet', tip)
     for module in ('clean', 'dirty'):
         repo.git('-c', 'protocol.file.allow=always', 'clone', '--quiet', '--no-hardlinks',
@@ -196,7 +205,7 @@ def build(root, variant):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='New directory for the fixture and its local companion repositories')
-    parser.add_argument('--variant', choices=('mixed', 'clean', 'conflicted', 'detached', 'wide-graph'), default='mixed')
+    parser.add_argument('--variant', choices=('mixed', 'clean', 'conflicted', 'detached', 'wide-graph', 'image-preview'), default='mixed')
     args = parser.parse_args()
     print(json.dumps(build(args.directory.resolve(), args.variant), ensure_ascii=True, indent=2))
 

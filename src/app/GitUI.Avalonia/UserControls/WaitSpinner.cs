@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
+using GitUI.Compat;
 using MediaColor = Avalonia.Media.Color;
 using MediaPoint = Avalonia.Point;
 
@@ -137,7 +138,7 @@ public sealed class WaitSpinner : Control
             return brush.Color;
         }
 
-        return Colors.DimGray;
+        return AvaloniaThemeResources.ResolveSystemBrush(System.Drawing.KnownColor.ControlDarkDark).Color;
     }
 
     // parity-scaffolding: Freezes animation at a deterministic frame for render tests and paired captures.
