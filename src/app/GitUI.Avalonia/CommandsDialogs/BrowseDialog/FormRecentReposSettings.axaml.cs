@@ -6,18 +6,15 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Platform.Host;
-using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
-using GitUI.Theming;
 using Microsoft;
-using DrawingColor = System.Drawing.Color;
-using KnownColor = System.Drawing.KnownColor;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.BrowseDialog;
@@ -188,8 +185,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
         if (!Directory.Exists(repo.Repo.Path))
         {
-            DrawingColor background = AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, KnownColor.Window);
-            item.Foreground = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(DrawingColor.Red.AdaptForeColor(background)));
+            item[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsWindowErrorForegroundBrush");
         }
 
         ToolTip.SetTip(item, repo.Repo.Path);

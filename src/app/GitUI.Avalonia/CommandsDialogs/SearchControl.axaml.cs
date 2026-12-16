@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -374,6 +375,13 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
         // System.Drawing.Color preserves the native system-role identity. Resolve it at
         // the presentation boundary so Linux and macOS do not paint ambient Windows defaults.
+        if (color.IsSystemColor && AvaloniaThemeResources.MappedSystemColors.Contains(color.ToKnownColor()))
+        {
+            SearchTextBoxBorder[!Border.BorderBrushProperty] = new DynamicResourceExtension(
+                AvaloniaThemeResources.KnownColorPrefix + color.ToKnownColor() + "Brush");
+            return;
+        }
+
         SearchTextBoxBorder.BorderBrush = new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(
             color.IsSystemColor
                 ? AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, color.ToKnownColor())

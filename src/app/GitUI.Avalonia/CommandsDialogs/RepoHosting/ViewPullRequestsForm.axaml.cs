@@ -987,7 +987,7 @@ public partial class ViewPullRequestsForm : GitModuleForm
             }
             else
             {
-                author.Foreground = Brushes.Red;
+                author[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsErrorForegroundBrush");
             }
 
             TextBlock created = new()

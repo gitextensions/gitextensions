@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Config;
@@ -1337,7 +1338,7 @@ public sealed partial class FormPush : GitModuleForm
         {
             Border separator = new()
             {
-                BorderBrush = LocalColumn.BorderBrush,
+                [!Border.BorderBrushProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlDarkBrush"),
                 BorderThickness = new Thickness(column == 0 ? 1 : 0, 0, 1, 0),
                 IsHitTestVisible = false,
             };
@@ -1347,7 +1348,7 @@ public sealed partial class FormPush : GitModuleForm
 
         return new Border
         {
-            BorderBrush = LocalColumn.BorderBrush,
+            [!Border.BorderBrushProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlDarkBrush"),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Child = grid,
         };

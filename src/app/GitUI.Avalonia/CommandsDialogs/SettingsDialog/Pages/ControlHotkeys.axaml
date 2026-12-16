@@ -54,7 +54,7 @@
                  Text="Hotkey" />
       <pages:TextboxHotkey x:Name="txtHotkey"
                            Grid.Column="1"
-                           Foreground="{DynamicResource GitExtensionsHotkeyAssignedForegroundBrush}"
+                           Classes="gitextensions-hotkey-assigned"
                            Text="None" />
       <Button x:Name="bApply"
               Grid.Column="2"

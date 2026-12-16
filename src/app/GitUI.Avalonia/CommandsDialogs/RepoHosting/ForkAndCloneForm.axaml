@@ -27,7 +27,7 @@
                               Padding="3,0"
                               HorizontalAlignment="Left"
                               VerticalAlignment="Top"
-                              Background="{TemplateBinding Background}"
+                              Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
                               Content="{TemplateBinding Header}"
                               ContentTemplate="{TemplateBinding HeaderTemplate}" />
             <ContentPresenter Content="{TemplateBinding Content}"

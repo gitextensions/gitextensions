@@ -269,6 +269,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsSeparatorBackgroundBrush", DrawingColor.FromArgb(102, windowText));
         SetBrush(resources, "GitExtensionsTransparentBrush", DrawingColor.Transparent);
         SetBrush(resources, "GitExtensionsHotkeyAssignedForegroundBrush", DrawingColor.Red.AdaptForeColor(window));
+        SetBrush(resources, "GitExtensionsWindowErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(window));
         SetBrush(resources, "GitExtensionsNativeLinkForegroundBrush", DrawingColor.Blue.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsNativeLinkActiveBrush", DrawingColor.Red.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsControlErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(control));

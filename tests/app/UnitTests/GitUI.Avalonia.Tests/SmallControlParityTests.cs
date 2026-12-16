@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -19,6 +20,46 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class SmallControlParityTests
 {
+    [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ComboBox_should_stay_closed_when_the_popup_is_dismissed_during_open(bool editable)
+    {
+        ComboBox combo = new() { IsEditable = editable, ItemsSource = new[] { "One", "Two" } };
+        Window window = new() { Content = combo, Width = 200, Height = 70 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Popup popup = combo.GetVisualDescendants().OfType<Popup>().Single(p => p.Name == "PART_Popup");
+            int opened = 0;
+            popup.Opened += (_, _) =>
+            {
+                if (++opened == 1)
+                {
+                    popup.SetCurrentValue(Popup.IsOpenProperty, false);
+                }
+            };
+
+            combo.Focus(NavigationMethod.Pointer);
+            combo.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
+            Dispatcher.UIThread.RunJobs();
+            opened.Should().Be(1);
+            popup.IsOpen.Should().BeFalse();
+            combo.IsDropDownOpen.Should().BeFalse();
+            combo.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
+            Dispatcher.UIThread.RunJobs();
+            opened.Should().Be(2);
+            popup.IsOpen.Should().BeTrue();
+            combo.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false);
+            popup.IsOpen.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaTest]
     public void Interactive_action_buttons_should_fit_enlarged_fonts_and_long_captions()
     {

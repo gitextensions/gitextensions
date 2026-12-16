@@ -27,6 +27,7 @@
                  VerticalAlignment="Center"
                  Text="Find specific commit:" />
       <Button x:Name="buttonGotoCommit"
+              Classes="gitextensions-dialog-action"
               MinWidth="130"
               Content="Go to commit..." />
     </StackPanel>
