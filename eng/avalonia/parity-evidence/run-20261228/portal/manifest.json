@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "execution": "flatpak",
+  "clipboard": "AvaloniaClipboard and external xclip",
+  "appId": "com.github.gitextensions.GitExtensions.Avalonia.P83Smoke",
+  "backendPresent": "passed",
+  "pickerTransport": "org.freedesktop.portal.FileChooser",
+  "shellTransport": "org.freedesktop.portal.OpenURI",
+  "defaultHandlerLaunchesObserved": 4,
+  "openFileApplicationChooserAccepted": true,
+  "pickerCancellationCompleted": true,
+  "backend": "x11",
+  "settingsIsolation": "temporaryXdgHomeInsideDedicatedFlatpakId",
+  "repositoryLocation": "outsideWorkingTree",
+  "reports": [
+    "present/report.json"
+  ]
+}

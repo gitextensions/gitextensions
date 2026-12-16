@@ -1,0 +1,22 @@
+{
+  "redaction": "The temporary repository parent is shown as $SANDBOX. SHA-256 hashes refer to the original recordings.",
+  "sha256": {
+    "dbus-monitor.log": "f52ea4f55c30eae9f7961c13d48641f80965ddaa67e6bf412cdd4fcdc0ba88fa",
+    "portal-methods.txt": "1b58e7bce122621ff3a90d5c800d98af34b77759de0fd25670340815f05a1b05",
+    "clipboard.txt": "b0db0c4d56effca81e860462f89fc58e6fdee7769c68ed0d59d407a8d2e10544",
+    "launches.log": "479306abae16e5201c2b7066bc8ed7ac94ff9f300448e776a60ec2d06751d8e6",
+    "file-manager.jsonl": "80dff49bef80c3437f83ee79fa0a2aee5666452dae4558739e52df1e8bd2a688"
+  },
+  "clipboard.txt": [
+    "$SANDBOX/repository/portal.txt"
+  ],
+  "launches.log": [
+    "$SANDBOX/repository/portal.txt",
+    "$SANDBOX/repository/portal.txt",
+    "$SANDBOX/repository",
+    "https://portal-p82.example.invalid/"
+  ],
+  "file-manager.jsonl": [
+    "{\"method\": \"ShowItems\", \"uris\": [\"file://$SANDBOX/repository/portal.txt\"]}"
+  ]
+}

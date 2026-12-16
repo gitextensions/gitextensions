@@ -1,0 +1,82 @@
+{
+  "src/app/GitUI/Editor/DifftasticWidth.cs": {
+    "twin": "src/app/GitUI.Avalonia/Editor/DifftasticWidth.cs",
+    "sha256": "11c286255548bb599e0bce4b2b44ef84818dfb785cd14ea5ff07068f2a14dadb",
+    "reason": "Measures text advance and computes a column count without drawing or choosing a font color."
+  },
+  "src/app/GitUI/SettingControlBindings/NumberSettingControlBinding.cs": {
+    "twin": "src/app/GitUI.Avalonia/SettingControlBindings/NumberSettingControlBinding.cs",
+    "sha256": "08516f7087f60c72f3752ebc38d111d53024b0387140a5483446ba7b1f2db0fe",
+    "reason": "Stores placeholder text only. The numeric and text controls have separate render audits."
+  },
+  "src/app/GitUI/SettingControlBindings/SettingControlBindingsProvider.cs": {
+    "twin": "src/app/GitUI.Avalonia/SettingControlBindings/SettingControlBindingsProvider.cs",
+    "sha256": "fab32ea8fbdb876247a6ce69945456d54ea61d90d0563b11ae591986cb7dd554",
+    "reason": "Selects concrete binding implementations. It supplies no control colors or templates of its own."
+  },
+  "src/app/ResourceManager/GitExtensionsControlInitialiser.cs": {
+    "twin": "src/app/GitUI.Avalonia/Compat/GitExtensionsControlInitialiser.cs",
+    "sha256": "ccad334b904dd04f947a278399e915e8718befd0615494320a1c165f57a073d9",
+    "reason": "Performs translation and accessibility initialization. The subscribing controls supply their own appearance."
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RefLabelIconMetrics.cs": {
+    "twin": "src/app/GitUI/UserControls/RevisionGrid/RefLabelIconMetrics.cs",
+    "sha256": "6218675572835ddaa742fb3fd8bea530692a25042fc191f08c1f8387514724d6",
+    "reason": "Stores dimensions for ref label icons. The renderer owns their colors."
+  },
+  "src/app/GitUI/BrowseForPrivateKey.cs": {
+    "twin": "src/app/GitUI.Avalonia/BrowseForPrivateKey.cs",
+    "sha256": "497f8d928a0de74993bcb6cfd56dd6b9442bcea9dbecd3834e98fa36712d8707",
+    "reason": "Provides a file type filter and forwards the chosen path. The desktop picker owns its appearance."
+  },
+  "src/app/BugReporter/ErrorReportUrlBuilder.cs": {
+    "twin": "src/app/BugReporter/ErrorReportUrlBuilder.cs",
+    "sha256": "758015ad77dd6ea599c304e9dd6709d5baabb308c0681cf0ce0e0e11d2738325",
+    "reason": "Formats a report URL and supplies no visual content."
+  },
+  "src/app/BugReporter/GitHubUrlBuilder.cs": {
+    "twin": "src/app/BugReporter/GitHubUrlBuilder.cs",
+    "sha256": "3a5d4a082957717be2a1ab46642aeacebba08645e4fd61a3cdbd3afe54611a96",
+    "reason": "Composes encoded issue links without creating controls."
+  },
+  "src/app/BugReporter/Info/Report.cs": {
+    "twin": "src/app/BugReporter/Info/Report.cs",
+    "sha256": "bfb3dd5fa77224c31b94c2f33e3bee90b88f796665128398f898c9370d1998a4",
+    "reason": "Aggregates report data for serialization without styling the report window."
+  },
+  "src/app/BugReporter/Info/GeneralInfo.cs": {
+    "twin": "src/app/BugReporter/Info/GeneralInfo.cs",
+    "sha256": "c060d0c1e46cadf2b1f1a640df79066bb304fad89c1ac48c7d79c8822c39389a",
+    "reason": "Collects diagnostic values for the report without painting them."
+  },
+  "src/app/BugReporter/Serialization/SerializableException.cs": {
+    "twin": "src/app/BugReporter/Serialization/SerializableException.cs",
+    "sha256": "4a1dfc835f4e8138e3fdcac102b6e5732703527f0aadd90b870523799709906f",
+    "reason": "Serializes the exception and its causes. The exception details view renders the result."
+  },
+  "src/app/BugReporter/Serialization/SerializableDictionary.cs": {
+    "twin": "src/app/BugReporter/Serialization/SerializableDictionary.cs",
+    "sha256": "2efbfd1463f8e088689928174ff19f6ab566de51154c8ab56324b6e375a844dc",
+    "reason": "Reads and writes dictionary entries as XML without creating controls."
+  },
+  "src/app/GitUI/WindowsThumbnailToolbarButton.cs": {
+    "twin": "src/app/GitUI.Avalonia/WindowsThumbnailToolbarButton.cs",
+    "sha256": "965465b3ca54ca2cf85209a97d5c3f8384bc9b223799218e475a9238bba5d3c7",
+    "reason": "Holds a supplied image, caption and click delegate. It neither paints nor chooses colors."
+  },
+  "src/app/GitUI/WindowsThumbnailToolbarButtons.cs": {
+    "twin": "src/app/GitUI.Avalonia/WindowsThumbnailToolbarButtons.cs",
+    "sha256": "057386ed6f13dd575b48a6be249fbbf8993d7afc347efdd1bd95674673949038",
+    "reason": "Groups the supplied taskbar command descriptors without changing their appearance."
+  },
+  "src/app/GitUI/TaskbarProgress.cs": {
+    "twin": "src/app/GitUI.Avalonia/TaskbarProgress.cs",
+    "sha256": "0a59ed713473190b034340aaa639469a2811d28c439967070481c8c58a644cf1",
+    "reason": "Forwards progress state and value to the desktop. The operating system supplies all colors."
+  },
+  "src/app/GitUI/Theming/SystemBrushesCache.cs": {
+    "twin": "src/app/GitUI.Avalonia/Theming/SystemBrushesCache.cs",
+    "sha256": "af490c0c8953ff9cb9a8076c00aed45047fe1132738f95d414877fef5db775f9",
+    "reason": "Caches immutable brushes keyed by the exact caller-supplied color. It chooses no palette, owns no view and paints nothing. The color source is checked at each consumer."
+  }
+}

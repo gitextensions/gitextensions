@@ -1,0 +1,50 @@
+{
+  "application": "GitExtensions.Avalonia",
+  "platform": "Linux X11, private Xvfb",
+  "route": "Dismiss the real Browse Start popup synchronously from Opened. Check the opening count, reopen, and close.",
+  "before": {
+    "source": "71ead7a87",
+    "log": "menu-before-native.log",
+    "sha256": "09dfcfe00967fc2b9827ff7be0fd56c0d5d4badbfed37803dd89172643353d0b",
+    "exitCode": 134,
+    "start": [
+      "Probe menu GitUI.CommandsDialogs.FormBrowse True",
+      "StartToolStripMenuItem fileToolStripMenuItem",
+      "ToolStripMenuItem repositoryToolStripMenuItem",
+      "ToolStripMenuItem navigateToolStripMenuItem",
+      "ToolStripMenuItem viewToolStripMenuItem",
+      "ToolStripMenuItem commandsToolStripMenuItem",
+      "ToolStripMenuItem _repositoryHostsToolStripMenuItem",
+      "ToolStripMenuItem pluginsToolStripMenuItem",
+      "ToolsToolStripMenuItem toolsToolStripMenuItem",
+      "HelpToolStripMenuItem helpToolStripMenuItem",
+      "Opened fileToolStripMenuItem 1",
+      "Opened fileToolStripMenuItem 2",
+      "Opened fileToolStripMenuItem 3",
+      "Stack overflow."
+    ],
+    "recursiveFrame": "at Avalonia.Data.TemplateBindingExpression.WriteValueToSource(System.Object)",
+    "occurrences": 8757
+  },
+  "after": {
+    "source": "9e7ce54f6",
+    "log": "menu-after-native.log",
+    "sha256": "94ca03df6c911c5ddbddd50a5aaec4da3ea1d0dcc05b323607a2444729463c32",
+    "exitCode": 0,
+    "trace": [
+      "Probe menu GitUI.CommandsDialogs.FormBrowse True",
+      "StartToolStripMenuItem fileToolStripMenuItem",
+      "ToolStripMenuItem repositoryToolStripMenuItem",
+      "ToolStripMenuItem navigateToolStripMenuItem",
+      "ToolStripMenuItem viewToolStripMenuItem",
+      "ToolStripMenuItem commandsToolStripMenuItem",
+      "ToolStripMenuItem pluginsToolStripMenuItem",
+      "ToolsToolStripMenuItem toolsToolStripMenuItem",
+      "HelpToolStripMenuItem helpToolStripMenuItem",
+      "Opened fileToolStripMenuItem 1",
+      "After synchronous dismissal count=1 popup=False",
+      "Reopen True",
+      "Closed True"
+    ]
+  }
+}
