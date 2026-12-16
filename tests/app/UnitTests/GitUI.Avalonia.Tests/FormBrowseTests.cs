@@ -6667,6 +6667,74 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task FormBrowse_file_explorer_should_open_the_active_repository_directory()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        WinFormsShims.IOsShell previous = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>()).Returns(true);
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            form.Show();
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            MenuItem explorer = form.FindControl<MenuItem>("fileExplorerToolStripMenuItem")!;
+            explorer.IsEnabled.Should().BeTrue();
+            explorer.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+            shell.Received(1).TryLaunch(module.WorkingDir, WinFormsShims.OsShellLaunchKind.OpenDirectory);
+        }
+        finally
+        {
+            form.Close();
+            WinFormsShims.ShimHost.OsShell = previous;
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormBrowse_edit_local_config_should_open_the_repository_config_with_the_warning()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        form.Show();
+        await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        string? title = null;
+        bool warning = false;
+        using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormEditor>((editor, _) =>
+        {
+            title = editor.Title;
+            warning = editor.FindControl<Control>("panelMessage")!.IsVisible;
+            Dispatcher.UIThread.Post(editor.Close);
+        });
+
+        form.FindControl<MenuItem>("editLocalGitConfigToolStripMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        title.Should().Contain(Path.Combine(".git", "config"));
+        warning.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase("WorktreeToolStripMenuItem_Click")]
+    [TestCase("SubmoduleToolStripButtonClick")]
+    public async Task FormBrowse_tagged_directory_should_switch_the_active_repository(string handler)
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using GitModuleTestHelper replacement = new("other checkout");
+        replacement.Module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "other" }).Should().BeTrue();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        form.Show();
+        await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+        MenuItem item = new() { Tag = Path.Combine(replacement.Module.WorkingDir, ".") };
+        typeof(FormBrowse).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(form, [item, EventArgs.Empty]);
+        await WaitUntilAsync(() => form.UICommands.Module.WorkingDir == replacement.Module.WorkingDir);
+
+        form.UICommands.Module.WorkingDir.Should().Be(replacement.Module.WorkingDir);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Git_status_should_mark_the_taskbar_button_like_the_originalAsync()
     {
         const nint browseHandle = 0x5151;
@@ -6719,6 +6787,15 @@ public sealed class FormBrowseTests
             // The commit thumbnail button follows the commit button image.
             ThumbnailToolBarButton commitThumbnail = shell.AddedButtons.Should().NotBeEmpty().And.Subject.First();
             shell.UpdatedButtons.Should().Contain(commitThumbnail);
+
+            MethodInfo statusChanged = typeof(FormBrowse).GetMethod("GitWorkingDirectoryStatusChanged", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            GitWorkingDirectoryStatusEventArgs clean = new();
+            statusChanged.Invoke(form, [null, clean]);
+            TaskbarIcon? cleanIcon = shell.OverlayIcons[^1].Icon;
+            int count = shell.OverlayIcons.Count;
+            statusChanged.Invoke(form, [null, clean]);
+            shell.OverlayIcons.Should().HaveCount(count + 1);
+            shell.OverlayIcons[^1].Icon.Should().BeSameAs(cleanIcon);
 
             // Turning the status display off stops the monitor, which removes the overlay.
             int overlays = shell.OverlayIcons.Count;

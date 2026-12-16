@@ -636,6 +636,30 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    public void FormClone_should_use_an_existing_non_repository_folder_as_the_destination()
+    {
+        string folder = Directory.CreateDirectory(Path.Join(_workingDirectory, "clone destination")).FullName;
+        using FormClone form = new(CreateCommands().Commands, url: folder, openedFromProtocolHandler: false, gitModuleChanged: null);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        form.FindControl<ComboBox>("_NO_TRANSLATE_To")!.Text.Should().Be(folder);
+        form.GetCloneTestAccessor().Source.Text.Should().NotBe(folder);
+        Button loadKey = form.FindControl<Button>("LoadSSHKey")!;
+        if (!OperatingSystem.IsWindows())
+        {
+            loadKey.IsVisible.Should().BeFalse();
+
+            // Even a stale click from a visible button must stop before the picker on a system without Plink.
+            loadKey.IsVisible = true;
+            loadKey.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            form.IsEnabled.Should().BeTrue();
+            form.FindControl<ComboBox>("_NO_TRANSLATE_To")!.Text.Should().Be(folder);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormClone_should_clear_the_default_branch_text_selection_when_the_source_changes()
     {
         IGitUICommands commands = Substitute.For<IGitUICommands>();

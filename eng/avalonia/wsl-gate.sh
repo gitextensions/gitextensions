@@ -184,6 +184,7 @@ run_flatpak_routes()
         FormResetAnotherBranch FormCompareToBranch FormDeleteRemoteBranch FormReflog
         GitBlameParser FormSubmodules_should_validate FormFileHistory_should_remove_the_build_report
         FileRevealTests.File_context_reveal Gource_pickers_should Gource_process_should_launch
+        FormClone_should_use_an_existing_non_repository_folder_as_the_destination
         Clone_folder_picker FormInit_should_block FormClone_should_recover FormPush_should_hide_PuTTY
         Scripts_settings_picker Executable_settings_picker Git_config_picker FolderBrowserButton_should_block
         CommitAutoCompleteProviderTests BrowserCommandTests BlameControl_should_copy_the_selected_commit_message VerifyTests DeleteUnusedBranchesPluginTests ReleaseNotesGeneratorPluginTests
@@ -206,6 +207,7 @@ run_flatpak_routes()
         Tools_terminal_menu_should Home_picker_should_start FormMergeBranch_should_open_the_strategy
         FormSubmodules_should_construct_and_display FormSubmodules_should_load_submodules
         Command_log_input_should_copy Save_to_file_should_block ForkAndCloneForm_should_route_folder_picker
+        FormBrowse_file_explorer_should_open_the_active_repository_directory
         FormBrowse_terminal_hotkey_should_launch FormBrowse_terminal_toolbar_button_should_launch
         TeamCity_settings_control_should_be Gource_start_should_persist_fields
         Key_picker_cancellation_should_leave Custom_mergetool_item_should_launch
