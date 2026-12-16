@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using GitExtUtils.GitUI.Theming;
+using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 using GitUI.Theming;
 using DrawingColor = System.Drawing.Color;
 using MediaColor = Avalonia.Media.Color;
@@ -16,6 +17,8 @@ internal static class AvaloniaThemeResources
 {
     internal const string AppColorPrefix = "GitExtensionsAppColor";
     internal const string KnownColorPrefix = "GitExtensionsKnownColor";
+
+    internal static readonly DrawingColor BuildInProgressSelected = DrawingColor.FromArgb(130, 180, 240);
 
     // Keep this list explicit: adding an AppColor must fail the theming-capability tests until
     // the Avalonia resource boundary deliberately accepts it.
@@ -278,6 +281,33 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? highlight : DrawingColor.FromArgb(15, 123, 15));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
+
+        foreach (DrawingColor status in new[]
+        {
+            DrawingColor.LightGreen, DrawingColor.DarkGreen, DrawingColor.Red, DrawingColor.DarkRed,
+            BuildInProgressSelected, DrawingColor.Blue, DrawingColor.OrangeRed, DrawingColor.LightGray, DrawingColor.Gray,
+        })
+        {
+            SetBrush(resources, BuildStatusKey(status), status.AdaptForeColor(panel));
+        }
+
+        // DashboardTheme mixes WinForms system roles and fixed palette entries. Publish both in the active dictionary.
+        DashboardTheme dashboard = isDark ? DashboardTheme.Dark : DashboardTheme.Light;
+        PublishDashboard("LogoBackground", dashboard.LogoBackColor);
+        PublishDashboard("StartBackground", dashboard.StartBackColor);
+        PublishDashboard("ContributeBackground", dashboard.ContributeBackColor);
+        PublishDashboard("LinkForeground", dashboard.PrimaryText);
+        PublishDashboard("LinkHoverForeground", dashboard.AccentedText);
+        PublishDashboard("Heading", dashboard.SecondaryHeadingText);
+        PublishDashboard("Branch", dashboard.SecondaryText);
+        PublishDashboard("HeaderBackground", dashboard.HeaderBackColor);
+        PublishDashboard("SearchBackground", dashboard.SearchBackColor);
+        resources["GitExtensionsDashboardBackdropBrush"] = DashboardBackdrop(dashboard);
+
+        void PublishDashboard(string role, DrawingColor color)
+            => SetBrush(resources, "GitExtensionsDashboard" + role + "Brush",
+                color.IsSystemColor ? ResolveSystemColor(settings, color.ToKnownColor()) : color);
+
         SetBrush(resources, "GitExtensionsCommitEditorBackgroundBrush", commitEditorBackground);
         SetBrush(resources, "GitExtensionsCommitEditorErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(commitEditorBackground));
         SetBrush(resources, "GitExtensionsTextInputBackgroundBrush", textInputBackground);
@@ -570,6 +600,61 @@ internal static class AvaloniaThemeResources
         }
 
         DrawingColor ResolveThemeTextColor(DrawingColor background) => windowText.AdaptForeColor(background);
+    }
+
+    // The repository list can also be constructed before its dashboard owner refreshes the theme.
+    internal static void ApplyRepositoryColors(UserRepositoriesList list, DashboardTheme theme)
+    {
+        list.MainBackColor = ResolveColor(System.Drawing.SystemColors.Window);
+        list.BranchNameColor = ResolveColor(theme.SecondaryText);
+        list.FavouriteColor = ResolveColor(theme.AccentedText);
+        list.ForeColor = ResolveColor(theme.PrimaryText);
+        list.HeaderColor = ResolveColor(theme.SecondaryHeadingText);
+        list.HeaderBackColor = ResolveColor(theme.HeaderBackColor);
+        list.HoverColor = ResolveColor(theme.StartBackColor);
+        list.SearchBackColor = ResolveColor(theme.SearchBackColor);
+
+        static MediaColor ResolveColor(DrawingColor color)
+            => ToMediaColor(color.IsSystemColor ? ResolveSystemColor(ThemeModule.Settings, color.ToKnownColor()) : color);
+    }
+
+    // The source paints its tiled BackgroundImage in the Dashboard's client, not
+    // in the scrolling child table. Keep the tile origin fixed when focus scrolls.
+    internal static ImageBrush DashboardBackdrop(DashboardTheme theme)
+    {
+        if (Application.Current is { } app && app.TryGetResource("GitExtensionsDashboardBackdropBrush", app.ActualThemeVariant, out object? value)
+            && value is ImageBrush image && ReferenceEquals(image.Source, theme.BackgroundImage))
+        {
+            return image;
+        }
+
+        return new ImageBrush((IImageBrushSource)theme.BackgroundImage)
+        {
+            TileMode = TileMode.Tile,
+            Stretch = Stretch.None,
+            AlignmentX = AlignmentX.Left,
+            AlignmentY = AlignmentY.Top,
+            DestinationRect = new RelativeRect(new Rect(default, theme.BackgroundImage.Size), RelativeUnit.Absolute),
+        };
+    }
+
+    // Detached controls can receive a palette before Application resources change. Never mutate a shared brush for a local override.
+    internal static SolidColorBrush DashboardBrush(string role, MediaColor color)
+    {
+        string key = role == "WindowBackground" ? "GitExtensionsWindowBackgroundBrush" : "GitExtensionsDashboard" + role + "Brush";
+        return ResolveBrush(key, color);
+    }
+
+    private static string BuildStatusKey(DrawingColor color)
+        => "GitExtensionsBuildStatus" + color.Name + "Brush";
+
+    internal static SolidColorBrush BuildStatusBrush(DrawingColor status, DrawingColor background)
+        => ResolveBrush(BuildStatusKey(status), ToMediaColor(status.AdaptForeColor(background)));
+
+    private static SolidColorBrush ResolveBrush(string key, MediaColor color)
+    {
+        return Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out object? value)
+            && value is SolidColorBrush brush && brush.Color == color ? brush : new SolidColorBrush(color);
     }
 
     // Rich text spans store a color snapshot, so resolve the active brush when the span is written.

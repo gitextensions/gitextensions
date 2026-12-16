@@ -84,31 +84,16 @@ public partial class Dashboard : GitModuleControl
 
         void ApplyTheme()
         {
-            // The source paints its tiled BackgroundImage in the Dashboard's client, not
-            // in the scrolling child table. Keep the tile origin fixed when focus scrolls.
-            ((ScrollViewer)Content!).Background = new ImageBrush((IImageBrushSource)selectedTheme.BackgroundImage)
-            {
-                TileMode = TileMode.Tile,
-                Stretch = Stretch.None,
-                AlignmentX = AlignmentX.Left,
-                AlignmentY = AlignmentY.Top,
-                DestinationRect = new RelativeRect(new Rect(default, selectedTheme.BackgroundImage.Size), RelativeUnit.Absolute),
-            };
-            pnlLogo.Background = new SolidColorBrush(ResolveColor(selectedTheme.LogoBackColor));
-            flpnlStart.Background = new SolidColorBrush(ResolveColor(selectedTheme.StartBackColor));
-            flpnlContribute.Background = new SolidColorBrush(ResolveColor(selectedTheme.ContributeBackColor));
-            Resources["DashboardLinkForegroundBrush"] = new SolidColorBrush(ResolveColor(selectedTheme.PrimaryText));
-            Resources["DashboardLinkHoverForegroundBrush"] = new SolidColorBrush(ResolveColor(selectedTheme.AccentedText));
-            lblContribute.Foreground = new SolidColorBrush(ResolveColor(selectedTheme.SecondaryHeadingText));
-            userRepositoriesList.MainBackColor = ResolveColor(System.Drawing.SystemColors.Window);
-            userRepositoriesList.BranchNameColor = ResolveColor(selectedTheme.SecondaryText);
-            userRepositoriesList.FavouriteColor = ResolveColor(selectedTheme.AccentedText);
-            userRepositoriesList.ForeColor = ResolveColor(selectedTheme.PrimaryText);
-            userRepositoriesList.HeaderColor = ResolveColor(selectedTheme.SecondaryHeadingText);
-            userRepositoriesList.HeaderBackColor = ResolveColor(selectedTheme.HeaderBackColor);
-            userRepositoriesList.HoverColor = ResolveColor(selectedTheme.StartBackColor);
-            userRepositoriesList.SearchBackColor = ResolveColor(selectedTheme.SearchBackColor);
-            Background = new SolidColorBrush(userRepositoriesList.MainBackColor);
+            // Avalonia paints the fixed tile through the shared Dashboard palette.
+            ((ScrollViewer)Content!).Background = AvaloniaThemeResources.DashboardBackdrop(selectedTheme);
+            pnlLogo.Background = AvaloniaThemeResources.DashboardBrush("LogoBackground", ResolveColor(selectedTheme.LogoBackColor));
+            flpnlStart.Background = AvaloniaThemeResources.DashboardBrush("StartBackground", ResolveColor(selectedTheme.StartBackColor));
+            flpnlContribute.Background = AvaloniaThemeResources.DashboardBrush("ContributeBackground", ResolveColor(selectedTheme.ContributeBackColor));
+            Resources["GitExtensionsDashboardLinkForegroundBrush"] = AvaloniaThemeResources.DashboardBrush("LinkForeground", ResolveColor(selectedTheme.PrimaryText));
+            Resources["GitExtensionsDashboardLinkHoverForegroundBrush"] = AvaloniaThemeResources.DashboardBrush("LinkHoverForeground", ResolveColor(selectedTheme.AccentedText));
+            lblContribute.Foreground = AvaloniaThemeResources.DashboardBrush("Heading", ResolveColor(selectedTheme.SecondaryHeadingText));
+            AvaloniaThemeResources.ApplyRepositoryColors(userRepositoriesList, selectedTheme);
+            Background = AvaloniaThemeResources.DashboardBrush("WindowBackground", userRepositoriesList.MainBackColor);
 
             return;
 

@@ -357,6 +357,11 @@ public sealed partial class PreviewabilityTests
             return PreviewabilityResult.Empty(view, "The window has no control content.");
         }
 
+        if (inspect is not null)
+        {
+            DashboardTests.PopulatePreview(content);
+        }
+
         // The designer renders a window's client content without opening the real dialog.
         Window host = new()
         {
@@ -368,6 +373,8 @@ public sealed partial class PreviewabilityTests
         try
         {
             host.Show();
+            using IDisposable? columns = inspect is null ? null : PopulateRevisionPreview(content);
+
             Dispatcher.UIThread.RunJobs();
             using WriteableBitmap frame = host.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The headless compositor returned no frame.");

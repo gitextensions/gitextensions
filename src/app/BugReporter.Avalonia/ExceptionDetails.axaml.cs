@@ -27,6 +27,9 @@ internal partial class ExceptionDetails : UserControl
         exceptionTreeView.SelectionChanged += ExceptionTreeView_AfterSelect;
         exceptionDetailsListView.DoubleTapped += ExceptionDetailsListView_DoubleClick;
         exceptionDetailsListView.PointerMoved += ExceptionDetailsListView_ItemMouseHover;
+
+        // Avalonia has no ListView.GridLines. Use the same viewport rules as the other details lists.
+        ListGridLines.SetColumns(exceptionDetailsListView, [PropertyColumnWidth, InformationColumnWidth], gridLines: true);
         exceptionDetailsListView.ItemTemplate = new FuncDataTemplate<KeyValuePair<string, string>>((item, _) =>
         {
             Grid row = new() { ColumnDefinitions = new ColumnDefinitions($"{PropertyColumnWidth},{InformationColumnWidth}") };
@@ -56,6 +59,7 @@ internal partial class ExceptionDetails : UserControl
         set
         {
             informationColumnHeader.Width = value;
+            ListGridLines.SetColumns(exceptionDetailsListView, [PropertyColumnWidth, InformationColumnWidth], gridLines: true);
         }
     }
 
@@ -69,6 +73,7 @@ internal partial class ExceptionDetails : UserControl
         set
         {
             propertyColumnHeader.Width = value;
+            ListGridLines.SetColumns(exceptionDetailsListView, [PropertyColumnWidth, InformationColumnWidth], gridLines: true);
         }
     }
 

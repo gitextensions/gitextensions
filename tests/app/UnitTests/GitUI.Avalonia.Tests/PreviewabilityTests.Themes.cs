@@ -85,6 +85,11 @@ public sealed partial class PreviewabilityTests
                     measurement.Issues.Add($"{result.Status}: {result.ErrorMessage}");
                 }
 
+                if (Path.GetFileName(view.Path) is "Dashboard.axaml" or "UserRepositoriesList.axaml" or "RevisionGridControl.axaml")
+                {
+                    measurement.Issues.Should().BeEmpty($"{view.Path} in {theme.Name}");
+                }
+
                 if (measurement.Passed)
                 {
                     passed++;
@@ -133,6 +138,18 @@ public sealed partial class PreviewabilityTests
             ThemeMeasurement good = new();
             good.Inspect(border, XDocument.Parse("<Border/>"), palette);
             good.Passed.Should().BeTrue();
+
+            const string alias = "LocalCaptionBrush";
+            XDocument markup = XDocument.Parse($"<Border><TextBlock Foreground=\"{{DynamicResource {alias}}}\"/></Border>");
+            border.Resources[alias] = palette[PanelBrush];
+            ThemeMeasurement shared = new();
+            shared.Inspect(border, markup, palette);
+            shared.Passed.Should().BeTrue();
+
+            border.Resources[alias] = new SolidColorBrush(Colors.Blue);
+            ThemeMeasurement independent = new();
+            independent.Inspect(border, markup, palette);
+            independent.Issues.Should().Contain(issue => issue.Contains(alias));
 
             border.Background = new SolidColorBrush(Colors.Blue);
             ThemeMeasurement fallback = new();
@@ -312,7 +329,8 @@ public sealed partial class PreviewabilityTests
                     string key = value[(value.IndexOf(' ') + 1)..].TrimEnd('}');
                     if ((key.EndsWith("Brush", StringComparison.Ordinal)
                          || attribute.Name.LocalName is "Background" or "Foreground" or "Fill" or "Stroke")
-                        && !available.Contains(key) && (!palette.TryGetValue(key, out object? resource) || resource is not IBrush))
+                        && !available.Contains(key) && (!palette.TryGetValue(key, out object? resource) || resource is not IBrush)
+                        && (!content.TryFindResource(key, out object? alias) || alias is not IBrush || !published.Contains(alias)))
                     {
                         Issues.Add($"Unresolved theme brush {key}");
                     }

@@ -15,6 +15,7 @@ using AvaloniaEdit.Editing;
 using GitUI.Compat;
 using GitUI.LeftPanel;
 using PathShape = Avalonia.Controls.Shapes.Path;
+using RepositoryList = GitUI.CommandsDialogs.BrowseDialog.DashboardControl.UserRepositoriesList;
 
 namespace GitExtensionsTests;
 
@@ -23,6 +24,7 @@ internal sealed class ComponentStateDriver(Window host)
 {
     private const string ControlBackground = "ControlBackground";
     private const string ControlForeground = "ControlForeground";
+    private const string RepositoryText = "DashboardLinkForeground";
     private const string DisabledForeground = "DisabledForeground";
     private const string Highlight = "HighlightBackground";
     private const string PointerOver = ":pointerover";
@@ -485,6 +487,12 @@ internal sealed class ComponentStateDriver(Window host)
                 case CheckBox or RadioButton:
                     Toggle((ToggleButton)control);
                     break;
+                case DashboardLinkLabel link:
+                    DashboardLink(link);
+                    break;
+                case Button action when action.Classes.Contains("dashboard-group-action") || action.Classes.Contains("dashboard-group-toggle"):
+                    RepositoryAction(action);
+                    break;
                 case ToggleButton toggle:
                     ToggleButtonState(toggle);
                     break;
@@ -617,14 +625,15 @@ internal sealed class ComponentStateDriver(Window host)
                     Disable(label, () => Brush("disabled inherited text", label.Foreground, WindowText));
                     break;
                 case UserControl view:
-                    Brush("enabled", view.Foreground, WindowText);
-                    Hover(view, () => Brush("hover", view.Foreground, WindowText), () => Brush("pressed", view.Foreground, WindowText));
+                    string viewText = view is RepositoryList ? RepositoryText : WindowText;
+                    Brush("enabled", view.Foreground, viewText);
+                    Hover(view, () => Brush("hover", view.Foreground, viewText), () => Brush("pressed", view.Foreground, viewText));
                     if (view.Focusable)
                     {
-                        Focus(view, () => Brush("focused", view.Foreground, WindowText));
+                        Focus(view, () => Brush("focused", view.Foreground, viewText));
                     }
 
-                    Disable(view, () => Brush("disabled inherited text", view.Foreground, WindowText));
+                    Disable(view, () => Brush("disabled inherited text", view.Foreground, viewText));
                     break;
                 default:
                     Fail("no shared state expectations for this control");
@@ -903,6 +912,7 @@ internal sealed class ComponentStateDriver(Window host)
     private void MenuState(MenuItem item)
     {
         bool top = item.Parent is Menu;
+        string menuText = top && item.FindAncestorOfType<RepositoryList>() is not null ? RepositoryText : WindowText;
         bool selected = item.IsSelected;
         bool expanded = item.IsSubMenuOpen;
         bool marked = item.IsChecked;
@@ -912,7 +922,7 @@ internal sealed class ComponentStateDriver(Window host)
         {
             item.SetCurrentValue(MenuItem.IsSelectedProperty, false);
             Layout();
-            Brush("enabled", caption.Foreground, WindowText);
+            Brush("enabled", caption.Foreground, menuText);
             Require(!item.Classes.Contains(":selected") && (top || !frame.IsVisible), "unselected");
             Hover(item, () => HighlightItem("hover"), () => HighlightItem("pressed"));
             item.SetCurrentValue(MenuItem.IsSelectedProperty, true);
@@ -931,7 +941,7 @@ internal sealed class ComponentStateDriver(Window host)
                     item.SetCurrentValue(MenuItem.IsCheckedProperty, value);
                     Layout();
                     Require(item.Classes.Contains(":checked") == value && item.IsChecked == value, "menu check");
-                    Brush("toggle caption", caption.Foreground, WindowText);
+                    Brush("toggle caption", caption.Foreground, menuText);
                 }
             }
 
@@ -981,7 +991,9 @@ internal sealed class ComponentStateDriver(Window host)
 
     private IDisposable MakeAvailable(Control control)
     {
-        if (control.IsEffectivelyVisible && control.IsEffectivelyEnabled && TopLevel.GetTopLevel(control) is not null && control is not RepeatButton)
+        // FileViewer can hide a strip on an asynchronous range change between the focus and popup assertions.
+        bool toolbarEdit = control is ToolbarComboBox;
+        if (!toolbarEdit && control.IsEffectivelyVisible && control.IsEffectivelyEnabled && TopLevel.GetTopLevel(control) is not null && control is not RepeatButton)
         {
             return Disposable.Empty;
         }
@@ -989,7 +1001,7 @@ internal sealed class ComponentStateDriver(Window host)
         // A collapsed presenter can leave only logical ancestors until its content attaches.
         Control[] ancestors = [.. control.GetVisualAncestors().Concat<object>(control.GetLogicalAncestors())
             .OfType<Control>().Prepend(control).Distinct()];
-        Control[] hidden = [.. ancestors.Where(item => !item.IsVisible || item is ScrollBar)];
+        Control[] hidden = [.. ancestors.Where(item => toolbarEdit || !item.IsVisible || item is ScrollBar)];
         CompositeDisposable visible = new();
         Control[] disabled = [.. ancestors.Where(item => !item.IsEnabled)];
         IDisposable restore = Disposable.Create(() =>
@@ -1039,6 +1051,84 @@ internal sealed class ComponentStateDriver(Window host)
         }
     }
 
+    private void DashboardLink(DashboardLinkLabel link)
+    {
+        ContentPresenter caption = Part<ContentPresenter>(link, "PART_ContentPresenter");
+        IPseudoClasses classes = link.Classes;
+        Brush("enabled", caption.Foreground, RepositoryText);
+        Brush("link surface", caption.Background, "Transparent");
+        try
+        {
+            // The timed LinkLabel hover and caption-only press use the native link states.
+            Hover(link, () =>
+            {
+                classes.Set(":native-mousehover", true);
+                Layout();
+                Brush("caption hover", caption.Foreground, "DashboardLinkHoverForeground");
+            },
+            () =>
+            {
+                classes.Set(":native-link-active", true);
+                Layout();
+                Brush("caption pressed", caption.Foreground, "DashboardLinkActive");
+            });
+        }
+        finally
+        {
+            classes.Set(":native-link-active", false);
+            classes.Set(":native-mousehover", false);
+        }
+
+        Focus(link, () =>
+        {
+            Require(link.Classes.Contains(":focus-visible") && link.CaptionFocusBounds is { Width: > 1, Height: > 1 }, "keyboard caption cue");
+            Brush("focused", caption.Foreground, RepositoryText);
+        });
+        Brush("unfocused", caption.Foreground, RepositoryText);
+        Disable(link, () => Brush("disabled", caption.Foreground, "KnownColorGrayText"));
+    }
+
+    private void RepositoryAction(Button action)
+    {
+        ContentPresenter content = Part<ContentPresenter>(action, "PART_ContentPresenter");
+        if (action is ToggleButton toggle)
+        {
+            bool? original = toggle.IsChecked;
+            ListBox list = toggle.FindAncestorOfType<ListBox>()!;
+            ListBoxItem[] tiles = [.. list.GetRealizedContainers().OfType<ListBoxItem>().Where(item => item.Classes.Contains("repository-tile"))];
+            try
+            {
+                foreach (bool expanded in new[] { false, true })
+                {
+                    toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, expanded);
+                    Layout();
+                    Require(toggle.IsChecked == expanded && tiles.Length > 0 && tiles.All(item => item.IsVisible == expanded), $"group expanded={expanded}");
+                    Brush(expanded ? "expanded" : "collapsed", ((PathIcon)toggle.Content!).Foreground, "NativeListGroupHeading");
+                }
+            }
+            finally
+            {
+                toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, original);
+            }
+        }
+        else
+        {
+            Brush("action caption", content.Foreground, "NativeListGroupTask");
+        }
+
+        Brush("enabled", content.Background, "Transparent");
+        Hover(action, () => Brush("hover", content.Background, "Transparent"), () => Brush("pressed", content.Background, "Transparent"));
+        Focus(action, () => Brush("focused", content.Background, "Transparent"));
+        Disable(action, () =>
+        {
+            Brush("disabled", content.Background, "Transparent");
+            if (action is not ToggleButton)
+            {
+                Brush("disabled caption", content.Foreground, DisabledForeground);
+            }
+        });
+    }
+
     private void Link(HyperlinkButton link)
     {
         ContentPresenter caption = Part<ContentPresenter>(link, "PART_ContentPresenter");
@@ -1057,7 +1147,8 @@ internal sealed class ComponentStateDriver(Window host)
     private void ListState(ItemsControl list)
     {
         bool discussion = list.Classes.Contains("repository-host-discussion");
-        string role = discussion ? "NativeDiscussionText" : list is TabControl ? ControlForeground : WindowText;
+        string role = discussion ? "NativeDiscussionText" : list is TabControl ? ControlForeground
+            : list.FindAncestorOfType<RepositoryList>() is not null ? RepositoryText : WindowText;
         Brush("enabled", list.Foreground, role);
         Hover(list, () => Brush("hover", list.Foreground, role), () => Brush("pressed", list.Foreground, role));
         if (list.Focusable)
@@ -1123,12 +1214,15 @@ internal sealed class ComponentStateDriver(Window host)
                 Layout();
             }
 
+            using IDisposable overflow = ShowOverflow(list, out _);
             if (list is ComboBox combo)
             {
                 // Match the native press route. Opening while another control owns focus lets light-dismiss
                 // close the two-way popup during layout before its containers can be measured.
-                combo.Focus(NavigationMethod.Pointer);
+                Control focus = combo.IsEditable ? Part<TextBox>(combo, "PART_EditableTextBox") : combo;
+                focus.Focus(NavigationMethod.Pointer);
                 Layout();
+                Require(combo.IsKeyboardFocusWithin && combo.IsEffectivelyVisible, "visible combo focus before expansion");
                 combo.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
                 Layout();
                 Require(combo.IsDropDownOpen, "expanded");
@@ -1192,7 +1286,15 @@ internal sealed class ComponentStateDriver(Window host)
                     ContentPresenter caption = Part<ContentPresenter>(item, "PART_ContentPresenter");
                     list.SelectedIndex = -1;
                     Layout();
-                    Brush("unselected foreground", caption.Foreground, WindowText);
+                    bool tile = item.Classes.Contains("repository-tile");
+                    Brush("unselected foreground", caption.Foreground, tile || item.Classes.Contains("repository-group") ? RepositoryText : WindowText);
+                    if (tile)
+                    {
+                        Grid content = RepositoryTile(item);
+                        Brush("unselected tile", content.Background, "Transparent");
+                        Hover(item, () => Brush("tile hover", content.Background, "DashboardStartBackground"),
+                            () => Brush("tile pressed", content.Background, "DashboardStartBackground"));
+                    }
                 }
 
                 Require(!item.Classes.Contains(":selected"), "unselected");
@@ -1217,6 +1319,9 @@ internal sealed class ComponentStateDriver(Window host)
         }
     }
 
+    private static Grid RepositoryTile(Control item)
+        => item.GetVisualDescendants().OfType<Grid>().Single(grid => grid.Classes.Contains("repository-tile-content"));
+
     private void SelectedItem(Control item, SelectingItemsControl? list = null)
     {
         ComboBox? owner = list as ComboBox;
@@ -1229,6 +1334,8 @@ internal sealed class ComponentStateDriver(Window host)
         bool explorer = ownerTree?.Classes.Contains("gitextensions-explorer-tree") == true;
         (string active, string inactive, string foreground) = item switch
         {
+            _ when item.Classes.Contains("repository-tile") || item.Classes.Contains("repository-group")
+                => ("Transparent", "Transparent", "NativeSelectionForeground"),
             ComboBoxItem => (Highlight, Highlight, "HighlightForeground"),
             TreeViewItem when explorer => ("NativeTreeSelectionBackground",
                 ownerTree!.Classes.Contains("gitextensions-hide-tree-selection") ? "Transparent" : "NativeTreeInactiveSelectionBackground",
@@ -1259,6 +1366,16 @@ internal sealed class ComponentStateDriver(Window host)
             foreground = WindowText;
         }
 
+        if (item.Classes.Contains("repository-group"))
+        {
+            // Headers cannot take focus. The group task and chevron have their own keyboard targets.
+            Require(!item.Focusable, "non-focusable repository header");
+            Brush("selected header", caption.Background, "Transparent");
+            Brush("selected header text", caption.Foreground, WindowText);
+            Disable(item, () => Brush("disabled header", caption.Foreground, DisabledForeground));
+            return;
+        }
+
         Control target = (completion ?? owner) is { IsEditable: true } editOwner ? Part<TextBox>(editOwner, "PART_EditableTextBox") : owner ?? item;
         Focus(target, () =>
         {
@@ -1270,6 +1387,19 @@ internal sealed class ComponentStateDriver(Window host)
                 () => Brush("selected pressed", tree?.Background ?? caption.Background, active));
         });
         Brush("inactive selection", tree?.Background ?? caption.Background, inactive);
+        if (item.Classes.Contains("repository-tile"))
+        {
+            // The native owner-drawn tile paints its content rectangle, leaving the presenter transparent.
+            Grid content = RepositoryTile(item);
+            Brush("inactive tile", content.Background, "DashboardStartBackground");
+            Focus(item, () =>
+            {
+                Brush("selected tile", content.Background, "DashboardStartBackground");
+                Hover(item, () => Brush("selected tile hover", content.Background, "DashboardStartBackground"),
+                    () => Brush("selected tile pressed", content.Background, "DashboardStartBackground"));
+            });
+        }
+
         Disable(item, () => Brush("disabled item", caption.Foreground, DisabledForeground));
     }
 
@@ -1384,14 +1514,16 @@ internal sealed class ComponentStateDriver(Window host)
         {
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, false);
             Layout();
-            Border border = Part<Border>(text, "PART_BorderElement");
+            bool search = text.FindAncestorOfType<RepositoryList>() is not null && text.Name == "textBoxSearch";
+            Border border = Part<Border>(text, search ? "NativeFrame" : "PART_BorderElement");
             bool embedded = text.TemplatedParent is ComboBox or NumericUpDown;
             bool transparent = embedded || text.Classes.Contains("gitextensions-borderless-readonly") || text.Classes.Contains("gitextensions-search-fixed-single");
             bool cleanup = text.Classes.Contains("gitextensions-cleanup-preview");
             // The stash message has a Designer-assigned Info background even when read-only.
             bool stash = text.Classes.Contains("gitextensions-stash-message");
             GitUI.SpellChecker.EditNetSpell? editor = text.FindAncestorOfType<GitUI.SpellChecker.EditNetSpell>();
-            string? fixedFill = text.Classes.Contains("gitextensions-native-readonly-surface") ? "NativeDisabledEditBackground"
+            string? fixedFill = search ? "DashboardSearchBackground"
+                : text.Classes.Contains("gitextensions-native-readonly-surface") ? "NativeDisabledEditBackground"
                 : text.Classes.Contains("gitextensions-control-light-light-edit") ? "KnownColorControlLightLight"
                 : stash ? "KnownColorInfo"
                 : text.Classes.Contains("gitextensions-control-light-edit") ? "KnownColorControlLight"
@@ -1438,7 +1570,12 @@ internal sealed class ComponentStateDriver(Window host)
             {
                 Brush("focus", text.BorderBrush, activeBorder);
                 Brush("focus fill", border.Background, background);
-                if (text.TemplatedParent is NumericUpDown)
+                if (search)
+                {
+                    Brush("focus rim", border.BorderBrush, "NativeSearchRim");
+                    Brush("focus underline", Part<Border>(text, "NativeUnderline").Background, "NativeSearchFocusedUnderline");
+                }
+                else if (text.TemplatedParent is NumericUpDown)
                 {
                     Brush("embedded focus rim", border.BorderBrush, "Transparent");
                 }
@@ -1449,6 +1586,11 @@ internal sealed class ComponentStateDriver(Window host)
                 }
             });
             Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown || editor is not null ? "Transparent" : "ControlBorder");
+            if (search)
+            {
+                Brush("unfocused underline", Part<Border>(text, "NativeUnderline").Background, "NativeSearchUnderline");
+            }
+
             text.SetCurrentValue(TextBox.IsReadOnlyProperty, true);
             Layout();
             Require(text.IsReadOnly, "read only");
@@ -1470,7 +1612,7 @@ internal sealed class ComponentStateDriver(Window host)
                 }
 
                 Brush("disabled foreground", text.Foreground, DisabledForeground);
-                Brush("disabled background", border.Background, stash ? "KnownColorInfo" : cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
+                Brush("disabled background", border.Background, search ? "DashboardSearchBackground" : stash ? "KnownColorInfo" : cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
                     : text.Classes.Contains("gitextensions-native-disabled-text") ? "NativeButtonDisabledBackground"
                     : text.Classes.Contains("gitextensions-native-disabled-edit") ? "NativeDisabledEditBackground" : ControlBackground);
             });
