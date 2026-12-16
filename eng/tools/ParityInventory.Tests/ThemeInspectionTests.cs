@@ -27,12 +27,18 @@ public sealed class ThemeInspectionTests
     [TestCase("label.Foreground = AvaloniaThemeResources.ResolveSystemBrush(KnownColor.Red);")]
     [TestCase("label.Foreground = AvaloniaThemeResources.GetThemeBrush(unknown);")]
     [TestCase("label.Foreground = AvaloniaThemeResources.GetThemeBrush(\"UnknownBrush\");")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.DashboardBrush(\"Heading\", userValue);")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.DashboardPaletteBrush(theme, \"Unknown\");")]
+    [TestCase("label.Foreground = AvaloniaThemeResources.DashboardPaletteBrush(theme, role);")]
+    [TestCase("label.Foreground = Other.DashboardBackdrop(theme);")]
     public void Inspect_should_reject_untraced_code(string statement)
         => Inspect("<Grid/>", statement).Issues.Should().NotBeEmpty();
 
     [TestCase("new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(settings, KnownColor.Window)))")]
     [TestCase("AvaloniaThemeResources.ResolveSystemBrush(KnownColor.WindowText)")]
     [TestCase("AvaloniaThemeResources.GetThemeBrush(\"GitExtensionsWindowTextBrush\")")]
+    [TestCase("AvaloniaThemeResources.DashboardPaletteBrush(theme, \"Heading\")")]
+    [TestCase("AvaloniaThemeResources.DashboardBackdrop(theme)")]
     public void Inspect_should_follow_shared_conversions_and_brushes(string expression)
         => Inspect("<Grid/>", $"label.Foreground = {expression};").Issues.Should().BeEmpty();
 

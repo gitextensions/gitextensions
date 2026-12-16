@@ -2516,6 +2516,18 @@ public sealed class DashboardTests
     }
 
     [AvaloniaTest]
+    public void Dashboard_palette_should_accept_only_defined_roles_and_keep_the_selected_palette()
+    {
+        DashboardTheme light = DashboardTheme.Light;
+        AvaloniaThemeResources.DashboardPaletteBrush(light, "LinkForeground").Color.Should().Be(
+            AvaloniaThemeResources.ToMediaColor(light.PrimaryText));
+        AvaloniaThemeResources.DashboardPaletteBrush(light, "LinkHoverForeground").Color.Should().Be(
+            AvaloniaThemeResources.ToMediaColor(light.AccentedText));
+        Action unknown = () => AvaloniaThemeResources.DashboardPaletteBrush(light, "Unknown");
+        unknown.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     [NonParallelizable]
     public void Dashboard_dark_palette_should_resolve_current_system_colors_before_attachment_and_after_theme_change()
@@ -2583,6 +2595,7 @@ public sealed class DashboardTests
             Color start = ((ISolidColorBrush)dashboard.FindControl<Border>("flpnlStart")!.Background!).Color;
             start.Should().Be(expectedControl);
             UserRepositoriesList repositories = dashboard.FindControl<UserRepositoriesList>("userRepositoriesList")!;
+            ((ISolidColorBrush)dashboard.Background!).Color.Should().Be(repositories.MainBackColor);
             (System.Drawing.KnownColor Name, System.Drawing.Color Palette, Color Applied)[] colors =
             [
                 (System.Drawing.KnownColor.Control, dark.SearchBackColor, repositories.SearchBackColor),

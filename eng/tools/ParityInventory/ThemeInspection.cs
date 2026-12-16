@@ -267,6 +267,11 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
         => value.IsKind(SyntaxKind.NullLiteralExpression)
             || (value is InvocationExpressionSyntax invocation
                 && Name(invocation.Expression) is "GetThemeColor" or "ResolveAppColor" or "ResolveSystemColor")
+            || (value is InvocationExpressionSyntax palette
+                && palette.Expression.ToString() == "AvaloniaThemeResources.DashboardPaletteBrush"
+                && palette.ArgumentList.Arguments is [_, { Expression: LiteralExpressionSyntax { Token.Value: string roleName } }]
+                && roleName is "LogoBackground" or "StartBackground" or "ContributeBackground" or "LinkForeground"
+                    or "LinkHoverForeground" or "Heading" or "Branch" or "HeaderBackground" or "SearchBackground")
             || (value is InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: var argument }] } call
                 && call.Expression.ToString() switch
                 {
@@ -274,6 +279,9 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
                         && nested.Expression.ToString() is "AvaloniaThemeResources.ResolveSystemColor"
                             or "AvaloniaThemeResources.ResolveAppColor" or "AvaloniaThemeResources.GetThemeColor"
                         && IsShared(argument),
+
+                    // DashboardTheme is sealed and its two immutable palettes own the tiled image.
+                    "AvaloniaThemeResources.DashboardBackdrop" => argument is IdentifierNameSyntax,
                     "AvaloniaThemeResources.GetThemeBrush" => argument is LiteralExpressionSyntax { Token.Value: string key }
                         && ThemeReference().IsMatch("{DynamicResource " + key + "}"),
                     "AvaloniaThemeResources.ResolveSystemBrush" => argument is MemberAccessExpressionSyntax role
