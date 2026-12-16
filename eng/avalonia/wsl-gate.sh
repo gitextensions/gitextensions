@@ -179,6 +179,20 @@ run_flatpak_routes()
         CreateLocalBranchesPluginTests FindLargeFilesPluginTests GitImpactPluginTests
         FormResetAnotherBranch FormCompareToBranch FormDeleteRemoteBranch FormReflog
         GitBlameParser FormSubmodules_should_validate FormFileHistory_should_remove_the_build_report
+        FileRevealTests.File_context_reveal Gource_pickers_should Gource_process_should_launch
+        Clone_folder_picker FormInit_should_block FormClone_should_recover FormPush_should_hide_PuTTY
+        Scripts_settings_picker Executable_settings_picker Git_config_picker FolderBrowserButton_should_block
+        CommitAutoCompleteProviderTests VerifyTests DeleteUnusedBranchesPluginTests ReleaseNotesGeneratorPluginTests
+        Quick_search_should_preserve_text_key_clipboard Revision_grid_should_preserve_home_end_copy
+        FileStatusList_should_copy File_viewer_input_should_copy FormBrowse_Copy_paths_should
+        XhtmlTextBlock_should_copy Native_XHTML_links_should_copy Colors_settings_input_should_reopen
+        FormRemoteProcess_should_finish_without_prompting FormFixHome_should
+        Azure_DevOps_settings_control GitLab_settings_control GitHub_Actions_settings_control
+        FillBuildReport_should_show GotoUserManualControl_should OpenWithFileExplorer_should
+        Appearance_settings_input_should GitIgnore_actions_should GitIgnore_keyboard_input_should
+        FormPush_should_route_the_Azure Bug_report_button_should_open File_context_action_should_use
+        Opening_a_second_revision_should Opening_a_second_conflict_side_should Open_conflict_side_should_launch
+        Settings_link_should_keep_its_original Missing_git_should_offer Report_should_supply_the_original_form
     )
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
