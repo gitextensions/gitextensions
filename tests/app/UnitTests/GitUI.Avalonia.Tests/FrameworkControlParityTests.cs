@@ -300,6 +300,25 @@ public sealed class FrameworkControlParityTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Process_output_should_use_the_native_edit_frame(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        AvaloniaEdit.TextEditor output = new() { Classes = { "gitextensions-plain-console-output" } };
+        Window host = Show(theme, new Panel { Classes = { "gitextensions-process-output" }, Children = { output } });
+        try
+        {
+            GetColor(output.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            output.BorderThickness.Should().Be(new Thickness(1));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Patch_headers_should_share_grid_lines(bool dark)
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
@@ -550,6 +569,11 @@ public sealed class FrameworkControlParityTests
                 GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#E9E9E9"));
                 GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
                 GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#6D6D6D"));
+
+                button.IsDefault = false;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeSecondaryButtonDisabledForegroundBrush", theme));
+                GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#A0A0A0"));
             }
             finally
             {

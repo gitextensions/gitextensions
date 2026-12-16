@@ -338,7 +338,8 @@ internal sealed class ComponentStateDriver(Window host)
             Require(!button.IsEffectivelyEnabled, "disabled button");
             Brush("disabled", Background(), help ? "Transparent" : date is not null ? "NativeDisabledDateBackground" : clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
             Brush("disabled caption", presenter?.Foreground ?? button.Foreground, date is not null ? "NativeDisabledDateForeground" : !native ? DisabledForeground
-                : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground" : "NativeButtonDisabledForeground");
+                : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground"
+                : button.IsDefault ? "NativeButtonDisabledForeground" : "NativeSecondaryButtonDisabledForeground");
         });
         return;
 

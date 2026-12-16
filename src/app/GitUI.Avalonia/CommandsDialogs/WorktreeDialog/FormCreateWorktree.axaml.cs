@@ -47,6 +47,10 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             (branch, _) => new TextBlock { Text = branch?.LocalName ?? string.Empty },
             supportsRecycling: false);
         btnBrowseWorktreeDir.PathShowingControl = txtWorktreeDirectory;
+
+        tlpnlMain.AdjustWidthToSize(0, rbCheckoutExistingBranch, rbCreateNewBranch, lblNewWorktreeFolder);
+        tlpnlCheckout.AdjustWidthToSize(0, rbCheckoutExistingBranch, rbCreateNewBranch, lblNewWorktreeFolder);
+
         btnCreateWorktree.Click += btnCreateWorktree_Click;
         cbxBranches.SelectionChanged += UpdateWorktreePathAndValidateWorktreeOptions;
         cbxBranches.KeyUp += cbxBranches_KeyUp;

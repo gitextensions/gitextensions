@@ -167,7 +167,7 @@ internal static class AvaloniaThemeResources
             : DrawingColor.FromArgb(233, 233, 233);
         DrawingColor nativeButtonDisabledForeground = isDark
             ? DrawingColor.FromArgb(204, 204, 204)
-            : ResolveNativeSystemColor(false, KnownColor.GrayText);
+            : DrawingColor.FromArgb(160, 160, 160);
         DrawingColor nativeTabBorder = isDark
             ? DrawingColor.FromArgb(59, 59, 59)
             : DrawingColor.FromArgb(229, 229, 229);
@@ -350,7 +350,8 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeButtonPressedBorderBrush", nativeButtonPressedBorder);
         SetBrush(resources, "GitExtensionsNativeButtonDisabledBackgroundBrush", nativeButtonDisabledBackground);
         SetBrush(resources, "GitExtensionsNativeButtonDisabledBorderBrush", nativeButtonDisabledBorder);
-        SetBrush(resources, "GitExtensionsNativeButtonDisabledForegroundBrush", nativeButtonDisabledForeground);
+        SetBrush(resources, "GitExtensionsNativeButtonDisabledForegroundBrush", isDark ? nativeButtonDisabledForeground : ResolveNativeSystemColor(false, KnownColor.GrayText));
+        SetBrush(resources, "GitExtensionsNativeSecondaryButtonDisabledForegroundBrush", nativeButtonDisabledForeground);
         resources["GitExtensionsNativeFlatButtonDarkMode"] = isDark;
         SetBrush(resources, "GitExtensionsNativeFlatButtonBackgroundBrush", isDark ? nativeButtonBackground : control);
         SetBrush(resources, "GitExtensionsNativeFlatButtonHoverBackgroundBrush", isDark ? DrawingColor.FromArgb(69, 69, 69) : LowFlatButtonColor(control));

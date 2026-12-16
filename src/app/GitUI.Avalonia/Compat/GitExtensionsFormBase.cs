@@ -210,6 +210,20 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
                     IInputElement? first = client is { Focusable: true, IsEffectivelyEnabled: true } && KeyboardNavigation.GetIsTabStop(client)
                         ? client
                         : Avalonia.Input.FocusManager.FindFirstFocusableElement(client);
+
+                    // FindFirstFocusableElement follows visual order. A bottom-docked footer can precede
+                    // the first tab stop in the main panel even when the Designer gives it a later index.
+                    // A nested user control has its own tab order, local to that control.
+                    if (first is InputElement initial && initial.IsSet(InputElement.TabIndexProperty))
+                    {
+                        first = client.GetLogicalDescendants().OfType<InputElement>()
+                            .Where(item => item.IsSet(InputElement.TabIndexProperty) && item.TabIndex < initial.TabIndex
+                                && item.Focusable && item.IsEffectivelyVisible && item.IsEffectivelyEnabled
+                                && KeyboardNavigation.GetIsTabStop(item) && TopLevel.GetTopLevel(item) == this
+                                && !item.GetLogicalAncestors().TakeWhile(parent => parent != client).OfType<UserControl>().Any())
+                            .MinBy(item => item.TabIndex) ?? first;
+                    }
+
                     first?.Focus(first is TextBox ? NavigationMethod.Tab : NavigationMethod.Unspecified);
                 }
 

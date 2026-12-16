@@ -29,6 +29,36 @@ public sealed class SharedDialogStateTests
     }
 
     [AvaloniaTest]
+    public void First_show_should_keep_user_control_tab_indices_local()
+    {
+        TextBox name = new() { TabIndex = 1 };
+        TextBox revision = new() { TabIndex = 0 };
+        UserControl picker = new() { TabIndex = 3, Content = revision };
+        using InitializedTestForm form = new() { Content = new StackPanel { Children = { name, picker } } };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        name.IsFocused.Should().BeTrue();
+        revision.IsFocused.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void First_show_should_include_nested_tab_stops_before_the_footer()
+    {
+        Button action = new() { TabIndex = 3 };
+        RadioButton mode = new() { TabIndex = 0, IsChecked = true, Content = "Branch" };
+        HeaderedContentControl group = new() { Classes = { "gitextensions-group-box" }, Content = mode };
+        TextBox path = new() { TabIndex = 2 };
+        DockPanel client = new() { Children = { action, new StackPanel { Children = { group, path } } } };
+        DockPanel.SetDock(action, Dock.Bottom);
+        using InitializedTestForm form = new() { Content = client };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        mode.IsFocused.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public void First_show_should_select_programmatically_focused_text_and_preserve_explicit_selections()
     {
         foreach (bool partial in new[] { false, true })

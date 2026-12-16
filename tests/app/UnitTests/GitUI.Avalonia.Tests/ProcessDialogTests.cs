@@ -223,6 +223,8 @@ public sealed class ProcessDialogTests
             input.IsEffectivelyVisible.Should().BeFalse();
             status.ClickControl(showPassword);
             input.IsEffectivelyVisible.Should().BeTrue();
+            input.Padding.Should().Be(new Avalonia.Thickness(8));
+            input.Background.Should().NotBeNull().And.NotBeSameAs(status.FindControl<StackPanel>("ControlsPanel")!.Background);
             TextBox password = input.Password;
             status.ClickControl(password);
             status.KeyTextInput("fixture text");

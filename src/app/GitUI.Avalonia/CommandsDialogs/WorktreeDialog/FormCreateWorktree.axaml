@@ -22,10 +22,13 @@
 
     <Border x:Name="MainPanel" Classes="gitextensions-dialog-main" Padding="12">
       <Grid x:Name="tlpnlMain"
+            ColumnDefinitions="Auto,*,Auto"
+            ColumnSpacing="8"
             RowDefinitions="Auto,Auto"
             RowSpacing="8">
         <HeaderedContentControl x:Name="gbxWhatToCheckout"
-                                Classes="gitextensions-group-box"
+                                Grid.ColumnSpan="3"
+                                Classes="gitextensions-group-box gitextensions-native-group-border"
                                 Header="What to checkout:">
           <Grid x:Name="tlpnlCheckout"
                 ColumnDefinitions="Auto,*"
@@ -51,20 +54,16 @@
           </Grid>
         </HeaderedContentControl>
 
-        <Grid Grid.Row="1"
-              ColumnDefinitions="Auto,*,Auto"
-              ColumnSpacing="8">
-          <Label x:Name="lblNewWorktreeFolder"
-                 Content="New worktree _directory:"
-                 Target="{Binding #txtWorktreeDirectory}"
+        <Label x:Name="lblNewWorktreeFolder" Grid.Row="1"
+               Content="New worktree _directory:"
+               Target="{Binding #txtWorktreeDirectory}"
+               VerticalAlignment="Center" />
+        <TextBox x:Name="txtWorktreeDirectory" Grid.Row="1" Margin="8,0,0,0"
+                 Grid.Column="1"
                  VerticalAlignment="Center" />
-          <TextBox x:Name="txtWorktreeDirectory"
-                   Grid.Column="1"
-                   VerticalAlignment="Center" />
-          <controls:FolderBrowserButton x:Name="btnBrowseWorktreeDir"
-                                        Grid.Column="2"
-                                        MinWidth="110" />
-        </Grid>
+        <controls:FolderBrowserButton x:Name="btnBrowseWorktreeDir" Grid.Row="1"
+                                      Grid.Column="2"
+                                      MinWidth="110" />
       </Grid>
     </Border>
   </DockPanel>
