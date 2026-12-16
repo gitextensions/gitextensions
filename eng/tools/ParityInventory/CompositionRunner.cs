@@ -62,6 +62,10 @@ internal static class CompositionRunner
         JsonObject ownership = File.Exists(CompositionEvidence.Resolve(repository, ownershipPath))
             ? CompositionEvidence.Load(repository, ownershipPath) : [];
 
+        string paintPath = Path.Combine(Path.GetDirectoryName(familyManifest) ?? ".", "reviewed-paint.json").Replace('\\', '/');
+        JsonObject paint = File.Exists(CompositionEvidence.Resolve(repository, paintPath))
+            ? CompositionEvidence.Load(repository, paintPath) : [];
+
         // The inventory has no type comparison for exact links. Include their declarations in collision checks.
         HashSet<string> uniqueTypes = UniqueConsumerTypes(parts.Keys, mappings.Values.SelectMany(row => CompositionEvidence.ReadStrings(row, "typeNames")));
         List<CompositionRow> decisions = [];
@@ -131,6 +135,15 @@ internal static class CompositionRunner
             }
 
             ThemeInspection inspection = ThemeInspection.Inspect(files, originals, unresolved);
+            if (inspection.Issues.Length > 0)
+            {
+                inspection = ReviewedPaint.Apply(inspection, files, paint, path =>
+                {
+                    string resolved = CompositionEvidence.Resolve(repository, path);
+                    return File.Exists(resolved) ? File.ReadAllText(resolved) : null;
+                });
+            }
+
             byte[]? linkedImage = source == twin && twin.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
                 && CompositionEvidence.ReadString(mapping, "analysisStatus") == "linkedExact" && files.ContainsKey(twin)
                 ? File.ReadAllBytes(CompositionEvidence.Resolve(repository, twin)) : null;
@@ -179,6 +192,13 @@ internal static class CompositionRunner
                     reason = linkedImage is not null
                         ? StatelessAssetReason(reviewed, linkedImage)
                         : StatelessReason(reviewed, content);
+
+                    // Stateless helpers can still supply theme values to a measured consumer.
+                    if (reason is not null && !inspection.CustomDrawing
+                        && CompositionEvidence.ReadStrings(mapping, "typeNames") is [string helper])
+                    {
+                        themeViews = views.Consumers(helper);
+                    }
                 }
                 else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [_, _, ..] names)
                 {

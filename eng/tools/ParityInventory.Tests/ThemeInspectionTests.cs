@@ -7,6 +7,33 @@ namespace GitExtensions.ParityInventory.Tests;
 [TestFixture]
 public sealed class ThemeInspectionTests
 {
+    [Test]
+    public void Runtime_trace_should_require_exact_paint_and_unchanged_provider_and_consumer()
+    {
+        const string site = "8 untraced paint userColor";
+        const string path = "View.cs";
+        ThemeInspection inspection = new([], [$"{path}:{site}", $"{path}:9 untraced paint userColor"], [], false);
+        System.Text.Json.Nodes.JsonObject reviews = new()
+        {
+            [path] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["sha256"] = ReviewedPaint.Digest("twin\n"),
+                ["reason"] = "Runtime color supplied by the remote.",
+                ["sources"] = new System.Text.Json.Nodes.JsonObject { ["Remote.cs"] = ReviewedPaint.Digest("original") },
+                ["expressions"] = new System.Text.Json.Nodes.JsonArray(site),
+            },
+        };
+
+        Check("twin\r\n", "original").Issues.Should().ContainSingle().Which.Should().Contain(":9 ");
+        Check("twin\n", "original").OriginalLiterals.Should().ContainSingle().Which.Should().Contain("Remote.cs");
+        Check("changed", "original").Issues.Should().HaveCount(2);
+        Check("twin\n", "changed").Issues.Should().HaveCount(2);
+        Check("twin\n", null).Issues.Should().HaveCount(2);
+
+        ThemeInspection Check(string consumer, string? source)
+            => ReviewedPaint.Apply(inspection, new Dictionary<string, string> { [path] = consumer }, reviews, _ => source);
+    }
+
     [TestCase("<TextBlock Foreground='Red'/>")]
     [TestCase("<TextBox CaretBrush='#abcdef'/>")]
     [TestCase("<Setter Property='Foreground' Value='Black'/>")]

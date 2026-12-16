@@ -236,7 +236,7 @@ public class BlameAuthorMargin : AbstractMargin
             FlowDirection.LeftToRight,
             _typeface,
             _fontSize,
-            GetResourceBrush("GitExtensionsBlameAuthorBrush", Brushes.Gray));
+            GetResourceBrush("GitExtensionsBlameAuthorBrush", AvaloniaThemeResources.ResolveSystemBrush(System.Drawing.KnownColor.GrayText)));
 
     private IBrush GetResourceBrush(string resourceKey, IBrush? fallback = null)
         => Application.Current?.TryGetResource(resourceKey, ActualThemeVariant, out object? resource) == true

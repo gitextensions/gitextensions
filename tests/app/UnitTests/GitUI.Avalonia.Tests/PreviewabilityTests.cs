@@ -361,6 +361,15 @@ public sealed partial class PreviewabilityTests
         if (inspect is not null)
         {
             DashboardTests.PopulatePreview(content);
+            if (content is BugReporter.ExceptionDetails details)
+            {
+                BugReporter.Serialization.SerializableException error = new(new InvalidOperationException("Preview", new ArgumentException("Nested exception")));
+                string argument = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(error.ToXmlString()));
+                MethodInfo decode = typeof(BugReporter.Program).GetMethod("Base64Decode", BindingFlags.Static | BindingFlags.NonPublic)!;
+                string xml = (string)decode.Invoke(null, [argument])!;
+                details.Initialize(BugReporter.Serialization.SerializableException.FromXmlString(xml));
+            }
+
             if (content is GitUI.Blame.BlameControl blame)
             {
                 GitUI.Editor.FileViewerInternal author = blame.BlameAuthor.GetLogicalDescendants().OfType<GitUI.Editor.FileViewerInternal>().Single();
