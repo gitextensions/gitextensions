@@ -494,6 +494,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBorderBrush" Color="#E9E9E9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledForegroundBrush" Color="#6D6D6D" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSecondaryButtonDisabledForegroundBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#555555" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#E5E5E5" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#FFFFFF" />
@@ -748,6 +749,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#333333" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBorderBrush" Color="#373737" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledForegroundBrush" Color="#CCCCCC" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSecondaryButtonDisabledForegroundBrush" Color="#CCCCCC" />
           <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#CCCCCC" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#3B3B3B" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#202020" />
@@ -2186,7 +2188,7 @@
   <Style Selector="Panel.gitextensions-process-output avaloniaEdit|TextEditor.gitextensions-plain-console-output">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeProcessOutputBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="avaloniaEdit|TextEditor.gitextensions-native-readonly-edit">
@@ -2945,6 +2947,10 @@
   <Style Selector="Button.gitextensions-native-dialog-action:disabled,
                    Button.gitextensions-dialog-action:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeButtonDisabledForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=False]:disabled,
+                   Button.gitextensions-dialog-action[IsDefault=False]:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSecondaryButtonDisabledForegroundBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-native-dialog-action.gitextensions-icon-button:disabled,
                    Button.gitextensions-dialog-action.gitextensions-icon-button:disabled">

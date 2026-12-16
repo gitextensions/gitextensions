@@ -59,6 +59,31 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormCreateWorktree_should_align_both_edits_and_paint_the_entire_footer(bool dark)
+    {
+        using FormCreateWorktree form = new()
+        {
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        WorktreeDialogTestSupport.CreateAccessor accessor = form.GetTestAccessor();
+        double left = accessor.Branches.TranslatePoint(default, form)!.Value.X;
+        accessor.WorktreeDirectory.TranslatePoint(default, form)!.Value.X.Should().BeApproximately(left, 1);
+        form.FindControl<TextBox>("txtNewBranchName")!.TranslatePoint(default, form)!.Value.X.Should().BeApproximately(left, 1);
+
+        StackPanel footer = form.FindControl<StackPanel>("ControlsPanel")!;
+        DockPanel dock = (DockPanel)footer.Parent!;
+        dock.Bounds.Width.Should().BeGreaterThan(footer.Bounds.Width);
+        dock.Background.Should().NotBeNull().And.BeSameAs(footer.Background);
+        form.FindControl<Border>("MainPanel")!.Background.Should().NotBeSameAs(footer.Background);
+    }
+
+    [AvaloniaTest]
     public void FormCreateWorktree_should_update_the_target_path_and_validation_from_the_selected_mode()
     {
         string mainPath = Path.Combine(Path.GetTempPath(), $"gitextensions-worktree-{Guid.NewGuid():N}");
@@ -123,6 +148,7 @@ public sealed class WorktreeDialogTests
             }
 
             branches.Items.Should().ContainSingle().Which.Should().BeSameAs(feature);
+            form.FindControl<RadioButton>("rbCheckoutExistingBranch")!.IsFocused.Should().BeTrue();
             form.FindControl<RadioButton>("rbCreateNewBranch")!.IsChecked = true;
             TextBox name = form.FindControl<TextBox>("txtNewBranchName")!;
             Button create = form.FindControl<Button>("btnCreateWorktree")!;

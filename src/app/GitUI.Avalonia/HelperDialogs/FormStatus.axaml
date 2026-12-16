@@ -22,7 +22,8 @@
     <usercontrols:PasswordInput x:Name="PasswordInput"
                                 x:FieldModifier="protected"
                                 DockPanel.Dock="Bottom"
-                                Margin="8,8,8,0" />
+                                Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
+                                Padding="8" />
     <ProgressBar x:Name="ProgressBar" DockPanel.Dock="Bottom" Height="3" IsIndeterminate="True" />
     <Panel x:Name="MainPanel">
       <Panel x:Name="pnlOutput" x:FieldModifier="protected" Classes="gitextensions-process-output" Margin="12" />
