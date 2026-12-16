@@ -2,20 +2,16 @@ using Avalonia.Media;
 using AvaloniaEdit.Document;
 using AvaloniaEdit.Rendering;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
-using GitUI.Theming;
-using DrawingColor = System.Drawing.Color;
-using MediaColor = Avalonia.Media.Color;
 
 namespace GitUI.Editor;
 
 internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransformer
 {
     // Avalonia resolves the original system role through the shared theme resources.
-    protected static MediaColor ColorNormal => GetSystemColor(System.Drawing.KnownColor.WindowText);
+    protected static ISolidColorBrush ColorNormal => GetSystemColor(System.Drawing.KnownColor.WindowText);
 
-    private static DrawingColor ColorComment { get; } = DrawingColor.DarkGreen;
+    private static ISolidColorBrush ColorComment => AvaloniaThemeResources.GetThemeBrush("GitExtensionsEditorCommentBrush");
 
     private readonly char _commentChar;
 
@@ -50,10 +46,7 @@ internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransfor
     {
         if (IsComment(document, line))
         {
-            DrawingColor color = ThemeModule.Settings.UseSystemVisualStyle
-                ? ColorComment
-                : ColorComment.AdaptForeColor(AppColor.EditorBackground.GetThemeColor());
-            SetStyle(line.Offset, line.EndOffset, AvaloniaThemeResources.ToMediaColor(color));
+            SetStyle(line.Offset, line.EndOffset, ColorComment);
             return true;
         }
 
@@ -68,17 +61,16 @@ internal abstract class GitHighlightingStrategyBase : DocumentColorizingTransfor
 
     public string Name { get; }
 
-    protected static MediaColor GetSystemColor(System.Drawing.KnownColor name)
-        => AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, name));
+    protected static ISolidColorBrush GetSystemColor(System.Drawing.KnownColor name)
+        => AvaloniaThemeResources.ResolveSystemBrush(name);
 
-    protected void SetStyle(int startOffset, int endOffset, MediaColor color, bool bold = false)
+    protected void SetStyle(int startOffset, int endOffset, ISolidColorBrush brush, bool bold = false)
     {
         if (endOffset <= startOffset)
         {
             return;
         }
 
-        IBrush brush = new SolidColorBrush(color);
         ChangeLinePart(startOffset, endOffset, element =>
         {
             element.TextRunProperties.SetForegroundBrush(brush);

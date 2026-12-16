@@ -1,8 +1,7 @@
-﻿using AvaloniaEdit.Document;
+﻿using Avalonia.Media;
+using AvaloniaEdit.Document;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
-using DrawingColor = System.Drawing.Color;
 using MediaColor = Avalonia.Media.Color;
 
 namespace GitUI.Editor;
@@ -10,7 +9,7 @@ namespace GitUI.Editor;
 internal sealed class CommitMessageHighlightingStrategy : GitHighlightingStrategyBase
 {
     // Avalonia passes the original summary color and font weight separately to the text run.
-    private static (MediaColor Color, bool Bold) ColorSummary => (ColorNormal, true);
+    private static (ISolidColorBrush Color, bool Bold) ColorSummary => (ColorNormal, true);
 
     // AvaloniaEdit draws validation spans from immutable marker snapshots.
     private readonly List<CommitMessageValidationMarker> _overlengthDescriptionMarkers = [];
@@ -157,7 +156,7 @@ internal sealed class CommitMessageHighlightingStrategy : GitHighlightingStrateg
         }
 
         (int summaryLineNumber, _, _) = Classify(document);
-        (MediaColor color, bool bold) = line.LineNumber == summaryLineNumber ? ColorSummary : (ColorNormal, false);
+        (ISolidColorBrush color, bool bold) = line.LineNumber == summaryLineNumber ? ColorSummary : (ColorNormal, false);
         SetStyle(line.Offset, line.EndOffset, color, bold);
     }
 
@@ -204,5 +203,5 @@ internal sealed class CommitMessageHighlightingStrategy : GitHighlightingStrateg
 
 internal sealed record CommitMessageValidationMarker(int Offset, int Length, string ToolTip)
 {
-    public MediaColor Color { get; } = AvaloniaThemeResources.ToMediaColor(DrawingColor.Red.AdaptBackColor());
+    public MediaColor Color { get; } = AvaloniaThemeResources.GetThemeBrush("GitExtensionsEditorValidationBrush").Color;
 }

@@ -186,6 +186,15 @@
       <SolidColorBrush x:Key="GitExtensionsNativeLinkActiveBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsDashboardLinkActiveBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsEditorSearchResultsBrush" Color="Yellow" />
+      <SolidColorBrush x:Key="GitExtensionsEditorScanRegionBrush" Color="#A0A0A0" />
+      <SolidColorBrush x:Key="GitExtensionsEditorValidationBrush" Color="Red" />
+      <SolidColorBrush x:Key="GitExtensionsEditorCommentBrush" Color="DarkGreen" />
+      <SolidColorBrush x:Key="GitExtensionsRebaseRewordBrush" Color="Purple" />
+      <SolidColorBrush x:Key="GitExtensionsRebaseEditBrush" Color="DarkGray" />
+      <SolidColorBrush x:Key="GitExtensionsRebaseSquashBrush" Color="DarkBlue" />
+      <SolidColorBrush x:Key="GitExtensionsRebaseFixupBrush" Color="LightCoral" />
+      <SolidColorBrush x:Key="GitExtensionsRebaseDropBrush" Color="Red" />
+      <SolidColorBrush x:Key="GitExtensionsBranchSearchBorderBrush" Color="LightGray" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
       <SolidColorBrush x:Key="GitExtensionsChecklistStatusHoverBrush" Color="#C0C0FF" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRemovedBrush" Color="#FF0000" />

@@ -8,11 +8,9 @@ using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using GitExtensions.Extensibility;
 using GitExtUtils;
-using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
 using GitUI.UserControls;
 using ResourceManager;
-using DrawingColor = System.Drawing.Color;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI;
@@ -964,10 +962,11 @@ public sealed class TextEditorSearcher : IDisposable
         }
 
         RemoveRegionRenderer();
-        DrawingColor regionColor = DrawingColor.FromArgb(160, 160, 160).AdaptBackColor().DimColor();
+
+        // The shared palette adapts and dims the original scan region color for this theme.
         _region = new ScanRegionRenderer(
             new TextRange(_scanOffset.Value, _scanLength),
-            new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(regionColor)).ToImmutable());
+            AvaloniaThemeResources.GetThemeBrush("GitExtensionsEditorScanRegionBrush").ToImmutable());
         _editor.TextArea.TextView.BackgroundRenderers.Add(_region);
         _editor.TextArea.TextView.Redraw();
     }

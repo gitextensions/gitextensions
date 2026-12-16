@@ -209,6 +209,7 @@ public sealed partial class ThemeCapabilityTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             GetBrushColor(window.Background).Should().Be(Color.Parse("#F0F0F0"));
+            AssertEditorBrushes(Application.Current!, ThemeVariant.Light);
             window.UpdateLayout();
             AvaloniaEdit.Rendering.TextView textView = viewer.TextEditor.TextArea.TextView;
             Point hover = textView.TranslatePoint(new Point(100, 40), window)!.Value;
@@ -227,6 +228,7 @@ public sealed partial class ThemeCapabilityTests
 
             window.IsVisible.Should().BeTrue();
             GetBrushColor(window.Background).Should().Be(Color.Parse("#202020"));
+            AssertEditorBrushes(Application.Current!, ThemeVariant.Dark);
             GetBrushColor(toolbar.Background).Should().Be(AvaloniaThemeResources.ToMediaColor(
                 AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, System.Drawing.KnownColor.Control)),
                 "the existing viewer must follow the original toolbar color role after a theme switch");
@@ -604,8 +606,34 @@ public sealed partial class ThemeCapabilityTests
             new ThemePersistence(new ThemeLoader(new ThemeCssUrlResolver(pathProvider), new ThemeFileReader())),
             pathProvider);
 
+    private static void AssertEditorBrushes(Application application, ThemeVariant themeVariant)
+    {
+        bool dark = themeVariant == ThemeVariant.Dark;
+        VerifyBrush("EditorScanRegion", System.Drawing.Color.FromArgb(160, 160, 160).AdaptBackColor().DimColor());
+        VerifyBrush("EditorValidation", System.Drawing.Color.Red.AdaptBackColor());
+        VerifyBrush("EditorComment", ThemeModule.Settings.UseSystemVisualStyle
+            ? System.Drawing.Color.DarkGreen
+            : System.Drawing.Color.DarkGreen.AdaptForeColor(AppColor.EditorBackground.GetThemeColor()));
+        VerifyBrush("RebaseReword", dark ? System.Drawing.Color.MediumPurple : System.Drawing.Color.Purple);
+        VerifyBrush("RebaseEdit", dark ? System.Drawing.Color.LightGray : System.Drawing.Color.DarkGray);
+        VerifyBrush("RebaseSquash", dark ? System.Drawing.Color.CornflowerBlue : System.Drawing.Color.DarkBlue);
+        VerifyBrush("RebaseFixup", dark ? System.Drawing.Color.Coral : System.Drawing.Color.LightCoral);
+        VerifyBrush("RebaseDrop", dark ? System.Drawing.Color.IndianRed : System.Drawing.Color.Red);
+        VerifyBrush("BranchSearchBorder", System.Drawing.Color.LightGray.AdaptBackColor());
+
+        void VerifyBrush(string name, System.Drawing.Color expected)
+        {
+            string key = $"GitExtensions{name}Brush";
+            application.TryGetResource(key, themeVariant, out object? brush).Should().BeTrue(key);
+            ISolidColorBrush actual = AvaloniaThemeResources.GetThemeBrush(key, themeVariant);
+            actual.Should().BeSameAs(brush);
+            actual.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(expected), key);
+        }
+    }
+
     private static void AssertEveryMappedColorIsPublished(Application application, ThemeVariant themeVariant)
     {
+        AssertEditorBrushes(application, themeVariant);
         foreach (AppColor appColor in AvaloniaThemeResources.MappedAppColors)
         {
             System.Drawing.Color expected = AvaloniaThemeResources.ResolveAppColor(ThemeModule.Settings, appColor);

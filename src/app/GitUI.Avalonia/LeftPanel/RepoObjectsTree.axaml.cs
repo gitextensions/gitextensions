@@ -17,7 +17,6 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
-using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.LeftPanel.ContextMenu;
@@ -107,6 +106,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
     // Avalonia's Ctrl-click toggles its caret even in single-selection mode. Native
     // TreeView keeps that caret independent of the source's underlined logical flags.
+    // SearchControl already uses Highlight and HotTrack as dynamic system roles for hover and focus.
     public RepoObjectsTree()
     {
         InitializeComponent();
@@ -185,9 +185,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             search.KeyDown += TxtBranchCriterion_KeyDown;
 
             search.SearchBoxBorderStyle = WinFormsShims.BorderStyle.FixedSingle;
-            search.SearchBoxBorderDefaultColor = System.Drawing.Color.LightGray.AdaptBackColor();
-            search.SearchBoxBorderHoveredColor = System.Drawing.SystemColors.Highlight;
-            search.SearchBoxBorderFocusedColor = System.Drawing.SystemColors.HotTrack;
+
+            search.SearchBoxBorderDefaultColor = AvaloniaThemeResources.GetThemeColor("GitExtensionsBranchSearchBorderBrush");
 
             return search;
 
@@ -1426,11 +1425,5 @@ internal sealed class TreeConnectorControl : Control
     }
 
     private IBrush GetConnectorBrush()
-        => Application.Current?.TryGetResource(
-                "GitExtensionsTreeConnectorBrush",
-                ActualThemeVariant,
-                out object? resource) == true
-            && resource is IBrush brush
-                ? brush
-                : Brushes.Gray;
+        => AvaloniaThemeResources.GetThemeBrush("GitExtensionsTreeConnectorBrush", ActualThemeVariant);
 }
