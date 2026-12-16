@@ -572,8 +572,8 @@
     "sha256": "8ce27033de6954852c652fcbb11558907cc340018d2e71c9d17b52edcb024a01"
   },
   "src/plugins/ReleaseNotesGenerator/HtmlFragment.cs": {
-    "reason": "HtmlFragment handles infrastructure services or stored data. It owns no control or visual state.",
-    "sha256": "36e5fb8319403fffb91d3b75df23dbb527901aab2ae757980cb7a185b119bd62"
+    "reason": "HtmlFragment encodes and decodes clipboard payloads. It owns no controls or visual state.",
+    "sha256": "a2617b1d52a8b3524cb0eeefd7d754ab30dd2280e5adc8d4b7b7188829f96aad"
   },
   "src/plugins/Statistics/GitImpact/ImpactLoader.cs": {
     "reason": "ImpactLoader handles infrastructure services or stored data. It owns no control or visual state.",

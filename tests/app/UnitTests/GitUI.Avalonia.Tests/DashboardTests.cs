@@ -21,6 +21,7 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.ParityCapture;
+using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
@@ -1897,7 +1898,9 @@ public sealed class DashboardTests
 
     [AvaloniaTest]
     [Category("P4.5")]
-    public void Selecting_a_valid_dashboard_repository_should_raise_the_module_transition()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Selecting_a_valid_dashboard_repository_should_raise_the_module_transition(bool drop)
     {
         string repositoryPath = FindRepositoryRoot();
         Repository repository = new(repositoryPath);
@@ -1924,11 +1927,22 @@ public sealed class DashboardTests
             .OfType<UserRepositoriesList.RepositoryListItem>()
             .Single();
 
-        list.listView1.RaiseEvent(new KeyEventArgs
+        if (drop)
         {
-            RoutedEvent = InputElement.KeyDownEvent,
-            Key = Key.Enter,
-        });
+            using DataTransfer data = new();
+            IStorageFolder folder = Substitute.For<IStorageFolder>();
+            folder.Path.Returns(new Uri(repositoryPath));
+            data.Add(DataTransferItem.CreateFile(folder));
+            list.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, data, list, default, KeyModifiers.None));
+        }
+        else
+        {
+            list.listView1.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.Enter,
+            });
+        }
 
         transition.Should().NotBeNull();
         Path.TrimEndingDirectorySeparator(transition!.GitModule.WorkingDir)
@@ -2377,6 +2391,82 @@ public sealed class DashboardTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task Repository_menu_should_apply_actions_to_the_selected_history(bool favourite, bool clear)
+    {
+        using AppSettingsTestScope settings = new();
+        using CommonTestUtils.GitModuleTestHelper repository = new(nameof(DashboardTests));
+        Repository selected = new(repository.Module.WorkingDir);
+        RepositoryHistoryEntry entry = new(selected, "selected", "main", favourite, IsAnchored: false);
+        RepositoryHistorySnapshot snapshot = favourite ? new([], [entry]) : new([entry], []);
+        UserRepositoriesList list = new();
+        Initialize(list, CreateController(snapshot), CreateHistory(snapshot));
+        list.ShowRecentRepositories(reloadData: false);
+        Window window = new() { Width = 700, Height = 500, Content = list };
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenDirectory).Returns(true);
+        WinFormsShims.IMessageBoxHost host = Substitute.For<WinFormsShims.IMessageBoxHost>();
+        host.Show(Arg.Any<WinFormsShims.IWin32Window>(), Arg.Any<string>(), Arg.Any<string>(), WinFormsShims.MessageBoxButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button2).Returns(WinFormsShims.DialogResult.Yes);
+        FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField("_osShell", BindingFlags.Static | BindingFlags.NonPublic)!;
+        FieldInfo hostField = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        object? previousHost = hostField.GetValue(null);
+        ILocalRepositoryManager history = LocalRepositoryHistory.Manager;
+        try
+        {
+            await history.SaveRecentHistoryAsync([selected]);
+            await history.SaveFavouriteHistoryAsync([selected]);
+            WinFormsShims.ShimHost.OsShell = shell;
+            WinFormsShims.ShimHost.MessageBoxHost = host;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            if (clear)
+            {
+                Button task = list.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("dashboard-group-action"));
+                task.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                list.FindControl<MenuItem>("tsmiCategoryClear")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                host.ReceivedCalls().Should().ContainSingle();
+            }
+            else
+            {
+                OpenMenu();
+                list.FindControl<MenuItem>("tsmiOpenFolder")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                shell.Received(1).TryLaunch(selected.Path, WinFormsShims.OsShellLaunchKind.OpenDirectory);
+                list.contextMenuStripRepository.Close();
+                Dispatcher.UIThread.RunJobs();
+                OpenMenu();
+                list.FindControl<MenuItem>("tsmiRemoveFromList")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            }
+
+            (await history.LoadRecentHistoryAsync()).Any(item => item.Path == selected.Path).Should().Be(favourite);
+            (await history.LoadFavouriteHistoryAsync()).Any(item => item.Path == selected.Path).Should().Be(!favourite);
+        }
+        finally
+        {
+            shellField.SetValue(null, previousShell);
+            hostField.SetValue(null, previousHost);
+            list.contextMenuStripRepository.Close();
+            list.FindControl<ContextMenu>("contextMenuStripCategory")!.Close();
+            window.Close();
+        }
+
+        void OpenMenu()
+        {
+            ListBoxItem tile = list.GetVisualDescendants().OfType<ListBoxItem>()
+                .Single(item => item.Content is UserRepositoriesList.RepositoryListItem);
+            Point point = tile.TranslatePoint(new Point(20, 10), window)!.Value;
+            window.MouseDown(point, MouseButton.Right);
+            window.MouseUp(point, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            list.contextMenuStripRepository.IsOpen.Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
     [Category("P4.5")]
     public void Repository_drop_should_accept_exactly_one_existing_directory()
     {
@@ -2405,6 +2495,13 @@ public sealed class DashboardTests
             };
             list.RaiseEvent(enter);
             enter.DragEffects.Should().Be(expected);
+            if (expected == DragDropEffects.None)
+            {
+                int opened = 0;
+                list.GitModuleChanged += (_, _) => opened++;
+                list.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, data, list, default, KeyModifiers.None));
+                opened.Should().Be(0);
+            }
         }
     }
 

@@ -574,6 +574,20 @@ public sealed class RevisionGridSupportTests
     }
 
     [Test]
+    public void Index_watcher_should_detect_changes_below_an_unchanged_refs_directory()
+    {
+        using GitModuleTestHelper repository = new(nameof(RevisionGridSupportTests));
+        string gitDir = repository.Module.WorkingDirGitDir;
+        string nested = Directory.CreateDirectory(Path.Join(gitDir, "refs", "heads", "feature")).FullName;
+        DateTime since = DateTime.UtcNow.AddMinutes(1);
+
+        IndexWatcher.TestAccessor.HasChangedSince(gitDir, gitDir, since).Should().BeFalse();
+        Directory.SetLastWriteTimeUtc(nested, since.AddMinutes(1));
+        IndexWatcher.TestAccessor.HasChangedSince(gitDir, gitDir, since).Should().BeTrue();
+        Directory.GetLastWriteTimeUtc(Path.Join(gitDir, "refs")).Should().BeBefore(since);
+    }
+
+    [Test]
     public void Index_watcher_should_report_changed_when_invalid_repository_paths_disable_watching()
     {
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();

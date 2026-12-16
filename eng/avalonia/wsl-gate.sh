@@ -200,6 +200,7 @@ run_flatpak_routes()
         Avatar_registration_should SettingsCheckBox_should_send File_prompt_should_block_input
         Output_history_input_should_copy Compare_to_branch_should_accept Browse_compare_to_branch_should_discard
         Background_fetch_should_run_the_configured_command CommitInfoContextLinkTests
+        Repository_menu_should_apply_actions_to_the_selected_history Tools_terminal_menu_should_name_the_selected_shell
         CommitInfoParagraphCopyTests ProxySwitcherPluginTests
         General_settings_should_route_the_clone_destination Settings_help_should_send_the_privacy
         Tools_terminal_menu_should Home_picker_should_start FormMergeBranch_should_open_the_strategy
