@@ -10,6 +10,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -360,6 +361,21 @@ public sealed partial class PreviewabilityTests
         if (inspect is not null)
         {
             DashboardTests.PopulatePreview(content);
+            if (content is GitUI.Blame.BlameControl blame)
+            {
+                GitUI.Editor.FileViewerInternal author = blame.BlameAuthor.GetLogicalDescendants().OfType<GitUI.Editor.FileViewerInternal>().Single();
+                author.TextEditor.Text = "Author";
+                author.ShowGutterAvatars = true;
+                author.SetGitBlameGutter([new GitUI.Editor.GitBlameEntry { AgeBucketColor = System.Drawing.Color.Green }]);
+            }
+
+            if (content is GitExtensions.Plugins.GitStatistics.PieChart.PieChartControl chart)
+            {
+                chart.ToolTips = ["First", "Second"];
+                chart.SetValues([3, 1]);
+                chart.SetSliceRelativeHeight(0.2f);
+                chart.SetEdgeColorType(GitExtensions.Plugins.GitStatistics.PieChart.EdgeColorType.DarkerThanSurface);
+            }
         }
 
         // The designer renders a window's client content without opening the real dialog.

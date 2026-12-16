@@ -76,6 +76,9 @@ internal static class RevisionGridTestSupport
 
         public void RaiseOwnerWindowDeactivated() => Invoke("OnOwnerWindowDeactivated", OwnerWindow, EventArgs.Empty);
 
+        // parity-scaffolding: Populate the same graph that paints the preview's retained cells.
+        public RevisionGraph Graph => GetField<RevisionGraph>("_revisionGraph");
+
         public void SetRevisions(IEnumerable<GitRevision> revisions)
         {
             Invoke("ApplyFinalRevisionOrder", (object)revisions.ToArray());

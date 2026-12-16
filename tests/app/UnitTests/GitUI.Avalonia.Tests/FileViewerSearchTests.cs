@@ -103,6 +103,29 @@ public sealed class FileViewerSearchTests
     }
 
     [AvaloniaTest]
+    public void User_close_should_hide_and_reuse_the_owned_find_window()
+    {
+        FileViewer viewer = new();
+        Window owner = new() { Content = viewer };
+        owner.Show();
+        try
+        {
+            viewer.Find(replace: false);
+            FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+            form.Owner.Should().BeSameAs(owner);
+            FindAndReplaceTestSupport.HandleClosing(form, WindowCloseReason.WindowClosing).Should().BeTrue();
+            form.IsVisible.Should().BeFalse();
+            viewer.Find(replace: false);
+            viewer.GetAvaloniaTestAccessor().FindAndReplaceForm.Should().BeSameAs(form);
+            form.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FileViewer_should_close_the_find_window_when_detached()
     {
         FileViewer viewer = new();

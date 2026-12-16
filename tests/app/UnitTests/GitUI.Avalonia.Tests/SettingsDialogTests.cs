@@ -3596,6 +3596,52 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Script_arguments_help_should_reactivate_the_open_window()
+    {
+        ScriptsSettingsPage page = new();
+        Window owner = new() { Content = page };
+        owner.Show();
+        try
+        {
+            Button help = page.FindControl<Button>("btnArgumentsHelp")!;
+            help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Window first = owner.OwnedWindows.Single();
+            first.IsVisible.Should().BeTrue();
+            owner.Activate();
+            help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            owner.OwnedWindows.Should().ContainSingle().Which.Should().BeSameAs(first);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [Test]
+    public void Script_icon_key_should_prefer_an_existing_file_and_fall_back_when_removed()
+    {
+        Type proxy = typeof(ScriptsSettingsPage).GetNestedType("ScriptInfoProxy", System.Reflection.BindingFlags.NonPublic)!;
+        object script = Activator.CreateInstance(proxy)!;
+        string iconPath = Path.GetTempFileName();
+        try
+        {
+            proxy.GetProperty("IconFilePath")!.SetValue(script, iconPath);
+            proxy.GetProperty("Icon")!.SetValue(script, "Commit");
+            Key().Should().Be(iconPath);
+        }
+        finally
+        {
+            File.Delete(iconPath);
+        }
+
+        Key().Should().Be("Commit");
+        proxy.GetProperty("Icon")!.SetValue(script, null);
+        Key().Should().BeEmpty();
+
+        string Key() => (string)proxy.GetMethod("GetIconImageKey")!.Invoke(script, null)!;
+    }
+
+    [AvaloniaTest]
     public void Scripts_settings_should_preserve_original_translation_keys_and_help_content()
     {
         ITranslation translation = Substitute.For<ITranslation>();

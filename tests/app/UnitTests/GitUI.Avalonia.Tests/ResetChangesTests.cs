@@ -30,6 +30,19 @@ public sealed class ResetChangesTests
     }
 
     [AvaloniaTest]
+    public void Reset_confirmation_should_limit_the_message_to_the_current_screen()
+    {
+        using FormResetChanges form = new(hasExistingFiles: true, hasNewFiles: false, confirmationMessage: "First\nSecond");
+
+        form.txtMessage.Text.Should().Be($"First{Environment.NewLine}Second");
+        if ((form.Screens.ScreenFromWindow(form) ?? form.Screens.Primary) is { } screen)
+        {
+            form.MaxWidth.Should().Be(screen.WorkingArea.Width / screen.Scaling * 3 / 4);
+            form.MaxHeight.Should().Be(screen.WorkingArea.Height / screen.Scaling * 3 / 4);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormResetChanges_should_force_deleting_new_files_when_only_new_files_are_selected()
     {
         using FormResetChanges form = new(hasExistingFiles: false, hasNewFiles: true);
