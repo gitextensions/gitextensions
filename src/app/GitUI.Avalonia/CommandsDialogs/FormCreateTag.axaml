@@ -31,13 +31,13 @@
     <Grid Grid.Row="1"
           Grid.Column="1"
           Margin="3,1"
-          ColumnDefinitions="*,Auto"
-          ColumnSpacing="3">
+          ColumnDefinitions="*">
       <usercontrols:CommitPickerSmallControl x:Name="commitPickerSmallControl1"
                                              MinWidth="100"
                                              MinHeight="26" />
+      <!-- The Designer constructs ForceTag without adding it to Controls. Keep the named AXAML field out of layout. -->
       <CheckBox x:Name="ForceTag"
-                Grid.Column="1"
+                IsVisible="False"
                 Content="Force"
                 VerticalAlignment="Center" />
     </Grid>

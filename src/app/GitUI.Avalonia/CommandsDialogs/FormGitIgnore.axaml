@@ -59,8 +59,7 @@
                  AcceptsReturn="True"
                  TextWrapping="NoWrap"
                  TabIndex="4"
-                 Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
-                 Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}"
+                 Classes="gitextensions-control-edit"
                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                  Text="Specify filepatterns you want git to ignore.&#10;&#10;Example:&#10;#Ignore thumbnails created by Windows&#10;Thumbs.db&#10;#Ignore files built by Visual Studio&#10;*.obj&#10;*.exe&#10;*.pdb&#10;*.user&#10;*.aps&#10;*.pch&#10;*.vspscc&#10;*_i.c&#10;*_p.c&#10;*.ncb&#10;*.suo&#10;*.tlb&#10;*.tlh&#10;*.bak&#10;*.cache&#10;*.ilk&#10;*.log&#10;[Bb]in&#10;[Dd]ebug*/&#10;*.lib&#10;*.sbr&#10;obj/&#10;[Rr]elease*/&#10;_ReSharper*/&#10;[Tt]est[Rr]esult*&#10;.vs/&#10;.idea/&#10;#Nuget packages folder&#10;packages/" />
         <Canvas x:Name="panel1"

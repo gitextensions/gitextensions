@@ -393,14 +393,12 @@ compat:TranslationCompat.UseToolTipText="True" Header="Fetch _all">
         </compat:IconSplitButton>
         <commandsDialogs:ToolStripPushButton x:Name="toolStripButtonPush"
                                             compat:TranslationCompat.TranslateToolTip="False"
-                                            Classes="gitextensions-toolbar-button gitextensions-icon-only"
-                                            Foreground="{DynamicResource GitExtensionsSourceControlTextBrush}"
+                                            Classes="gitextensions-toolbar-button gitextensions-icon-only gitextensions-source-caption"
                                             Content="Push"
                                             Icon="{x:Static properties:Images.Push}" />
         <compat:IconButton x:Name="toolStripButtonCommit"
                            compat:TranslationCompat.TranslateToolTip="False"
-                           Classes="gitextensions-toolbar-button"
-                           Foreground="{DynamicResource GitExtensionsSourceControlTextBrush}"
+                           Classes="gitextensions-toolbar-button gitextensions-source-caption"
                            Content="Commit"
                            Icon="{x:Static properties:Images.RepoStateClean}" />
         <compat:IconSplitButton x:Name="toolStripSplitStash"
@@ -409,7 +407,6 @@ compat:TranslationCompat.UseToolTipText="True" Header="Fetch _all">
                                 compat:TranslationCompat.TranslateToolTip="False"
                                 compat:TranslationCompat.UseToolTipText="True"
                                 Classes="gitextensions-toolbar-button gitextensions-icon-only"
-                                Foreground="{DynamicResource GitExtensionsSourceControlTextBrush}"
                                 Background="{StaticResource GitExtensionsTransparentBrush}"
                                 Icon="{x:Static properties:Images.Stash}"
                                 ToolTip.Tip="Manage stashes">

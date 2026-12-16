@@ -92,6 +92,7 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
                 issues.Add($"{path} could not be parsed.");
             }
 
+            SemanticModel? model = null;
             foreach (SyntaxNode node in tree.GetRoot().DescendantNodes())
             {
                 if (node is IdentifierNameSyntax { Identifier.ValueText: "DrawingContext" }
@@ -108,7 +109,7 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
                 }
 
                 if (node is AssignmentExpressionSyntax assignment && IsPaint(Name(assignment.Left))
-                    && !IsShared(assignment.Right))
+                    && !IsShared(assignment.Right) && !IsResourceAssignment(assignment) && !CopiesFlag(assignment))
                 {
                     CheckValue($"{path}:{Line(node)}", Target(assignment.Left), Literal(assignment.Right), assignment.Right.ToString());
                 }
@@ -123,6 +124,32 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
 
                     issues.Add($"{path}:{Line(value)} untraced paint {value}");
                 }
+            }
+
+            bool CopiesFlag(AssignmentExpressionSyntax assignment)
+            {
+                // A setting such as RunInBackground also matches the paint suffix. Only exclude
+                // Boolean values. An unresolved property name alone must never bypass inspection.
+                if (!Name(assignment.Left).EndsWith("Background", StringComparison.Ordinal))
+                {
+                    return false;
+                }
+
+                if (assignment.Right is BinaryExpressionSyntax comparison && comparison.IsKind(SyntaxKind.EqualsExpression)
+                    && comparison.Right is LiteralExpressionSyntax { Token.Value: bool })
+                {
+                    return true;
+                }
+
+                if (assignment.Right is not MemberAccessExpressionSyntax other || Name(assignment.Left) != Name(other))
+                {
+                    return false;
+                }
+
+                model ??= CSharpCompilation.Create("PaintInspection", [tree], [MetadataReference.CreateFromFile(typeof(bool).Assembly.Location)])
+                    .GetSemanticModel(tree);
+                return model.GetTypeInfo(assignment.Left).Type?.SpecialType == SpecialType.System_Boolean
+                    || model.GetTypeInfo(other).Type?.SpecialType == SpecialType.System_Boolean;
             }
         }
 
@@ -204,6 +231,37 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
         => name is "Fill" or "Stroke" or "OpacityMask"
             || name.EndsWith("Background", StringComparison.Ordinal) || name.EndsWith("Foreground", StringComparison.Ordinal)
             || name.EndsWith("Brush", StringComparison.Ordinal) || name.EndsWith("Color", StringComparison.Ordinal);
+
+    private static bool IsResourceAssignment(AssignmentExpressionSyntax assignment)
+    {
+        // Trace a direct, guarded lookup. Reject a different output variable or an intervening reassignment.
+        if (assignment.Right is not IdentifierNameSyntax brush
+            || assignment.Parent is not ExpressionStatementSyntax { Parent: BlockSyntax block } statement
+            || block.Statements.FirstOrDefault() != statement
+            || block.Parent is not IfStatementSyntax { Condition: BinaryExpressionSyntax condition } guard
+            || guard.Statement != block || !condition.IsKind(SyntaxKind.LogicalAndExpression)
+            || condition.Right is not IsPatternExpressionSyntax { Expression: IdentifierNameSyntax resource } test
+            || test.Pattern is not DeclarationPatternSyntax { Type: IdentifierNameSyntax type, Designation: SingleVariableDesignationSyntax resolved }
+            || type.Identifier.ValueText != "IBrush"
+            || resolved.Identifier.ValueText != brush.Identifier.ValueText)
+        {
+            return false;
+        }
+
+        ExpressionSyntax lookup = condition.Left;
+        if (lookup is BinaryExpressionSyntax andAlso && andAlso.IsKind(SyntaxKind.LogicalAndExpression))
+        {
+            lookup = andAlso.Right;
+        }
+
+        return lookup is InvocationExpressionSyntax call
+            && call.Expression.ToString() == "ResourceNodeExtensions.TryFindResource"
+            && call.ArgumentList.Arguments is [_, { Expression: LiteralExpressionSyntax { Token.Value: string key } }, var result]
+            && result.RefKindKeyword.IsKind(SyntaxKind.OutKeyword)
+            && result.Expression is DeclarationExpressionSyntax { Designation: SingleVariableDesignationSyntax output }
+            && output.Identifier.ValueText == resource.Identifier.ValueText
+            && ThemeReference().IsMatch("{DynamicResource " + key + "}");
+    }
 
     private static bool IsShared(ExpressionSyntax value)
         => value.IsKind(SyntaxKind.NullLiteralExpression)

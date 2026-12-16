@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -427,6 +428,31 @@ public sealed class RepositoryHostForkCloneTests
         }
 
         control.Height.Should().Be(height);
+    }
+
+    [AvaloniaTest]
+    public async Task ForkAndCloneForm_should_fit_the_my_repositories_headers_with_a_short_repository()
+    {
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        IHostedRepository repository = CreateRepository("portal", owner: "other", isFork: true);
+        host.GetMyRepos().Returns([repository]);
+        using ForkAndCloneForm form = CreateForm(host);
+        form.Show();
+        try
+        {
+            await form.GetTestAccessor().LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Dispatcher.UIThread.RunJobs();
+            foreach (string field in new[] { "Name", "IsFork", "Forks", "IsPrivate" })
+            {
+                ColumnHeader header = form.FindControl<ColumnHeader>("columnHeaderMyRepos" + field)!;
+                TextBlock caption = header.GetVisualDescendants().OfType<TextBlock>().Single();
+                caption.TextLayout.TextLines.Should().NotBeEmpty().And.OnlyContain(line => !line.HasCollapsed, field);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

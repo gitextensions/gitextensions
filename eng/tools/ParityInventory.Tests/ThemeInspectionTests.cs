@@ -88,6 +88,49 @@ public sealed class ThemeInspectionTests
         result.OriginalLiterals.Should().ContainSingle().Which.Should().Contain("other.Foreground").And.EndWith("View.Designer.cs:1");
     }
 
+    [TestCase("bool", true)]
+    [TestCase("IBrush", false)]
+    [TestCase("Unknown", false)]
+    public void Inspect_should_distinguish_background_flags_from_copied_brushes(string type, bool flag)
+    {
+        string code = $$"""
+            class Script
+            {
+                public {{type}} RunInBackground { get; set; }
+                void Update(Script other)
+                {
+                    RunInBackground = other.RunInBackground;
+                }
+            }
+            """;
+        ThemeInspection result = ThemeInspection.Inspect(new Dictionary<string, string> { ["View.cs"] = code }, new Dictionary<string, string>(), []);
+        result.Issues.Any().Should().Be(!flag);
+    }
+
+    [Test]
+    public void Inspect_should_distinguish_a_checkbox_flag_from_a_brush_selected_by_that_flag()
+    {
+        Inspect("<Grid/>", "script.RunInBackground = check.IsChecked == true;").Issues.Should().BeEmpty();
+        Inspect("<Grid/>", "label.Background = check.IsChecked == true ? primary : other;").Issues.Should().NotBeEmpty();
+    }
+
+    [TestCase("GitExtensionsWindowBackgroundBrush", "value", "", "brush", true)]
+    [TestCase("SystemBackgroundBrush", "value", "", "brush", false)]
+    [TestCase("GitExtensionsWindowBackgroundBrush", "unknown", "", "brush", false)]
+    [TestCase("GitExtensionsWindowBackgroundBrush", "value", "brush = unknown;", "brush", false)]
+    [TestCase("GitExtensionsWindowBackgroundBrush", "value", "", "other", false)]
+    public void Inspect_should_follow_only_the_guarded_theme_lookup(string key, string variable, string before, string assigned, bool shared)
+    {
+        string code = $$"""
+            if (invalid && ResourceNodeExtensions.TryFindResource(control, "{{key}}", out object? value) && {{variable}} is IBrush brush)
+            {
+                {{before}}
+                control.Background = {{assigned}};
+            }
+            """;
+        Inspect("<Grid/>", code).Issues.Any().Should().Be(!shared);
+    }
+
     private static ThemeInspection Inspect(string markup, string statement = "", string designer = "")
         => ThemeInspection.Inspect(
             new Dictionary<string, string> { ["View.axaml"] = markup, ["View.axaml.cs"] = $"class View {{ void Init() {{ {statement} }} }}" },

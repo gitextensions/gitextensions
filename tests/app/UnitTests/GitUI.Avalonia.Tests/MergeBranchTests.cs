@@ -28,6 +28,7 @@ using GitUI.SpellChecker;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -363,6 +364,30 @@ public sealed class MergeBranchTests
         form.Branches.BranchesToSelect.Should().HaveCount(3);
         module.Received(1).GetRefs(RefsFilter.Heads | RefsFilter.Remotes | RefsFilter.Tags);
         form.Close();
+    }
+
+    [AvaloniaTest]
+    public void FormMergeBranch_should_open_the_strategy_reference()
+    {
+        (IGitUICommands commands, _) = CreateCommands("main", "feature");
+        using FormMergeBranch form = new(commands, "feature");
+        form.advanced.IsChecked = true;
+        form.NonDefaultMergeStrategy.IsChecked = true;
+        form.strategyHelp.IsVisible.Should().BeTrue();
+        WinFormsShims.IOsShell previous = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        string url = GitUI.UserManual.UserManual.UrlFor("branches", "advanced-merge-options");
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        WinFormsShims.ShimHost.OsShell = shell;
+        try
+        {
+            form.strategyHelp.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = previous;
+        }
     }
 
     [AvaloniaTest]

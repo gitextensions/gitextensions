@@ -66,7 +66,8 @@
         <wf:GroupBox x:Name="shorteningGB"
                      Grid.Row="5"
                      Grid.ColumnSpan="2"
-                     Classes="gitextensions-group-box"
+                     Classes="gitextensions-group-box gitextensions-native-group-border"
+                     Padding="3"
                      Margin="3"
                      Header="Shortening strategy">
           <StackPanel>

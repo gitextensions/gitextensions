@@ -882,5 +882,29 @@
   "src/app/GitUI/UserManual/SingleHtmlUserManual.cs": {
     "reason": "SingleHtmlUserManual resolves the help file and builds a URL. It owns no browser or link control.",
     "sha256": "a94f94e7b2c31c89808955be977429985d3fe363fda7d3eb487c5eb033b790b3"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/CommonLogic.cs": {
+    "reason": "CommonLogic owns settings caches and reads editor configuration. It supplies data to a caller-owned combo and delegates picking to the shared storage service. It owns no control or visual state.",
+    "sha256": "76d405408601c1d1263667995a90d59c645e6686061e2041bb06f42a1ca93488"
+  },
+  "src/app/GitUI/FormExtensions.cs": {
+    "reason": "FormExtensions forwards an activation request to a supplied window. The window owns its focus and activation state. This static helper owns no control or visual state.",
+    "sha256": "923eb6661c3405a49628608e27e5bcfebef89b571f68daa4fa64e0c65f13b209"
+  },
+  "src/app/GitUI/GitUICommands.cs": {
+    "reason": "GitUICommands dispatches commands and launches the separately mapped dialogs. It owns services and repository data, with no control or visual state of its own.",
+    "sha256": "a3a7afafff32eb2e1bd6c062872a08bd0cd289e7d45470b1ac37186ee29ce22b"
+  },
+  "src/plugins/Gource/GourcePlugin.cs": {
+    "reason": "GourcePlugin resolves executable settings, downloads and launches Gource. GourceStart and the shared prompt own the controls. The plugin entry point has no visual state.",
+    "sha256": "cfd1203f205a5ddda64123b878ef1e1140b9ef34d75f6804f14e169da2482eff"
+  },
+  "src/app/BugReporter/Program.cs": {
+    "reason": "Program decodes the command-line error payload and hands it to BugReportForm. That form owns the controls. The entry point has no visual state.",
+    "sha256": "8ab7170b23c3df65e03c4713d7ce0ee3fe3e1337fd4021662fa7fa4ca0c1a1a0"
+  },
+  "src/app/GitUI/Theming/HighlightingExtension.cs": {
+    "reason": "HighlightingExtension transforms the brushes of a supplied editor run. The caller owns the run and the editor selection. This static conversion has no control or visual state of its own.",
+    "sha256": "c5ce9d345b853ca50340659ae9d97e5422e312969b12a4f328c81d1693ac98c8"
   }
 }

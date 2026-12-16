@@ -10,6 +10,8 @@
   <Styles.Resources>
     <ResourceDictionary>
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBorderBrush" Color="#FBFBFB" />
+      <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateBackgroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateForegroundBrush" Color="#6D6D6D" />
       <!-- WinForms stores fonts in points; these defaults are the equivalent Avalonia
            device-independent-pixel sizes until AppSettings replaces them at startup. -->
       <FontFamily x:Key="GitExtensionsUiFontFamily">Segoe UI</FontFamily>
@@ -909,6 +911,15 @@
   <Style Selector="TextBox.gitextensions-hotkey-assigned:not(:disabled)">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsHotkeyAssignedForegroundBrush}" />
   </Style>
+  <!-- Designer-specific fills remain theme resources and yield to the disabled edit palette. -->
+  <Style Selector="TextBox.gitextensions-control-edit:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlTextBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-info-edit:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorInfoBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorInfoTextBrush}" />
+  </Style>
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
@@ -921,6 +932,10 @@
   </Style>
   <Style Selector="TextBox:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+  </Style>
+  <!-- A log edit needs its ControlLight background before attachment. Paint disabled chrome separately. -->
+  <Style Selector="TextBox.gitextensions-control-light-edit:disabled /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
   </Style>
   <Style Selector="ComboBox[IsEditable=True]">
@@ -1068,9 +1083,28 @@
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
+  <Style Selector="DatePicker.gitextensions-native-disabled-edit,
+                   DatePicker.gitextensions-native-disabled-edit /template/ Button#PART_FlyoutButton">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
+  </Style>
+  <Style Selector="DatePicker.gitextensions-native-disabled-edit /template/ Rectangle#PART_FirstSpacer,
+                   DatePicker.gitextensions-native-disabled-edit /template/ Rectangle#PART_SecondSpacer">
+    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
+  </Style>
+  <Style Selector="DatePicker.gitextensions-native-disabled-edit /template/ TextBlock#PART_DayTextBlock,
+                   DatePicker.gitextensions-native-disabled-edit /template/ TextBlock#PART_MonthTextBlock,
+                   DatePicker.gitextensions-native-disabled-edit /template/ TextBlock#PART_YearTextBlock">
+    <Setter Property="Foreground" Value="{Binding $parent[DatePicker].Foreground}" />
+  </Style>
+  <Style Selector="DatePicker.gitextensions-native-disabled-edit:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledDateForegroundBrush}" />
+  </Style>
   <Style Selector="DatePicker.gitextensions-native-disabled-edit:disabled /template/ Button#PART_FlyoutButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDisabledEditBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledDateBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledDateForegroundBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope TextBox:disabled /template/ Border#PART_BorderElement,
                    NumericUpDown.gitextensions-native-disabled-edit:disabled /template/ TextBox:disabled /template/ Border#PART_BorderElement,
@@ -1299,7 +1333,7 @@
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsToggleFocusAdorner}" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Grid x:Name="PART_RadioContent" ColumnDefinitions="13,*">
+        <Grid x:Name="PART_RadioContent" ColumnDefinitions="13,*" Margin="{TemplateBinding Padding}">
           <Border x:Name="PART_Indicator"
                   Width="13"
                   Height="13"
@@ -1338,7 +1372,7 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
   </Style>
   <Style Selector="RadioButton.gitextensions-radio-surface:checked /template/ Border#PART_Indicator">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSelectionBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
   </Style>
   <Style Selector="RadioButton:checked /template/ Ellipse#PART_CheckedGlyph">
     <Setter Property="IsVisible" Value="True" />
@@ -1374,7 +1408,14 @@
   <Style Selector="CheckBox:pointerover, RadioButton:pointerover">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleHoverBrush}" />
   </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface:pointerover /template/ Border#PART_Indicator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleHoverBrush}" />
+  </Style>
   <Style Selector="CheckBox:pressed, RadioButton:pressed">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTogglePressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTogglePressedBorderBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface:pressed /template/ Border#PART_Indicator">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTogglePressedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTogglePressedBorderBrush}" />
   </Style>
@@ -1387,9 +1428,26 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedHoverBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedHoverBrush}" />
   </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface:checked:pointerover /template/ Border#PART_Indicator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedHoverBrush}" />
+  </Style>
   <Style Selector="CheckBox:checked:pressed, CheckBox:indeterminate:pressed, RadioButton:checked:pressed">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedPressedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedPressedBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface:checked:pressed /template/ Border#PART_Indicator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedPressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedPressedBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-reset-soft:not(:disabled)">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsResetSoftForegroundBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-reset-mixed:not(:disabled)">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsResetMixedForegroundBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-reset-hard:not(:disabled)">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsResetHardForegroundBrush}" />
   </Style>
   <Style Selector="CheckBox:disabled, RadioButton:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeToggleDisabledTextBrush}" />
@@ -1400,6 +1458,10 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeRadioUncheckedDisabledBrush}" />
   </Style>
   <Style Selector="CheckBox:checked:disabled, CheckBox:indeterminate:disabled, RadioButton:disabled:checked">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
+  </Style>
+  <Style Selector="RadioButton.gitextensions-radio-surface:disabled:checked /template/ Border#PART_Indicator">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
   </Style>
@@ -1489,7 +1551,8 @@
   <Style Selector="SplitButton:disabled:not(.gitextensions-toolbar-button)">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
   </Style>
-  <Style Selector="DropDownButton /template/ PathIcon#DropDownGlyph">
+  <Style Selector="DropDownButton:not(:disabled) /template/ PathIcon#DropDownGlyph,
+                   DropDownButton:disabled /template/ PathIcon#DropDownGlyph">
     <Setter Property="Foreground" Value="{Binding $parent[DropDownButton].Foreground}" />
   </Style>
   <Style Selector="SplitButton:disabled, DropDownButton:disabled">
@@ -1903,7 +1966,8 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
-  <Style Selector="SplitButton.gitextensions-native-toolstrip-split-button:not(:disabled),
+  <Style Selector="Button.gitextensions-toolbar-button.gitextensions-source-caption:not(:disabled),
+                   SplitButton.gitextensions-native-toolstrip-split-button:not(:disabled),
                    DropDownButton.gitextensions-native-toolstrip-drop-down-button:not(:disabled)">
     <!-- Native ToolStrip items inherit the adapted control text, not Fluent's white text.
          Local ForeColor overrides still win; disabled paint retains its existing route. -->
@@ -1987,7 +2051,7 @@
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
-  <Style Selector="HeaderedContentControl.gitextensions-group-box">
+  <Style Selector="HeaderedContentControl.gitextensions-group-box, GroupBox.gitextensions-group-box.gitextensions-native-group-border">
     <Setter Property="Padding" Value="8" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -2220,13 +2284,16 @@
     <Setter Property="FontSize" Value="{DynamicResource GitExtensionsUiFontSize}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
   </Style>
-  <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderLeft">
+  <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderLeft,
+                   GroupBox.gitextensions-group-box.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderLeft">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
   </Style>
-  <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderRight">
+  <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderRight,
+                   GroupBox.gitextensions-group-box.gitextensions-native-group-border /template/ Border#PART_GroupBoxHeaderRight">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
   </Style>
-  <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxFrame">
+  <Style Selector="HeaderedContentControl.gitextensions-native-group-border /template/ Border#PART_GroupBoxFrame,
+                   GroupBox.gitextensions-group-box.gitextensions-native-group-border /template/ Border#PART_GroupBoxFrame">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
   </Style>
   <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
@@ -2796,6 +2863,10 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-merge-conflicts:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsMergeConflictsBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsMergeConflictsForegroundBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-native-dialog-action:disabled,
                    Button.gitextensions-dialog-action:disabled">
@@ -3721,6 +3792,9 @@
         </Border>
       </ControlTemplate>
     </Setter>
+  </Style>
+  <Style Selector="ContentControl.gitextensions-list-header-cell.gitextensions-compact-header">
+    <Setter Property="Padding" Value="2,3" />
   </Style>
   <Style Selector="Border.gitextensions-current-column">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewCurrentHeaderBrush}" />

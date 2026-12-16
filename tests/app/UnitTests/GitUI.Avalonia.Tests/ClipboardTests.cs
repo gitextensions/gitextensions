@@ -8,6 +8,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
@@ -15,8 +16,12 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
+using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
+using GitUI.CommandsDialogs.Menus;
+using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -83,6 +88,52 @@ public sealed class ClipboardTests
             string? copied = await mainWindow.Clipboard!.TryGetTextAsync();
             copied.Should().Be(second.Sha.ToString());
             form.Close();
+        });
+
+    [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public Task Report_issue_should_copy_environment_information_and_open_the_project_links(bool dashboard)
+        => WithMainWindowAsync(async mainWindow =>
+        {
+            const string Project = "https://github.com/gitextensions/gitextensions";
+            const string Issues = Project + "/issues";
+            const string Translations = Project + "/wiki/Translations";
+            WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+            shell.TryLaunch(Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+            WinFormsShims.ShimHost.OsShell = shell;
+            Dispatcher.UIThread.RunJobs();
+            mainWindow.UpdateLayout();
+            if (dashboard)
+            {
+                Dashboard view = mainWindow.GetLogicalDescendants().OfType<Dashboard>().Single(item => item.IsVisible);
+                Border contribute = view.FindControl<Border>("flpnlContribute")!;
+                DashboardLinkLabel[] links = [.. ((StackPanel)contribute.Child!).Children.OfType<DashboardLinkLabel>()];
+                links.Select(link => link.Text).Should().Equal("Develop", "Donate", "Translate", "Issues");
+                foreach (DashboardLinkLabel link in links)
+                {
+                    link.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+
+                shell.Received(1).TryLaunch(Project, WinFormsShims.OsShellLaunchKind.OpenUri);
+                shell.Received(1).TryLaunch(FormDonate.DonationUrl, WinFormsShims.OsShellLaunchKind.OpenUri);
+            }
+            else
+            {
+                HelpToolStripMenuItem help = new();
+                foreach (string name in new[] { "userManualToolStripMenuItem", "translateToolStripMenuItem", "reportAnIssueToolStripMenuItem" })
+                {
+                    help.FindControl<MenuItem>(name)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                }
+
+                shell.Received(1).TryLaunch(AppSettings.DocumentationBaseUrl, WinFormsShims.OsShellLaunchKind.OpenUri);
+            }
+
+            shell.Received(1).TryLaunch(Translations, WinFormsShims.OsShellLaunchKind.OpenUri);
+            shell.Received(1).TryLaunch(Issues, WinFormsShims.OsShellLaunchKind.OpenUri);
+            Dispatcher.UIThread.RunJobs();
+            string? copied = await mainWindow.Clipboard!.TryGetTextAsync();
+            copied.Should().StartWith(UserEnvironmentInformation.GetInformation());
         });
 
     private static async Task WithMainWindowAsync(Func<Window, Task> verify)

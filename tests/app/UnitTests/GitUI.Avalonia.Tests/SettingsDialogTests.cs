@@ -1135,6 +1135,67 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void General_settings_should_route_the_clone_destination_to_the_owner_picker(bool cancel)
+    {
+        using GeneralSettingsPage page = new();
+        using InitializedTestForm owner = new() { Content = page.GuiControl, Width = 1000, Height = 820 };
+        string previous = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+        string? selected = cancel ? null : Path.Combine(previous, "clone");
+        string? initial = null;
+        using IDisposable picker = DialogTestSupport.UseNativeFolderPicker(owner, folder =>
+        {
+            initial = folder;
+            return selected;
+        });
+        try
+        {
+            owner.Show();
+            ComboBox destination = page.FindControl<ComboBox>("cbDefaultCloneDestination")!;
+            destination.Text = previous;
+            page.FindControl<Button>("btnDefaultDestinationBrowse")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            initial.Should().Be(previous);
+            destination.Text.Should().Be(selected ?? previous);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Settings_help_should_send_the_privacy_or_shell_page_to_the_browser(bool privacy)
+    {
+        using GeneralSettingsPage general = new();
+        using ShellExtensionSettingsPage extension = new();
+        Control page = privacy ? general : extension;
+        string url = privacy ? "https://github.com/gitextensions/gitextensions/blob/master/setup/assets/PrivacyPolicy.md"
+            : GitUI.UserManual.UserManual.UrlFor("settings", "shell-extension");
+        WinFormsShims.IOsShell original = WinFormsShims.ShimHost.OsShell;
+        WinFormsShims.IOsShell shell = Substitute.For<WinFormsShims.IOsShell>();
+        shell.TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri).Returns(true);
+        Window window = new() { Content = page, Width = 1000, Height = 820 };
+        WinFormsShims.ShimHost.OsShell = shell;
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.ClickControl(page.FindControl<Control>(privacy ? "llblTelemetryPrivacyLink" : "menuHelp")!);
+            shell.Received(1).TryLaunch(url, WinFormsShims.OsShellLaunchKind.OpenUri);
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.OsShell = original;
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void General_tables_should_align_the_privacy_link_with_the_clone_destination()
     {
         using GeneralSettingsPage page = new();
