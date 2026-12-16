@@ -145,6 +145,9 @@ public static class DpiUtil
     }
 
     private static double GetDesktopScale()
-        => (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?
-            .MainWindow?.Screens.Primary?.Scaling ?? 1;
+    {
+        // A command-line dialog can be the only realized window without being assigned as MainWindow.
+        IClassicDesktopStyleApplicationLifetime? desktop = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
+        return (desktop?.MainWindow ?? desktop?.Windows.LastOrDefault())?.RenderScaling ?? 1;
+    }
 }

@@ -209,6 +209,7 @@
     <Content Include="..\GitUI\Themes\README.md" Link="Themes\README.md" CopyToOutputDirectory="PreserveNewest" />
     <!-- Images.resx's existing file-backed assets. Properties/Images.g.cs exposes the same
          property names as the WinForms resource designer and loads these packaged PNGs. -->
+    <AvaloniaResource Include="..\BugReporter\Resources\bug.png" Link="Resources\BugReporter\bug.png" />
     <AvaloniaResource Include="..\GitUI\Resources\Backgrounds\*.png" Link="Resources\Backgrounds\%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\GitUI\Resources\Help\*.png" Link="Resources\Help\%(Filename)%(Extension)" />
     <AvaloniaResource Include="..\GitUI\Resources\Icons\*.png" Link="Resources\Icons\%(Filename)%(Extension)" />

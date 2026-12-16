@@ -21,6 +21,14 @@ public partial class EnvironmentInfo : UserControl
         copyButton.Click += copyButton_Click;
 
         environmentIssueInfo.Text = UserEnvironmentInformation.GetInformation().Replace("- ", "");
+
+        // Avalonia knows the screen scale of a standalone About dialog only after it is attached.
+        WinFormsTextMeasurer.ObserveRenderScaling(this, RefreshReport);
+        Loaded += (_, _) => RefreshReport();
+        return;
+
+        void RefreshReport()
+            => environmentIssueInfo.Text = UserEnvironmentInformation.GetInformation().Replace("- ", "");
     }
 
     public ToolTip? ToolTip { get; set; }

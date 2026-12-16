@@ -625,7 +625,7 @@
   },
   "src/app/GitExtUtils/GitUI/DpiUtil.cs": {
     "reason": "DpiUtil reads scale and converts measurements. The caller owns the window and its state.",
-    "sha256": "6f6c0fe091d5d708b4cbaee733abb4edb33a0765d43d0fe22b592374678dc4b5"
+    "sha256": "7ea3b0ac884067e4e5676252c3251d6dcb0bc24ac9902ed294c12cd0fad206d7"
   },
   "src/app/GitCommands/Git/OsShellUtil.cs": {
     "reason": "OsShellUtil forwards file, directory and URI requests and returns picker results. The shell and picker own their controls.",

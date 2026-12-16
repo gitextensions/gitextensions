@@ -85,6 +85,13 @@ public sealed class ProxySwitcherPluginTests
         form.FindControl<TextBox>("GlobalHttpProxy_TextBox")!.IsReadOnly.Should().BeTrue();
         form.FindControl<Button>("SetProxy_Button")!.Margin.Should().Be(new Thickness(3));
         form.FindControl<Button>("UnsetProxy_Button")!.Margin.Should().Be(new Thickness(3));
+        form.Measure(new Size(341, 106));
+        form.Arrange(new Rect(0, 0, 341, 106));
+        Button set = form.FindControl<Button>("SetProxy_Button")!;
+        Button unset = form.FindControl<Button>("UnsetProxy_Button")!;
+        set.Bounds.Width.Should().Be(117);
+        unset.Bounds.Width.Should().Be(117);
+        (unset.Bounds.Left - set.Bounds.Right).Should().Be(6);
 
         translation.Received(1).AddTranslationItem(
             nameof(ProxySwitcherForm), "$this", "Text", "Proxy Switcher");

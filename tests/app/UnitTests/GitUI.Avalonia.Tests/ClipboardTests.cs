@@ -61,6 +61,34 @@ public sealed class ClipboardTests
         });
 
     [AvaloniaTest]
+    [TestCase(1, 96)]
+    [TestCase(1.25, 120)]
+    [TestCase(1.5, 144)]
+    public void FormAbout_should_report_the_standalone_window_scale(double scale, int dpi)
+    {
+        IClassicDesktopStyleApplicationLifetime desktop = TestAppBuilder.DesktopLifetime;
+        desktop.MainWindow.Should().BeNull();
+        using FormAbout about = new();
+        desktop.Windows.Returns(new[] { about });
+        try
+        {
+            about.Show();
+            about.SetRenderScaling(scale);
+            Dispatcher.UIThread.RunJobs();
+
+            EnvironmentInfo environment = about.FindControl<EnvironmentInfo>("environmentInfo")!;
+            string report = UserEnvironmentInformation.GetInformation();
+            report.Should().Contain($"DPI {dpi}dpi");
+            environment.FindControl<TextBlock>("environmentIssueInfo")!.Text.Should().Be(report.Replace("- ", ""));
+        }
+        finally
+        {
+            desktop.Windows.Returns(Array.Empty<Window>());
+            about.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public Task FormAbout_copy_button_should_use_the_installed_clipboard_and_production_main_window()
         => WithMainWindowAsync(async mainWindow =>
         {
