@@ -61,6 +61,16 @@ public sealed class BugReportFormTests
             form.UpdateLayout();
             form.AddTranslationItems(collector);
 
+            TextBox message = form.FindControl<TextBox>("exceptionMessageTextBox")!;
+            message.Bounds.Height.Should().Be(34);
+            form.FindControl<Control>("pnlExceptionType")!.GetVisualDescendants().OfType<Image>().Single().Source.Should().NotBeNull();
+            foreach ((string fieldName, string labelName) in new[] { ("applicationTextBox", "_NO_TRANSLATE_GitLabel"), ("dateTimeTextBox", "_NO_TRANSLATE_ClrLabel") })
+            {
+                TextBox field = form.FindControl<TextBox>(fieldName)!;
+                Control label = form.FindControl<Control>(labelName)!;
+                (label.Bounds.Left - field.Bounds.Right).Should().BeGreaterThanOrEqualTo(6);
+            }
+
             collector.Received(1).AddTranslationItem(nameof(BugReportForm), "btnCopy", "Text", "&Copy");
             collector.Received(1).AddTranslationItem(nameof(BugReportForm), "sendAndQuitButton", "Text", "&Send and Quit");
             foreach (string name in new[] { "btnCopy", "sendAndQuitButton" })

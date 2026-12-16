@@ -48,11 +48,13 @@
           ColumnDefinitions="*,123,123">
       <Button x:Name="SetProxy_Button"
               Classes="gitextensions-dialog-action"
+              HorizontalAlignment="Stretch"
               Grid.Column="1"
               Margin="3"
               Content="Set proxy" />
       <Button x:Name="UnsetProxy_Button"
               Classes="gitextensions-dialog-action"
+              HorizontalAlignment="Stretch"
               Grid.Column="2"
               Margin="3"
               Content="Unset proxy" />

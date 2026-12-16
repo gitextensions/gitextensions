@@ -149,6 +149,19 @@ public sealed class AboutDialogsTests
     }
 
     [AvaloniaTest]
+    public void FormAbout_should_refresh_the_environment_report_when_the_window_is_attached()
+    {
+        using FormAbout form = new();
+        EnvironmentInfo environment = form.FindControl<EnvironmentInfo>("environmentInfo")!;
+        TextBlock label = environment.FindControl<TextBlock>("environmentIssueInfo")!;
+        label.Text = "Before screen assignment";
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        label.Text.Should().Be(UserEnvironmentInformation.GetInformation().Replace("- ", ""));
+    }
+
+    [AvaloniaTest]
     public void FormAbout_should_match_native_96_dpi_client_geometry()
     {
         FormAbout form = new();

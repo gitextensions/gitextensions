@@ -15,28 +15,31 @@
               <controls:Panel x:Name="pnlHeading" Grid.Column="1" translation:TranslationCompat.TranslateText="False">
                 <controls:Label x:Name="warningLabel" TextWrapping="Wrap" VerticalAlignment="Center" Text="The application has crashed and it will now be terminated. If you click Quit, the application will close immediately. If you click Send and Quit, the application will close and a bug report will be sent." />
               </controls:Panel>
-              <controls:Panel x:Name="pnlExceptionType" Grid.Row="1" Grid.ColumnSpan="2">
+              <controls:Panel x:Name="pnlExceptionType" Margin="3" Grid.Row="1" Grid.ColumnSpan="2">
                 <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*">
-                  <controls:Label x:Name="exceptionTypeLabel" Text="Exception Type:" VerticalAlignment="Center" Margin="3" />
-                  <TextBox x:Name="exceptionTextBox" Grid.Column="1" IsReadOnly="True" Margin="3" />
-                  <TextBox x:Name="exceptionMessageTextBox" Grid.Row="1" Grid.ColumnSpan="2" IsReadOnly="True" AcceptsReturn="True" VerticalContentAlignment="Top" Height="60" Margin="3,3,3,8" />
+                  <StackPanel Orientation="Horizontal" Margin="20,3,5,3" Spacing="4">
+                    <Image Source="/Resources/BugReporter/bug.png" Width="16" Height="16" />
+                    <controls:Label x:Name="exceptionTypeLabel" Text="Exception Type:" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBox x:Name="exceptionTextBox" Grid.Column="1" IsReadOnly="True" Margin="3,3,11,3" />
+                  <TextBox x:Name="exceptionMessageTextBox" Grid.Row="1" Grid.ColumnSpan="2" IsReadOnly="True" AcceptsReturn="True" VerticalContentAlignment="Top" Height="34" Margin="8,3,11,8" ScrollViewer.VerticalScrollBarVisibility="Visible" TextWrapping="Wrap" />
                 </Grid>
               </controls:Panel>
             </controls:TableLayoutPanel>
           </controls:Panel>
           <controls:TableLayoutPanel x:Name="tpnlEnvInfo" Margin="8" ColumnDefinitions="18*,32*,18*,32*" RowDefinitions="Auto,Auto,Auto,8,Auto,*">
-            <controls:Label x:Name="targetSiteLabel" Text="Target Site:" VerticalAlignment="Center" />
-            <TextBox x:Name="targetSiteTextBox" Grid.Column="1" Grid.ColumnSpan="3" MaxLength="500" IsReadOnly="True" />
-            <controls:Label x:Name="applicationLabel" Grid.Row="1" Text="Application:" VerticalAlignment="Center" />
-            <TextBox x:Name="applicationTextBox" Grid.Row="1" Grid.Column="1" MaxLength="100" IsReadOnly="True" />
-            <controls:Label x:Name="_NO_TRANSLATE_GitLabel" Grid.Row="1" Grid.Column="2" Text="Git:" VerticalAlignment="Center" />
-            <TextBox x:Name="gitTextBox" Grid.Row="1" Grid.Column="3" MaxLength="100" IsReadOnly="True" />
-            <controls:Label x:Name="dateTimeLabel" Grid.Row="2" Text="Date/Time:" VerticalAlignment="Center" />
-            <TextBox x:Name="dateTimeTextBox" Grid.Row="2" Grid.Column="1" MaxLength="100" IsReadOnly="True" />
-            <controls:Label x:Name="_NO_TRANSLATE_ClrLabel" Grid.Row="2" Grid.Column="2" Text="CLR:" VerticalAlignment="Center" />
-            <TextBox x:Name="clrTextBox" Grid.Row="2" Grid.Column="3" MaxLength="100" IsReadOnly="True" />
-            <controls:Label x:Name="errorDescriptionLabel" Grid.Row="4" Grid.ColumnSpan="4" TextWrapping="Wrap" Text="Please add a brief description (in English) of how we can reproduce the error:" />
-            <TextBox x:Name="descriptionTextBox" Classes="gitextensions-native-edit" Grid.Row="5" Grid.ColumnSpan="4" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
+            <controls:Label x:Name="targetSiteLabel" Margin="3" Text="Target Site:" VerticalAlignment="Center" />
+            <TextBox x:Name="targetSiteTextBox" Margin="3" Grid.Column="1" Grid.ColumnSpan="3" MaxLength="500" IsReadOnly="True" />
+            <controls:Label x:Name="applicationLabel" Margin="3" Grid.Row="1" Text="Application:" VerticalAlignment="Center" />
+            <TextBox x:Name="applicationTextBox" Margin="3" Grid.Row="1" Grid.Column="1" MaxLength="100" IsReadOnly="True" />
+            <controls:Label x:Name="_NO_TRANSLATE_GitLabel" Margin="3" Grid.Row="1" Grid.Column="2" Text="Git:" VerticalAlignment="Center" />
+            <TextBox x:Name="gitTextBox" Margin="3" Grid.Row="1" Grid.Column="3" MaxLength="100" IsReadOnly="True" />
+            <controls:Label x:Name="dateTimeLabel" Margin="3" Grid.Row="2" Text="Date/Time:" VerticalAlignment="Center" />
+            <TextBox x:Name="dateTimeTextBox" Margin="3" Grid.Row="2" Grid.Column="1" MaxLength="100" IsReadOnly="True" />
+            <controls:Label x:Name="_NO_TRANSLATE_ClrLabel" Margin="3" Grid.Row="2" Grid.Column="2" Text="CLR:" VerticalAlignment="Center" />
+            <TextBox x:Name="clrTextBox" Margin="3" Grid.Row="2" Grid.Column="3" MaxLength="100" IsReadOnly="True" />
+            <controls:Label x:Name="errorDescriptionLabel" Margin="3" Grid.Row="4" Grid.ColumnSpan="4" TextWrapping="Wrap" Text="Please add a brief description (in English) of how we can reproduce the error:" />
+            <TextBox x:Name="descriptionTextBox" Margin="3" Classes="gitextensions-native-edit" Grid.Row="5" Grid.ColumnSpan="4" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
           </controls:TableLayoutPanel>
         </DockPanel>
       </controls:TabPage>
