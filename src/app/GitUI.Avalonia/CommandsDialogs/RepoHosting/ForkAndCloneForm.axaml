@@ -106,8 +106,6 @@
                      Height="23"
                      Margin="3"
                      MinHeight="0"
-                     Background="{DynamicResource GitExtensionsKnownColorWindowBrush}"
-                     Foreground="{DynamicResource GitExtensionsWindowTextBrush}"
                      VerticalAlignment="Top" />
             <Button x:Name="searchBtn"
                     Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
@@ -174,9 +172,9 @@
                                       HorizontalAlignment="Left"
                                       Text="Description:" />
               <TextBox x:Name="searchResultItemDescription"
+                       Classes="gitextensions-control-light-light-edit"
                        Grid.Row="1"
                        Margin="3"
-                       Background="{DynamicResource GitExtensionsKnownColorControlLightLightBrush}"
                        IsReadOnly="True"
                        AcceptsReturn="True"
                        TextWrapping="Wrap" />

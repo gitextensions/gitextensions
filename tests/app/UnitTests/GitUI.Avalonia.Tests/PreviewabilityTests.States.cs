@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,19 +10,26 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Remotes;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Extensibility.Plugins;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
+using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.RepoHosting;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
+using GitUI.Editor;
+using GitUI.Editor.Diff;
 using GitUI.LeftPanel;
+using GitUI.SettingControlBindings;
+using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
-using Microsoft.VisualStudio.Threading;
 using NSubstitute;
-using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -35,38 +43,93 @@ public sealed partial class PreviewabilityTests
         AppSettings.ThemeVariations = ThemeVariations.None;
         AvaloniaThemeSettings.ApplyAppSettings();
         SetDesignMode(true);
-        // Opening settings and toggling destructive options can ask for confirmation in the isolated audit.
-        WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
-        messages.Show(default, default, default, default, default, default).ReturnsForAnyArgs(WinFormsShims.DialogResult.No);
-        WinFormsShims.ShimHost.MessageBoxHost = messages;
-        using JoinableTaskContext context = new();
         int passed = 0;
-        foreach (ViewDescriptor view in GetViewDescriptors(includeAllProjects: true))
+        foreach (ViewDescriptor view in GetAuditViews())
         {
             ComponentStateDriver? driver = null;
+            HashSet<string> owners = new(StringComparer.Ordinal);
             List<(string Path, ComponentStateDriver Measurement)> consumers = [];
             PreviewabilityResult result = RenderPreview(view, (host, content) =>
             {
                 driver = new ComponentStateDriver(host);
-                // Designer construction needs no command context, but editing a live filter schedules work.
-                ThreadHelper.JoinableTaskContext = context;
-                try
+                if (content is RevisionGridControl grid)
                 {
-                    driver.Inspect(content);
-
-                    // Each code-only control gets its own measurement in the real view, including its template children.
-                    foreach (Control control in content.GetLogicalDescendants().OfType<Control>().Distinct().Where(child =>
-                        child is GitUI.CommandsDialogs.Menus.WorkingDirectoryToolStripSplitButton
-                            or GitUI.CommandsDialogs.ToolStripPushButton or GitUI.UserControls.CaseSensitiveComboBox))
+                    // Use the product row template. Placeholder ListBoxItems would never create provider cells.
+                    grid.GetNativeTestAccessor().SetRevisions(
+                    [
+                        new GitRevision(ObjectId.Random()) { Author = "Author", Subject = "First", HasMultiLineMessage = true },
+                        new GitRevision(ObjectId.Random()) { Author = "Reviewer", Subject = "Second" },
+                    ]);
+                    host.UpdateLayout();
+                    Grid? row = grid._gridView.GetVisualDescendants().OfType<Grid>()
+                        .FirstOrDefault(panel => panel.GetType().DeclaringType == typeof(RevisionGridControl)
+                            && panel.Children.Count == grid.ColumnProviders.Count);
+                    if (row is not null)
                     {
-                        ComponentStateDriver consumer = new(host);
-                        consumer.Inspect(control);
-                        consumers.Add(($"{view.Path}#{control.Name}", consumer));
+                        foreach (var provider in grid.ColumnProviders)
+                        {
+                            if (row.Children[provider.Index] is { IsEffectivelyVisible: true, Bounds.Width: > 0, Bounds.Height: > 0 })
+                            {
+                                owners.Add(provider.GetType().FullName!);
+                                owners.Add(typeof(GitUI.UserControls.RevisionGrid.Columns.ColumnProvider).FullName!);
+                            }
+                        }
                     }
                 }
-                finally
+
+                driver.Inspect(content);
+                if (content is FileViewer viewer)
                 {
-                    ThreadHelper.JoinableTaskContext = null!;
+                    FileViewerInternal editor = viewer.GetLogicalDescendants().OfType<FileViewerInternal>().Single();
+                    if (editor.Editor.TextArea.TextView is { VisualLinesValid: true, VisualLines.Count: > 0 } document)
+                    {
+                        if (editor.DiffHighlightService is { LinesInfo.DiffLines.Count: > 0 } diff)
+                        {
+                            owners.Add(diff.GetType().FullName!);
+                            owners.Add(typeof(DiffHighlightService).FullName!);
+                            if (editor.LineNumbersControl is { IsEffectivelyVisible: true, Bounds.Width: > 0 })
+                            {
+                                owners.Add(typeof(DiffViewerLineNumberControl).FullName!);
+                            }
+                        }
+
+                        foreach (var transformer in document.LineTransformers)
+                        {
+                            for (Type? type = transformer.GetType(); type?.Assembly == typeof(FileViewer).Assembly; type = type.BaseType)
+                            {
+                                owners.Add(type.FullName!);
+                            }
+                        }
+                    }
+                }
+
+                for (Type? type = view.ViewType; type is not null && type.Assembly == view.ViewType!.Assembly; type = type.BaseType)
+                {
+                    owners.Add(type.FullName!);
+                }
+
+                if (view.ViewType == typeof(FormSparseWorkingCopy))
+                {
+                    // The code-built dialog creates the settings object and binds its controls in CreateView.
+                    owners.Add(typeof(FormSparseWorkingCopyViewModel).FullName!);
+                }
+
+                if (content is SettingControlBindingsCaptureSurface settings)
+                {
+                    foreach (Type binding in settings.BindingTypes)
+                    {
+                        owners.Add(binding.FullName!.Split('`')[0]);
+                    }
+                }
+
+                // Each code-only control gets its own measurement in the real view, including its template children.
+                foreach (Control control in content.GetLogicalDescendants().OfType<Control>().Distinct().Where(child =>
+                    child is GitUI.CommandsDialogs.Menus.WorkingDirectoryToolStripSplitButton
+                        or GitUI.CommandsDialogs.ToolStripPushButton or GitUI.UserControls.CaseSensitiveComboBox))
+                {
+                    ComponentStateDriver consumer = new(host);
+                    consumer.Inspect(control);
+                    consumers.Add(($"{view.Path}#{control.Name}", consumer));
                 }
             });
             List<string> issues = [.. driver?.Issues ?? []];
@@ -86,6 +149,13 @@ public sealed partial class PreviewabilityTests
 
             string? requiredCheck = Path.GetFileName(view.Path) switch
             {
+                "GitUI.SettingControlBindings.SettingControlBindingsCaptureSurface" => "#numberTextControl disabled background GitExtensionsControlBackgroundBrush",
+                "FormStash.axaml" => "#StashMessage disabled foreground GitExtensionsDisabledForegroundBrush",
+                "FormCommitTemplateSettings.axaml" => "#_NO_TRANSLATE_textBoxCommitTemplateName disabled background GitExtensionsControlBackgroundBrush",
+                "RevisionGpgInfoControl.axaml" => "#txtCommitGpgInfo read only GitExtensionsNativeDisabledEditBackgroundBrush",
+                "ForkAndCloneForm.axaml" => "#searchResultItemDescription read only GitExtensionsKnownColorControlLightLightBrush",
+                "FormRemotes.axaml" => "#LocalBranchNameEdit editable GitExtensionsTextInputBackgroundBrush",
+                "GitUI.LeftPanel.ContextMenu.GitRefsSortOrderContextMenuItem" => "open GitExtensionsNativeMenuOpenBackgroundBrush",
                 "ExceptionDetails.axaml" => "TreeViewItem# expanded GitExtensionsWindowTextBrush",
                 "FormGitCommandLog.axaml" => "#LogOutput read only GitExtensionsKnownColorControlLightBrush",
                 "FormApplyPatch.axaml" => "#SolveMergeConflicts enabled GitExtensionsMergeConflictsBackgroundBrush",
@@ -123,6 +193,7 @@ public sealed partial class PreviewabilityTests
             await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
             {
                 view.Path,
+                Owners = owners.Order(StringComparer.Ordinal),
                 Frame = result.Status,
                 Controls = driver?.Controls ?? 0,
                 Checked = driver?.Checked ?? 0,
@@ -134,16 +205,189 @@ public sealed partial class PreviewabilityTests
 
         passed.Should().BeGreaterThan(0);
         SetDesignMode(false);
-        ThreadHelper.JoinableTaskContext = context;
-        try
-        {
-            await MeasureRepositoryNodesAsync();
-        }
-        finally
-        {
-            ThreadHelper.JoinableTaskContext = null!;
-        }
+        await MeasureRepositoryNodesAsync();
     });
+
+    // Changing a branch or tab runs real repository queries even in a designer-built form.
+    private static void SupplyAuditCommands(Control control)
+    {
+        foreach (GitUI.CommandsDialogs.Menus.StartToolStripMenuItem start in control.GetLogicalDescendants().Prepend(control)
+            .OfType<GitUI.CommandsDialogs.Menus.StartToolStripMenuItem>())
+        {
+            IGitUICommands services = Substitute.For<IGitUICommands>();
+            IRepositoryHistoryUIService history = Substitute.For<IRepositoryHistoryUIService>();
+            history.When(h => h.PopulateFavouriteRepositoriesMenu(Arg.Any<GitUI.Compat.WinFormsControls.ToolStripDropDownItem>()))
+                .Do(call => call.ArgAt<MenuItem>(0).Items.Add(new MenuItem { Header = "Favourite" }));
+            history.When(h => h.PopulateRecentRepositoriesMenu(Arg.Any<GitUI.Compat.WinFormsControls.ToolStripDropDownItem>()))
+                .Do(call => call.ArgAt<MenuItem>(0).Items.Add(new MenuItem { Header = "Recent" }));
+            services.GetService(typeof(IRepositoryHistoryUIService)).Returns(history);
+            start.Initialize(() => services);
+        }
+
+        if (control is FormBrowse browse && browse.ToolStripScripts.Items.Count == 0)
+        {
+            // An empty scripts strip has no overflow route until a user command exists.
+            IconButton script = new() { Content = "Script command", Tag = "userscript" };
+            script.Classes.Add("gitextensions-toolbar-button");
+            NativeToolStrip.SetItemUseNativeButtonSize(script, true);
+            browse.ToolStripScripts.Items.Add(script);
+        }
+
+        if (control is ForkAndCloneForm fork)
+        {
+            IHostedRepository repository = Substitute.For<IHostedRepository>();
+            repository.Name.Returns("sample");
+            repository.CloneUrl.Returns("https://example.invalid/sample");
+            SetRepositories(fork, [repository]);
+            fork.GetTestAccessor().SelectSearchResult(0);
+        }
+
+        if (control is GitConfigSettingsPage git)
+        {
+            ToolManager(git) = new(() => null, (_, _) => string.Empty);
+        }
+
+        if (control is FormRemotes remotes)
+        {
+            SetRemotes(remotes, []);
+        }
+
+        if (control is ColorsSettingsPage colors)
+        {
+            // The application forces visual styles for DefaultLight. A dark selection lets the checkbox change.
+            colors.PopulateThemeMenu([ThemeId.DefaultLight, ThemeId.DefaultDark]);
+            colors.SelectedThemeId = ThemeId.DefaultDark;
+        }
+
+        if (control is FormVerify verify)
+        {
+            verify.GetTestAccessor().SetPreviewRows();
+        }
+
+        if (control is not (FormPush or GitUI.UserControls.BranchSelector or FormCompareToBranch or FormFileHistory))
+        {
+            return;
+        }
+
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        module.GetRefs(Arg.Any<GitExtensions.Extensibility.RefsFilter>()).Returns(Array.Empty<IGitRef>());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        if (control is GitModuleForm form)
+        {
+            SetCommands(form, commands);
+        }
+
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        foreach (GitUI.UserControls.BranchSelector selector in control.GetLogicalDescendants().Prepend(control).OfType<GitUI.UserControls.BranchSelector>())
+        {
+            selector.UICommandsSource = source;
+        }
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "HandleSearchResult")]
+    private static extern void SetRepositories(ForkAndCloneForm form, IReadOnlyList<IHostedRepository> repositories);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_diffMergeToolConfigurationManager")]
+    private static extern ref GitCommands.DiffMergeTools.DiffMergeToolConfigurationManager? ToolManager(GitConfigSettingsPage page);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_UserGitRemotes")]
+    private static extern void SetRemotes(FormRemotes form, List<ConfigFileRemote> remotes);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "set_UICommands")]
+    private static extern void SetCommands(GitModuleForm form, IGitUICommands commands);
+
+    // A code-built view has no AXAML descriptor. Keep it out of the designer construction inventory.
+    private static IReadOnlyList<ViewDescriptor> GetAuditViews()
+    {
+        List<ViewDescriptor> views = [.. GetViewDescriptors(includeAllProjects: true)];
+        foreach (string mode in new[] { "patch", "combined", "difftastic", "range", "grep", "COMMIT_EDITMSG", "git-rebase-todo", "sample.cs" })
+        {
+            views.Add(new ViewDescriptor($"code/{typeof(FileViewer).FullName}/{mode}", typeof(FileViewer).FullName!, typeof(FileViewer), () => CreateEditor(mode)));
+        }
+
+        Add(() => new SettingControlBindingsCaptureSurface());
+        Add(() => new GitUI.CommandsDialogs.AboutBoxDialog.FormContributors());
+        Add(() => new GitUI.ConsoleEmulation.PlainText.PlainTextConsoleCommandRunner());
+        Add(() =>
+        {
+            IGitModule module = Substitute.For<IGitModule>();
+            module.WorkingDir.Returns(Path.GetTempPath());
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            commands.GetService(typeof(GitUI.ConsoleEmulation.IConsoleEmulatorsRegistry)).Returns(GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry.Instance);
+            return new GitUI.HelperDialogs.FormRemoteProcess(commands, "status");
+        });
+        Add(() => new GitUI.LeftPanel.ContextMenu.GitRefsSortByContextMenuItem(() => { }));
+        Add(() => new GitUI.LeftPanel.ContextMenu.GitRefsSortOrderContextMenuItem(() => { }));
+        Add(() => new GitUI.UserControls.SortDiffListContextMenuItem(new DiffListSortService()));
+        Add(() =>
+        {
+            CopyContextMenuItem copy = new();
+            copy.SetFilterRefsFunc(refs => refs);
+            copy.SetRevisionFunc(() => [new GitRevision(ObjectId.Random()) { Author = "Author", Subject = "Subject" }]);
+            copy.RefreshItems();
+            return copy;
+        });
+        Add(() => new LoadingControl { IsAnimating = true });
+        Add(() => new ErrorControl());
+        Add(() =>
+        {
+            FormQuickStringSelector selector = new();
+            selector.Init(["main", "topic"]);
+            return selector;
+        });
+        Add(() =>
+        {
+            IGitRef branch = Substitute.For<IGitRef>();
+            branch.IsHead.Returns(true);
+            branch.Name.Returns("main");
+            FormQuickGitRefSelector selector = new();
+            selector.Init(FormQuickGitRefSelector.QuickAction.Select, [branch]);
+            return selector;
+        });
+        Add(() =>
+        {
+            IGitModule module = Substitute.For<IGitModule>();
+            string root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            module.WorkingDir.Returns(root);
+            module.ResolveGitInternalPath("info").Returns(Path.Join(root, ".git", "info"));
+            module.GetEffectiveSetting(FormSparseWorkingCopyViewModel.SettingCoreSparseCheckout).Returns((string?)null);
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            return new FormSparseWorkingCopy(commands);
+        });
+        return views;
+
+        void Add<T>(Func<T> create) where T : Control
+            => views.Add(new ViewDescriptor($"code/{typeof(T).FullName}", typeof(T).FullName!, typeof(T), create));
+    }
+
+    private static FileViewer CreateEditor(string mode)
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        FileViewer viewer = new() { UICommandsSource = source };
+        GitUI.UserControls.FileStatusItem item = new(null, new GitRevision(ObjectId.Random()), new GitItemStatus("sample.cs") { IsTracked = true });
+        ThreadHelper.JoinableTaskFactory.Run(() => mode switch
+        {
+            "patch" => viewer.ViewFixedPatchAsync("sample.patch", "@@ -1 +1 @@\n-old\n+new\n"),
+            "combined" => viewer.ViewCombinedDiffAsync(item, "@@@ -1,1 -1,1 +4,2 @@@\n--removed\n++added\n  context\n", null, null),
+            "range" => viewer.ViewRangeDiffAsync("sample.cs", "  1: unchanged\n  -: removed\n  text: context\n"),
+            "difftastic" => viewer.ViewDifftasticAsync("sample.cs", "sample.cs --- Text\n1 before\n"),
+            "grep" => viewer.ViewGrepAsync(item, "12:worker content\n"),
+            "COMMIT_EDITMSG" => viewer.ViewTextAsync(mode, "Summary\n\nDescription\n# Comment", CancellationToken.None),
+            "git-rebase-todo" => viewer.ViewTextAsync(mode, "pick 1234567 Summary\n# Comment", CancellationToken.None),
+            _ => viewer.ViewTextAsync(mode, "public class Sample { }", CancellationToken.None),
+        });
+        return viewer;
+    }
 
     // This populated scope supplies consumer evidence only. It cannot replace the whole-view verdict above.
     private static async Task MeasureRepositoryNodesAsync()

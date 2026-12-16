@@ -305,7 +305,6 @@
                  VerticalAlignment="Center" />
           <TextBox x:Name="LocalBranchNameEdit"
                    Grid.Column="1"
-                   Background="{DynamicResource GitExtensionsReadOnlyTextInputBackgroundBrush}"
                    IsReadOnly="True"
                    compat:TranslationCompat.TranslateText="False" />
 

@@ -64,8 +64,7 @@
                TextWrapping="Wrap"
                IsReadOnly="True"
                BorderThickness="0"
-               Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
-               Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}" />
+               Background="{DynamicResource GitExtensionsKnownColorInfoBrush}" />
 
       <!-- Auto rows use each button's preferred height, including the shared 25-DIP minimum (50 px at 192 DPI). -->
       <wf:TableLayoutPanel x:Name="tableLayoutPanel1"

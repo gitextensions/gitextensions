@@ -16,6 +16,9 @@ using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.Compat;
 using GitUI.Theming;
+using Microsoft.VisualStudio.Threading;
+using NSubstitute;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -28,7 +31,7 @@ public sealed partial class PreviewabilityTests
     [Test]
     public Task Theme_audit_should_measure_each_view_in_three_themes() => RunViewAuditAsync(async () =>
     {
-        IReadOnlyList<ViewDescriptor> views = GetViewDescriptors(includeAllProjects: true);
+        IReadOnlyList<ViewDescriptor> views = GetAuditViews();
         views.Should().NotBeEmpty();
         ThemePathProvider paths = new();
         Directory.CreateDirectory(paths.UserThemesDirectory!);
@@ -59,7 +62,7 @@ public sealed partial class PreviewabilityTests
             {
                 ThemeMeasurement measurement = new();
                 PreviewabilityResult result = RenderPreview(view, (_, content) =>
-                    measurement.Inspect(content, XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)), palette));
+                    measurement.Inspect(content, view.Create is null ? XDocument.Load(Path.Combine(FindRepositoryRoot(), view.Path)) : null, palette));
                 if (result.Status != "passed")
                 {
                     measurement.Issues.Add($"{result.Status}: {result.ErrorMessage}");
@@ -129,12 +132,20 @@ public sealed partial class PreviewabilityTests
             using AppSettingsTestScope settings = new();
             Environment.CurrentDirectory = Path.GetDirectoryName(AppSettings.SettingsFilePath)!;
             HttpClient.DefaultProxy = new DesignPreviewProxy();
+            // Opening settings and toggling destructive options can ask for confirmation in the isolated audit.
+            WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+            messages.Show(default, default, default, default, default, default).ReturnsForAnyArgs(WinFormsShims.DialogResult.No);
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            // Code-built controls also use the context during construction and disposal.
+            using JoinableTaskContext context = new();
+            ThreadHelper.JoinableTaskContext = context;
             try
             {
                 await audit();
             }
             finally
             {
+                ThreadHelper.JoinableTaskContext = null!;
                 SetDesignMode(originalDesignMode);
                 HttpClient.DefaultProxy = originalProxy;
                 Environment.CurrentDirectory = originalDirectory;
@@ -240,7 +251,7 @@ public sealed partial class PreviewabilityTests
 
         internal bool Passed => Checked > 0 && Issues.Count == 0;
 
-        internal void Inspect(Control content, XDocument markup, ResourceDictionary palette)
+        internal void Inspect(Control content, XDocument? markup, ResourceDictionary palette)
         {
             HashSet<object> published = new(ReferenceEqualityComparer.Instance);
             foreach (object key in palette.Keys)
@@ -261,7 +272,7 @@ public sealed partial class PreviewabilityTests
                 }
             }
 
-            foreach (XAttribute attribute in markup.Descendants().Attributes())
+            foreach (XAttribute attribute in markup?.Descendants().Attributes() ?? [])
             {
                 string value = attribute.Value;
                 if (value.StartsWith("{DynamicResource ", StringComparison.Ordinal)

@@ -922,5 +922,17 @@
   "src/app/GitUI.Avalonia/Compat/NativePicker.cs": {
     "reason": "NativePicker owns no controls or visual states. Delegates file and directory choice to the platform storage provider.",
     "sha256": "1517d5f6ac296085b34327a54c1916eae8f31c274519ad60fe7a2e7cdd4ba2cc"
+  },
+  "src/app/GitUI/UserControls/NativeTreeViewDoubleClickDecorator.cs": {
+    "reason": "NativeTreeViewDoubleClickDecorator times pointer events and forwards a cancellable notification. The existing tree owns the item and its expanded state.",
+    "sha256": "9fa0e49e0a23c7ba537fab549c7e2f79cf42c89d6419ffb879acb5bda80594c4"
+  },
+  "src/app/GitExtensions/Program.cs": {
+    "reason": "Program starts the desktop lifetime and dispatches errors and prompts to their UI owners. It defines no control or visual state.",
+    "sha256": "7a57595d4ecf6fbc46e7ad45658b394271344e9e35352ab98677808889517ff0"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/Columns/NestledVirtualRef.cs": {
+    "reason": "NestledVirtualRef exposes IGitRef names and tracking data. The revision grid owns all label rendering and interaction.",
+    "sha256": "7b3a81c7eaa6ef25f95ec153ae25bce236c70f3e7d94fa54034bf87fbb06da46"
   }
 }
