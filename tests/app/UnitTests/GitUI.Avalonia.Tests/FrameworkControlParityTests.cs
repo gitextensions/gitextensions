@@ -1010,6 +1010,31 @@ public sealed class FrameworkControlParityTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Grid_checks_should_keep_native_colors_inside_the_themed_frame(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        CheckBox check = new() { Classes = { "gitextensions-grid-check" } };
+        Border frame = new() { Classes = { "gitextensions-grid-frame" }, Child = check };
+        Window window = Show(theme, frame);
+        try
+        {
+            frame.BorderThickness.Should().Be(new Thickness(1));
+            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            GetColor(check.Background).Should().Be(Colors.White);
+            check.IsChecked = true;
+            GetColor(check.Background).Should().Be(GetResourceColor("GitExtensionsGridCheckSelectedBrush", theme));
+            check.IsChecked = null;
+            GetColor(check.Background).Should().Be(GetResourceColor("GitExtensionsGridCheckSelectedBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Settings_input_templates_should_use_native_disabled_colors(bool dark)
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;

@@ -7,6 +7,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -397,6 +398,11 @@ public sealed class ReflogTests
         try
         {
             Dispatcher.UIThread.RunJobs();
+            Border[] rowHeaders = accessor.Reflog.GetVisualDescendants().OfType<Border>()
+                .Where(item => item.Classes.Contains("gitextensions-grid-row-header")).ToArray();
+            rowHeaders.Should().HaveCount(3);
+            rowHeaders.Should().OnlyContain(item => item.Bounds.Width == 41);
+            rowHeaders.Where(item => item.Child!.IsVisible).Should().ContainSingle().Which.DataContext.Should().BeSameAs(third);
             Control header = form.FindControl<Control>("Ref")!;
             Point position = header.TranslatePoint(new Rect(header.Bounds.Size).Center, form)!.Value;
 
@@ -404,10 +410,14 @@ public sealed class ReflogTests
             accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{2}", "HEAD@{0}", "HEAD@{1}");
 
             ClickHeader(MouseButton.Left);
+            PathIcon glyph = ((Grid)header.Parent!).Children.OfType<PathIcon>().Single();
+            Grid.GetColumn(glyph).Should().Be(2);
+            var ascending = glyph.Data;
             accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{0}", "HEAD@{1}", "HEAD@{2}");
             accessor.Reflog.SelectedItem.Should().BeSameAs(third);
 
             ClickHeader(MouseButton.Left);
+            glyph.Data.Should().NotBeSameAs(ascending);
             accessor.RefLines.Select(refLine => refLine.Ref).Should().Equal("HEAD@{2}", "HEAD@{1}", "HEAD@{0}");
             accessor.Reflog.SelectedItem.Should().BeSameAs(third);
 

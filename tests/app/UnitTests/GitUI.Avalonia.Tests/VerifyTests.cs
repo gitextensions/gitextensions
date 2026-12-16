@@ -146,8 +146,12 @@ public sealed class VerifyTests
         {
             await WaitForWarningsAsync(warnings);
             warnings.ItemCount.Should().Be(2);
+            Border date = form.FindControl<Border>("columnDate")!;
+            Grid.GetColumn(((Grid)date.Parent!).Children.OfType<PathIcon>().Single()).Should().Be(1);
             ListBoxItem firstRow = warnings.ContainerFromIndex(0).Should().BeOfType<ListBoxItem>().Subject;
             CheckBox rowCheckBox = firstRow.GetVisualDescendants().OfType<CheckBox>().Single();
+            rowCheckBox.Classes.Should().Contain("gitextensions-grid-check");
+            ((Grid)rowCheckBox.Parent!).Children.OfType<Border>().Where(item => !item.IsHitTestVisible).Should().HaveCount(6);
             Click(rowCheckBox);
             accessor.SelectedCount.Should().Be(1);
             header.IsChecked.Should().BeNull();

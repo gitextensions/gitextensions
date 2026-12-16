@@ -26,6 +26,7 @@ internal sealed class PatchRow : Grid
         AddCell(patch.FileNameA, 0);
         AddCell(patch.ChangeType.ToString(), 1);
         AddCell(patch.FileType.ToString(), 2);
+        ListGridLines.AddColumnDividers(this);
     }
 
     private void AddCell(string? text, int column)

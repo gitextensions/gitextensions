@@ -153,6 +153,7 @@ public partial class FormVerify : GitModuleForm
         Warnings.ItemTemplate = new FuncDataTemplate<LostObject>(CreateLostObjectRow, supportsRecycling: false);
         UpdateColumnLayout();
         Warnings.SelectionChanged += Warnings_SelectionChanged;
+        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(Warnings, (Border)columnIsLostObjectSelected.Parent!);
         fileViewer.ExtraDiffArgumentsChanged += Warnings_SelectionChanged;
 
         Warnings.DoubleTapped += Warnings_CellMouseDoubleClick;
@@ -207,6 +208,7 @@ public partial class FormVerify : GitModuleForm
         {
             // TODO this property is not on the bound type
             IsChecked = _selectedObjectIds.Contains(lostObject.ObjectId),
+            Classes = { "gitextensions-grid-check" },
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -218,6 +220,7 @@ public partial class FormVerify : GitModuleForm
         row.Children.Add(CreateCell(lostObject.Author ?? string.Empty, 4));
         row.Children.Add(CreateCell(lostObject.ObjectId.ToString(), 5, monospace: true));
         row.Children.Add(CreateCell(lostObject.Parent.IsZero ? string.Empty : lostObject.Parent.ToString(), 6, monospace: true));
+        ListGridLines.AddColumnDividers(row);
         return row;
 
         static TextBlock CreateCell(string text, int column, bool monospace = false, bool wrap = false)
@@ -803,6 +806,18 @@ public partial class FormVerify : GitModuleForm
         }
 
         _filteredLostObjects.SortBy(_sortColumn, _sortAscending);
+
+        // ListBox headers have no DataGridView sort glyph.
+        ListGridLines.ShowSortGlyph((Grid)columnDate.Parent!, _sortColumn switch
+        {
+            nameof(LostObject.Date) => columnDate,
+            nameof(LostObject.RawType) => columnType,
+            nameof(LostObject.Subject) => columnSubject,
+            nameof(LostObject.Author) => columnAuthor,
+            nameof(LostObject.ObjectId) => columnHash,
+            nameof(LostObject.Parent) => columnParent,
+            _ => null,
+        }, _sortAscending);
     }
 
     private void RefreshRows(LostObject? selectedItem)

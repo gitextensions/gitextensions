@@ -335,6 +335,11 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeDiscussionAuthorBrush", ResolveNativeSystemColor(isDark, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsCleanupPreviewBackgroundBrush", isDark ? controlLight : control);
         SetBrush(resources, "GitExtensionsDataGridViewGridLineBrush", dataGridViewGridLine);
+
+        // DataGridView check cells are painted by the native checkbox renderer in both application themes.
+        SetBrush(resources, "GitExtensionsGridCheckBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
+        SetBrush(resources, "GitExtensionsGridCheckSelectedBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsGridCheckGlyphBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
         SetBrush(resources, "GitExtensionsNativeGroupBoxBorderBrush", nativeGroupBoxBorder);
         SetBrush(resources, "GitExtensionsNativeButtonBackgroundBrush", nativeButtonBackground);
         SetBrush(resources, "GitExtensionsNativeButtonBorderBrush", nativeButtonBorder);

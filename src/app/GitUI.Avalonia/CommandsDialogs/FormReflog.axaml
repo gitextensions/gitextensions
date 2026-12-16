@@ -58,15 +58,18 @@
     </Grid>
 
     <Border Grid.Row="2"
-            Classes="gitextensions-section">
+            Classes="gitextensions-grid-frame">
       <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
         <Grid>
           <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="41" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="ReflogSha" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="ReflogRef" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
+          <Border Classes="gitextensions-list-header-cell" BorderThickness="0,0,1,1" />
           <Border x:Name="Sha"
+                  Grid.Column="1"
                   Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
@@ -74,7 +77,7 @@
             <TextBlock FontWeight="SemiBold" Text="SHA-1" />
           </Border>
           <Border x:Name="Ref"
-                  Grid.Column="1"
+                  Grid.Column="2"
                   Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
@@ -82,7 +85,7 @@
             <TextBlock FontWeight="SemiBold" Text="Ref" />
           </Border>
           <Border x:Name="Action"
-                  Grid.Column="2"
+                  Grid.Column="3"
                   Classes="gitextensions-list-header-cell"
                   Padding="6,4"
                   BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 namespace GitUI.Compat;
@@ -26,6 +27,58 @@ public static class ListGridLines
             Grid.SetColumn(line, column);
             row.Children.Add(line);
         }
+    }
+
+    // The DataGridView row header defaults to 41 DIPs. The current row marker follows
+    // selection in the single-select grids even when their list containers are recycled.
+    internal static void AddRowHeader(Grid row)
+    {
+        Border header = new()
+        {
+            Classes = { "gitextensions-grid-row-header" },
+            Child = new PathIcon
+            {
+                Width = 6,
+                Height = 10,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Data = Geometry.Parse("M0,0 L6,5 L0,10 Z"),
+            },
+        };
+        row.Children.Add(header);
+    }
+
+    // Keep the glyph outside the header content so translation and auto-sizing still see the source label.
+    internal static void ShowSortGlyph(Grid headers, Border? current, bool ascending)
+    {
+        PathIcon? glyph = headers.Children.OfType<PathIcon>().FirstOrDefault(child => child.Classes.Contains("gitextensions-grid-sort"));
+        if (current is null)
+        {
+            if (glyph is not null)
+            {
+                headers.Children.Remove(glyph);
+            }
+
+            return;
+        }
+
+        if (glyph is null)
+        {
+            glyph = new PathIcon
+            {
+                Classes = { "gitextensions-grid-sort" },
+                Width = 7,
+                Height = 4,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 5, 0),
+                IsHitTestVisible = false,
+            };
+            headers.Children.Add(glyph);
+        }
+
+        Grid.SetColumn(glyph, Grid.GetColumn(current));
+        glyph.Data = Geometry.Parse(ascending ? "M0,4 L3.5,0 L7,4 Z" : "M0,0 L3.5,4 L7,0 Z");
     }
 
     internal static void SetColumns(ListBox list, IReadOnlyList<double> widths, bool gridLines = false)
