@@ -414,11 +414,17 @@ public sealed class TerminalLauncherTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Tools_terminal_menu_should_name_the_selected_shell_when_it_cannot_launch(bool missingExecutable)
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public void Tools_terminal_menu_should_name_the_selected_shell_when_it_cannot_launch(bool missingExecutable, bool unsupported)
     {
-        RecordingTerminalLauncher launcher = new() { Failure = new InvalidOperationException("synthetic launch failure") };
+        RecordingTerminalLauncher launcher = new()
+        {
+            Failure = unsupported
+                ? new PlatformNotSupportedException("synthetic launch failure")
+                : new InvalidOperationException("synthetic launch failure"),
+        };
         IShellDescriptor shell = Substitute.For<IShellDescriptor>();
         shell.Name.Returns("Configured shell");
         shell.ExecutablePath.Returns(missingExecutable ? null : "C:\\portable\\selected-shell.exe");
@@ -455,6 +461,16 @@ public sealed class TerminalLauncherTests
             else
             {
                 message.Should().Contain("synthetic launch failure");
+            }
+
+            if (unsupported)
+            {
+                using FormBrowse form = CreateBrowseForm(launcher);
+                IconSplitButton userShell = form.FindControl<IconSplitButton>("userShell")!;
+                userShell.Tag = null;
+                message = null;
+                userShell.RaiseEvent(new RoutedEventArgs(SplitButton.ClickEvent));
+                message.Should().Contain("Git bash").And.Contain("synthetic launch failure");
             }
         }
         finally

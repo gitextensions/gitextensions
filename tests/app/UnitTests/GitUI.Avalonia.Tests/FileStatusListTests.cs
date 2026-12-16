@@ -41,6 +41,28 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class FileStatusListTests
 {
+    [Test]
+    public void Saving_revision_files_should_recreate_only_directories_below_the_common_parent()
+    {
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        string root = repository.Module.WorkingDir;
+        string target = Path.Join(root, "export");
+        IGitModule module = Substitute.For<IGitModule>();
+        RevisionDiffController controller = new(() => module, new FullPathResolver(() => root));
+        FileStatusItem first = new(default, new(ObjectId.Random()), new("src/first.txt"));
+        FileStatusItem second = new(default, new(ObjectId.Random()), new("src/sub/second.txt"));
+
+        controller.SaveFiles([first, second], directory =>
+        {
+            Path.TrimEndingDirectorySeparator(directory).Should().Be(Path.Join(root, "src"));
+            return target;
+        });
+
+        Directory.Exists(Path.Join(target, "sub")).Should().BeTrue();
+        module.Received(1).SaveBlobAs(Path.Join(target, "first.txt"), $"{first.SecondRevision.Guid}:\"src/first.txt\"");
+        module.Received(1).SaveBlobAs(Path.Join(target, "sub", "second.txt"), $"{second.SecondRevision.Guid}:\"src/sub/second.txt\"");
+    }
+
     [AvaloniaTest]
     public void File_status_context_menu_should_use_the_original_icons_and_staging_emphasis()
     {

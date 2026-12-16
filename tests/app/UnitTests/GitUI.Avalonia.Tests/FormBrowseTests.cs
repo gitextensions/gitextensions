@@ -1900,9 +1900,20 @@ public sealed class FormBrowseTests
     [TestCase(0, true)]
     [TestCase(60, true)]
     [TestCase(5, false)]
-    public async Task Background_fetch_should_run_the_configured_command_and_notify_after_success(int interval, bool onOpen)
+    [TestCase(0, true, true)]
+    public async Task Background_fetch_should_run_the_configured_command_and_notify_after_success(int interval, bool onOpen, bool fetchSubmodules = false)
     {
         using GitModuleTestHelper repository = new("scheduled-fetch");
+        using GitModuleTestHelper? remote = fetchSubmodules ? new("scheduled-fetch-remote") : null;
+        if (remote is not null)
+        {
+            repository.AddSubmodule(remote, "nested");
+            IGitModule nested = repository.Module.GetSubmodule("nested");
+            nested.IsValidGitWorkingDir().Should().BeTrue();
+            nested.GitExecutable.RunCommand("config --local protocol.file.allow always").Should().BeTrue();
+            remote.Module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "after-clone" }).Should().BeTrue();
+        }
+
         GitModule module = repository.Module;
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "fixture" }).Should().BeTrue();
         SettingsSource settings = Substitute.For<SettingsSource>();
@@ -1913,6 +1924,7 @@ public sealed class FormBrowseTests
         settings.GetValue(options[0].Name).Returns("branch scheduled");
         settings.GetValue(options[1].Name).Returns(interval.ToString(System.Globalization.CultureInfo.InvariantCulture));
         settings.GetValue(options[2].Name).Returns("true");
+        settings.GetValue(options[3].Name).Returns(fetchSubmodules ? "true" : "false");
         settings.GetValue(options[4].Name).Returns(onOpen ? "true" : "false");
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
@@ -1924,6 +1936,13 @@ public sealed class FormBrowseTests
         {
             await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(10));
             module.GitExecutable.RunCommand(new GitArgumentBuilder("show-ref") { "--verify", "--quiet", "refs/heads/scheduled" }).Should().BeTrue();
+            if (remote is not null)
+            {
+                IGitModule nested = module.GetSubmodule("nested");
+                nested.GitExecutable.GetOutput("rev-parse --verify refs/remotes/origin/after-clone").Trim()
+                    .Should().Be(remote.Module.GetCurrentCheckout().ToString());
+            }
+
             commands.RepoChangedNotifier.Received(1).Notify();
         }
         finally
