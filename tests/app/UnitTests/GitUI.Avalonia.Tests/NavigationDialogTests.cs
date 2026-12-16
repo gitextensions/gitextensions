@@ -218,6 +218,8 @@ public sealed class NavigationDialogTests
 
         goToCommit.FindControl<TextBox>("textboxCommitExpression").Should().NotBeNull();
         goToCommit.FindControl<ComboBox>("comboBoxTags").Should().NotBeNull();
+        goToCommit.FindControl<ComboBox>("comboBoxTags")!.Classes.Should().Contain("gitextensions-native-editable-list");
+        goToCommit.FindControl<ComboBox>("comboBoxBranches")!.Classes.Should().Contain("gitextensions-native-editable-list");
         checkoutRevision.FindControl<GitUI.UserControls.CommitPickerSmallControl>("commitPickerSmallControl1").Should().NotBeNull();
         checkoutRevision.FindControl<CheckBox>("Force").Should().NotBeNull();
         searchControl.FindControl<TextBox>("txtSearchBox").Should().NotBeNull();

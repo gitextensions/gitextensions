@@ -126,6 +126,7 @@
                      Content="Rem_ote branch"
                      Target="{Binding #Branches}" />
               <ComboBox x:Name="Branches"
+                        Classes="gitextensions-native-editable-list"
                         compat:TranslationCompat.TranslateText="False"
                         Width="288"
                         Height="23"

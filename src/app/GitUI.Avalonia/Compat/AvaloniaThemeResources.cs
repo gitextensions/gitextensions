@@ -279,6 +279,7 @@ internal static class AvaloniaThemeResources
 
         // The native marquee uses the green visual style in light mode and the system highlight in dark mode.
         SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? highlight : DrawingColor.FromArgb(15, 123, 15));
+        SetBrush(resources, "GitExtensionsNativeProgressTrackBrush", isDark ? panel : DrawingColor.FromArgb(230, 230, 230));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
 
@@ -452,6 +453,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeEditSelectionBackgroundBrush", DrawingColor.FromArgb(0, 120, 215));
         SetBrush(resources, "GitExtensionsNativeEditBorderBrush", isDark ? windowText : controlDark);
         SetBrush(resources, "GitExtensionsNativeComboFocusBorderBrush", isDark ? windowText : highlight);
+        SetBrush(resources, "GitExtensionsNativeComboIdleBorderBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDarkDark) : controlDark);
         SetBrush(resources, "GitExtensionsNativeEditFocusUnderlineBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsNativeEditSelectionForegroundBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
         SetBrush(resources, "GitExtensionsNativeEditFocusBorderBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.WindowText : KnownColor.ControlLight));

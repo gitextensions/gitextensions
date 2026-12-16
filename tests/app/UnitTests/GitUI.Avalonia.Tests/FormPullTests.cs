@@ -119,6 +119,7 @@ public sealed class FormPullTests
     public void FormPull_should_construct_and_use_existing_translation_keys()
     {
         FormPull form = new();
+        form.FindControl<ComboBox>("Branches")!.Classes.Should().Contain("gitextensions-native-editable-list");
         ITranslation translation = Substitute.For<ITranslation>();
 
         form.AddTranslationItems(translation);

@@ -272,6 +272,12 @@ public sealed partial class PreviewabilityTests
             progress.Background.Should().BeSameAs(palette["GitExtensionsControlBackgroundBrush"]);
             progress.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "ProgressBarRoot")
                 .Background.Should().BeSameAs(progress.Background);
+            progress.IsIndeterminate = true;
+            progress.Background.Should().BeSameAs(palette["GitExtensionsNativeProgressTrackBrush"]);
+            progress.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "ProgressBarRoot")
+                .Background.Should().BeSameAs(progress.Background);
+            progress.IsIndeterminate = false;
+            progress.Background.Should().BeSameAs(palette["GitExtensionsControlBackgroundBrush"]);
             separator.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should()
                 .Be(Color.FromArgb(102, windowText.R, windowText.G, windowText.B));
             text.PlaceholderForeground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should()

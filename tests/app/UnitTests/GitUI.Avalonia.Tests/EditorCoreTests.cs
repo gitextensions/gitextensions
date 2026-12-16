@@ -222,6 +222,13 @@ public sealed class EditorCoreTests
             ComboBox search = form.FindControl<ComboBox>("cboFindInCommitFilesGitGrep")!;
             Dispatcher.UIThread.RunJobs();
             form.UpdateLayout();
+            Border main = form.FindControl<Border>("MainPanel")!;
+            Border footer = form.FindControl<Border>("ControlsPanel")!;
+            main.Bounds.Width.Should().Be(form.ClientSize.Width);
+            footer.Bounds.Width.Should().Be(form.ClientSize.Width);
+            footer.Bounds.Top.Should().Be(main.Bounds.Bottom);
+            main.Background.Should().NotBeNull();
+            footer.Background.Should().NotBeNull();
             TextBox editor = search.GetVisualDescendants().OfType<TextBox>()
                 .Single(control => control.Name == "PART_EditableTextBox");
             editor.Focus();

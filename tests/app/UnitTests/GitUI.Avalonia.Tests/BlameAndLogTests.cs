@@ -204,6 +204,8 @@ public sealed class BlameAndLogTests
         cacheTab.Classes.Should().Contain("gitextensions-dialog-tab");
         form.LogItems.BorderThickness.Should().Be(default(Thickness));
         form.CommandCacheItems.BorderThickness.Should().Be(default(Thickness));
+        form.LogItems.Classes.Should().Contain("gitextensions-native-list-box-selection");
+        form.CommandCacheItems.Classes.Should().Contain("gitextensions-native-list-box-selection");
         form.LogItems.Focusable.Should().BeTrue();
         form.CommandCacheItems.Focusable.Should().BeTrue();
         form.LogItems.FontSize.Should().Be(12);

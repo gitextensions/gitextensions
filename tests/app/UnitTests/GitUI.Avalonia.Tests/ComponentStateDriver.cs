@@ -816,7 +816,16 @@ internal sealed class ComponentStateDriver(Window host)
         if (input is ComboBox combo)
         {
             Border chrome = Part<Border>(combo, "Background");
-            Brush("normal border", chrome.BorderBrush, combo.IsEditable ? "NativeEditBorder" : "ControlBorder");
+            if (combo.IsEditable && combo.Classes.Contains("gitextensions-native-editable-list"))
+            {
+                Brush("normal border", chrome.BorderBrush, "NativeComboIdleBorder");
+                Brush("normal list fill", chrome.Background, "WindowBackground");
+            }
+            else
+            {
+                Brush("normal border", chrome.BorderBrush, combo.IsEditable ? "NativeEditBorder" : "ControlBorder");
+            }
+
             Hover(combo, () => Brush("hover border", chrome.BorderBrush, Highlight), () => Brush("pressed border", chrome.BorderBrush, Highlight));
         }
 

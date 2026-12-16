@@ -39,6 +39,7 @@
               RowDefinitions="*,7,150"
               TabIndex="1">
           <ListBox x:Name="LogItems"
+                   Classes="gitextensions-native-list-box-selection"
                    Grid.Row="0"
                    Padding="0"
                    BorderThickness="0"
@@ -88,6 +89,7 @@
               RowDefinitions="180*,6,226*"
               TabIndex="0">
           <ListBox x:Name="CommandCacheItems"
+                   Classes="gitextensions-native-list-box-selection"
                    Grid.Row="0"
                    Padding="0"
                    BorderThickness="0"
