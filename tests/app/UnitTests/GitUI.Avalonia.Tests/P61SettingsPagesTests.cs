@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -470,8 +471,11 @@ public sealed class P61SettingsPagesTests
             Grid english = items[0].Content.Should().BeOfType<Grid>().Which;
             english.Width.Should().Be(190);
             english.Height.Should().Be(98);
-            english.Children.OfType<Border>().Single().Child.Should().BeOfType<Image>()
-                .Which.Source.Should().NotBeNull();
+            Image flag = english.Children.OfType<Border>().Single().Child.Should().BeOfType<Image>().Which;
+            flag.Source.Should().NotBeNull();
+            flag.Stretch.Should().Be(Avalonia.Media.Stretch.Fill);
+            flag.Width.Should().Be(150);
+            flag.Height.Should().Be(75);
 
             ListBoxItem selected = items.First(item => item.Tag is string and not "English");
             translations.SelectedItem = selected;
@@ -497,6 +501,10 @@ public sealed class P61SettingsPagesTests
         items.Should().HaveCount(4);
 
         items[0].Bounds.Size.Should().Be(new Avalonia.Size(190, 119));
+        items[0].IsKeyboardFocusWithin.Should().BeTrue();
+        ContentPresenter face = items[0].GetVisualDescendants().OfType<ContentPresenter>().Single(part => part.Name == "PART_ContentPresenter");
+        face.BorderThickness.Should().Be(new Avalonia.Thickness(1));
+        face.BorderBrush.Should().NotBeNull();
         items[1].Bounds.Y.Should().Be(items[0].Bounds.Y);
         items[2].Bounds.Y.Should().Be(items[0].Bounds.Y);
         items[3].Bounds.Y.Should().BeGreaterThan(items[0].Bounds.Y);

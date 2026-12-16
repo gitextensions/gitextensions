@@ -35,6 +35,7 @@
                Margin="3,0,3,4"
                Width="89" Height="28"
                Padding="0"
+               VerticalContentAlignment="Center"
                Content="Select _branches"
                Target="{Binding #Branches}" />
         <gitui:BranchComboBox x:Name="Branches"

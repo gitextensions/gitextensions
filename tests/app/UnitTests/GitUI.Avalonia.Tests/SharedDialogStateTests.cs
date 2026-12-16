@@ -29,6 +29,26 @@ public sealed class SharedDialogStateTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void First_show_should_include_the_editable_combo_unless_its_tab_stop_is_disabled(bool skip)
+    {
+        Button action = new() { TabIndex = 2 };
+        ComboBox edit = new() { IsEditable = true, TabIndex = 1, Width = 120 };
+        if (skip)
+        {
+            Avalonia.Input.KeyboardNavigation.SetIsTabStop(edit, false);
+        }
+
+        using InitializedTestForm form = new() { Content = new StackPanel { Children = { action, edit } } };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        edit.IsKeyboardFocusWithin.Should().Be(!skip);
+        action.IsFocused.Should().Be(skip);
+    }
+
+    [AvaloniaTest]
     public void First_show_should_keep_user_control_tab_indices_local()
     {
         TextBox name = new() { TabIndex = 1 };

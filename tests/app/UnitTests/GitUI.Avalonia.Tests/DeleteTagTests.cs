@@ -196,7 +196,16 @@ public sealed class DeleteTagTests
             TextBlock help = form.FindControl<TextBlock>("label3")!;
 
             tags.Text.Should().Be("v1.0");
+            form.Width.Should().BeInRange(454, 984);
+            form.MaxWidth.Should().Be(984);
+            form.MaxHeight.Should().Be(172);
+            tags.IsKeyboardFocusWithin.Should().BeTrue();
             tags.Bounds.Width.Should().BeGreaterThan(0);
+            Button action = form.FindControl<Button>("Ok")!;
+            tags.Bounds.Bottom.Should().BeApproximately(action.Bounds.Bottom, 1);
+            (action.Bounds.Left - tags.Bounds.Right).Should().Be(6);
+            help.Bounds.Left.Should().Be(76);
+            help.TextLayout.TextLines.Should().ContainSingle();
             help.Bounds.Height.Should().BeGreaterThanOrEqualTo(help.TextLayout.Height);
             help.TextLayout.TextLines.Should().OnlyContain(line => !line.HasCollapsed && !line.HasOverflowed);
             remotes.SelectedRemote.Should().Be("origin");
