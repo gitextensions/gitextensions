@@ -1,0 +1,10 @@
+   string "org.freedesktop.portal.OpenURI"
+method call time=1797412703.721089 sender=:1.17 -> destination=org.freedesktop.portal.Desktop serial=15 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.FileChooser; member=OpenFile
+method call time=1797412706.462442 sender=:1.17 -> destination=org.freedesktop.portal.Desktop serial=18 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.FileChooser; member=OpenFile
+method call time=1797412708.368105 sender=:1.17 -> destination=org.freedesktop.portal.Desktop serial=21 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.FileChooser; member=SaveFile
+method call time=1797412709.987892 sender=:1.17 -> destination=org.freedesktop.portal.Desktop serial=24 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.FileChooser; member=OpenFile
+method call time=1797412710.137670 sender=:1.26 -> destination=org.freedesktop.portal.Desktop serial=2 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.OpenURI; member=OpenFile
+method call time=1797412710.745057 sender=:1.28 -> destination=org.freedesktop.portal.Desktop serial=2 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.OpenURI; member=OpenFile
+method call time=1797412710.846743 sender=:1.29 -> destination=org.freedesktop.portal.Desktop serial=2 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.OpenURI; member=OpenFile
+method call time=1797412710.946152 sender=:1.30 -> destination=org.freedesktop.portal.Desktop serial=2 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.OpenURI; member=OpenDirectory
+method call time=1797412711.047821 sender=:1.31 -> destination=org.freedesktop.portal.Desktop serial=2 path=/org/freedesktop/portal/desktop; interface=org.freedesktop.portal.OpenURI; member=OpenURI

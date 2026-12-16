@@ -1,0 +1,42 @@
+[
+  {
+    "blocker": "Native color finding",
+    "axis": "themingAndColor",
+    "rows": 45
+  },
+  {
+    "blocker": "Static theme check",
+    "axis": "themingAndColor",
+    "rows": 19
+  },
+  {
+    "blocker": "Platform call sites or unresolved sources",
+    "axis": "platform",
+    "rows": 17
+  },
+  {
+    "blocker": "Live service or owner environment",
+    "axis": "functional",
+    "rows": 10
+  },
+  {
+    "blocker": "No measured view or consumer",
+    "axis": "themingAndColor",
+    "rows": 6
+  },
+  {
+    "blocker": "Native layout finding",
+    "axis": "visual",
+    "rows": 4
+  },
+  {
+    "blocker": "Additional upstream states need native review",
+    "axis": "visual",
+    "rows": 2
+  },
+  {
+    "blocker": "Missing native drawing pair",
+    "axis": "themingAndColor",
+    "rows": 1
+  }
+]
