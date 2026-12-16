@@ -64,6 +64,56 @@ public sealed class SmallControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase("main")]
+    [TestCase("submenu")]
+    [TestCase("working-directory")]
+    public void MenuItem_should_stay_closed_when_the_popup_is_dismissed_during_open(string template)
+    {
+        MenuItem item = new() { Header = "Commands", Items = { new MenuItem { Header = "Refresh" } } };
+        MenuItem root = template == "main" ? item : new MenuItem { Header = "Root", Items = { item } };
+        if (template == "working-directory")
+        {
+            item.Classes.Add("gitextensions-working-directory-entry");
+        }
+
+        Window window = new() { Content = new Menu { Items = { root } }, Width = 300, Height = 120 };
+        try
+        {
+            window.Show();
+            if (root != item)
+            {
+                root.IsSubMenuOpen = true;
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            Popup popup = item.GetVisualDescendants().OfType<Popup>().Single(p => p.Name == "PART_Popup");
+            int opened = 0;
+            popup.Opened += (_, _) =>
+            {
+                if (++opened == 1)
+                {
+                    popup.SetCurrentValue(Popup.IsOpenProperty, false);
+                }
+            };
+
+            item.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            opened.Should().Be(1);
+            popup.IsOpen.Should().BeFalse();
+            item.IsSubMenuOpen.Should().BeFalse();
+            item.IsSubMenuOpen = true;
+            opened.Should().Be(2);
+            popup.IsOpen.Should().BeTrue();
+            item.IsSubMenuOpen = false;
+            popup.IsOpen.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Interactive_action_buttons_should_fit_enlarged_fonts_and_long_captions()
     {
         GitExtensions.Shims.WinForms.Font originalFont = AppSettings.Font;
