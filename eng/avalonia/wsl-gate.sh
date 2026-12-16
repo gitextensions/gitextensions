@@ -169,6 +169,8 @@ run_flatpak_routes()
     local app_id=$1
     local destination=$2
     local selectors=(
+        File_viewer_copy_commands ForkAndCloneForm_should_open_the_selected_search
+        Avatar_settings_should_open Git_settings_should_offer_the_download
         ClipboardTests PortalShellTests FileRevealTests.Native_folder_picker FileRevealTests.Conflict_actions
         NavigationDialogTests.FormGoToCommit NavigationDialogTests.FormDonate NavigationDialogTests.FormAbout
         FormOpenDirectory_folder_picker FormApplyPatch_file_picker Apply_patch_folder_picker Format_patch_picker

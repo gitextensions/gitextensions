@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
@@ -11,6 +12,25 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class GitModuleControlTests
 {
+    [AvaloniaTest]
+    public void Window_and_module_handles_should_come_from_the_host_top_level()
+    {
+        using CommandControl control = new();
+        ((IWin32Window)control).Handle.Should().Be(0);
+        using InitializedTestForm owner = new() { Content = control };
+        owner.Show();
+        try
+        {
+            nint expected = owner.TryGetPlatformHandle()?.Handle ?? 0;
+            ((IWin32Window)owner).Handle.Should().Be(expected);
+            ((IWin32Window)control).Handle.Should().Be(expected);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
     [AvaloniaTest]
     public void Lazy_command_discovery_should_initialize_the_control_once_and_observe_repository_changes()
     {

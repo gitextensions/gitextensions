@@ -119,6 +119,29 @@ public sealed class FormFixHomeDiscoveryTests
     }
 
     [AvaloniaTest]
+    [TestCase(null, true)]
+    [TestCase("matching", true)]
+    [TestCase("elsewhere", false)]
+    public void CheckHomePath_should_only_accept_a_compatible_XDG_config_directory(string? value, bool accepted)
+    {
+        CreateConfig(_candidates[0]);
+        string config = Path.Combine(_currentHome, ".config");
+        Directory.CreateDirectory(Path.Combine(config, "git"));
+        File.WriteAllText(Path.Combine(config, "git", "config"), "[user]\n\tname = Example");
+        string? xdg = value switch
+        {
+            null => null,
+            "matching" => config,
+            _ => Path.Combine(_directory, value),
+        };
+        _environment.GetEnvironmentVariable("XDG_CONFIG_HOME").Returns(xdg);
+
+        FormFixHome.CheckHomePath();
+
+        _messages.Should().HaveCount(accepted ? 0 : 1);
+    }
+
+    [AvaloniaTest]
     public void CheckHomePath_should_offer_manual_repair_when_candidate_discovery_is_denied()
     {
         _environment.GetEnvironmentVariable("HOME", EnvironmentVariableTarget.User).Returns(_ => throw new System.Security.SecurityException());

@@ -1,5 +1,9 @@
 using System.Runtime.CompilerServices;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Headless.NUnit;
+using Avalonia.Platform;
+using Avalonia.Platform.Storage;
 using GitExtensions.Platform.Desktop;
 using GitExtensions.Shims.WinForms;
 using GitUI.Compat;
@@ -26,6 +30,50 @@ public sealed class PortalShellTests
 
         launched.Should().BeTrue();
         await portal.Received(1).TryLaunchAsync(target, kind);
+    }
+
+    [AvaloniaTest]
+    public async Task Framework_launch_should_distinguish_absolute_uris_files_and_directories()
+    {
+        string file = typeof(PortalShellTests).Assembly.Location;
+        string directory = Path.GetDirectoryName(file)!;
+        IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        ILauncher launcher = Substitute.For<ILauncher>();
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        IStorageFile document = Substitute.For<IStorageFile>();
+        IStorageFolder folder = Substitute.For<IStorageFolder>();
+        storage.TryGetFileFromPathAsync(new Uri(file)).Returns(document);
+        storage.TryGetFolderFromPathAsync(Arg.Is<Uri>(uri => Path.TrimEndingDirectorySeparator(uri.LocalPath) == directory)).Returns(folder);
+        IWindowImpl platform = Substitute.For<IWindowImpl>();
+        platform.TryGetFeature(typeof(ILauncher)).Returns(launcher);
+        platform.TryGetFeature(typeof(IStorageProvider)).Returns(storage);
+        Window window = new();
+        // Keep the headless renderer and exchange only the platform features queried by the launcher.
+        System.Reflection.PropertyInfo implementation = typeof(TopLevel).GetProperty("PlatformImpl")!;
+        object? previous = implementation.GetValue(window);
+        desktop.MainWindow.Returns(window);
+        AvaloniaOsShell shell = new(desktop, Substitute.For<IXdgDesktopPortal>(), () => false);
+        const string url = "https://example.invalid/help";
+        launcher.LaunchUriAsync(new Uri(url)).Returns(true);
+        launcher.LaunchFileAsync(document).Returns(true);
+        launcher.LaunchFileAsync(folder).Returns(true);
+        try
+        {
+            implementation.SetValue(window, platform);
+            (await shell.TryLaunchAsync("relative", OsShellLaunchKind.OpenUri)).Should().BeFalse();
+            (await shell.TryLaunchAsync(url, OsShellLaunchKind.OpenUri)).Should().BeTrue();
+            (await shell.TryLaunchAsync(file, OsShellLaunchKind.Open)).Should().BeTrue();
+            (await shell.TryLaunchAsync(directory, OsShellLaunchKind.Open)).Should().BeTrue();
+
+            await launcher.Received(1).LaunchUriAsync(new Uri(url));
+            await launcher.Received(1).LaunchFileAsync(document);
+            await launcher.Received(1).LaunchFileAsync(folder);
+        }
+        finally
+        {
+            implementation.SetValue(window, previous);
+            window.Close();
+        }
     }
 
     [Test]

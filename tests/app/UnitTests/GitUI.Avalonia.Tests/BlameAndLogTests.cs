@@ -522,6 +522,10 @@ public sealed class BlameAndLogTests
             GitModule.GitCommandCache.Add("rev-parse HEAD", "cached revision", string.Empty);
             owner.ClickControl(open);
             FormGitCommandLog form = owner.OwnedWindows.OfType<FormGitCommandLog>().Single();
+            owner.Activate();
+            owner.ClickControl(open);
+            owner.OwnedWindows.OfType<FormGitCommandLog>().Should().ContainSingle().Which.Should().BeSameAs(form);
+            form.IsActive.Should().BeTrue();
             using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(form);
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(12));
             TabItem log = (TabItem)form.TabControl.Items[0]!;
