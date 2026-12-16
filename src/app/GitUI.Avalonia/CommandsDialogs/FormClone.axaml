@@ -35,13 +35,12 @@
                 Margin="3,4"
                 HorizontalAlignment="Stretch"
                 IsEditable="True" />
-      <compat:IconButton x:Name="FromBrowse"
+      <compat:IconButton x:Name="FromBrowse" Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                          Grid.Column="2"
                          Margin="3"
                          MinWidth="94" MinHeight="25"
                          HorizontalAlignment="Stretch"
                          VerticalAlignment="Top"
-                         HorizontalContentAlignment="Center"
                          Icon="{x:Static properties:Images.BrowseFileExplorer}"
                          Content="_Browse" />
 
@@ -61,12 +60,11 @@
                 Margin="3,4"
                 HorizontalAlignment="Stretch"
                 IsEditable="True" />
-      <compat:IconButton x:Name="ToBrowse"
+      <compat:IconButton x:Name="ToBrowse" Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                          Grid.Row="1" Grid.Column="2"
                          Margin="3"
                          MinWidth="94" MinHeight="25"
                          HorizontalAlignment="Stretch"
-                         HorizontalContentAlignment="Center"
                          Icon="{x:Static properties:Images.BrowseFileExplorer}"
                          Content="B_rowse" />
 
@@ -105,14 +103,17 @@
                 IsEditable="True" />
       </wf:TableLayoutPanel>
 
-    <TextBlock x:Name="Info"
-               Grid.Row="1"
-               Margin="3,13,3,0"
-               Height="42"
-               Padding="6,4"
-               Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
-               TextWrapping="Wrap"
-               VerticalAlignment="Top" />
+    <Border Grid.Row="1"
+            BorderBrush="{DynamicResource GitExtensionsKnownColorWindowFrameBrush}"
+            BorderThickness="1"
+            Margin="3,13,3,0"
+            VerticalAlignment="Top">
+      <TextBlock x:Name="Info"
+                 Height="42"
+                 Padding="6,4"
+                 Background="{DynamicResource GitExtensionsKnownColorInfoBrush}"
+                 TextWrapping="Wrap" />
+    </Border>
 
     <wf:GroupBox x:Name="groupBox1"
                             Classes="gitextensions-group-box gitextensions-native-group-border"
@@ -169,7 +170,7 @@
               HorizontalAlignment="Right"
               Content="Clone"
               IsDefault="True" />
-      <compat:IconButton x:Name="LoadSSHKey" Grid.Column="1"
+      <compat:IconButton x:Name="LoadSSHKey" Classes="gitextensions-native-dialog-action" Grid.Column="1"
                          Margin="0,8,6,8"
                          MinWidth="120"
                          MinHeight="25"

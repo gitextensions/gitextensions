@@ -273,6 +273,7 @@ public sealed class HelpInfoDialogsTests
             form.FindControl<Button>("folderGoUpButton")!.Bounds.Should().Be(new Rect(448, 7, 26, 25));
             form.FindControl<Button>("folderBrowserButton")!.Bounds.Should().Be(new Rect(477, 7, 135, 25));
             form.FindControl<Button>("Load")!.Bounds.Should().Be(new Rect(448, 39, 164, 25));
+            form.FindControl<Button>("folderBrowserButton")!.GetVisualDescendants().OfType<Border>().Should().ContainSingle(border => border.Name == "PART_NativeButtonChrome");
         }
         finally
         {

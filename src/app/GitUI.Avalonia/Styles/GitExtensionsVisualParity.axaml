@@ -443,6 +443,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#0F7B0F" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
@@ -701,6 +702,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#2E2E2E" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
+          <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />

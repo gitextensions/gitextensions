@@ -26,7 +26,7 @@
              MinHeight="0"
              Margin="3"
              VerticalAlignment="Center" />
-    <compat:IconButton x:Name="btnBrowse"
+    <compat:IconButton x:Name="btnBrowse" Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                        Grid.Column="2"
                        MinWidth="115"
                        MinHeight="25"

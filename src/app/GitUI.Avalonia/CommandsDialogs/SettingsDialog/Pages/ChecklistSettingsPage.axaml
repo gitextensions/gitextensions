@@ -32,25 +32,25 @@
                      Text="The checklist below validates the basic settings needed for Git Extensions to work properly."
                      TextWrapping="Wrap" />
           <Button x:Name="GitFound" Classes="checklist-status" Grid.Row="1" Margin="3" IsVisible="False" />
-          <Button x:Name="GitFound_Fix" Grid.Row="1" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="GitFound_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="1" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="UserNameSet" Classes="checklist-status" Grid.Row="2" Margin="3" IsVisible="False" />
-          <Button x:Name="UserNameSet_Fix" Grid.Row="2" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="UserNameSet_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="2" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="MergeTool" Classes="checklist-status" Grid.Row="3" Margin="3" IsVisible="False" />
-          <Button x:Name="MergeTool_Fix" Grid.Row="3" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="MergeTool_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="3" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="DiffTool" Classes="checklist-status" Grid.Row="4" Margin="3" IsVisible="False" />
-          <Button x:Name="DiffTool_Fix" Grid.Row="4" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="DiffTool_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="4" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="ShellExtensionsRegistered" Classes="checklist-status" Grid.Row="5" Margin="3" IsVisible="False" />
-          <Button x:Name="ShellExtensionsRegistered_Fix" Grid.Row="5" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="ShellExtensionsRegistered_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="5" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="GitBinFound" Classes="checklist-status" Grid.Row="6" Margin="3" IsVisible="False" />
-          <Button x:Name="GitBinFound_Fix" Grid.Row="6" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="GitBinFound_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="6" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="GitExtensionsInstall" Classes="checklist-status" Grid.Row="7" Margin="3" IsVisible="False" />
-          <Button x:Name="GitExtensionsInstall_Fix" Grid.Row="7" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="GitExtensionsInstall_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="7" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="SshConfig" Classes="checklist-status" Grid.Row="8" Margin="3" IsVisible="False" />
-          <Button x:Name="SshConfig_Fix" Grid.Row="8" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="SshConfig_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="8" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="translationConfig" Classes="checklist-status" Grid.Row="9" Margin="3" IsVisible="False" />
-          <Button x:Name="translationConfig_Fix" Grid.Row="9" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="translationConfig_Fix" Classes="gitextensions-native-dialog-action" Grid.Row="9" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <Button x:Name="GcmDetected" Classes="checklist-status" Grid.Row="10" Margin="3" IsVisible="False" />
-          <Button x:Name="GcmDetectedFix" Grid.Row="10" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
+          <Button x:Name="GcmDetectedFix" Classes="gitextensions-native-dialog-action" Grid.Row="10" Grid.Column="1" Margin="3" Width="85" Height="30" Content="Repair" IsVisible="False" />
           <CheckBox x:Name="CheckAtStartup"
                     Grid.Row="11"
                     Margin="3"
@@ -61,7 +61,7 @@
         <Grid x:Name="flowLayoutPanel1"
               Grid.Row="1"
               Height="36">
-          <Button x:Name="Rescan"
+          <Button x:Name="Rescan" Classes="gitextensions-native-dialog-action"
                   Width="150"
                   Height="30"
                   Margin="3"
