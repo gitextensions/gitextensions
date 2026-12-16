@@ -5,6 +5,8 @@ namespace GitExtensions.ParityInventory;
 // parity-scaffolding: Joins measured source and visual coverage into the initial six-axis ledger.
 internal static class LedgerRunner
 {
+    internal const string UnmeasuredState = "the complete interaction state matrix has not been exercised";
+
     private static readonly string[] AxisOrder =
     [
         "structural",
@@ -92,7 +94,7 @@ internal static class LedgerRunner
                 mappedReference,
                 isView: true,
                 category: "state",
-                "the complete interaction state matrix has not been exercised");
+                UnmeasuredState);
             AxisEvidence platform = NewAxis(
                 options,
                 "unverified",

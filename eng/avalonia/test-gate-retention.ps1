@@ -5,12 +5,13 @@ param([string]$Gate = (Join-Path $PSScriptRoot 'gate.ps1'))
 
 $ErrorActionPreference = 'Stop'
 $ast = [Management.Automation.Language.Parser]::ParseFile($Gate, [ref]$null, [ref]$null)
-$definition = $ast.Find({ param($node)
-    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and
-        $node.Name -eq 'Remove-ExpiredGateLogs'
-}, $true)
-if (-not $definition) { throw 'The production cleanup function was not found.' }
-Invoke-Expression $definition.Extent.Text
+foreach ($name in 'Remove-ExpiredGateLogs', 'Remove-RawCoverage', 'Complete-GateCoverage') {
+    $definition = $ast.Find({ param($node)
+        $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq $name
+    }, $true)
+    if (-not $definition) { throw "The production cleanup function $name was not found." }
+    Invoke-Expression $definition.Extent.Text
+}
 
 function Assert-Retained([string]$Path, [string]$Contents) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Evidence removed: $Path" }
@@ -73,6 +74,43 @@ try {
     }
     Remove-ExpiredGateLogs $gateRoot 2
     foreach ($entry in $protected.GetEnumerator()) { Assert-Retained $entry.Key $entry.Value }
+    $oldExit = Join-Path $gateRoot '20261107-000001-exit'
+    $newExit = Join-Path $gateRoot '20261107-000005-exit'
+    $passed = '{"level":"Exit","status":"passed","platformCoverage":true,"tree":"head"}'
+    foreach ($exitDir in $oldExit, $newExit) {
+        Write-FixtureFile "$exitDir/receipt.json" $passed
+        Write-FixtureFile "$exitDir/focused-1.trx" 'passing cases'
+        Write-FixtureFile "$exitDir/focused-1-coverage.json" 'counters'
+        Write-FixtureFile "$exitDir/flatpak-smoke/flatpak/routes/flatpak-coverage-51.jsonl" 'confined'
+    }
+    foreach ($kind in 'edit', 'batch', 'exit') {
+        $current = Join-Path $gateRoot "20261107-000002-$kind"
+        $status = if ($kind -eq 'exit') { 'failed' } else { 'passed' }
+        Write-FixtureFile "$current/receipt.json" (@{level=$kind;status=$status} | ConvertTo-Json)
+        Write-FixtureFile "$current/platform-summary.json" 'summary'
+        Write-FixtureFile "$current/focused-coverage-33.jsonl" 'trace'
+        Write-FixtureFile "$current/linux-coverage.xml" 'map'
+        $hash = (Get-FileHash -LiteralPath "$current/linux-coverage.xml").Hash
+        Complete-GateCoverage $current
+        Complete-GateCoverage $current
+        $deleted = (Get-Content -LiteralPath "$current/coverage-manifest.json" -Raw | ConvertFrom-Json).deleted
+        if ($deleted.Count -ne 2 -or $deleted[1].path -ne 'linux-coverage.xml' -or $deleted[1].bytes -ne 3 -or
+            $deleted[1].sha256 -cne $hash -or (Get-ChildItem -LiteralPath $current -Filter '*-coverage*')) { throw "Incorrect manifest for $kind" }
+        Assert-Retained "$current/platform-summary.json" 'summary'
+    }
+    Write-FixtureFile "$newExit/platform-summary.json" '{"tree":"stale","components":[{}]}'
+    try { Complete-GateCoverage $newExit; throw 'A stale summary replaced an Exit' }
+    catch { if ($_ -notlike 'Missing or stale platform summary*') { throw } }
+    Remove-ExpiredGateLogs $gateRoot 1
+    Assert-Retained "$oldExit/focused-1.trx" 'passing cases'
+    Assert-Retained "$oldExit/focused-1-coverage.json" 'counters'
+    Write-FixtureFile "$newExit/platform-summary.json" '{"tree":"head","components":[{}]}'
+    Complete-GateCoverage $newExit
+    $deleted = (Get-Content -LiteralPath "$oldExit/coverage-manifest.json" -Raw | ConvertFrom-Json).deleted
+    if ($deleted.Count -ne 2 -or $deleted.path -notcontains 'flatpak-smoke/flatpak/routes/flatpak-coverage-51.jsonl' -or
+        (Get-ChildItem -LiteralPath $oldExit -Filter '*-coverage*' -Recurse)) { throw 'Incomplete Exit rotation' }
+    Assert-Retained "$newExit/focused-1-coverage.json" 'counters'
+    'PASS: coverage manifests and Exit rotation.'
     'PASS: old logs/results pruned; receipts, both runtime backends, plugin evidence, recent/failed/unfinished runs and accepted Exit retained; unsafe deployment roots ignored; cleanup idempotent.'
 }
 finally {
