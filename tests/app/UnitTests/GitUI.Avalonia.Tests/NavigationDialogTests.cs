@@ -795,6 +795,36 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
+    public void SearchControl_should_resolve_system_colors_before_attachment_and_track_the_host_resource()
+    {
+        using SearchControl<string> search = new(_ => [], _ => { })
+        {
+            SearchBoxBorderDefaultColor = System.Drawing.SystemColors.Control,
+            SearchBoxBorderFocusedColor = System.Drawing.SystemColors.Control,
+            SearchBoxBorderHoveredColor = System.Drawing.SystemColors.Control,
+            SearchBoxBorderStyle = WinFormsShims.BorderStyle.FixedSingle,
+        };
+        Border border = (Border)search.FindControl<TextBox>("txtSearchBox")!.Parent!;
+        border.BorderBrush.Should().BeOfType<Avalonia.Media.SolidColorBrush>().Which.Color.Should().Be(
+            AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(GitUI.Theming.ThemeModule.Settings, System.Drawing.KnownColor.Control)));
+
+        const string Key = AvaloniaThemeResources.KnownColorPrefix + "ControlBrush";
+        Window host = new() { Content = search };
+        host.Resources[Key] = Avalonia.Media.Brushes.Red;
+        try
+        {
+            host.Show();
+            border.BorderBrush.Should().BeSameAs(Avalonia.Media.Brushes.Red);
+            host.Resources[Key] = Avalonia.Media.Brushes.Blue;
+            border.BorderBrush.Should().BeSameAs(Avalonia.Media.Brushes.Blue);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void SearchControl_should_apply_the_original_default_and_focused_border_colors()
     {
         SearchControl<string> search = new(_ => [], _ => { })

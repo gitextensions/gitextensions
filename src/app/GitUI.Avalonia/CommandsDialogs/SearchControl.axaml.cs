@@ -93,6 +93,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        ApplySearchBoxBorderColor();
 
         // Avalonia cannot focus an unattached control; preserve the original Select() at the attachment boundary.
         Dispatcher.UIThread.Post(
@@ -375,7 +376,8 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
 
         // System.Drawing.Color preserves the native system-role identity. Resolve it at
         // the presentation boundary so Linux and macOS do not paint ambient Windows defaults.
-        if (color.IsSystemColor && AvaloniaThemeResources.MappedSystemColors.Contains(color.ToKnownColor()))
+        // A dynamic resource has no host before attachment. Use the current theme until the border can subscribe.
+        if (this.IsAttachedToVisualTree() && color.IsSystemColor && AvaloniaThemeResources.MappedSystemColors.Contains(color.ToKnownColor()))
         {
             SearchTextBoxBorder[!Border.BorderBrushProperty] = new DynamicResourceExtension(
                 AvaloniaThemeResources.KnownColorPrefix + color.ToKnownColor() + "Brush");
