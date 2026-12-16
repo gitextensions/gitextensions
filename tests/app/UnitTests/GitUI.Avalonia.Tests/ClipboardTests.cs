@@ -7,6 +7,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
@@ -44,7 +45,47 @@ public sealed class ClipboardTests
     }
 
     [AvaloniaTest]
-    public async Task FormAbout_copy_button_should_use_the_installed_clipboard_and_production_main_window()
+    public Task FormAbout_copy_button_should_use_the_installed_clipboard_and_production_main_window()
+        => WithMainWindowAsync(async mainWindow =>
+        {
+            using FormAbout about = new();
+            about.Show(mainWindow);
+            Dispatcher.UIThread.RunJobs();
+            about.UpdateLayout();
+            EnvironmentInfo environment = about.FindControl<EnvironmentInfo>("environmentInfo")!;
+            IconButton copy = environment.FindControl<IconButton>("copyButton")!;
+            Point point = copy.TranslatePoint(new Point(copy.Bounds.Width / 2, copy.Bounds.Height / 2), about)!.Value;
+
+            about.MouseDown(point, MouseButton.Left);
+            about.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            string? copied = await mainWindow.Clipboard!.TryGetTextAsync();
+            copied.Should().StartWith(UserEnvironmentInformation.GetInformation());
+            about.Close();
+        });
+
+    [AvaloniaTest]
+    public Task FormReflog_copy_command_should_put_the_selected_commit_on_the_installed_clipboard()
+        => WithMainWindowAsync(async mainWindow =>
+        {
+            RefLine first = new(ObjectId.Parse("1111111111111111111111111111111111111111"), "HEAD@{0}", "second");
+            RefLine second = new(ObjectId.Parse("2222222222222222222222222222222222222222"), "HEAD@{1}", "initial");
+            using FormReflog form = new();
+            FormReflogTestSupport.Accessor accessor = form.GetTestAccessor();
+            accessor.SetRefLines([first, second], first);
+            form.Show(mainWindow);
+            Dispatcher.UIThread.RunJobs();
+            accessor.Reflog.SelectedItem = second;
+            accessor.Copy.IsEnabled.Should().BeTrue();
+            accessor.Copy.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            string? copied = await mainWindow.Clipboard!.TryGetTextAsync();
+            copied.Should().Be(second.Sha.ToString());
+            form.Close();
+        });
+
+    private static async Task WithMainWindowAsync(Func<Window, Task> verify)
     {
         using AppSettingsTestScope settings = new();
         using ServiceContainer services = new();
@@ -57,7 +98,6 @@ public sealed class ClipboardTests
         FieldInfo[] fields = typeof(GitExtensions.Shims.WinForms.ShimHost).GetFields(BindingFlags.Static | BindingFlags.NonPublic);
         object?[] previousServices = fields.Select(field => field.GetValue(null)).ToArray();
         Window? mainWindow = null;
-        FormAbout? about = null;
         try
         {
             ShimServices.Install(desktop);
@@ -68,24 +108,10 @@ public sealed class ClipboardTests
             mainWindow = desktop.MainWindow;
             mainWindow.Should().BeOfType<FormBrowse>();
             GitExtensions.Shims.WinForms.ShimHost.Clipboard.Should().BeOfType<AvaloniaClipboard>();
-            about = new FormAbout();
-            about.Show(mainWindow!);
-            Dispatcher.UIThread.RunJobs();
-            about.UpdateLayout();
-            EnvironmentInfo environment = about.FindControl<EnvironmentInfo>("environmentInfo")!;
-            IconButton copy = environment.FindControl<IconButton>("copyButton")!;
-            Point point = copy.TranslatePoint(new Point(copy.Bounds.Width / 2, copy.Bounds.Height / 2), about)!.Value;
-
-            about.MouseDown(point, MouseButton.Left);
-            about.MouseUp(point, MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-
-            string? copied = await mainWindow!.Clipboard!.TryGetTextAsync();
-            copied.Should().StartWith(UserEnvironmentInformation.GetInformation());
+            await verify(mainWindow!);
         }
         finally
         {
-            about?.Close();
             mainWindow?.Close();
             (mainWindow as IDisposable)?.Dispose();
             for (int index = 0; index < fields.Length; index++)

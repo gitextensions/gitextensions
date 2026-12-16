@@ -54,16 +54,18 @@ internal static partial class CompositionEligibility
     internal static bool IsSelfContainedDeclaration(string text)
     {
         CompilationUnitSyntax unit = CSharpSyntaxTree.ParseText(text).GetCompilationUnitRoot();
+        BaseTypeDeclarationSyntax[] declarations = [.. unit.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()];
         return !unit.ContainsDiagnostics && !unit.ContainsDirectives
-            && unit.DescendantNodes().OfType<BaseTypeDeclarationSyntax>().ToArray() is [var declaration]
-            && !declaration.Modifiers.Any(SyntaxKind.PartialKeyword);
+            && declarations.Count(type => type.Parent is CompilationUnitSyntax or BaseNamespaceDeclarationSyntax) == 1
+            && declarations.All(type => !type.Modifiers.Any(SyntaxKind.PartialKeyword));
     }
 
     internal static CompositionDecision Check(
         IReadOnlyDictionary<string, string> files,
         IReadOnlyDictionary<string, CompositionControl> controls,
         IReadOnlySet<string> verifiedFamilies,
-        IReadOnlySet<string> mappedViews)
+        IReadOnlySet<string> mappedViews,
+        ReadOnlySpan<byte> linkedImage = default)
     {
         SortedSet<string> families = new(StringComparer.Ordinal);
         SortedSet<string> viewIssues = new(StringComparer.Ordinal);
@@ -82,7 +84,14 @@ internal static partial class CompositionEligibility
             else
             {
                 viewIssues.Add($"{path} has no control-family inspection for this file type.");
-                platformIssues.Add($"{path} has no platform inspection for this file type.");
+
+                // A linked PNG with no code parts cannot call the platform. The renderer is a separate mapping.
+                if (files.Count != 1 || !path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                    || !linkedImage.StartsWith(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82 })
+                    || !linkedImage.EndsWith(new byte[] { 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130 }))
+                {
+                    platformIssues.Add($"{path} has no platform inspection for this file type.");
+                }
             }
         }
 
