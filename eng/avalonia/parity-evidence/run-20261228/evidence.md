@@ -1,6 +1,6 @@
 # Run 20261228 evidence
 
-The baseline was `71ead7a87`. Product and test evidence ends at `125babb536c203c447b819afe414c074375e7e92`, tree `da451a4eefc165bf9df6c05f720afd97bc34371f`. Batch `20261216-185205-batch` measured the views on both systems.
+The baseline was `71ead7a87`. The main view audit covers `125babb536c203c447b819afe414c074375e7e92`, tree `da451a4eefc165bf9df6c05f720afd97bc34371f`. Batch `20261216-185205-batch` measured the views on both systems.
 
 Complete rows increased from **296 of 679** to **582 of 682**. The three added rows cover AvaloniaOsShell, AvaloniaClipboard and NativePicker. 100 rows still have at least one open axis.
 
@@ -23,6 +23,8 @@ A complete row has six verified or individually inapplicable axes. The totals us
 - [View measurements](view-proof.json) record all 208 state checks and 624 theme checks per system. The component entries relate measured views to their consumers, including static findings. [Nonvisual decisions](theme-not-applicable.json) carry per-source reasons and hashes.
 - [Native reviews](paired-review.json) cover 101 views. 58 have fresh pairs from this run and 43 retain earlier pairs. The [task dialog reviews](task-dialog-review.json) record additional color findings. Each pair affects only its own axes. The [base fixture](representative.json), [submodules](submodules.json), [conflict](conflict.json) and [image branch](image-branch.json) identify repository inputs.
 - Raw captures, execution logs, TRX files, coverage traces and gate receipts remain in local parity evidence. This snapshot predates the full Exit. The local run report records its result.
+
+[The HOME correction](home-review.json) supersedes the initial HOME pairs. It restores Enter and retains the color finding. The first Exit on `5b50b19842` failed the HOME route on both systems and timed out on background fetch on Windows. The [new review](home-review.json) and serial Windows gate preserve the same test assertions and ledger counts.
 
 ## Remaining work
 

@@ -1,0 +1,59 @@
+{
+  "tree": "44a44ad5e0a37ffc305d6c564a422bc16a7a9040",
+  "repositoryFixture": "eng/avalonia/parity-evidence/run-20261228/representative.json",
+  "reviewBasis": "Focused HOME review after restoring Enter approval. The only subsequent changes before Batch are tests, gate logic, and evidence.",
+  "reviews": [
+    {
+      "view": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/FormFixHome.axaml",
+      "pairs": [
+        {
+          "theme": "light",
+          "scale": 100,
+          "acquisition": "nativeMonitor",
+          "observation": "The path, Other choice and icon align. The default OK rim is blue in Avalonia and neutral in WinForms.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "44a44ad5e0a37ffc305d6c564a422bc16a7a9040",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/home-final/96-light/WinForms/settings-subdialog-change-home.png",
+            "sha256": "9f8513013891bed1334c2149682eddcb85027fe6d42681a2febda1efa3fbb738",
+            "productSha256": "4460766288E15E860E14D8DE5CE3EDA5EC6FCBC1F468BC35C9369F8406E502C1"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/home-final/96-light/Avalonia/settings-subdialog-change-home.png",
+            "sha256": "20b842e852099a76bc6a23f7ca8ba2cd8256de1a31dbb41f143bc0c07f149fc7",
+            "productSha256": "E7D390C03BCCFE53D2316B160A79987D04F66A0A907C29F32D3686271B43B2D1"
+          }
+        },
+        {
+          "theme": "dark",
+          "scale": 150,
+          "acquisition": "nativeMonitor",
+          "observation": "The path and folder action align with Other. The OK border remains paler in the port.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "44a44ad5e0a37ffc305d6c564a422bc16a7a9040",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/home-final/144-dark/WinForms/settings-subdialog-change-home.png",
+            "sha256": "af5b0433d40786e73c43d3e0454635ce4d47e8784e4a70e56ae42867b36095f0",
+            "productSha256": "4460766288E15E860E14D8DE5CE3EDA5EC6FCBC1F468BC35C9369F8406E502C1"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/home-final/144-dark/Avalonia/settings-subdialog-change-home.png",
+            "sha256": "5fccef8fe314faa118929afcd8e9a2212f475557ebdba3303e0a47c895b48a2c",
+            "productSha256": "E7D390C03BCCFE53D2316B160A79987D04F66A0A907C29F32D3686271B43B2D1"
+          }
+        }
+      ],
+      "captureGroup": "nested"
+    }
+  ]
+}

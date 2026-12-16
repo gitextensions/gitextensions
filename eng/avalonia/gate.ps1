@@ -54,6 +54,10 @@ param(
     [ValidatePattern('^[A-Za-z0-9_.]+$')]
     [string]$WindowsPartition,
 
+    # The background fetch plugin polls for git.exe machine-wide. Keep the two isolated hosts
+    # and their separate coverage files, but avoid running Git from a second host during that wait.
+    [switch]$SerialWindowsPartitions,
+
     # Standalone tooling is in neither solution. Build and test these projects on both systems.
     [string[]]$ToolTestProject = @(),
 
@@ -251,14 +255,26 @@ function Invoke-WindowsTests([string]$Name, [string]$Project, [string]$TestFilte
     }
     if ($partition) {
         $filters = @("($TestFilter)&FullyQualifiedName~$partition", "($TestFilter)&FullyQualifiedName!~$partition")
-        $job = Start-Job -WorkingDirectory $repo -ScriptBlock {
-            $ErrorActionPreference = 'Stop'
-            $runDirectory = $using:runDirectory
-            . $using:testHelpers
-            Invoke-WindowsHost 'focused-1' $using:Project ($using:filters)[0] -Avalonia -Coverage:$using:PlatformCoverage
+        if ($SerialWindowsPartitions) {
+            $first = Invoke-WindowsHost 'focused-1' $Project $filters[0] -Avalonia -Coverage:$PlatformCoverage
+            $path = Join-Path $runDirectory 'focused-1.trx'
+            if (!(Test-AssemblyCompleted $path)) { throw "Incomplete Windows partition $path (exit $first)" }
+            # A child host abort can also surface as a failed parent assertion. Stop before starting the second host.
+            if ($first -ne 0 -and ($first -ne 1 -or !(Get-TimeoutSelection $path))) {
+                throw "Windows partition failed without a recoverable timeout: $path (exit $first)"
+            }
+            $second = Invoke-WindowsHost 'focused-2' $Project $filters[1] -Avalonia -Coverage:$PlatformCoverage
         }
-        try { $second = Invoke-WindowsHost 'focused-2' $Project $filters[1] -Avalonia -Coverage:$PlatformCoverage }
-        finally { $first = Receive-Job $job -Wait -AutoRemoveJob -ErrorAction Stop }
+        else {
+            $job = Start-Job -WorkingDirectory $repo -ScriptBlock {
+                $ErrorActionPreference = 'Stop'
+                $runDirectory = $using:runDirectory
+                . $using:testHelpers
+                Invoke-WindowsHost 'focused-1' $using:Project ($using:filters)[0] -Avalonia -Coverage:$using:PlatformCoverage
+            }
+            try { $second = Invoke-WindowsHost 'focused-2' $Project $filters[1] -Avalonia -Coverage:$PlatformCoverage }
+            finally { $first = Receive-Job $job -Wait -AutoRemoveJob -ErrorAction Stop }
+        }
         $paths = @()
         $record.partitions = foreach ($i in 0, 1) {
             $path = Join-Path $runDirectory "focused-$($i + 1).trx"
@@ -757,6 +773,7 @@ if ((Get-WorkTree) -ne $tree) {
     id = $id
     level = $Level
     platformCoverage = [bool]$PlatformCoverage
+    serialWindowsPartitions = [bool]$SerialWindowsPartitions
     commentOnly = [bool]$CommentOnly
     partial = [bool]$Only
     status = $status
