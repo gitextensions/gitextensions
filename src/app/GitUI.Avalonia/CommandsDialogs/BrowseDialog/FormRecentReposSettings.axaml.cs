@@ -176,6 +176,20 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         SetComboWidth();
         TopLB.ItemsSource = topRepos;
         RecentLB.ItemsSource = recentRepos;
+        ShowGridLines(TopLB, topRepos);
+        ShowGridLines(RecentLB, recentRepos);
+
+        void ShowGridLines(ListBox list, List<RecentRepoInfo> repos)
+        {
+            double width = chdrRepository.SourceWidth;
+            if (double.IsNaN(width))
+            {
+                width = Math.Max(MinComboWidthAllowed, WinFormsListViewColumnSizer.MeasureAutoSizedColumn(
+                    list, repos.Select(repo => repo.Caption), sizeToHeader: false, firstColumn: true));
+            }
+
+            ListGridLines.SetColumns(list, [width], gridLines: true);
+        }
     }
 
     private Control GetRepositoryListViewItem(RecentRepoInfo repo, bool anchored)

@@ -62,6 +62,7 @@ public partial class FormSubmodules : GitModuleForm
                 Grid.SetColumn(status, 1);
                 row.Children.Add(name);
                 row.Children.Add(status);
+                ListGridLines.AddColumnDividers(row);
                 return row;
             },
             supportsRecycling: false);

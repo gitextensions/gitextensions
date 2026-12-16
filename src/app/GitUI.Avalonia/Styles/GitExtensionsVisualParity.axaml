@@ -183,7 +183,6 @@
       <!-- Explorer's native grouped ListView uses TEXTSTYLE, not the configurable
            HotTrack used by the owner-drawn repository branch names. -->
       <SolidColorBrush x:Key="GitExtensionsNativeListGroupHeadingBrush" Color="#003399" />
-      <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#0066CC" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkActiveBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsEditorSearchResultsBrush" Color="Yellow" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
@@ -469,6 +468,8 @@
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#F3F3F3" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsScrollBarThumbBackgroundBrush" Color="#33000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#0066CC" />
+          <SolidColorBrush x:Key="GitExtensionsListColumnDividerBrush" Color="#E5F0FF" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#B2C1E0" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#858585" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
@@ -720,6 +721,8 @@
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#171717" />
           <SolidColorBrush x:Key="GitExtensionsScrollBarThumbBackgroundBrush" Color="#33FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#426B9F" />
+          <SolidColorBrush x:Key="GitExtensionsListColumnDividerBrush" Color="#2D2D2D" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#2D2D2D" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#959595" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#232323" />
@@ -1128,7 +1131,7 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledRichEditBackgroundBrush}" />
   </Style>
   <Style Selector="TextBlock.gitextensions-native-disabled-caption:disabled">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeGrayTextBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />

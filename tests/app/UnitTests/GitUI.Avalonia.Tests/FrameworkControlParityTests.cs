@@ -27,6 +27,71 @@ namespace GitExtensionsTests;
 public sealed class FrameworkControlParityTests
 {
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void List_grid_lines_should_follow_columns_and_the_empty_viewport(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("60,*,50"), Height = 22 };
+        ListGridLines.AddColumnDividers(row);
+        ListBox list = new() { Height = 132, Width = 240 };
+        ListGridLines.SetColumns(list, [70, 80]);
+        Window host = Show(theme, new StackPanel { Children = { row, list } });
+        try
+        {
+            row.Children.OfType<Border>().Select(Grid.GetColumn).Should().Equal(0, 1);
+            foreach (Border divider in row.Children.OfType<Border>())
+            {
+                GetColor(divider.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme));
+                divider.IsHitTestVisible.Should().BeFalse();
+                divider.Bounds.Height.Should().Be(row.Bounds.Height);
+            }
+
+            Canvas columns = (Canvas)AdornerLayer.GetAdorner(list)!;
+            columns.Children.Select(Canvas.GetLeft).Should().Equal(69, 149);
+            columns.Children.Should().OnlyContain(line => line.Bounds.Height > 100 && !line.IsHitTestVisible);
+            ListGridLines.SetColumns(list, [100], gridLines: true);
+            Dispatcher.UIThread.RunJobs();
+            Canvas grid = (Canvas)AdornerLayer.GetAdorner(list)!;
+            grid.Children.Should().Contain(line => line.Bounds.Height == 1 && line.Bounds.Width > 200);
+            grid.Children.Should().Contain(line => Canvas.GetLeft(line) == 99 && line.Bounds.Height > 100);
+            GetColor(((Border)grid.Children[0]).Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
+            list.Height = 66;
+            host.UpdateLayout();
+            grid.Children.Should().OnlyContain(line => line.Bounds.Bottom <= 66);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_disabled_caption_should_use_the_same_theme_role_as_the_disabled_checkbox(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBlock caption = new() { Classes = { "gitextensions-dialog-label", "gitextensions-native-disabled-caption" }, Text = "Specific Key Id" };
+        StackPanel parent = new() { Children = { caption } };
+        Window host = Show(theme, parent);
+        try
+        {
+            Color enabled = GetColor(caption.Foreground);
+            parent.IsEnabled = false;
+            GetColor(caption.Foreground).Should().Be(GetResourceColor("GitExtensionsKnownColorControlDarkBrush", theme));
+            parent.IsEnabled = true;
+            GetColor(caption.Foreground).Should().Be(enabled);
+            caption.IsEnabled = false;
+            GetColor(caption.Foreground).Should().Be(GetResourceColor("GitExtensionsKnownColorControlDarkBrush", theme));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void CheckBox_and_RadioButton_should_use_compact_WinForms_glyphs_and_state_colors()
     {
         foreach (ThemeVariant themeVariant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
