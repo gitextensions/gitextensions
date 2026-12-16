@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace GitExtensions.ParityInventory;
@@ -13,6 +15,7 @@ internal sealed class ReviewedFrameworkDeviationManifest
     private const string OwnerDeferredReason = "ownerDeferred";
 
     private readonly IReadOnlyList<ReviewedFrameworkDeviationEntry> _entries;
+    private readonly Dictionary<string, MappingReview> _mappingReviews = new(StringComparer.Ordinal);
 
     private ReviewedFrameworkDeviationManifest(IReadOnlyList<ReviewedFrameworkDeviationEntry> entries)
     {
@@ -114,7 +117,43 @@ internal sealed class ReviewedFrameworkDeviationManifest
             throw new InvalidDataException($"Framework-adaptation manifest contains duplicate '{duplicate}'.");
         }
 
-        return new ReviewedFrameworkDeviationManifest(entries);
+        ReviewedFrameworkDeviationManifest result = new(entries);
+        if (root.TryGetProperty("mappingReviews", out JsonElement reviews))
+        {
+            foreach (JsonElement review in reviews.EnumerateArray())
+            {
+                string source = Require(review, "source");
+                MappingReview entry = new(Require(review, "twin"), Require(review, "sourceSha256"),
+                    Require(review, "twinSha256"), Require(review, "rationale"));
+                if (!result._mappingReviews.TryAdd(source, entry))
+                {
+                    throw new InvalidDataException($"Duplicate structural review for {source}.");
+                }
+            }
+        }
+
+        return result;
+    }
+
+    // The type sweep cannot compare positional records or a removed WinForms type with its native replacement.
+    // Pin both files and preserve the unsupported analysis status and every finding in the functional report.
+    internal void ValidateMappingReviews(IList<SweepMappingResult> mappings)
+    {
+        foreach ((string source, MappingReview review) in _mappingReviews)
+        {
+            SweepMappingResult? row = mappings.SingleOrDefault(mapping => mapping.Source == source);
+            if (row is null || row.Twin != review.Twin || row.AnalysisStatus != "unsupported"
+                || row.TotalDifferenceCount != 0 || !Matches(source, review.SourceSha256) || !Matches(row.Twin, review.TwinSha256))
+            {
+                throw new InvalidDataException($"Missing or outdated structural review for {source}.");
+            }
+
+            mappings[mappings.IndexOf(row)] = row with { Note = $"{row.Note} Structural adaptation reviewed. {review.Rationale}".Trim() };
+        }
+
+        static bool Matches(string path, string digest) => File.Exists(path)
+            && Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(File.ReadAllText(path).ReplaceLineEndings("\n"))))
+                .Equals(digest, StringComparison.OrdinalIgnoreCase);
     }
 
     private static IEnumerable<(JsonElement Entry, JsonElement Shared)> ReadFindingEntries(JsonElement root)
@@ -706,4 +745,6 @@ internal sealed class ReviewedFrameworkDeviationManifest
             || TargetMember is not null || TargetText is not null
             || TargetTypeName is not null || TargetCommentOrder is not null;
     }
+
+    private sealed record MappingReview(string Twin, string SourceSha256, string TwinSha256, string Rationale);
 }

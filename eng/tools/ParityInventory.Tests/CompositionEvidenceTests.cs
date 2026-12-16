@@ -15,6 +15,72 @@ public sealed class CompositionEvidenceTests
     private const string FixtureHead = "0123456789abcdef0123456789abcdef01234567";
     private const string FamilyPath = "families.json";
 
+    [TestCase("unchanged")]
+    [TestCase("changed source")]
+    [TestCase("changed twin")]
+    [TestCase("different mapping")]
+    [TestCase("analyzed")]
+    [TestCase("finding")]
+    [TestCase("unused")]
+    [TestCase("duplicate")]
+    [TestCase("missing rationale")]
+    public void Mapping_reviews_should_pin_unsupported_declarations_without_waiving_findings(string change)
+    {
+        using TemporaryDirectory temporary = new();
+        string source = Path.Combine(temporary.Path, "Source.cs");
+        string twin = Path.Combine(temporary.Path, "Twin.cs");
+        File.WriteAllText(source, "record Source(int X);\r\n");
+        File.WriteAllText(twin, "record Source(double X);\n");
+        string path = Path.Combine(temporary.Path, "review.json");
+        JsonObject review = new()
+        {
+            ["source"] = source,
+            ["twin"] = twin,
+            ["sourceSha256"] = Convert.ToHexString(SHA256.HashData("record Source(int X);\n"u8)),
+            ["twinSha256"] = Convert.ToHexString(SHA256.HashData("record Source(double X);\n"u8)),
+            ["rationale"] = change == "missing rationale" ? "" : "Coordinates use DIPs.",
+        };
+        JsonArray entries = [review];
+        if (change == "duplicate")
+        {
+            entries.Add(review.DeepClone());
+        }
+
+        JsonObject document = new() { ["schemaVersion"] = 4, ["mappingReviews"] = entries, ["deviations"] = new JsonArray() };
+        File.WriteAllText(path, document.ToJsonString());
+        if (change == "changed source" || change == "changed twin")
+        {
+            File.AppendAllText(change == "changed source" ? source : twin, " ");
+        }
+
+        List<SweepMappingResult> mappings = change == "unused" ? [] :
+        [
+            new()
+            {
+                Source = source,
+                Twin = change == "different mapping" ? source : twin,
+                PortMapStatus = "functional",
+                AnalysisStatus = change == "analyzed" ? "analyzed" : "unsupported",
+                TypeNames = [],
+                FindingCount = change == "finding" ? 1 : 0,
+                DependentFindingCount = 0,
+                TotalDifferenceCount = change == "finding" ? 1 : 0,
+                Evidence = [],
+                Note = "Unsupported shape.",
+            },
+        ];
+        Action validate = () => ReviewedFrameworkDeviationManifest.Read(path).ValidateMappingReviews(mappings);
+        if (change != "unchanged")
+        {
+            validate.Should().Throw<InvalidDataException>();
+            return;
+        }
+
+        validate();
+        mappings.Single().AnalysisStatus.Should().Be("unsupported");
+        mappings.Single().Note.Should().Be("Unsupported shape. Structural adaptation reviewed. Coordinates use DIPs.");
+    }
+
     [TestCase("complete", true)]
     [TestCase("missing state", false)]
     [TestCase("wrong backend", false)]

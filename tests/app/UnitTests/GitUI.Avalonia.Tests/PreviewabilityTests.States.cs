@@ -26,6 +26,8 @@ namespace GitExtensionsTests;
 // parity-scaffolding: Emit one independent state verdict per view in the isolated designer.
 public sealed partial class PreviewabilityTests
 {
+    // Exercise independent popup roots as on desktop. An overlay can recursively arrange its owner
+    // while the two-way drop-down binding is opening and closing a virtualized list.
     [Test]
     public Task State_audit_should_measure_the_realized_controls_in_each_view() => RunViewAuditAsync(async () =>
     {
@@ -99,7 +101,7 @@ public sealed partial class PreviewabilityTests
         {
             ThreadHelper.JoinableTaskContext = null!;
         }
-    });
+    }, overlayPopups: false);
 
     // This populated scope supplies consumer evidence only. It cannot replace the whole-view verdict above.
     private static async Task MeasureRepositoryNodesAsync()

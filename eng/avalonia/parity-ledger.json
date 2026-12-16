@@ -26858,16 +26858,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The top-level record has the original names and order. Its Font parameter uses the WinForms shim type. The inventory does not pin this record signature."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. The console retains the Theme and Font record parameters in order. Its nullable point-size font crosses the portable settings boundary as WinFormsShims.Font because System.Drawing.Font needs Windows."
         },
         "functional": {
           "status": "verified",
@@ -42326,16 +42325,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The WinForms NativeWindow interceptor has no same-named declaration. SpellCheckAdorner renders the ranges in the native text control."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. Avalonia has no RichTextBox window procedure to intercept. SpellCheckAdorner.Render uses the live TextPresenter layout and DrawRange and DrawSegment to paint wrapped waves and marks without a NativeWindow handle."
         },
         "functional": {
           "status": "verified",
@@ -57721,16 +57719,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The portable checkbox header uses the Avalonia IsCheckedChanged event and the form handler's EventArgs. The original named event arguments class is excluded."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. The Avalonia checkbox supplies IsCheckedChanged. CheckBoxHeader_OnCheckBoxClicked reads checkBoxHeaderCell.IsChecked directly, replacing the WinForms event wrapper and its Checked property."
         },
         "functional": {
           "status": "verified",
@@ -57795,16 +57792,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The native checkbox named checkBoxHeaderCell is in the AXAML header. The original DataGridView column-header class is excluded."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. The Avalonia list has a separate header. Its named checkBoxHeaderCell CheckBox owns hit testing and painting in place of DataGridViewColumnHeaderCell.Paint and OnMouseClick."
         },
         "functional": {
           "status": "verified",
@@ -59348,16 +59344,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The portable chart carries lightness calculations inside PieChart3D.AdjustLightness and GetBrightness. The original ColorUtil type is excluded."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. The portable chart corrects lightness in PieChart3D.AdjustLightness using Avalonia Color for its slice brushes. It does not need a separate GDI color utility."
         },
         "functional": {
           "status": "verified",
@@ -59418,16 +59413,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The portable chart resolves its edge pen in PieChart3D.CreatePen. The original EdgeColor type is excluded."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. PieChart3D.CreatePen resolves EdgeColorType against the Avalonia surface color. It uses GetBrightness to select contrast and AdjustLightness for the darker and lighter modes."
         },
         "functional": {
           "status": "verified",
@@ -59488,16 +59482,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The portable chart uses Avalonia geometry and point containment. The original GDI GraphicsUtil type is excluded."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. The portable slice stores its center, depth and radii. GetFittingRectangle accumulates endpoint and quadrant extrema in IncludeAngle and unions the slice rectangles, replacing the three GDI point-inclusion helpers."
         },
         "functional": {
           "status": "verified",
@@ -59734,16 +59727,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The original public IDisposable PieSlice is replaced by the protected nested PieChart3D.PieSlice record and the chart's draw methods."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. PieChart3D owns a nested immutable PieSlice record, native geometry, side and top drawing and FindPieSliceUnderPoint. The chart consumes these operations directly and owns no disposable GDI surface brushes."
         },
         "functional": {
           "status": "verified",
@@ -64216,16 +64208,15 @@
       "complete": false,
       "axes": {
         "structural": {
-          "status": "gap",
-          "verifiedOn": "2026-12-13",
-          "commit": "139cf93508f68e14139172e3ef7da4d64af0e9c9",
+          "status": "verified",
+          "verifiedOn": "2026-12-16",
+          "commit": "b907e8d01a3dbeaeb69902dd2b8eee1e0e4cb32f",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261223/W2-reviewed/current-inventory.json",
-            "eng/avalonia/parity-evidence/run-20261223/W2-direct-mappings.csv"
+            "eng/avalonia/framework-adaptations.json"
           ],
           "platforms": [],
-          "findingCount": 1,
-          "note": "The record uses Avalonia Rect and a double PointWidth and adds RenderScaling for DIP hit tests. Its record signature is outside the sweep."
+          "findingCount": 0,
+          "note": "Reviewed framework adaptation. Avalonia hit testing supplies DIP points and rectangles. The readonly record keeps the ref and stash fields and carries a double PointWidth and RenderScaling so Contains can apply the integer slant test in device coordinates."
         },
         "functional": {
           "status": "verified",

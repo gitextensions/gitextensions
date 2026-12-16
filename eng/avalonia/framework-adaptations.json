@@ -1,5 +1,70 @@
 {
   "schemaVersion": 4,
+  "mappingReviews": [
+    {
+      "source": "src/app/GitUI/ConsoleEmulation/ConsoleEmulatorSettings.cs",
+      "twin": "src/app/GitUI.Avalonia/ConsoleEmulation/ConsoleEmulatorSettings.cs",
+      "sourceSha256": "d7356ec6e1b95dd07bae70a614372577f8d223d2fb588937bbfb2141be9551d3",
+      "twinSha256": "ff399a39959ee7e09d36f9761738fe49e51973028315fe8643fd55769b40ffda",
+      "rationale": "The console retains the Theme and Font record parameters in order. Its nullable point-size font crosses the portable settings boundary as WinFormsShims.Font because System.Drawing.Font needs Windows."
+    },
+    {
+      "source": "src/app/GitUI/SpellChecker/SpellCheckEditControl.cs",
+      "twin": "src/app/GitUI.Avalonia/SpellChecker/SpellCheckAdorner.cs",
+      "sourceSha256": "75f92f01175c21d27c30fd1b93bebc7afa7953642cc74220d5dfca48ef03b8e5",
+      "twinSha256": "50b59a18eb7932bc71ef1de5410deed23df2f06aa0287e1f18c9a14f85927ab0",
+      "rationale": "Avalonia has no RichTextBox window procedure to intercept. SpellCheckAdorner.Render uses the live TextPresenter layout and DrawRange and DrawSegment to paint wrapped waves and marks without a NativeWindow handle."
+    },
+    {
+      "source": "src/app/GitUI/UserControls/RevisionGrid/Columns/RefLabelHitInfo.cs",
+      "twin": "src/app/GitUI.Avalonia/UserControls/RevisionGrid/Columns/RefLabelHitInfo.cs",
+      "sourceSha256": "8cf5d332ba4f01009d2ad5a6ef9063a45ae2d82da4f56e45dc50a5e949d13efa",
+      "twinSha256": "bbf7f09f4b6572cd0d260f03c24a4bc6da97aed50c91d24f91c6d1b842ce32d1",
+      "rationale": "Avalonia hit testing supplies DIP points and rectangles. The readonly record keeps the ref and stash fields and carries a double PointWidth and RenderScaling so Contains can apply the integer slant test in device coordinates."
+    },
+    {
+      "source": "src/plugins/DeleteUnusedBranches/CheckBoxHeaderCellEventArgs.cs",
+      "twin": "src/plugins/DeleteUnusedBranches/DeleteUnusedBranchesForm.axaml.cs",
+      "sourceSha256": "c38176f3a926afcecfd0900096c1c7bc604305a31607f371e607b4f1a738a8a7",
+      "twinSha256": "25b26c3e8def4888dbcd1809bdc599d5e6741ed6c26f16de1d4c6cbf0bb891bf",
+      "rationale": "The Avalonia checkbox supplies IsCheckedChanged. CheckBoxHeader_OnCheckBoxClicked reads checkBoxHeaderCell.IsChecked directly, replacing the WinForms event wrapper and its Checked property."
+    },
+    {
+      "source": "src/plugins/DeleteUnusedBranches/DataGridViewCheckBoxHeaderCell.cs",
+      "twin": "src/plugins/DeleteUnusedBranches/DeleteUnusedBranchesForm.axaml",
+      "sourceSha256": "389aafc4e77c22f5774542dd3034563c97d84ef0887df9f5799e01ef3213724e",
+      "twinSha256": "43bbd5690cf9a78c0d68e073ac5e5b1cb8c41cd307c91762265a5a97b5dcdcdc",
+      "rationale": "The Avalonia list has a separate header. Its named checkBoxHeaderCell CheckBox owns hit testing and painting in place of DataGridViewColumnHeaderCell.Paint and OnMouseClick."
+    },
+    {
+      "source": "src/plugins/Statistics/GitStatistics/PieChart/ColorUtil.cs",
+      "twin": "src/plugins/Statistics/GitStatistics/PieChart/PieChart3D.NonWindows.cs",
+      "sourceSha256": "b1d29cd1250fa2556df5475b2019ffbf4333e84407768f9ff1b1fce0bfc5b39f",
+      "twinSha256": "7ddd44a186378c6ac2eb21d6ed5050eb2a631b65ede72abe02c79a844d59f803",
+      "rationale": "The portable chart corrects lightness in PieChart3D.AdjustLightness using Avalonia Color for its slice brushes. It does not need a separate GDI color utility."
+    },
+    {
+      "source": "src/plugins/Statistics/GitStatistics/PieChart/EdgeColor.cs",
+      "twin": "src/plugins/Statistics/GitStatistics/PieChart/PieChart3D.NonWindows.cs",
+      "sourceSha256": "7cb0add01a2f008d3f1eab3c15960e6602c99f0af410d3803f5b7b002d38cf95",
+      "twinSha256": "7ddd44a186378c6ac2eb21d6ed5050eb2a631b65ede72abe02c79a844d59f803",
+      "rationale": "PieChart3D.CreatePen resolves EdgeColorType against the Avalonia surface color. It uses GetBrightness to select contrast and AdjustLightness for the darker and lighter modes."
+    },
+    {
+      "source": "src/plugins/Statistics/GitStatistics/PieChart/GraphicsUtil.cs",
+      "twin": "src/plugins/Statistics/GitStatistics/PieChart/PieChart3D.NonWindows.cs",
+      "sourceSha256": "b9f776bd89224f032791a4528ca6eaf4df63dc74a4571da11b7f881b334ca7de",
+      "twinSha256": "7ddd44a186378c6ac2eb21d6ed5050eb2a631b65ede72abe02c79a844d59f803",
+      "rationale": "The portable slice stores its center, depth and radii. GetFittingRectangle accumulates endpoint and quadrant extrema in IncludeAngle and unions the slice rectangles, replacing the three GDI point-inclusion helpers."
+    },
+    {
+      "source": "src/plugins/Statistics/GitStatistics/PieChart/PieSlice.cs",
+      "twin": "src/plugins/Statistics/GitStatistics/PieChart/PieChart3D.NonWindows.cs",
+      "sourceSha256": "51b92c34e5d568c5f10c6b5bc9026181446604eb53ddad7ef6af74204ae0b8f2",
+      "twinSha256": "7ddd44a186378c6ac2eb21d6ed5050eb2a631b65ede72abe02c79a844d59f803",
+      "rationale": "PieChart3D owns a nested immutable PieSlice record, native geometry, side and top drawing and FindPieSliceUnderPoint. The chart consumes these operations directly and owns no disposable GDI surface brushes."
+    }
+  ],
   "nativeDefaults": [
     {
       "reason": "nativeDefault",

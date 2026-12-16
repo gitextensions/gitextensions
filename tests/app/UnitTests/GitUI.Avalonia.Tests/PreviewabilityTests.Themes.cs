@@ -119,7 +119,7 @@ public sealed partial class PreviewabilityTests
         }
     }
 
-    private static Task RunViewAuditAsync(Func<Task> audit) => DedicatedHeadlessTestSession.RunAsync(
+    private static Task RunViewAuditAsync(Func<Task> audit, bool overlayPopups = true) => DedicatedHeadlessTestSession.RunAsync(
         async () =>
         {
             ThreadHelper.HasJoinableTaskContext.Should().BeFalse();
@@ -143,7 +143,7 @@ public sealed partial class PreviewabilityTests
             }
         },
         () => AppBuilder.Configure<DesignPreviewApplication>().UseSkia()
-            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }),
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, OverlayPopups = overlayPopups }),
         timeout: TimeSpan.FromMinutes(15));
 
     private static void VerifyInputBrushes(ResourceDictionary palette)
