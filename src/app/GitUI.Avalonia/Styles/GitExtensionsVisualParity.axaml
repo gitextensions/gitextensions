@@ -2517,6 +2517,7 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
 
+  <!-- Two-way TemplateBinding reopens submenus recursively when dismissed during Opened. -->
   <Style Selector="MenuItem">
     <Setter Property="Height" Value="22" />
     <Setter Property="MinHeight" Value="22" />
@@ -2629,7 +2630,7 @@
                  Placement="RightEdgeAlignedTop"
                  HorizontalOffset="{DynamicResource MenuFlyoutSubItemPopupHorizontalOffset}"
                  IsLightDismissEnabled="False"
-                 IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+                 IsOpen="{Binding IsSubMenuOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
             <Border Name="PART_NativeSubmenuBorder"
                     Background="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}"
                     BorderBrush="{DynamicResource GitExtensionsMenuRenderedBorderBrush}"
@@ -3456,7 +3457,7 @@
           <Popup Name="PART_Popup"
                  Placement="RightEdgeAlignedTop"
                  PlacementTarget="{Binding $parent[MenuItem]}"
-                 IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}">
+                 IsOpen="{Binding IsSubMenuOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
             <Panel Name="PART_DropDownCanvas" Background="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}">
               <ScrollViewer Margin="0"
                             HorizontalScrollBarVisibility="Disabled"
@@ -3654,7 +3655,7 @@
                  WindowManagerAddShadowHint="False"
                  MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
                  PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                 IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}"
+                 IsOpen="{Binding IsSubMenuOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                  Placement="BottomEdgeAlignedLeft"
                  VerticalOffset="-1">
             <!-- ToolStripDropDownItem's BelowRight origin is the actual item edge,
