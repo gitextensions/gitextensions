@@ -5,6 +5,8 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml.Linq;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace GitExtensions.ParityInventory;
 
@@ -109,6 +111,7 @@ internal static class CompositionRunner
             }
 
             if (CompositionEvidence.ReadString(mapping, "analysisStatus") == "unsupported"
+                && !HasCompleteHost(files, parts)
                 && !(files.Count == 1 && twin.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
                      && files.TryGetValue(twin, out string? text) && CompositionEligibility.IsSelfContainedDeclaration(text)))
             {
@@ -154,7 +157,15 @@ internal static class CompositionRunner
             string[] stateViews = inspection.Views;
             string[] themeViews = inspection.Views;
             string? reason = null;
-            if (stateViews.Length == 0 && views is not null)
+            if (views is not null && stateViews is [string marker]
+                && AbstractViewOwner(marker, files, CompositionEvidence.ReadStrings(mapping, "typeNames")) is string owner)
+            {
+                // Empty Designer markers on abstract controls have no instance. Require actual derived
+                // controls which recorded the base type in both runs and check their rendered frames.
+                stateViews = views.Consumers(owner);
+                themeViews = stateViews;
+            }
+            else if (stateViews.Length == 0 && views is not null)
             {
                 if (ownership[source] is JsonObject reviewed)
                 {
@@ -169,6 +180,16 @@ internal static class CompositionRunner
                         ? StatelessAssetReason(reviewed, linkedImage)
                         : StatelessReason(reviewed, content);
                 }
+                else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [_, _, ..] names)
+                {
+                    // Multiple declarations must have a common measured owner, including translation
+                    // and extension classes. Never infer an entire source file from a single short name.
+                    stateViews = CommonConsumers(names, views.Consumers);
+                    if (!inspection.CustomDrawing)
+                    {
+                        themeViews = stateViews;
+                    }
+                }
                 else if (CompositionEvidence.ReadStrings(mapping, "typeNames") is [string fullName]
                     && uniqueTypes.Contains(fullName.Split('.').Last()))
                 {
@@ -177,7 +198,8 @@ internal static class CompositionRunner
                     {
                         stateViews = views.Consumers(fullName.Split('.').Last());
                     }
-                    else if (!inspection.CustomDrawing)
+
+                    if (!inspection.CustomDrawing)
                     {
                         // The same measured scope must also render in all three palettes on both systems.
                         themeViews = stateViews;
@@ -340,6 +362,65 @@ internal static class CompositionRunner
                             Path.Combine(root, CompositionEvidence.ReadString(part, "path")))).Replace('\\', '/')),
                 ];
             }
+        }
+    }
+
+    internal static string[] CommonConsumers(string[] names, Func<string, string[]> resolve)
+        => [.. names.Select(resolve).Aggregate((left, right) => [.. left.Intersect(right, StringComparer.Ordinal)])];
+
+    internal static string? AbstractViewOwner(string view, IReadOnlyDictionary<string, string> files, IEnumerable<string> names)
+    {
+        if (!files.TryGetValue(view, out string? markup) || !files.TryGetValue(view + ".cs", out string? code))
+        {
+            return null;
+        }
+
+        XElement? root = ReadRoot(markup);
+        if (root?.Name != XName.Get("UserControl", "https://github.com/avaloniaui") || root.HasElements
+            || root.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration) || !string.IsNullOrWhiteSpace(root.Value))
+        {
+            return null;
+        }
+
+        string filename = Path.GetFileNameWithoutExtension(view);
+        ClassDeclarationSyntax[] declarations = [.. CSharpSyntaxTree.ParseText(code).GetRoot().DescendantNodes()
+            .OfType<ClassDeclarationSyntax>().Where(declaration => declaration.Identifier.ValueText == filename
+                && declaration.Modifiers.Any(token => token.RawKind == (int)SyntaxKind.AbstractKeyword))];
+        if (declarations is not [var declaration] || declaration.Parent is not BaseNamespaceDeclarationSyntax ns)
+        {
+            return null;
+        }
+
+        string type = $"{ns.Name}.{filename}";
+        return names.Contains(type, StringComparer.Ordinal) ? type : null;
+    }
+
+    internal static bool HasCompleteHost(
+        IReadOnlyDictionary<string, string> files,
+        IReadOnlyDictionary<string, (string[] Original, string[] Twin)> parts)
+    {
+        // A control absorbed into its form can have no separate type. Require the exact complete
+        // form partial set from the inventory, including both the view and its code-behind.
+        if (files.Keys.Where(path => path.EndsWith(".axaml", StringComparison.Ordinal)).ToArray() is not [string view]
+            || !files.ContainsKey(view + ".cs"))
+        {
+            return false;
+        }
+
+        string? type = ReadRoot(files[view])?.Attribute(XName.Get("Class", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value;
+        return type is not null && parts.TryGetValue(type, out var host)
+            && host.Twin.ToHashSet(StringComparer.Ordinal).SetEquals(files.Keys);
+    }
+
+    private static XElement? ReadRoot(string markup)
+    {
+        try
+        {
+            return XDocument.Parse(markup).Root;
+        }
+        catch (System.Xml.XmlException)
+        {
+            return null;
         }
     }
 

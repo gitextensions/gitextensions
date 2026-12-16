@@ -26,6 +26,7 @@ using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
 using GitUI.LeftPanel;
+using GitUI.LeftPanel.ContextMenu;
 using GitUI.SettingControlBindings;
 using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
@@ -123,9 +124,7 @@ public sealed partial class PreviewabilityTests
                 }
 
                 // Each code-only control gets its own measurement in the real view, including its template children.
-                foreach (Control control in content.GetLogicalDescendants().OfType<Control>().Distinct().Where(child =>
-                    child is GitUI.CommandsDialogs.Menus.WorkingDirectoryToolStripSplitButton
-                        or GitUI.CommandsDialogs.ToolStripPushButton or GitUI.UserControls.CaseSensitiveComboBox))
+                foreach (Control control in CodeOnlyControls(content))
                 {
                     ComponentStateDriver consumer = new(host);
                     consumer.Inspect(control);
@@ -389,8 +388,13 @@ public sealed partial class PreviewabilityTests
         return viewer;
     }
 
+    private static IEnumerable<Control> CodeOnlyControls(Control content)
+        => content.GetLogicalDescendants().OfType<Control>().Distinct().Where(child =>
+            child is GitUI.CommandsDialogs.Menus.WorkingDirectoryToolStripSplitButton
+                or GitUI.CommandsDialogs.ToolStripPushButton or GitUI.UserControls.CaseSensitiveComboBox);
+
     // This populated scope supplies consumer evidence only. It cannot replace the whole-view verdict above.
-    private static async Task MeasureRepositoryNodesAsync()
+    private static async Task MeasureRepositoryNodesAsync(Func<string, Control, Task>? inspectTheme = null)
     {
         AppSettings.RepoObjectsTreeShowBranches.Value = true;
         AppSettings.RepoObjectsTreeShowRemotes.Value = true;
@@ -444,11 +448,23 @@ public sealed partial class PreviewabilityTests
             using WriteableBitmap frame = host.CaptureRenderedFrame()
                 ?? throw new InvalidOperationException("The populated repository tree did not render.");
             HasPaintedContent(frame).Should().BeTrue();
+            const string pathPrefix = "src/app/GitUI.Avalonia/LeftPanel/RepoObjectsTree.axaml#";
+            await InspectMenuAsync(new LocalBranchMenuItems<LocalBranchNode>(control), typeof(LocalBranchMenuItemsStrings));
+            await InspectMenuAsync(new RemoteBranchMenuItems<RemoteBranchNode>(control), typeof(RemoteBranchMenuItemsStrings));
+            await InspectMenuAsync(new TagMenuItems<TagNode>(control), typeof(TagMenuItemsStrings));
+
+            if (inspectTheme is not null)
+            {
+                await inspectTheme(pathPrefix + "treeMain", tree);
+                return;
+            }
+
             ComponentStateDriver driver = new(host);
             driver.Inspect(tree);
             await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
             {
-                Path = "src/app/GitUI.Avalonia/LeftPanel/RepoObjectsTree.axaml#treeMain",
+                Path = pathPrefix + "treeMain",
+                Owners = new[] { typeof(Nodes).FullName },
                 Frame = "passed",
                 driver.Controls,
                 driver.Checked,
@@ -465,6 +481,57 @@ public sealed partial class PreviewabilityTests
             driver.Checks.Should().Contain(check => check.Contains("RemoteBranchNode# inactive selection"));
             driver.Checks.Should().Contain(check => check.Contains("WorktreeNode# disabled item"));
             driver.Checks.Should().Contain(check => check.Contains("SubmoduleFolderNode# expanded"));
+
+            async Task InspectMenuAsync(IEnumerable<ToolStripItemWithKey> generator, Type translations)
+            {
+                ContextMenu menu = new();
+                menu.InsertItems(generator.Select(entry => entry.Item));
+                string name = generator.GetType().FullName!.Split('`')[0];
+                string view = pathPrefix + name;
+                try
+                {
+                    menu.Open(tree);
+                    Dispatcher.UIThread.RunJobs();
+                    host.UpdateLayout();
+                    menu.IsOpen.Should().BeTrue();
+                    menu.GetRealizedContainers().OfType<MenuItem>().Should().HaveCountGreaterThan(1);
+                    using WriteableBitmap menuFrame = host.CaptureRenderedFrame()
+                        ?? throw new InvalidOperationException("The repository menu did not render.");
+                    HasPaintedContent(menuFrame).Should().BeTrue();
+                    if (inspectTheme is not null)
+                    {
+                        await inspectTheme(view, menu);
+                        return;
+                    }
+
+                    ComponentStateDriver commands = new(host);
+                    commands.InspectContextMenu(menu);
+                    string[] owners =
+                    [
+                        name, translations.FullName!, typeof(MenuItemsGenerator<>).FullName!.Split('`')[0],
+                        typeof(GitUI.LeftPanel.ContextMenu.ToolStripButtonExtensions).FullName!,
+                        typeof(GitUI.LeftPanel.ContextMenu.ContextMenuExtensions).FullName!,
+                    ];
+                    await TestContext.Out.WriteLineAsync("state-audit " + JsonSerializer.Serialize(new
+                    {
+                        Path = view,
+                        Owners = owners,
+                        Frame = "passed",
+                        commands.Controls,
+                        commands.Checked,
+                        commands.Checks,
+                        commands.Issues,
+                        commands.Passed,
+                    }));
+                    commands.Controls.Should().BeGreaterThan(1);
+                    commands.Issues.Should().BeEmpty(view);
+                }
+                finally
+                {
+                    menu.Close();
+                    Dispatcher.UIThread.RunJobs();
+                }
+            }
         }
         finally
         {

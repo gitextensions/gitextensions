@@ -32,7 +32,7 @@ public static class ListGridLines
     {
         // An adorner follows the viewport independently of item recycling and empty rows.
         Canvas overlay = new() { IsHitTestVisible = false, ClipToBounds = true, Margin = list.BorderThickness };
-        string brush = gridLines ? "GitExtensionsControlBackgroundBrush" : "GitExtensionsListColumnDividerBrush";
+        string brush = gridLines ? "GitExtensionsListGridLineBrush" : "GitExtensionsListColumnDividerBrush";
         double defaultHeight = WinFormsTextMeasurer.MeasureSize(list, "Ag").Height + 4;
         overlay.SizeChanged += (_, _) => Update();
         overlay.Loaded += (_, _) => Update();

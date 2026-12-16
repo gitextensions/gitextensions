@@ -29,7 +29,7 @@
       </Grid>
 
       <ListBox x:Name="Submodules"
-               Classes="gitextensions-stretch-items gitextensions-data-grid-rows"
+               Classes="gitextensions-dense-items gitextensions-data-grid-rows"
                Grid.Row="1" />
 
       <Button x:Name="AddSubmodule"

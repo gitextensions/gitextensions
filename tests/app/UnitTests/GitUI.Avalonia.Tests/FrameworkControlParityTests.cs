@@ -50,12 +50,17 @@ public sealed class FrameworkControlParityTests
             Canvas columns = (Canvas)AdornerLayer.GetAdorner(list)!;
             columns.Children.Select(Canvas.GetLeft).Should().Equal(69, 149);
             columns.Children.Should().OnlyContain(line => line.Bounds.Height > 100 && !line.IsHitTestVisible);
+            Color column = GetColor(((Border)columns.Children[0]).Background);
+            column.Should().Be(GetResourceColor("GitExtensionsListColumnDividerBrush", theme));
+            column.Should().Be(Color.Parse(dark ? "#495663" : "#E5F0FF"));
             ListGridLines.SetColumns(list, [100], gridLines: true);
             Dispatcher.UIThread.RunJobs();
             Canvas grid = (Canvas)AdornerLayer.GetAdorner(list)!;
             grid.Children.Should().Contain(line => line.Bounds.Height == 1 && line.Bounds.Width > 200);
             grid.Children.Should().Contain(line => Canvas.GetLeft(line) == 99 && line.Bounds.Height > 100);
-            GetColor(((Border)grid.Children[0]).Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
+            Color gridColor = GetColor(((Border)grid.Children[0]).Background);
+            gridColor.Should().Be(GetResourceColor("GitExtensionsListGridLineBrush", theme));
+            gridColor.Should().Be(dark ? Color.Parse("#D7D7D7") : GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
             list.Height = 66;
             host.UpdateLayout();
             grid.Children.Should().OnlyContain(line => line.Bounds.Bottom <= 66);
