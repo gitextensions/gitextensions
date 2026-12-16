@@ -520,6 +520,32 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    public void Editable_lists_should_paint_the_list_surface_until_the_editor_takes_focus()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ComboBox combo = new() { IsEditable = true, Classes = { "gitextensions-native-editable-list" } };
+            Button other = new();
+            Window host = Show(theme, new StackPanel { Children = { other, combo } });
+            try
+            {
+                Border chrome = Find<Border>(combo, "Background");
+                other.Focus().Should().BeTrue();
+                GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+                Find<TextBox>(combo, "PART_EditableTextBox").Focus().Should().BeTrue();
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboFocusBorderBrush", theme));
+                other.Focus().Should().BeTrue();
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
     public void Native_progress_should_use_the_visual_style_or_dark_highlight()
     {
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
@@ -532,6 +558,9 @@ public sealed class FrameworkControlParityTests
                     ? GetResourceColor("GitExtensionsHighlightBackgroundBrush", theme)
                     : Color.Parse("#0F7B0F");
                 GetColor(progress.Foreground).Should().Be(expected);
+                GetColor(progress.Background).Should().Be(theme == ThemeVariant.Dark
+                    ? GetResourceColor("GitExtensionsPanelBackgroundBrush", theme)
+                    : Color.Parse("#E6E6E6"));
                 progress.GetVisualDescendants().OfType<Border>().Should().Contain(
                     part => part.Background is ISolidColorBrush && GetColor(part.Background) == expected);
             }

@@ -73,6 +73,7 @@
                Margin="0,3,0,0"
                VerticalAlignment="Top" />
     <ComboBox x:Name="comboBoxTags"
+              Classes="gitextensions-native-editable-list"
               Grid.Row="4"
               Grid.Column="2"
               Height="23"
@@ -90,6 +91,7 @@
                Margin="0,3,0,0"
                VerticalAlignment="Top" />
     <ComboBox x:Name="comboBoxBranches"
+              Classes="gitextensions-native-editable-list"
               Grid.Row="6"
               Grid.Column="2"
               Height="23"

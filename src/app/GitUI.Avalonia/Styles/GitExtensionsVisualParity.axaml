@@ -393,6 +393,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeEditFocusBorderBrush" Color="#E3E3E3" />
           <SolidColorBrush x:Key="GitExtensionsNativeEditBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboFocusBorderBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboIdleBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
                            Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
@@ -442,6 +443,7 @@
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#0F7B0F" />
+          <SolidColorBrush x:Key="GitExtensionsNativeProgressTrackBrush" Color="#E6E6E6" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#646464" />
@@ -658,6 +660,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeEditFocusBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeEditBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboFocusBorderBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboIdleBorderBrush" Color="#5A5A5A" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
                            Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
@@ -707,6 +710,7 @@
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#2E2E2E" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#2E2E2E" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#2864B4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeProgressTrackBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#282828" />
@@ -933,6 +937,9 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeProgressForegroundBrush}" />
   </Style>
+  <Style Selector="ProgressBar[IsIndeterminate=True]">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeProgressTrackBrush}" />
+  </Style>
   <Style Selector="Separator">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsSeparatorBackgroundBrush}" />
   </Style>
@@ -1142,6 +1149,11 @@
                    ComboBox:disabled /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
     <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-native-editable-list[IsEditable=True]:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
+    <!-- An idle drop-down uses the list surface. The focused edit keeps its native focus rim. -->
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
   </Style>
   <Style Selector="ComboBox[IsEditable=True]:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboFocusBorderBrush}" />

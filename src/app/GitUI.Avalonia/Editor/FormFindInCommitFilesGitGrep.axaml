@@ -10,38 +10,35 @@
         CanMaximize="False"
         WindowStartupLocation="Manual">
   <Grid RowDefinitions="103,41" Margin="0">
-    <Grid x:Name="MainPanel"
-          Grid.Row="0"
-          Margin="12,6,12,3"
-          ColumnDefinitions="78,*"
-          RowDefinitions="26,26,23,19">
-      <Label x:Name="label1" Grid.Row="0" Grid.Column="0" Padding="0" VerticalAlignment="Center" Content="Fi_nd what:" />
-      <usercontrols:WatermarkComboBox x:Name="cboFindInCommitFilesGitGrep"
-                Grid.Row="0" Grid.Column="1"
-                Height="23"
-                HorizontalAlignment="Stretch"
-                VerticalAlignment="Top"
-                Watermark="git-grep regular expression..." />
-      <Label x:Name="lblOptions" Grid.Row="1" Grid.Column="0" Padding="0" VerticalAlignment="Center" Content="_Options:" />
-      <TextBox x:Name="txtOptions" Grid.Row="1" Grid.Column="1" Height="23" VerticalAlignment="Top" />
-      <CheckBox x:Name="chkMatchCase" Grid.Row="2" Grid.Column="1" Content="Match _case" />
-      <CheckBox x:Name="chkMatchWholeWord" Grid.Row="3" Grid.Column="1" Content="Match _whole word" />
-    </Grid>
-    <Grid x:Name="ControlsPanel"
-          Grid.Row="1"
-          ColumnDefinitions="77,*,Auto"
-          Margin="12,8">
-      <CheckBox x:Name="chkShowSearchBox"
-                Grid.Column="1"
-                MinHeight="25"
-                VerticalAlignment="Center"
-                Content="_Show 'Find in commit files using git-grep'" />
-      <Button x:Name="btnSearch"
-              Grid.Column="2"
-              Classes="gitextensions-dialog-action"
-              MinWidth="75"
-              Height="25"
-              Content="_Find" />
-    </Grid>
+    <Border x:Name="MainPanel" Grid.Row="0" Padding="12,6,12,3">
+      <Grid ColumnDefinitions="78,*" RowDefinitions="26,26,23,19">
+        <Label x:Name="label1" Grid.Row="0" Grid.Column="0" Padding="0" VerticalAlignment="Center" Content="Fi_nd what:" />
+        <usercontrols:WatermarkComboBox x:Name="cboFindInCommitFilesGitGrep"
+                  Grid.Row="0" Grid.Column="1"
+                  Height="23"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Top"
+                  Watermark="git-grep regular expression..." />
+        <Label x:Name="lblOptions" Grid.Row="1" Grid.Column="0" Padding="0" VerticalAlignment="Center" Content="_Options:" />
+        <TextBox x:Name="txtOptions" Grid.Row="1" Grid.Column="1" Height="23" VerticalAlignment="Top" />
+        <CheckBox x:Name="chkMatchCase" Grid.Row="2" Grid.Column="1" Content="Match _case" />
+        <CheckBox x:Name="chkMatchWholeWord" Grid.Row="3" Grid.Column="1" Content="Match _whole word" />
+      </Grid>
+    </Border>
+    <Border x:Name="ControlsPanel" Grid.Row="1" Padding="12,8">
+      <Grid ColumnDefinitions="77,*,Auto">
+        <CheckBox x:Name="chkShowSearchBox"
+                  Grid.Column="1"
+                  MinHeight="25"
+                  VerticalAlignment="Center"
+                  Content="_Show 'Find in commit files using git-grep'" />
+        <Button x:Name="btnSearch"
+                Grid.Column="2"
+                Classes="gitextensions-dialog-action"
+                MinWidth="75"
+                Height="25"
+                Content="_Find" />
+      </Grid>
+    </Border>
   </Grid>
 </Window>
