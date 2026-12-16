@@ -106,6 +106,26 @@ public sealed class GitStatisticsPluginTests
     }
 
     [AvaloniaTest]
+    public async Task FormGitStatistics_should_include_the_checked_out_submodule_when_requested()
+    {
+        GitModule module = CreateRepository();
+        module.GitExecutable.RunCommand($"-c protocol.file.allow=always submodule add -q {_workingDirectory.Quote()} nested").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -qm nested").Should().BeTrue();
+        using FormGitStatistics form = new(
+            _serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+            module,
+            "*.cs",
+            countSubmodules: true)
+        {
+            DirectoriesToIgnore = @"\Debug;\Release;\obj;\bin",
+        };
+
+        await form.GetTestAccessor().LoadStatisticsAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+        form.GetTestAccessor().LinesOfCodeText.Should().Contain("2");
+    }
+
+    [AvaloniaTest]
     public async Task FormGitStatistics_should_load_repository_statistics()
     {
         GitModule module = CreateRepository();

@@ -2509,6 +2509,41 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
+    public void Submodules_should_match_existing_paths_and_report_a_missing_checkout()
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = host.GetValue(null);
+        try
+        {
+            settings.EnableAllTrees();
+            WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            string top = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            string path = Path.Combine(top, "missing");
+            using RepoObjectsTree control = new();
+            control.SetRefs([], []);
+            control.GetTestAccessor().SetSubmodules(CreateSubmoduleResult(top, new SubmoduleInfo("missing", path, bold: false)));
+            SubmoduleTree tree = (SubmoduleTree)typeof(RepoObjectsTree)
+                .GetField("_submoduleTree", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(control)!;
+            MethodInfo update = typeof(SubmoduleTree).GetMethod("TryUpdateExistingNodes", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            SubmoduleInfo changed = new("missing (topic)", path, bold: true);
+
+            update.Invoke(tree, [CreateSubmoduleResult(top, changed)]).Should().Be(true);
+            SubmoduleNode node = tree.DescendantsAndSelf().OfType<SubmoduleNode>().Single(item => item.Info.Path == path);
+            node.Info.Should().BeSameAs(changed);
+            node.LaunchGitExtensions();
+            messages.ReceivedCalls().Should().Contain(call => call.GetArguments().OfType<string>().Any(value => value.Contains(path)));
+            update.Invoke(tree, [CreateSubmoduleResult(top)]).Should().Be(false);
+        }
+        finally
+        {
+            host.SetValue(null, previous);
+            settings.Restore();
+        }
+    }
+
+    [AvaloniaTest]
     public void Submodules_should_keep_the_top_project_and_nested_folder_hierarchy()
     {
         SettingsSnapshot settings = SettingsSnapshot.Capture();

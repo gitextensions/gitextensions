@@ -186,7 +186,7 @@ run_flatpak_routes()
         FileRevealTests.File_context_reveal Gource_pickers_should Gource_process_should_launch
         Clone_folder_picker FormInit_should_block FormClone_should_recover FormPush_should_hide_PuTTY
         Scripts_settings_picker Executable_settings_picker Git_config_picker FolderBrowserButton_should_block
-        CommitAutoCompleteProviderTests VerifyTests DeleteUnusedBranchesPluginTests ReleaseNotesGeneratorPluginTests
+        CommitAutoCompleteProviderTests BrowserCommandTests BlameControl_should_copy_the_selected_commit_message VerifyTests DeleteUnusedBranchesPluginTests ReleaseNotesGeneratorPluginTests
         Quick_search_should_preserve_text_key_clipboard Revision_grid_should_preserve_home_end_copy
         FileStatusList_should_copy File_viewer_input_should_copy FormBrowse_Copy_paths_should
         XhtmlTextBlock_should_copy Native_XHTML_links_should_copy Colors_settings_input_should_reopen

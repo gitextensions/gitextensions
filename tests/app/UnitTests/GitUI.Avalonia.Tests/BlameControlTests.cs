@@ -5,6 +5,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit.Rendering;
@@ -286,6 +287,27 @@ public sealed class BlameControlTests
             .Select(call => string.Join('.', call.GetArguments().Take(3)))
             .ToArray();
         emittedKeys.Distinct(StringComparer.Ordinal).Count().Should().Be(emittedKeys.Length);
+    }
+
+    [AvaloniaTest]
+    public async Task BlameControl_should_copy_the_selected_commit_message()
+    {
+        BlameControl control = new();
+        Window owner = new() { Content = control };
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(owner);
+        owner.Show();
+        try
+        {
+            control.GetBlameTestAccessor().OpenContextMenu("fileName.txt", 0, ObjectId.Random(), new GitBlame([_gitBlameLine]));
+            MenuItem copy = control.BlameAuthor.ContextMenu!.Items.OfType<MenuItem>().Single(item => item.Name == "copyToClipboardToolStripMenuItem");
+            MenuItem message = copy.Items.OfType<MenuItem>().Single(item => item.Name == "commitMessageToolStripMenuItem");
+            message.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            (await owner.Clipboard!.TryGetTextAsync()).Should().Be(_gitBlameLine.Commit.Summary);
+        }
+        finally
+        {
+            owner.Close();
+        }
     }
 
     [AvaloniaTest]

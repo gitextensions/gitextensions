@@ -8,6 +8,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BugReporter;
+using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
@@ -23,6 +24,29 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class BugReportFormTests
 {
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Bug_report_log_should_write_the_error_and_termination_state_to_the_temp_directory(bool terminating)
+    {
+        string directory = Path.GetTempPath();
+        string pattern = $"{AppSettings.ApplicationId}.{typeof(BugReportInvoker).Assembly.GetName().Version}.*.log";
+        HashSet<string> before = Directory.EnumerateFiles(directory, pattern).ToHashSet();
+        Exception error = new InvalidOperationException(Guid.NewGuid().ToString());
+
+        BugReportInvoker.LogError(error, terminating);
+
+        string path = Directory.EnumerateFiles(directory, pattern)
+            .Except(before).Single(file => File.ReadAllText(file).Contains(error.Message));
+        try
+        {
+            File.ReadAllText(path).Should().Be($"Is fatal: {terminating}\r\n{error}");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [AvaloniaTest]
     public void AddTranslationItems_should_preserve_the_original_image_button_keys()
     {
