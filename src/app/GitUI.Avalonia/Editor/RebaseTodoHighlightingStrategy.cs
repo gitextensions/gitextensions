@@ -1,8 +1,7 @@
 using Avalonia.Media;
-using Avalonia.Styling;
 using AvaloniaEdit.Document;
 using GitExtensions.Extensibility.Git;
-using MediaColor = Avalonia.Media.Color;
+using GitUI.Compat;
 
 namespace GitUI.Editor;
 
@@ -19,21 +18,21 @@ internal sealed class RebaseTodoHighlightingStrategy : GitHighlightingStrategyBa
     d, drop = remove commit
     */
 
-    private readonly Dictionary<char, (string longForm, Func<MediaColor> color, string[] options)> _commandByFirstChar;
+    private readonly Dictionary<char, (string longForm, Func<ISolidColorBrush> color, string[] options)> _commandByFirstChar;
 
     public RebaseTodoHighlightingStrategy(IGitModule module)
         : base("GitRebaseTodo", module)
     {
-        bool isDark = Avalonia.Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+        // AvaloniaEdit asks for the current theme brush each time a command is drawn.
         _commandByFirstChar = new()
         {
             { 'p', ("pick", static () => GetSystemColor(System.Drawing.KnownColor.InfoText), []) },
-            { 'r', ("reword", () => isDark ? Colors.MediumPurple : Colors.Purple, []) },
-            { 'e', ("edit", () => isDark ? Colors.LightGray : Colors.DarkGray, []) },
-            { 's', ("squash", () => isDark ? Colors.CornflowerBlue : Colors.DarkBlue, []) },
-            { 'f', ("fixup", () => isDark ? Colors.Coral : Colors.LightCoral, new[] { "-C", "-c" }) },
+            { 'r', ("reword", static () => AvaloniaThemeResources.GetThemeBrush("GitExtensionsRebaseRewordBrush"), []) },
+            { 'e', ("edit", static () => AvaloniaThemeResources.GetThemeBrush("GitExtensionsRebaseEditBrush"), []) },
+            { 's', ("squash", static () => AvaloniaThemeResources.GetThemeBrush("GitExtensionsRebaseSquashBrush"), []) },
+            { 'f', ("fixup", static () => AvaloniaThemeResources.GetThemeBrush("GitExtensionsRebaseFixupBrush"), new[] { "-C", "-c" }) },
             { 'x', ("exec", static () => GetSystemColor(System.Drawing.KnownColor.GrayText), []) },
-            { 'd', ("drop", () => isDark ? Colors.IndianRed : Colors.Red, []) }
+            { 'd', ("drop", static () => AvaloniaThemeResources.GetThemeBrush("GitExtensionsRebaseDropBrush"), []) }
         };
     }
 
@@ -62,7 +61,7 @@ internal sealed class RebaseTodoHighlightingStrategy : GitHighlightingStrategyBa
 
         char c = document.GetCharAt(line.Offset);
 
-        if (!_commandByFirstChar.TryGetValue(c, out (string longForm, Func<MediaColor> color, string[] options) cmd))
+        if (!_commandByFirstChar.TryGetValue(c, out (string longForm, Func<ISolidColorBrush> color, string[] options) cmd))
         {
             return false;
         }
@@ -136,7 +135,7 @@ internal sealed class RebaseTodoHighlightingStrategy : GitHighlightingStrategyBa
                         }
 
                         // Resolve the original named system colors against the active theme at draw time.
-                        MediaColor commandColor = cmd.color();
+                        ISolidColorBrush commandColor = cmd.color();
                         SetStyle(line.Offset, line.Offset + idStartIndex, commandColor, bold: true);
                         SetStyle(line.Offset + idStartIndex, line.Offset + index, commandColor, bold: true);
                         SetStyle(line.Offset + index, line.EndOffset, ColorNormal);

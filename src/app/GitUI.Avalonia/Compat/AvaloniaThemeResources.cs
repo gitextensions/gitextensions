@@ -569,6 +569,17 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsDiffEditorBackgroundBrush", editor);
         SetBrush(resources, "GitExtensionsDiffTextBrush", windowText);
         SetBrush(resources, "GitExtensionsEditorSearchResultsBrush", DrawingColor.Yellow.AdaptBackColor(adaptationSettings));
+        SetBrush(resources, "GitExtensionsEditorScanRegionBrush", DrawingColor.FromArgb(160, 160, 160).AdaptBackColor(adaptationSettings).DimColor());
+        SetBrush(resources, "GitExtensionsEditorValidationBrush", DrawingColor.Red.AdaptBackColor(adaptationSettings));
+        SetBrush(resources, "GitExtensionsEditorCommentBrush", settings.UseSystemVisualStyle
+            ? DrawingColor.DarkGreen
+            : DrawingColor.DarkGreen.AdaptForeColor(editor));
+        SetBrush(resources, "GitExtensionsRebaseRewordBrush", isDark ? DrawingColor.MediumPurple : DrawingColor.Purple);
+        SetBrush(resources, "GitExtensionsRebaseEditBrush", isDark ? DrawingColor.LightGray : DrawingColor.DarkGray);
+        SetBrush(resources, "GitExtensionsRebaseSquashBrush", isDark ? DrawingColor.CornflowerBlue : DrawingColor.DarkBlue);
+        SetBrush(resources, "GitExtensionsRebaseFixupBrush", isDark ? DrawingColor.Coral : DrawingColor.LightCoral);
+        SetBrush(resources, "GitExtensionsRebaseDropBrush", isDark ? DrawingColor.IndianRed : DrawingColor.Red);
+        SetBrush(resources, "GitExtensionsBranchSearchBorderBrush", DrawingColor.LightGray.AdaptBackColor(adaptationSettings));
 
         // AvaloniaEdit shares one native brush for spaces, tabs and line endings.
         SetBrush(resources, "GitExtensionsEditorWhitespaceBrush", isDark
@@ -651,6 +662,10 @@ internal static class AvaloniaThemeResources
     internal static SolidColorBrush BuildStatusBrush(DrawingColor status, DrawingColor background)
         => ResolveBrush(BuildStatusKey(status), ToMediaColor(status.AdaptForeColor(background)));
 
+    // A detached editor can colorize text before the application publishes the known-color brushes.
+    internal static ISolidColorBrush ResolveSystemBrush(KnownColor name)
+        => ResolveBrush(KnownColorPrefix + name + "Brush", ToMediaColor(ResolveSystemColor(ThemeModule.Settings, name)));
+
     private static SolidColorBrush ResolveBrush(string key, MediaColor color)
     {
         return Application.Current is { } app && app.TryGetResource(key, app.ActualThemeVariant, out object? value)
@@ -660,11 +675,16 @@ internal static class AvaloniaThemeResources
     // Rich text spans store a color snapshot, so resolve the active brush when the span is written.
     internal static DrawingColor GetThemeColor(string key)
     {
+        MediaColor color = GetThemeBrush(key).Color;
+        return DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+    }
+
+    internal static ISolidColorBrush GetThemeBrush(string key, ThemeVariant? variant = null)
+    {
         Application application = Application.Current!;
-        if (application.TryGetResource(key, application.ActualThemeVariant, out object? resource) && resource is ISolidColorBrush brush)
+        if (application.TryGetResource(key, variant ?? application.ActualThemeVariant, out object? resource) && resource is ISolidColorBrush brush)
         {
-            MediaColor color = brush.Color;
-            return DrawingColor.FromArgb(color.A, color.R, color.G, color.B);
+            return brush;
         }
 
         throw new InvalidOperationException($"Missing theme brush {key}.");
