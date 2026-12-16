@@ -1,8 +1,6 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
-using Avalonia.Media;
 using GitExtUtils;
 using GitUI.Compat;
 using GitUI.Hotkey;
@@ -46,16 +44,8 @@ public class TextboxHotkey : TextBox
             if (_keyData != WinFormsShims.Keys.None)
             {
                 // TODO: do not change text color on already assigned keys, which occur only once
-                if (HotkeySettingsManager.IsUniqueKey(_keyData)
-                    && this.TryFindResource("GitExtensionsHotkeyAssignedForegroundBrush", ActualThemeVariant, out object? resource)
-                    && resource is IBrush assignedForeground)
-                {
-                    Foreground = assignedForeground;
-                }
-                else
-                {
-                    ClearValue(ForegroundProperty);
-                }
+                // A local foreground would override the shared disabled text style.
+                Classes.Set("gitextensions-hotkey-assigned", HotkeySettingsManager.IsUniqueKey(_keyData));
             }
 
             Text = _keyData.ToText();

@@ -44,6 +44,7 @@
       <SolidColorBrush x:Key="GitExtensionsCommitEditorErrorForegroundBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsSettingReadOnlyBackgroundBrush" Color="#F0F0F0" />
       <SolidColorBrush x:Key="GitExtensionsHotkeyAssignedForegroundBrush" Color="#FF0000" />
+      <SolidColorBrush x:Key="GitExtensionsWindowErrorForegroundBrush" Color="#FF0000" />
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsFocusAdorner" />
       <compat:NativeTextBoxContextFlyout x:Key="GitExtensionsTextBoxContextFlyout" />
       <!-- Toggle focus extends into the native caption clearance without changing layout. -->
@@ -138,12 +139,13 @@
                           Foreground="{DynamicResource GitExtensionsWindowTextBrush}"
                           IsHitTestVisible="False"
                           UseLayoutRounding="False" />
+                <!-- Two-way TemplateBinding reopens the list recursively when it is dismissed during Opened. -->
                 <Popup x:Name="PART_Popup"
                        MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
                        InheritsTransform="True"
                        IsLightDismissEnabled="True"
-                       IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                       IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
                        PlacementTarget="Background"
                        WindowManagerAddShadowHint="False">
                   <Border x:Name="PopupBorder"
@@ -901,6 +903,12 @@
   <Style Selector="TextBox:pointerover">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
+  <Style Selector="TextBox:focus:not(:disabled):not(:error)">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-hotkey-assigned:not(:disabled)">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsHotkeyAssignedForegroundBrush}" />
+  </Style>
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
@@ -1025,6 +1033,9 @@
   <Style Selector="ComboBox:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+  </Style>
+  <Style Selector="ComboBox:disabled /template/ TextBlock#PlaceholderTextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
   <Style Selector="ComboBox:disabled /template/ PathIcon#DropDownGlyph">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
@@ -1470,6 +1481,10 @@
   </Style>
   <Style Selector="SplitButton, DropDownButton">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
+  </Style>
+  <Style Selector="SplitButton:not(.gitextensions-toolbar-button)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonBorderBrush}" />
   </Style>
   <Style Selector="SplitButton:disabled:not(.gitextensions-toolbar-button)">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
@@ -2051,9 +2066,14 @@
   </Style>
 
   <Style Selector="Panel.gitextensions-process-output avaloniaEdit|TextEditor.gitextensions-plain-console-output">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeProcessOutputBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="avaloniaEdit|TextEditor.gitextensions-native-readonly-edit">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
   <Style Selector="avaloniaEdit|TextEditor.gitextensions-native-readonly-edit[IsReadOnly=True]">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
@@ -2070,7 +2090,7 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsDiffEditorBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDiffTextBrush}" />
   </Style>
-  <Style Selector="avaloniaEdit|TextEditor.gitextensions-diff-editor avaloniaEdit|TextArea">
+  <Style Selector="avaloniaEdit|TextEditor avaloniaEdit|TextArea">
     <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsSelectionBackgroundBrush}" />
     <Setter Property="SelectionForeground" Value="{DynamicResource GitExtensionsSelectionForegroundBrush}" />
   </Style>
@@ -3635,6 +3655,21 @@
 
   <Style Selector="TreeView">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="ListBox.revision-grid ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsRevisionSelectedSubjectBrush}" />
+  </Style>
+  <Style Selector="ListBox.revision-grid ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.revision-grid:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsInactiveSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.revision-grid.context-menu-open ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsRevisionSelectedSubjectBrush}" />
   </Style>
   <Style Selector="ListBox:disabled, TreeView:disabled, TabControl:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />

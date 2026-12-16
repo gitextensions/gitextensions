@@ -30,6 +30,7 @@ internal sealed class ComponentStateDriver(Window host)
 
     private readonly List<string> _checks = [];
     private readonly HashSet<Control> _measuredItems = [];
+    private readonly HashSet<Type> _measuredNodeBases = [];
     private readonly SortedSet<string> _issues = new(StringComparer.Ordinal);
     private string _target = string.Empty;
 
@@ -96,6 +97,18 @@ internal sealed class ComponentStateDriver(Window host)
                 }
 
                 Exercise(control);
+                if (control is TreeViewItem { Tag: NodeBase ownerNode } && ReferenceEquals(ownerNode.TreeViewNode, control))
+                {
+                    // Exercise inherited node state against a live derived item, once per base and with the same control ordinal.
+                    for (Type? parent = ownerNode.GetType().BaseType; parent is not null && typeof(NodeBase).IsAssignableFrom(parent); parent = parent.BaseType)
+                    {
+                        if (_measuredNodeBases.Add(parent))
+                        {
+                            _target = $"{Controls} {parent.Name}#{type}";
+                            Exercise(ownerNode.TreeViewNode);
+                        }
+                    }
+                }
             }
             catch (Exception exception)
             {
@@ -243,8 +256,12 @@ internal sealed class ComponentStateDriver(Window host)
         Disable(button, () => Brush("disabled", button.Foreground, DisabledForeground));
     }
 
-    private void EditorState(FileViewerTextEditor editor, TextArea area)
+    private void EditorState(AvaloniaEdit.TextEditor editor, TextArea area)
     {
+        bool output = editor.Classes.Contains("gitextensions-plain-console-output");
+        bool history = editor.Classes.Contains("gitextensions-native-readonly-edit");
+        string foreground = history || output ? WindowText : "DiffText";
+        string background = output ? "NativeProcessOutputBackground" : history ? "NativeDisabledEditBackground" : "DiffEditorBackground";
         bool readOnly = editor.IsReadOnly;
         int start = editor.SelectionStart;
         int length = editor.SelectionLength;
@@ -257,12 +274,12 @@ internal sealed class ComponentStateDriver(Window host)
                 editor.Document.Insert(0, "a");
             }
 
-            Brush("enabled", editor.Background, "DiffEditorBackground");
-            Hover(area, () => Brush("hover", editor.Foreground, "DiffText"), () => Brush("pressed", editor.Foreground, "DiffText"));
+            Brush("enabled", editor.Background, background);
+            Hover(area, () => Brush("hover", editor.Foreground, foreground), () => Brush("pressed", editor.Foreground, foreground));
             editor.IsReadOnly = true;
             Layout();
             Require(!area.ReadOnlySectionProvider.CanInsert(0), "read only");
-            Brush("read only", editor.Foreground, "DiffText");
+            Brush("read only", editor.Foreground, foreground);
             editor.Select(0, 1);
             Focus(area, () =>
             {
@@ -275,8 +292,11 @@ internal sealed class ComponentStateDriver(Window host)
             Require(area.Selection.IsEmpty, "unselected");
             editor.IsReadOnly = false;
             Require(area.ReadOnlySectionProvider.CanInsert(0), "editable");
-            Brush("editable", editor.Foreground, "DiffText");
-            Disable(area, () => Brush("disabled", editor.Background, "DiffEditorBackground"));
+            Brush("editable", editor.Foreground, foreground);
+            Brush("editable fill", editor.Background, history ? TextBackground : background);
+            editor.IsReadOnly = readOnly;
+            Layout();
+            Disable(area, () => Brush("disabled", editor.Background, background));
         }
         finally
         {
@@ -307,13 +327,18 @@ internal sealed class ComponentStateDriver(Window host)
             Require(control.IsEffectivelyEnabled && !control.IsKeyboardFocusWithin, "enabled and unfocused");
             switch (control)
             {
+                case GitUI.UserControls.WaitSpinner wait:
+                    SpinnerState(wait);
+                    break;
                 case CheckBox or RadioButton:
                     Toggle((ToggleButton)control);
                     break;
                 case ToggleButton toggle:
                     ToggleButtonState(toggle);
                     break;
-                case TextArea area when area.FindAncestorOfType<FileViewerTextEditor>() is { } editor:
+                case TextArea area when area.FindAncestorOfType<AvaloniaEdit.TextEditor>() is { } editor
+                    && (editor is FileViewerTextEditor || editor.Classes.Contains("gitextensions-plain-console-output")
+                        || editor.Classes.Contains("gitextensions-native-readonly-edit")):
                     EditorState(editor, area);
                     break;
                 case RepeatButton scroll when scroll.TemplatedParent is ScrollBar && scroll.Name is "PART_LineUpButton" or "PART_LineDownButton":
@@ -821,6 +846,7 @@ internal sealed class ComponentStateDriver(Window host)
                 ownerTree!.Classes.Contains("gitextensions-hide-tree-selection") ? "Transparent" : "NativeTreeInactiveSelectionBackground",
                 "NativeTreeSelectionForeground"),
             TreeViewItem when nativeTree => (Highlight, "InactiveSelectionBackground", "FileStatusSelectionForeground"),
+            _ when list?.Classes.Contains("revision-grid") == true => ("DataGridViewSelectionBackground", "InactiveSelectionBackground", "RevisionSelectedSubject"),
             _ when suggestions => ("NativeEditSelectionBackground", "NativeEditSelectionBackground", "NativeEditSelectionForeground"),
             _ when nativeList => ("NativeListSelectionBackground", "NativeListInactiveSelectionBackground", WindowText),
             _ when standard => ("NativeListBoxSelectionBackground", "NativeListBoxSelectionBackground", "NativeListBoxSelectionForeground"),
@@ -908,6 +934,33 @@ internal sealed class ComponentStateDriver(Window host)
         }
     }
 
+    private void SpinnerState(GitUI.UserControls.WaitSpinner spinner)
+    {
+        Check("enabled");
+        Hover(spinner, () => Check("hover"), () => Check("pressed"));
+        Focus(spinner, () => Check("focused"));
+        Check("unfocused");
+        Disable(spinner, () => Check("disabled"));
+        return;
+
+        void Check(string state)
+        {
+            DrawingGroup drawing = new();
+            using (DrawingContext context = drawing.Open())
+            {
+                spinner.Render(context);
+            }
+
+            // WinForms draws the same ControlDarkDark ramp in every input state.
+            ISolidColorBrush[] dots = [.. drawing.Children.OfType<GeometryDrawing>().Select(item => (ISolidColorBrush)item.Brush!)];
+            Require(dots.Length == 11 && dots.Any(dot => dot.Color.A > 0), "visible spinner");
+            foreach (ISolidColorBrush dot in dots)
+            {
+                Brush(state, new SolidColorBrush(Color.FromRgb(dot.Color.R, dot.Color.G, dot.Color.B)), "KnownColorControlDarkDark");
+            }
+        }
+    }
+
     private void SpinnerButton(RepeatButton spinner)
     {
         Border chrome = Part<Border>(spinner, "PART_SpinnerChrome");
@@ -938,8 +991,9 @@ internal sealed class ComponentStateDriver(Window host)
             string background = transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground;
             Require(!text.IsReadOnly, "editable");
             Brush("editable", border.Background, background);
-            Brush("enabled", text.Foreground, WindowText);
-            Brush("edit content", Part<TextPresenter>(text, "PART_TextPresenter").Foreground, WindowText);
+            string foreground = text.Classes.Contains("gitextensions-hotkey-assigned") ? "HotkeyAssignedForeground" : WindowText;
+            Brush("enabled", text.Foreground, foreground);
+            Brush("edit content", Part<TextPresenter>(text, "PART_TextPresenter").Foreground, foreground);
             int start = text.SelectionStart;
             int end = text.SelectionEnd;
             string? original = text.Text;

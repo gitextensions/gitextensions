@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Remotes;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI.Theming;
@@ -26,8 +27,6 @@ namespace GitExtensionsTests;
 // parity-scaffolding: Emit one independent state verdict per view in the isolated designer.
 public sealed partial class PreviewabilityTests
 {
-    // Exercise independent popup roots as on desktop. An overlay can recursively arrange its owner
-    // while the two-way drop-down binding is opening and closing a virtualized list.
     [Test]
     public Task State_audit_should_measure_the_realized_controls_in_each_view() => RunViewAuditAsync(async () =>
     {
@@ -101,7 +100,7 @@ public sealed partial class PreviewabilityTests
         {
             ThreadHelper.JoinableTaskContext = null!;
         }
-    }, overlayPopups: false);
+    });
 
     // This populated scope supplies consumer evidence only. It cannot replace the whole-view verdict above.
     private static async Task MeasureRepositoryNodesAsync()
@@ -122,11 +121,16 @@ public sealed partial class PreviewabilityTests
                 [
                     new GitRef(module, ObjectId.Random(), "refs/heads/main", ""),
                     new GitRef(module, ObjectId.Random(), "refs/heads/topic/work", ""),
+                    new GitRef(module, ObjectId.Random(), "refs/heads/topic/next", ""),
+                    new GitRef(module, ObjectId.Random(), "refs/bisect/bad", ""),
                     new GitRef(module, ObjectId.Random(), "refs/remotes/origin/main", "origin"),
                     new GitRef(module, ObjectId.Random(), "refs/tags/v1", ""),
                 ],
                 [new GitRevision(ObjectId.Random()) { ReflogSelector = "refs/stash@{0}", Subject = "On main: saved work" }],
-                "main");
+                "main",
+                enabledRemotes: [new Remote("origin", "https://example.test/origin.git", "https://example.test/origin.git")],
+                disabledRemotes: [new Remote("inactive", "https://example.test/inactive.git", "https://example.test/inactive.git")],
+                Substitute.For<IConfigFileRemoteSettingsManager>());
             RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
             string path = Path.Combine(Environment.CurrentDirectory, "repository");
             accessor.SetWorktrees(
@@ -166,6 +170,10 @@ public sealed partial class PreviewabilityTests
                 driver.Passed,
             }));
             driver.Issues.Should().BeEmpty();
+            driver.Checks.Should().Contain(check => check.Contains("BranchPathNode# expanded"));
+            driver.Checks.Should().Contain(check => check.Contains("BasePathNode#BranchPathNode expanded"));
+            driver.Checks.Should().Contain(check => check.Contains("BisectNode# selected background"));
+            driver.Checks.Should().Contain(check => check.Contains("RemoteRepoFolderNode# expanded"));
             driver.Checks.Should().Contain(check => check.Contains("LocalBranchNode# selected background"));
             driver.Checks.Should().Contain(check => check.Contains("RemoteBranchNode# inactive selection"));
             driver.Checks.Should().Contain(check => check.Contains("WorktreeNode# disabled item"));

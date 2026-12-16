@@ -794,5 +794,93 @@
   "src/app/ResourceManager/GitExtensionsControlInitialiser.cs": {
     "reason": "Runs translation and input accessibility setup on an existing form or control. Its flag tracks initialization only. The host owns all interactive state.",
     "sha256": "a1f43e74368cfbb342c6c60c31582571d1ceb0baccb995cf2c392518c0bbc2ac"
+  },
+  "src/app/GitUI/AutoCompletion/AutoCompleteWord.cs": {
+    "reason": "AutoCompleteWord compares prefixes and capital letters. The completion popup owns selection.",
+    "sha256": "957cbc7618768532a9d8054058b61a7008eb5ca41ce59e42382d30f4936363fe"
+  },
+  "src/app/GitUI/AutoCompletion/CommitMessageMetadataProvider.cs": {
+    "reason": "CommitMessageMetadataProvider returns the commit trailer vocabulary without creating a completion control.",
+    "sha256": "1eda6889927a11f67f1ab908c90dbcf180aa097143a3690aa5bcecf516da59e7"
+  },
+  "src/app/GitUI/CommandsDialogs/GitIgnoreDialog/GitIgnoreModel.cs": {
+    "reason": "GitIgnoreModel supplies the ignore path and translated prompts. The dialog owns the input and buttons.",
+    "sha256": "6607a595ee65722f913f5d94ba3af6e4db72b074a368ef905546af26b8faee54"
+  },
+  "src/app/GitUI/CommandsDialogs/GitIgnoreDialog/GitLocalExcludeModel.cs": {
+    "reason": "GitLocalExcludeModel resolves the repository exclude file and translated strings. It has no visual state.",
+    "sha256": "4a78f9e4e3a8bc4dcba2297a86e5bebd4994210c09921d520cb94a5eb0e95be7"
+  },
+  "src/app/GitUI/CommandsDialogs/GitIgnoreDialog/IGitIgnoreDialogModel.cs": {
+    "reason": "IGitIgnoreDialogModel declares file and caption properties only.",
+    "sha256": "e92edd9b96d06e2f6198efb68d4509d17b7a7535a313564deb13381784a8282d"
+  },
+  "src/app/GitUI/CommandsDialogs/RepoHosting/DiscussionHtmlCreator.cs": {
+    "reason": "DiscussionHtmlCreator formats discussion entries into data records. It owns no row control.",
+    "sha256": "1e9170677b43d84424ac6ee37c76913639ac87ca5b710e51923cdcac5bf5e20c"
+  },
+  "src/app/GitUI/CommitInfo/RefsFormatter.cs": {
+    "reason": "RefsFormatter produces branch and tag markup. Selection and link activation belong to the text control.",
+    "sha256": "cdea15b85476650e4041cdb93b660ab483b0e84a5ec10d00fc081a2d073fab29"
+  },
+  "src/app/GitUI/Shells/IShellDescriptor.cs": {
+    "reason": "IShellDescriptor declares executable metadata and a command formatter. Its icon is data for the caller.",
+    "sha256": "53032d604719eca74a932b06356d599a01227c1459ebd67809f9d6052ff3adda"
+  },
+  "src/app/GitUI/Shells/IShellProvider.cs": {
+    "reason": "IShellProvider declares shell lookup and command line methods only.",
+    "sha256": "e3a14d6c74fbed65d72d1841d9c3d8603e05681f8af205c08ea1d41c97d84915"
+  },
+  "src/app/GitUI/Shells/ShellDescriptor.cs": {
+    "reason": "ShellDescriptor stores executable metadata and exposes an image to the caller. It owns no visual element.",
+    "sha256": "df6104a3ddbc7f93ca753bed9f09b549ce29cd4520944b9fe4ef8aa5b1fda5d1"
+  },
+  "src/app/GitUI/Shells/BashShell.cs": {
+    "reason": "BashShell locates Bash and formats its directory command. It supplies the icon as shell metadata.",
+    "sha256": "6c599a27415b6ba4a8501951dba83b16e4c8b133dfed59ae119e05bd45ee9d1b"
+  },
+  "src/app/GitUI/Shells/CmdShell.cs": {
+    "reason": "CmdShell resolves cmd and quotes a directory change. It exposes an icon but owns no interactive state.",
+    "sha256": "9545ae3058087a019387152612859ec4c8db7c4c3bd4f399795773ead2d5b64b"
+  },
+  "src/app/GitUI/Shells/PwshShell.cs": {
+    "reason": "PwshShell resolves pwsh and formats the directory command. Its image is displayed by the shell selector.",
+    "sha256": "b3ec8f2588931c499067c7c9257eddad0151ef7198b23864e30b914e835a4df9"
+  },
+  "src/app/GitUI/Shells/PowerShellShell.cs": {
+    "reason": "PowerShellShell supplies the PowerShell executable, icon and change-directory command to a separate selector.",
+    "sha256": "8bb0591e9846bead55d0fee3a5896c2b9632771bf5ea7df0499b89f7ec881366"
+  },
+  "src/app/GitUI/Shells/ShellProvider.cs": {
+    "reason": "ShellProvider selects a descriptor or fallback command line without constructing the shell selector.",
+    "sha256": "743250fa7730776f78fc3c573bcd9e4c79758fa34b39750f8526555b849b288a"
+  },
+  "src/app/GitUI/UserControls/DiffProvider.cs": {
+    "reason": "DiffProvider appends patch text to a StringBuilder. Viewing and selecting the output belong to the editor.",
+    "sha256": "fab742b2a5613b1ff32b579aae49cdd3caafeca64cd9f69eda066f569dc31d0f"
+  },
+  "src/app/GitUI/CommandsDialogs/CommitDialog/WordWrapper.cs": {
+    "reason": "WordWrapper calculates line breaks in commit text. It owns no editor or selection.",
+    "sha256": "5ac4ab4af1af2a8d8974440807bf4cb693d6b49b5991d0a8fb1cd34a7c3429ae"
+  },
+  "src/app/GitUI/CommandsDialogs/FormFileHistoryController.cs": {
+    "reason": "FormFileHistoryController checks paths and resolves Windows file name casing. It never creates a form.",
+    "sha256": "fa31e51fdbb1330c42f3de25ec034700db1235fdeb4037f0c489a7a087572be4"
+  },
+  "src/app/GitUI/Interops/Kernel32/GetLongPathNameW.cs": {
+    "reason": "GetLongPathNameW declares a path conversion entry point only.",
+    "sha256": "4fdebee1bc865e4f4e7b9f79e8f9a9ab7e7d216195719bb0437dd95ea9f62474"
+  },
+  "src/app/GitUI/Interops/Kernel32/GetShortPathNameW.cs": {
+    "reason": "GetShortPathNameW declares a short path conversion entry point only.",
+    "sha256": "9527026e5350e223a73aee4797d88f500b684f5b85ba22c04975d5000514c820"
+  },
+  "src/app/GitUI/Interops/Libraries.cs": {
+    "reason": "Libraries contains native library name constants only.",
+    "sha256": "b334a957eb64cc6cffe4ffc03fdef55f1c54a861cbcdbf92dd086d1fd77981e2"
+  },
+  "src/app/GitUI/UserManual/SingleHtmlUserManual.cs": {
+    "reason": "SingleHtmlUserManual resolves the help file and builds a URL. It owns no browser or link control.",
+    "sha256": "a94f94e7b2c31c89808955be977429985d3fe363fda7d3eb487c5eb033b790b3"
   }
 }

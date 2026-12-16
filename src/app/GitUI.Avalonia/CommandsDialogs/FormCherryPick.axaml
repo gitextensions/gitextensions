@@ -27,6 +27,7 @@
               HorizontalAlignment="Right"
               Content="_Cherry pick" />
       <Button x:Name="btnAbort"
+              Classes="gitextensions-dialog-action"
               Margin="0,8,13,8"
               MinWidth="75"
               Width="75"

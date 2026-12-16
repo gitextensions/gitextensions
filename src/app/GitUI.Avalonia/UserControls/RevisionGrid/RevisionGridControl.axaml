@@ -21,8 +21,7 @@
                FocusAdorner="{x:Null}"
                ScrollViewer.AllowAutoHide="False"
                ScrollViewer.HorizontalScrollBarVisibility="Auto"
-               Background="{DynamicResource GitExtensionsPanelBackgroundBrush}"
-               Foreground="{DynamicResource GitExtensionsWindowTextBrush}">
+               Background="{DynamicResource GitExtensionsPanelBackgroundBrush}">
       <ListBox.ContextMenu>
         <!-- The 265-DIP ToolStrip item canvas plus its retained one-pixel native border. -->
         <wf:ContextMenuStrip x:Name="mainContextMenu"
@@ -166,21 +165,6 @@
         <Style Selector="ListBoxItem">
           <Setter Property="Padding" Value="0" />
           <Setter Property="MinHeight" Value="0" />
-        </Style>
-        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
-          <Setter Property="Foreground" Value="{DynamicResource GitExtensionsRevisionSelectedSubjectBrush}" />
-        </Style>
-        <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
-        </Style>
-        <Style Selector="ListBox:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource GitExtensionsInactiveSelectionBackgroundBrush}" />
-          <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
-        </Style>
-        <Style Selector="ListBox.context-menu-open ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-          <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewSelectionBackgroundBrush}" />
-          <Setter Property="Foreground" Value="{DynamicResource GitExtensionsRevisionSelectedSubjectBrush}" />
         </Style>
         <Style Selector="TextBlock.revision-body">
           <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorGrayTextBrush}" />

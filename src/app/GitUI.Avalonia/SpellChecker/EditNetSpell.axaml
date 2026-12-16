@@ -76,7 +76,6 @@
                Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
                BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}"
                BorderThickness="1"
-               Foreground="{DynamicResource GitExtensionsWindowTextBrush}"
                IsHitTestVisible="True"
                IsVisible="False"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled"

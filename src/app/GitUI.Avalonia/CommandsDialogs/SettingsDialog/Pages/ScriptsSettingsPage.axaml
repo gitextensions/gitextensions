@@ -18,7 +18,7 @@
       <Border BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
               BorderThickness="1">
         <Grid RowDefinitions="24,*" ClipToBounds="True">
-          <Grid Background="{DynamicResource GitExtensionsSectionHeaderBrush}"
+          <Grid Background="{DynamicResource GitExtensionsNativeListHeaderBackgroundBrush}"
                 ColumnDefinitions="28,24,200,130,*">
             <TextBlock x:Name="chdrNames"
                        Grid.Column="2"

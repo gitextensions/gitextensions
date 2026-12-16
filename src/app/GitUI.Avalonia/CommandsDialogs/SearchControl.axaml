@@ -11,6 +11,7 @@
                      TextBox.gitextensions-search-fixed-single:pointerover /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
       <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsTransparentBrush}" />
     </Style>
     <Style Selector="ListBox.search-results ListBoxItem">
       <Setter Property="MinHeight" Value="15" />
