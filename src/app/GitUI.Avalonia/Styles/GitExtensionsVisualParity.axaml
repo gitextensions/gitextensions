@@ -444,6 +444,9 @@
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#0F7B0F" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#646464" />
+          <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsGridCheckGlyphBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewCurrentHeaderBrush" Color="#BCDCF4" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewSelectionBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeGroupBoxBorderBrush" Color="#DCDCDC" />
@@ -699,6 +702,9 @@
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#282828" />
+          <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsGridCheckGlyphBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewCurrentHeaderBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewSelectionBackgroundBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeGroupBoxBorderBrush" Color="#DCDCDC" />
@@ -2297,6 +2303,40 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="VerticalContentAlignment" Value="Stretch" />
     <Setter Property="AllowAutoHide" Value="False" />
+  </Style>
+  <Style Selector="CheckBox.gitextensions-grid-check:not(:disabled):not(:pointerover):not(:pressed):unchecked">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsGridCheckBackgroundBrush}" />
+  </Style>
+  <Style Selector="CheckBox.gitextensions-grid-check:not(:disabled):not(:pointerover):not(:pressed):checked,
+                   CheckBox.gitextensions-grid-check:not(:disabled):not(:pointerover):not(:pressed):indeterminate">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsGridCheckSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsGridCheckSelectedBrush}" />
+  </Style>
+  <Style Selector="CheckBox.gitextensions-grid-check:checked:not(:disabled) /template/ Path#PART_CheckGlyph">
+    <Setter Property="Stroke" Value="{DynamicResource GitExtensionsGridCheckGlyphBrush}" />
+  </Style>
+  <Style Selector="CheckBox.gitextensions-grid-check:indeterminate:not(:disabled) /template/ Border#PART_IndeterminateGlyph">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsGridCheckGlyphBrush}" />
+  </Style>
+  <Style Selector="Border.gitextensions-grid-frame">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Border.gitextensions-grid-row-header">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  </Style>
+  <Style Selector="Border.gitextensions-grid-row-header PathIcon">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Border.gitextensions-grid-row-header">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewCurrentHeaderBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected Border.gitextensions-grid-row-header PathIcon">
+    <Setter Property="IsVisible" Value="True" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="PathIcon.gitextensions-grid-sort">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows /template/ Border#border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />

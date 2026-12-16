@@ -3162,6 +3162,12 @@ internal sealed class AvaloniaControlTreeReader
             if (semanticName == "Warnings")
             {
                 Control semanticGrid = (Control?)control.Parent ?? control;
+                // parity-scaffolding: the DataGridView owns the outer border along with its header and rows.
+                if (semanticGrid.Parent is Border frame && frame.Classes.Contains("gitextensions-grid-frame"))
+                {
+                    semanticGrid = frame;
+                }
+
                 node = WithBoundsAndClientSize(
                     node,
                     new Rect(0, 0, semanticGrid.Bounds.Width, semanticGrid.Bounds.Height),
@@ -4912,7 +4918,7 @@ internal sealed class AvaloniaControlTreeReader
 
     private IEnumerable<Control> ExpandSemanticChild(Control child)
     {
-        if (IsSemanticLayoutWrapper(child))
+        if (IsSemanticLayoutWrapper(child) || (child is Border && child.Classes.Contains("gitextensions-grid-frame")))
         {
             // parity-scaffolding: Avalonia needs layout owners around source controls that
             // WinForms positions directly. Flatten those owners without hiding their content.

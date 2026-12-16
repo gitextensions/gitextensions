@@ -156,6 +156,7 @@ public sealed partial class FormReflog : GitModuleForm
         {
             ColumnDefinitions =
             {
+                new ColumnDefinition(new GridLength(41)),
                 new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "ReflogSha" },
                 new ColumnDefinition(GridLength.Auto) { SharedSizeGroup = "ReflogRef" },
                 new ColumnDefinition(GridLength.Star),
@@ -166,12 +167,15 @@ public sealed partial class FormReflog : GitModuleForm
             return row;
         }
 
-        row.Children.Add(CreateCell(refLine.Sha.ToString(), column: 0, new FontFamily("monospace")));
-        row.Children.Add(CreateCell(refLine.Ref, column: 1));
-        row.Children.Add(CreateCell(refLine.Action, column: 2));
+        // The ListBox row has no native DataGridView row header or column rules.
+        ListGridLines.AddRowHeader(row);
+        row.Children.Add(CreateCell(refLine.Sha.ToString(), column: 1));
+        row.Children.Add(CreateCell(refLine.Ref, column: 2));
+        row.Children.Add(CreateCell(refLine.Action, column: 3));
+        ListGridLines.AddColumnDividers(row);
         return row;
 
-        static TextBlock CreateCell(string text, int column, FontFamily? fontFamily = null)
+        static TextBlock CreateCell(string text, int column)
         {
             TextBlock cell = new()
             {
@@ -180,10 +184,6 @@ public sealed partial class FormReflog : GitModuleForm
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             };
-            if (fontFamily is not null)
-            {
-                cell.FontFamily = fontFamily;
-            }
 
             Grid.SetColumn(cell, column);
             return cell;
@@ -295,6 +295,13 @@ public sealed partial class FormReflog : GitModuleForm
 
     private void SetRefLines(IReadOnlyList<RefLine> refLines, RefLine? selectedRefLine)
     {
+        ListGridLines.ShowSortGlyph((Grid)Sha.Parent!, _sortColumn switch
+        {
+            nameof(RefLine.Sha) => Sha,
+            nameof(RefLine.Ref) => Ref,
+            nameof(RefLine.Action) => Action,
+            _ => null,
+        }, _sortAscending);
         _refLines = refLines;
         gridReflog.ItemsSource = refLines;
         gridReflog.SelectedItem = selectedRefLine is not null && refLines.Contains(selectedRefLine)

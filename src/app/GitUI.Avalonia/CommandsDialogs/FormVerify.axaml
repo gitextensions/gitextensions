@@ -60,76 +60,78 @@
           Grid.Row="1"
           Margin="0,0,0,6"
           ColumnDefinitions="700,6,*">
-      <Grid RowDefinitions="Auto,*">
-          <Grid>
-            <Border Padding="3,2"
-                    BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                    BorderThickness="0,0,1,1">
-              <compat:SelectAllCheckBox x:Name="columnIsLostObjectSelected"
-                                       HorizontalAlignment="Center"
-                                       VerticalAlignment="Center" />
-            </Border>
-            <Border Classes="gitextensions-list-header-cell" x:Name="columnDate"
-                    Grid.Column="1"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Date" />
-            </Border>
-            <Border Classes="gitextensions-list-header-cell" x:Name="columnType"
-                    Grid.Column="2"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Type" />
-            </Border>
-            <Border Classes="gitextensions-list-header-cell" x:Name="columnSubject"
-                    Grid.Column="3"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Subject" />
-            </Border>
-            <Border Classes="gitextensions-list-header-cell" x:Name="columnAuthor"
-                    Grid.Column="4"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Author" />
-            </Border>
-            <Border Classes="gitextensions-list-header-cell" x:Name="columnHash"
-                    Grid.Column="5"
-                    BorderThickness="0,0,1,1">
-              <TextBlock Text="Hash" />
-            </Border>
-            <Border Classes="gitextensions-list-header-cell" x:Name="columnParent"
-                    Grid.Column="6"
-                    BorderThickness="0,0,0,1">
-              <TextBlock TextWrapping="Wrap" Text="Parent(s) hashs" />
-            </Border>
-          </Grid>
+      <Border Classes="gitextensions-grid-frame">
+        <Grid RowDefinitions="Auto,*">
+            <Grid>
+              <Border Classes="gitextensions-list-header-cell" Padding="0"
+                      BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
+                      BorderThickness="0,0,1,1">
+                <compat:SelectAllCheckBox x:Name="columnIsLostObjectSelected" Classes="gitextensions-grid-check"
+                                         HorizontalAlignment="Center"
+                                         VerticalAlignment="Center" />
+              </Border>
+              <Border Classes="gitextensions-list-header-cell" x:Name="columnDate"
+                      Grid.Column="1"
+                      BorderThickness="0,0,1,1">
+                <TextBlock Text="Date" />
+              </Border>
+              <Border Classes="gitextensions-list-header-cell" x:Name="columnType"
+                      Grid.Column="2"
+                      BorderThickness="0,0,1,1">
+                <TextBlock Text="Type" />
+              </Border>
+              <Border Classes="gitextensions-list-header-cell" x:Name="columnSubject"
+                      Grid.Column="3"
+                      BorderThickness="0,0,1,1">
+                <TextBlock Text="Subject" />
+              </Border>
+              <Border Classes="gitextensions-list-header-cell" x:Name="columnAuthor"
+                      Grid.Column="4"
+                      BorderThickness="0,0,1,1">
+                <TextBlock Text="Author" />
+              </Border>
+              <Border Classes="gitextensions-list-header-cell" x:Name="columnHash"
+                      Grid.Column="5"
+                      BorderThickness="0,0,1,1">
+                <TextBlock Text="Hash" />
+              </Border>
+              <Border Classes="gitextensions-list-header-cell" x:Name="columnParent"
+                      Grid.Column="6"
+                      BorderThickness="0,0,0,1">
+                <TextBlock TextWrapping="Wrap" Text="Parent(s) hashs" />
+              </Border>
+            </Grid>
 
-        <ListBox x:Name="Warnings"
-                 Classes="gitextensions-dense-items gitextensions-data-grid-rows"
-                 Grid.Row="1"
-                 SelectionMode="Single"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
-            <ListBox.ContextMenu>
-              <wf:ContextMenuStrip x:Name="mnuLostObjects">
-                <MenuItem x:Name="mnuLostObjectView" Header="View">
-                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ViewFile}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem x:Name="mnuLostObjectsCreateTag" Header="Create tag" HotKey="Ctrl+T">
-                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.TagCreate}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem x:Name="mnuLostObjectsCreateBranch" Header="Create branch" HotKey="Ctrl+B">
-                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BranchCreate}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem x:Name="copyHashToolStripMenuItem" Header="Copy object hash">
-                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CopyToClipboard}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem x:Name="copyParentHashToolStripMenuItem" Header="Copy parent hash">
-                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CopyToClipboard}" /></MenuItem.Icon>
-                </MenuItem>
-                <MenuItem x:Name="saveAsToolStripMenuItem" Header="Save as..." HotKey="Ctrl+S">
-                  <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.SaveAs}" /></MenuItem.Icon>
-                </MenuItem>
-              </wf:ContextMenuStrip>
-            </ListBox.ContextMenu>
-        </ListBox>
-      </Grid>
+          <ListBox x:Name="Warnings"
+                   Classes="gitextensions-dense-items gitextensions-data-grid-rows"
+                   Grid.Row="1"
+                   SelectionMode="Single"
+                   ScrollViewer.HorizontalScrollBarVisibility="Auto">
+              <ListBox.ContextMenu>
+                <wf:ContextMenuStrip x:Name="mnuLostObjects">
+                  <MenuItem x:Name="mnuLostObjectView" Header="View">
+                    <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ViewFile}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem x:Name="mnuLostObjectsCreateTag" Header="Create tag" HotKey="Ctrl+T">
+                    <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.TagCreate}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem x:Name="mnuLostObjectsCreateBranch" Header="Create branch" HotKey="Ctrl+B">
+                    <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BranchCreate}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem x:Name="copyHashToolStripMenuItem" Header="Copy object hash">
+                    <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CopyToClipboard}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem x:Name="copyParentHashToolStripMenuItem" Header="Copy parent hash">
+                    <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.CopyToClipboard}" /></MenuItem.Icon>
+                  </MenuItem>
+                  <MenuItem x:Name="saveAsToolStripMenuItem" Header="Save as..." HotKey="Ctrl+S">
+                    <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.SaveAs}" /></MenuItem.Icon>
+                  </MenuItem>
+                </wf:ContextMenuStrip>
+              </ListBox.ContextMenu>
+          </ListBox>
+        </Grid>
+      </Border>
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 

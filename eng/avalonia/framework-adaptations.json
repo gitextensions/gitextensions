@@ -26,14 +26,14 @@
       "source": "src/plugins/DeleteUnusedBranches/CheckBoxHeaderCellEventArgs.cs",
       "twin": "src/plugins/DeleteUnusedBranches/DeleteUnusedBranchesForm.axaml.cs",
       "sourceSha256": "c38176f3a926afcecfd0900096c1c7bc604305a31607f371e607b4f1a738a8a7",
-      "twinSha256": "25b26c3e8def4888dbcd1809bdc599d5e6741ed6c26f16de1d4c6cbf0bb891bf",
+      "twinSha256": "338ca8d1c5e0a574e6751b1e84257b6a6e013044eea1a6df1ce33d8b2207f81e",
       "rationale": "The Avalonia checkbox supplies IsCheckedChanged. CheckBoxHeader_OnCheckBoxClicked reads checkBoxHeaderCell.IsChecked directly, replacing the WinForms event wrapper and its Checked property."
     },
     {
       "source": "src/plugins/DeleteUnusedBranches/DataGridViewCheckBoxHeaderCell.cs",
       "twin": "src/plugins/DeleteUnusedBranches/DeleteUnusedBranchesForm.axaml",
       "sourceSha256": "389aafc4e77c22f5774542dd3034563c97d84ef0887df9f5799e01ef3213724e",
-      "twinSha256": "43bbd5690cf9a78c0d68e073ac5e5b1cb8c41cd307c91762265a5a97b5dcdcdc",
+      "twinSha256": "78d9beacd25670c6ab20686d92ee2b9e3b303497d7ff820e7900ef879a0d1fa2",
       "rationale": "The Avalonia list has a separate header. Its named checkBoxHeaderCell CheckBox owns hit testing and painting in place of DataGridViewColumnHeaderCell.Paint and OnMouseClick."
     },
     {

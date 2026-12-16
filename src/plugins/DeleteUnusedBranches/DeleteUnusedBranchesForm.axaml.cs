@@ -177,6 +177,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
         Avalonia.Controls.CheckBox delete = new()
         {
+            Classes = { "gitextensions-grid-check" },
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             IsChecked = branch.Delete,
@@ -188,6 +189,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         row.Children.Add(CreateCell(branch.Date.ToString(), column: 2));
         row.Children.Add(CreateCell(branch.Author, column: 3));
         row.Children.Add(CreateCell(branch.Message, column: 4));
+        GitUI.Compat.ListGridLines.AddColumnDividers(row);
         return row;
 
         static TextBlock CreateCell(string text, int column)

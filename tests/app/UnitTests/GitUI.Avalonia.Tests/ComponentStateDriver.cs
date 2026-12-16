@@ -1691,8 +1691,11 @@ internal sealed class ComponentStateDriver(Window host)
                 Require(toggle.IsChecked == value, $"checked={value}");
                 bool marked = value != false;
                 bool mixedList = value is null && toggle.FindAncestorOfType<ListBox>()?.Classes.Contains("gitextensions-native-checked-list") == true;
-                Brush("indicator", indicator.Background, marked ? "NativeToggleSelected" : ControlBackground);
-                Brush("border", indicator.BorderBrush, marked ? "NativeToggleSelected" : "NativeToggleBorder");
+                bool grid = toggle.Classes.Contains("gitextensions-grid-check");
+                string selected = grid ? "GridCheckSelected" : "NativeToggleSelected";
+                string fill = marked ? selected : grid ? "GridCheckBackground" : ControlBackground;
+                Brush("indicator", indicator.Background, fill);
+                Brush("border", indicator.BorderBrush, marked ? selected : "NativeToggleBorder");
                 string? surface = toggle.Classes.Contains("gitextensions-reset-soft") ? "ResetSoft"
                     : toggle.Classes.Contains("gitextensions-reset-mixed") ? "ResetMixed"
                     : toggle.Classes.Contains("gitextensions-reset-hard") ? "ResetHard" : null;
@@ -1714,7 +1717,7 @@ internal sealed class ComponentStateDriver(Window host)
 
                 if (marked)
                 {
-                    Brush("marked glyph", Glyph(), mixedList ? "NativeToggleDisabledGlyph" : "HighlightForeground");
+                    Brush("marked glyph", Glyph(), mixedList ? "NativeToggleDisabledGlyph" : grid ? "GridCheckGlyph" : "HighlightForeground");
                 }
 
                 Hover(toggle,
@@ -1722,7 +1725,7 @@ internal sealed class ComponentStateDriver(Window host)
                     () => Brush("pressed", indicator.Background, marked ? "NativeToggleSelectedPressed" : "NativeTogglePressed"));
                 Focus(toggle, () =>
                 {
-                    Brush("focus", indicator.Background, marked ? "NativeToggleSelected" : ControlBackground);
+                    Brush("focus", indicator.Background, fill);
                     VerifyFocusCue();
                 });
                 Disable(toggle, () =>

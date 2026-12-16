@@ -34,7 +34,7 @@
     <Grid x:Name="splitContainer1"
           Grid.Row="1"
           RowDefinitions="270,0,*">
-      <Border Classes="gitextensions-section">
+      <Border Classes="gitextensions-grid-frame">
         <Grid RowDefinitions="Auto,*"
               ColumnDefinitions="*,70,50">
           <Border x:Name="FileNameA"
