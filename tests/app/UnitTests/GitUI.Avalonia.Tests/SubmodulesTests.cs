@@ -45,6 +45,7 @@ public sealed class SubmodulesTests
     public void FormSubmodules_should_construct_and_display_the_selected_submodule()
     {
         FormSubmodules form = new();
+        form.FindControl<Control>("groupBox1")!.Classes.Should().Contain("gitextensions-native-group-border");
         GitSubmoduleInfo first = new(
             "first",
             "externals/first",

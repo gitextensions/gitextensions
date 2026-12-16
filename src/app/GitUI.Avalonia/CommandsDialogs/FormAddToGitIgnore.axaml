@@ -34,7 +34,7 @@
                Grid.Row="0"
                TabIndex="13">
           <ListBox x:Name="_NO_TRANSLATE_Preview"
-                   Classes="gitextensions-native-list-items"
+                   Classes="gitextensions-native-list-items gitextensions-compact-list gitextensions-settings-list-frame"
                    Margin="0,0,0,3"
                    TabIndex="2" />
         </Panel>
@@ -47,7 +47,9 @@
                      TabIndex="11"
                      Text="(matched files count)" />
         </Panel>
+        <!-- The first WinForms sibling (the docked preview) is in front. -->
         <Border x:Name="noMatchPanel"
+                ZIndex="-1"
                 Grid.Row="0"
                 Width="233"
                 Height="26"

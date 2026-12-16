@@ -13,11 +13,12 @@
       <Button x:Name="btnReset" Classes="gitextensions-dialog-action" Content="R_eset" />
       <Button x:Name="btnCancel" Classes="gitextensions-dialog-action" Content="_Cancel" IsDefault="True" IsCancel="True" />
     </StackPanel>
-    <CheckBox x:Name="cbDeleteNewFilesAndDirectories" DockPanel.Dock="Bottom" Margin="3,8,0,8"
+    <CheckBox x:Name="cbDeleteNewFilesAndDirectories" Classes="gitextensions-native-disabled-caption"
+              DockPanel.Dock="Bottom" Margin="3,8,0,8"
               Content="Also delete _new files and/or directories" />
     <TextBlock x:Name="lblDeleteHint" DockPanel.Dock="Bottom" Margin="0,8,0,8"
                Text="This will delete any uncommitted work." />
-    <TextBox x:Name="txtMessage" Classes="gitextensions-borderless-readonly"
+    <TextBox x:Name="txtMessage" Classes="gitextensions-borderless-readonly gitextensions-native-readonly-surface"
              AcceptsReturn="True" IsReadOnly="True" TextWrapping="Wrap"
              Text="Are you sure you want to reset your changes?" />
   </DockPanel>

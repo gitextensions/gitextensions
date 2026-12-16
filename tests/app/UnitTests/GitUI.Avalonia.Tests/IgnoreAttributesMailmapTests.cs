@@ -46,6 +46,9 @@ public sealed class IgnoreAttributesMailmapTests
 
         form.UpdateIgnorePreview([]);
         noMatchPanel.IsVisible.Should().BeTrue();
+        noMatchPanel.ZIndex.Should().BeLessThan(form.FindControl<Panel>("panel3")!.ZIndex);
+        preview.Classes.Should().Contain("gitextensions-settings-list-frame");
+        preview.Classes.Should().Contain("gitextensions-compact-list");
     }
 
     [AvaloniaTest]

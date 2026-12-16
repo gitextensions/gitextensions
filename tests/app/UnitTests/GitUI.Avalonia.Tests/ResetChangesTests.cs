@@ -34,6 +34,8 @@ public sealed class ResetChangesTests
     {
         using FormResetChanges form = new(hasExistingFiles: true, hasNewFiles: false, confirmationMessage: "First\nSecond");
 
+        form.cbDeleteNewFilesAndDirectories.Classes.Should().Contain("gitextensions-native-disabled-caption");
+        form.txtMessage.Classes.Should().Contain("gitextensions-native-readonly-surface");
         form.txtMessage.Text.Should().Be($"First{Environment.NewLine}Second");
         if ((form.Screens.ScreenFromWindow(form) ?? form.Screens.Primary) is { } screen)
         {
