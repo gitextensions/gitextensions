@@ -1150,7 +1150,7 @@
     "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
     "status": "functional",
     "basedOn": "58937dbe78448761e69f47d7170b991c511425ef",
-    "notes": "2026-10-02 verified working batch based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: Existing resolved brushes and icon/header dimensions now consume semantic shared declarations; product logic and metrics are unchanged. Existing source/visual/state/platform findings and uncaptured states remain open. Declaration extraction is pixel-neutral: 45 native100 cells across 15 views/light/dark/custom have zero structured and image findings. Three volatile relative-age Browse input pairs were replaced by an older-date external-fixture before/after proof; the original diagnostic remains retained. This proves extraction neutrality, not source-to-twin parity. Evidence: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/ Full six-axis parity remains incomplete. The active CheckSettings route supplies the checklist from the runtime settings host. The unused evaluation and rendering code has been removed. The portable checklist uses the same side-by-side registration condition as startup repair. Visual-style actions use the shared native dialog button template."
+    "notes": "2026-10-02 verified working batch based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: Existing resolved brushes and icon/header dimensions now consume semantic shared declarations; product logic and metrics are unchanged. Existing source/visual/state/platform findings and uncaptured states remain open. Declaration extraction is pixel-neutral: 45 native100 cells across 15 views/light/dark/custom have zero structured and image findings. Three volatile relative-age Browse input pairs were replaced by an older-date external-fixture before/after proof; the original diagnostic remains retained. This proves extraction neutrality, not source-to-twin parity. Evidence: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/ Full six-axis parity remains incomplete. The active CheckSettings route supplies the checklist from the runtime settings host. The unused evaluation and rendering code has been removed. The portable checklist uses the same side-by-side registration condition as startup repair. Status classes select the shared OtherColors palette dynamically so the checklist follows theme changes. Visual-style actions use the shared native dialog button template."
   },
   "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.Designer.cs": {
     "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml",
@@ -4205,7 +4205,7 @@
     "twin": "src/app/GitUI.Avalonia/UserControls/PictureBoxEx.cs",
     "status": "functional",
     "basedOn": "3e291d1798f267d8db6359d43e5f38f85f01f8e6",
-    "notes": "Avalonia seals Image.Render. The twin delegates native sizing and drawing to an Image it owns and catches drawing failures in its own Render override. The clear color resolves through the current theme. FileViewer owns the deferred fallback for the current image."
+    "notes": "Avalonia seals Image.Render. The twin delegates native sizing and drawing to an Image it owns and catches drawing failures in its own Render override. The clear color resolves through the current theme. FileViewer owns the deferred fallback for the current image. The failed image paint uses the shared system Window brush."
   },
   "src/app/GitUI/UserControls/RevisionGrid/CellStyle.cs": {
     "status": "windowsOnly",
@@ -4354,7 +4354,7 @@
     "twin": "src/app/GitUI.Avalonia/UserControls/WaitSpinner.cs",
     "status": "functional",
     "basedOn": "136d2f5e7b6876b0f334d17d89b36ef40eeaaf0a",
-    "notes": "Preserves the 11-dot, 30-fps animation and resolved ControlDarkDark color with native Avalonia rendering. P8.6g.1 proves the timer advances only while enabled and stops through the product property boundary; exact rendered geometry/color/state closure remains P8.6g.3. Restores the original per-control brush ramp with immutable Avalonia brushes. A change to the resolved ControlDarkDark resource replaces the ramp before rendering the next frame."
+    "notes": "Preserves the 11-dot, 30-fps animation and resolved ControlDarkDark color with native Avalonia rendering. P8.6g.1 proves the timer advances only while enabled and stops through the product property boundary; exact rendered geometry/color/state closure remains P8.6g.3. Restores the original per-control brush ramp with immutable Avalonia brushes. A change to the resolved ControlDarkDark resource replaces the ramp before rendering the next frame. A detached spinner resolves the same ControlDarkDark theme role as an attached spinner."
   },
   "src/app/GitUI/UserControls/WatermarkComboBox.cs": {
     "twin": "src/app/GitUI.Avalonia/UserControls/WatermarkComboBox.cs",

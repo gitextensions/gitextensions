@@ -556,6 +556,10 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsResetSoftBackgroundBrush", resetSoft);
         SetBrush(resources, "GitExtensionsResetMixedBackgroundBrush", resetMixed);
         SetBrush(resources, "GitExtensionsResetHardBackgroundBrush", resetHard);
+        SetBrush(resources, "GitExtensionsValidSettingBackgroundBrush", resetSoft);
+        SetBrush(resources, "GitExtensionsValidSettingForegroundBrush", ResolveThemeTextColor(resetSoft));
+        SetBrush(resources, "GitExtensionsWarningSettingBackgroundBrush", resetMixed);
+        SetBrush(resources, "GitExtensionsWarningSettingForegroundBrush", ResolveThemeTextColor(resetMixed));
         SetBrush(resources, "GitExtensionsInvalidSettingBackgroundBrush", resetHard);
         SetBrush(resources, "GitExtensionsInvalidSettingForegroundBrush", ResolveThemeTextColor(resetHard));
         SetBrush(resources, "GitExtensionsSettingReadOnlyBackgroundBrush", isDark ? textInputBackground : control);

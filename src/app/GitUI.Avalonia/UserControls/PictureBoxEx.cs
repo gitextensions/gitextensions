@@ -2,8 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using GitUI.Compat;
-using GitUI.Theming;
-using Color = Avalonia.Media.Color;
 using KnownColor = System.Drawing.KnownColor;
 using Size = Avalonia.Size;
 
@@ -77,9 +75,7 @@ internal sealed class PictureBoxEx : Control
         }
         catch (Exception ex)
         {
-            Color window = AvaloniaThemeResources.ToMediaColor(
-                AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, KnownColor.Window));
-            context.FillRectangle(new SolidColorBrush(window), new Rect(Bounds.Size));
+            context.FillRectangle(AvaloniaThemeResources.ResolveSystemBrush(KnownColor.Window), new Rect(Bounds.Size));
             PaintFailed?.Invoke(this, ex);
         }
     }

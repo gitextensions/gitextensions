@@ -267,6 +267,21 @@ internal sealed partial record ThemeInspection(string[] Views, string[] Issues, 
         => value.IsKind(SyntaxKind.NullLiteralExpression)
             || (value is InvocationExpressionSyntax invocation
                 && Name(invocation.Expression) is "GetThemeColor" or "ResolveAppColor" or "ResolveSystemColor")
+            || (value is InvocationExpressionSyntax { ArgumentList.Arguments: [{ Expression: var argument }] } call
+                && call.Expression.ToString() switch
+                {
+                    "AvaloniaThemeResources.ToMediaColor" => argument is InvocationExpressionSyntax nested
+                        && nested.Expression.ToString() is "AvaloniaThemeResources.ResolveSystemColor"
+                            or "AvaloniaThemeResources.ResolveAppColor" or "AvaloniaThemeResources.GetThemeColor"
+                        && IsShared(argument),
+                    "AvaloniaThemeResources.GetThemeBrush" => argument is LiteralExpressionSyntax { Token.Value: string key }
+                        && ThemeReference().IsMatch("{DynamicResource " + key + "}"),
+                    "AvaloniaThemeResources.ResolveSystemBrush" => argument is MemberAccessExpressionSyntax role
+                        && role.Expression.ToString() is "KnownColor" or "System.Drawing.KnownColor"
+                        && Enum.TryParse(role.Name.Identifier.ValueText, out System.Drawing.KnownColor known)
+                        && System.Drawing.Color.FromKnownColor(known).IsSystemColor,
+                    _ => false,
+                })
             || (value is ObjectCreationExpressionSyntax { ArgumentList.Arguments: [{ Expression: var color }] }
                 && IsShared(color));
 

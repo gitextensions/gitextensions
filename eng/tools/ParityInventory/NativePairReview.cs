@@ -9,6 +9,7 @@ internal sealed class NativePairReview
 {
     private readonly Dictionary<string, string[]> _issues = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string[]> _layout = new(StringComparer.Ordinal);
+    private readonly HashSet<(string View, string Source)> _drawings = [];
 
     internal NativePairReview(string repository, string path)
     {
@@ -26,6 +27,10 @@ internal sealed class NativePairReview
             string view = CompositionEvidence.ReadString(review, "view");
             _issues.Add(view, Validate(repository, head, review));
             _layout.Add(view, Findings(review, "layout"));
+            foreach (string source in ReviewedDrawings(review))
+            {
+                _drawings.Add((view, source));
+            }
         }
     }
 
@@ -41,6 +46,21 @@ internal sealed class NativePairReview
     }
 
     internal bool Contains(string view) => _issues.ContainsKey(view);
+
+    internal bool ShowsDrawing(string view, string source) => _drawings.Contains((view, source));
+
+    // A consumer can instantiate a renderer without displaying its content. Both captures
+    // must identify the same source explicitly, and Validate still checks each pair.
+    internal static IEnumerable<string> ReviewedDrawings(JsonObject review)
+    {
+        if (review["pairs"] is not JsonArray { Count: 2 } pairs)
+        {
+            return [];
+        }
+
+        return CompositionEvidence.ReadStrings(pairs[0]!.AsObject(), "drawings")
+            .Intersect(CompositionEvidence.ReadStrings(pairs[1]!.AsObject(), "drawings"), StringComparer.Ordinal);
+    }
 
     internal string[] LayoutFindings(string view) => _layout.GetValueOrDefault(view) ?? [];
 
