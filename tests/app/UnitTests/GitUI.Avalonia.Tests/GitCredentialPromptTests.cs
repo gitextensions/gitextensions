@@ -3,15 +3,62 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Platform;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.Compat;
 using GitUI;
+using NSubstitute;
 
 namespace GitExtensionsTests;
 
 [TestFixture]
 public sealed class GitCredentialPromptTests
 {
+    [Test]
+    public Task Askpass_should_follow_platform_theme_changes()
+        => DedicatedHeadlessTestSession.RunAsync(() =>
+        {
+            GitCredentialPromptApplication app = Application.Current.Should().BeOfType<GitCredentialPromptApplication>().Which;
+            Window window = GitCredentialPromptApplication.CreatePrompt("Username for example.invalid", _ => { }, _ => { });
+            try
+            {
+                window.Show();
+                IPlatformSettings settings = app.PlatformSettings!;
+                foreach (PlatformThemeVariant variant in new[] { PlatformThemeVariant.Light, PlatformThemeVariant.Dark, PlatformThemeVariant.Light })
+                {
+                    PlatformColorValues colors = new() { ThemeVariant = variant };
+                    settings.GetColorValues().Returns(colors);
+                    settings.ColorValuesChanged += Raise.Event<EventHandler<PlatformColorValues>>(settings, colors);
+                    Dispatcher.UIThread.RunJobs();
+                    ThemeVariant expected = variant == PlatformThemeVariant.Light ? ThemeVariant.Light : ThemeVariant.Dark;
+                    app.ActualThemeVariant.Should().Be(expected);
+                    window.ActualThemeVariant.Should().Be(expected);
+                    window.GetVisualDescendants().OfType<TextBox>().Single().ActualThemeVariant.Should().Be(expected);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            return Task.CompletedTask;
+        }, () => AppBuilder.Configure(() => new GitCredentialPromptApplication("Username for example.invalid"))
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions())
+            .AfterPlatformServicesSetup(_ =>
+            {
+                // The headless backend has no desktop preference switch. Replace its settings in this isolated session.
+                IPlatformSettings settings = Substitute.For<IPlatformSettings>();
+                settings.GetColorValues().Returns(new PlatformColorValues());
+                Type locator = typeof(AvaloniaLocator);
+                object current = locator.GetProperty("CurrentMutable")!.GetValue(null)!;
+                IPlatformSettings original = (IPlatformSettings)locator.GetMethod("GetService")!.Invoke(current, [typeof(IPlatformSettings)])!;
+                settings.HotkeyConfiguration.Returns(original.HotkeyConfiguration);
+                object binding = locator.GetMethod("Bind")!.MakeGenericMethod(typeof(IPlatformSettings)).Invoke(current, null)!;
+                binding.GetType().GetMethod("ToConstant")!.MakeGenericMethod(typeof(IPlatformSettings)).Invoke(binding, [settings]);
+            }));
+
     [AvaloniaTest]
     [TestCase("Username for 'https://example.invalid': ", false, false)]
     [TestCase("Password for 'https://fixture@example.invalid': ", true, false)]
