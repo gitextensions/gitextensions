@@ -14,12 +14,16 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GitExtensions.Plugins.Relea
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GitExtensions.Plugins.GitStatistics", "..\..\src\plugins\Statistics\GitStatistics\GitExtensions.Plugins.GitStatistics.csproj", "{2DB174B8-7D81-486D-955B-DD95D22BF164}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BugReporter.Avalonia", "..\..\src\app\BugReporter.Avalonia\BugReporter.Avalonia.csproj", "{5D2DCC0D-3F30-4695-BC97-F6F1C329EF10}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{5D2DCC0D-3F30-4695-BC97-F6F1C329EF10}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5D2DCC0D-3F30-4695-BC97-F6F1C329EF10}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{45B48612-8AAC-4599-91BB-E13864FD0B59}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{45B48612-8AAC-4599-91BB-E13864FD0B59}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{45B48612-8AAC-4599-91BB-E13864FD0B59}.Release|Any CPU.ActiveCfg = Release|Any CPU

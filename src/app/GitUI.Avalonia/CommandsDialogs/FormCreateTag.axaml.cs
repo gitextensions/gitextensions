@@ -74,7 +74,9 @@ public sealed partial class FormCreateTag : GitModuleForm
     private void FormCreateTag_Load(object sender, EventArgs e)
     {
         textBoxTagName.Focus();
-        _currentRemote = Module.GetCurrentRemote();
+
+        // The previewer opens the window without a repository.
+        _currentRemote = IsDesignMode ? "origin" : Module.GetCurrentRemote();
         if (string.IsNullOrEmpty(_currentRemote))
         {
             _currentRemote = "origin";

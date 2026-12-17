@@ -17,6 +17,7 @@
         Margin="8"
         RowDefinitions="Auto,150,245,*">
     <TextBlock x:Name="_NO_TRANSLATE_BranchInfo"
+               compat:DesignPreview.SampleText="Reset branch 'main' to revision:"
                Margin="4,0"
                Text="##Reset branch '{0}' to:" />
 

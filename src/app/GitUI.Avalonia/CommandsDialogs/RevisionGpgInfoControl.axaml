@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="GitUI.CommandsDialogs.RevisionGpgInfoControl"
+             Design.Width="380" Design.Height="110"
              Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
              Focusable="True"
              FocusAdorner="{x:Null}"

@@ -103,6 +103,9 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(DesignTimeBuild)' == 'true' or '$(BuildAvaloniaDesigner)' == 'true'">
+    <!-- Expose the linked reporter's directory to the previewer without building another assembly. -->
+    <ProjectReference Include="..\BugReporter.Avalonia\BugReporter.Avalonia.csproj"
+                      BuildReference="false" />
     <ProjectReference Update="..\..\plugins\**\*.csproj"
                       ReferenceOutputAssembly="true" />
   </ItemGroup>

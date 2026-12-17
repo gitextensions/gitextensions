@@ -9,6 +9,7 @@
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormPull"
+        Design.Width="941" Design.Height="525"
         Width="674"
         Height="525"
         MinWidth="674"

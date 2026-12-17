@@ -38,6 +38,39 @@ public sealed partial class PreviewabilityTests
         || DedicatedHeadlessTestSession.IsChildFor($"{typeof(PreviewabilityTests).FullName}.{nameof(Theme_audit_should_measure_each_view_in_three_themes)}")
         || DedicatedHeadlessTestSession.IsChildFor($"{typeof(PreviewabilityTests).FullName}.{nameof(State_audit_should_measure_the_realized_controls_in_each_view)}");
 
+    [AvaloniaTest]
+    public void Designer_should_open_repository_dialogs_without_commands()
+    {
+        bool originalDesignMode = Design.IsDesignMode;
+        SetDesignMode(true);
+        try
+        {
+            using GitUI.CommandsDialogs.FormPull pull = new();
+            GitUI.Help.HelpImageDisplayUserControl help = pull.FindControl<GitUI.Help.HelpImageDisplayUserControl>("PanelLeftImage")!;
+            help.Image1.Should().NotBeNull();
+            help.Width.Should().BeGreaterThanOrEqualTo(help.FindControl<HyperlinkButton>("linkLabelHide")!.Width);
+
+            using GitUI.CommandsDialogs.FormCreateTag tag = new();
+            using FormResetCurrentBranch reset = new();
+            tag.Show();
+            reset.Show();
+            try
+            {
+                tag.FindControl<CheckBox>("pushTag")!.Content.Should().Be("Push tag to 'origin'");
+                reset.FindControl<TextBlock>("_NO_TRANSLATE_BranchInfo")!.Text.Should().Be("Reset branch 'main' to revision:");
+            }
+            finally
+            {
+                reset.Close();
+                tag.Close();
+            }
+        }
+        finally
+        {
+            SetDesignMode(originalDesignMode);
+        }
+    }
+
     [Test]
     [Category("P0_8B")]
     public Task Design_preview_audit_should_report_each_view() => DedicatedHeadlessTestSession.RunAsync(
