@@ -252,7 +252,7 @@
     ]
   },
   "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": {
-    "sha256": "6F9EAFA7E34428D18CEC0343DC0ACA4D9A9A9AA4200EA808D27D20C2DECB0D36",
+    "sha256": "28BCCD2CECD676DD1FC6414188E946354D3CF1A9A8D34057AC7023A44F36F6BF",
     "sources": {
       "src/app/GitUI/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": "59F2CDB8DB5B96CB99078B1010EDCF1295663F3B03E5E5DDE4371025F054D703"
     },
@@ -263,14 +263,14 @@
       "596 untraced paint refBrush",
       "599 untraced paint fill",
       "717 untraced paint new SolidColorBrush(ToMediaColor(GitRef is null ? AppColor.OtherTag.GetThemeColor() : GetHeadColor(GitRef)))",
-      "723 untraced paint new SolidColorBrush(\n            ToMediaColor(ThemingColorHelper.Lerp(ToDrawingColor(RefBrush), DrawingColor.Black, 0.25F)))",
-      "724 untraced paint DrawingColor.Black",
-      "726 untraced paint new SolidColorBrush(\n            ToMediaColor(ThemingColorHelper.Lerp(\n                ToDrawingColor(RefBrush),\n                ToDrawingColor(CapsuleBackgroundBrush),\n                Fill ? 0.83F : 0.5F)))",
-      "957 untraced paint DrawingColor.FromArgb(solid.Color.A, solid.Color.R, solid.Color.G, solid.Color.B)",
-      "957 untraced paint solid.Color.A",
-      "957 untraced paint solid.Color.B",
-      "957 untraced paint solid.Color.G",
-      "957 untraced paint solid.Color.R"
+      "724 untraced paint new SolidColorBrush(\n            ToMediaColor(ThemingColorHelper.Lerp(ToDrawingColor(RefBrush), DrawingColor.Black, 0.25F)))",
+      "725 untraced paint DrawingColor.Black",
+      "727 untraced paint new SolidColorBrush(\n            ToMediaColor(ThemingColorHelper.Lerp(\n                ToDrawingColor(RefBrush),\n                ToDrawingColor(CapsuleBackgroundBrush),\n                Fill ? 0.83F : 0.5F)))",
+      "958 untraced paint DrawingColor.FromArgb(solid.Color.A, solid.Color.R, solid.Color.G, solid.Color.B)",
+      "958 untraced paint solid.Color.A",
+      "958 untraced paint solid.Color.B",
+      "958 untraced paint solid.Color.G",
+      "958 untraced paint solid.Color.R"
     ]
   },
   "src/app/GitUI.Avalonia/UserControls/WaitSpinner.cs": {
@@ -361,7 +361,7 @@
     "sha256": "C5A4A2E89623BAA999D9CAB9AC2811FF949481F782C66A321707044C7C6B6A68",
     "sources": {
       "src/app/GitUI/UserControls/RevisionGrid/RefLabelIconRenderer.cs": "EF5504687A1CC524876E43CA2508E2A05DB8D72743762AF34E0F02BA434F02DE",
-      "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": "6F9EAFA7E34428D18CEC0343DC0ACA4D9A9A9AA4200EA808D27D20C2DECB0D36"
+      "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": "28BCCD2CECD676DD1FC6414188E946354D3CF1A9A8D34057AC7023A44F36F6BF"
     },
     "reason": "The icon receives the active reference color from RevisionGridRefRenderer.DrawRef. The stroke preserves that solid color.",
     "expressions": [

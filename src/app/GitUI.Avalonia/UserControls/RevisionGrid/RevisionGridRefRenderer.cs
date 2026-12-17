@@ -718,6 +718,7 @@ internal static class RevisionGridRefRenderer
 
         public IBrush CapsuleBackgroundBrush
             => GetResourceBrush(AvaloniaThemeResources.KnownColorPrefix + System.Drawing.KnownColor.Window + "Brush")
+                ?? GetResourceBrush("GitExtensionsPanelBackgroundBrush")
                 ?? AvaloniaThemeResources.ResolveSystemBrush(System.Drawing.KnownColor.Window);
 
         internal IBrush TextBrush => new SolidColorBrush(
