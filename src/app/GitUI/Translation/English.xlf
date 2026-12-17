@@ -5591,6 +5591,10 @@ command "git help shortlog"</source>
         <source>&amp;Prune deleted worktrees</source>
         <target />
       </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
+        <target />
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormMergeBranch" source-language="en">
