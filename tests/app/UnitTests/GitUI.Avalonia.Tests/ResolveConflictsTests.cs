@@ -49,7 +49,8 @@ public sealed class ResolveConflictsTests
     [TestCase(false, false)]
     [TestCase(true, false)]
     [TestCase(false, true)]
-    public async Task OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(bool closeDuringMerge, bool closeDuringBinaryWarning)
+    [TestCase(false, false, 69)]
+    public async Task OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(bool closeDuringMerge, bool closeDuringBinaryWarning, int exitCode = 0)
     {
         string root = Path.Combine(Path.GetTempPath(), "GitExtensions.HostMerge-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -158,10 +159,17 @@ public sealed class ResolveConflictsTests
                     form.Close();
                 }
 
-                toolExit.SetResult(0);
+                toolExit.SetResult(exitCode);
                 using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
                 File.ReadAllText(file).Should().Be("resolved by host\n");
+                if (exitCode == 69)
+                {
+                    module.GitExecutable.GetOutput("ls-files -u").Should().NotBeEmpty();
+                    _messageBoxes.Messages.Should().HaveCount(GitExtensions.Platform.AppPlatform.IsFlatpak ? 1 : 0);
+                    return;
+                }
+
                 if (closeDuringMerge)
                 {
                     module.GitExecutable.GetOutput("ls-files -u").Should().NotBeEmpty();
@@ -1101,6 +1109,100 @@ public sealed class ResolveConflictsTests
         MergeConflictHandler.HandleMergeConflicts(commands, owner: null, offerCommit: false, offerUpdateSubmodules: true);
 
         commands.Received(1).UpdateSubmodules(null);
+    }
+
+    [AvaloniaTest]
+    [TestCase("KeepBase", "CheckForBaseRevision")]
+    [TestCase("KeepLocal", "CheckForLocalRevision")]
+    [TestCase("KeepRemote", "CheckForRemoteRevision")]
+    public void Desktop_route_should_open_and_delete_the_missing_conflict_side(string preference, string check)
+    {
+        using GitModuleTestHelper repository = new(nameof(ResolveConflictsTests));
+        GitModule module = repository.Module;
+        const string fileName = "sample.txt";
+        string path = Path.Combine(module.WorkingDir, fileName);
+        File.WriteAllText(path, "content");
+        module.GitExecutable.RunCommand("add -- sample.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit -qm base").Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        ConflictData item = CreateConflict(fileName, preference != "KeepBase", preference != "KeepLocal", preference != "KeepRemote");
+        form.ConflictedFiles.Items.Add(item);
+        form.ConflictedFiles.SelectedIndex = 0;
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        using DesktopRouteTests.RecordingShell shell = new();
+        typeof(FormResolveConflicts).GetMethod("openToolStripMenuItem_Click", flags)!.Invoke(form, [form, EventArgs.Empty]);
+        shell.Targets.Should().ContainSingle().Which.Should().Be(path);
+
+        FieldInfo result = typeof(FormResolveConflicts).GetField("_solveMergeConflictDialogResult", flags)!;
+        result.SetValue(form, Enum.Parse(result.FieldType, preference));
+        typeof(FormResolveConflicts).GetField("_solveMergeConflictApplyToAll", flags)!.SetValue(form, true);
+        typeof(FormResolveConflicts).GetField("_solveMergeConflictDialogCheckboxText", flags)!.SetValue(form, "Apply to all");
+        typeof(FormResolveConflicts).GetMethod(check, flags)!.Invoke(form, [item]);
+        File.Exists(path).Should().BeFalse();
+        module.GitExecutable.GetOutput("ls-files -- sample.txt").Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void Desktop_route_should_use_the_native_document_script_only_on_Windows()
+    {
+        using GitModuleTestHelper repository = new(nameof(ResolveConflictsTests));
+        GitModule module = repository.Module;
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormResolveConflicts form = new(commands, offerCommit: false);
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        string directory = Path.Join(Path.GetDirectoryName(WinFormsShims.Application.ExecutablePath), "Diff-Scripts");
+        string scriptName = $"test-{Guid.NewGuid():N}.js";
+        string script = Path.Join(directory, scriptName);
+        Dictionary<string, string> scripts = (Dictionary<string, string>)typeof(FormResolveConflicts).GetField("_mergeScripts", flags)!.GetValue(form)!;
+        scripts[".doc"] = scriptName;
+        string[] sides = ["base", "local", "remote"];
+        string[] paths = [.. sides.Select(side => Path.Join(module.WorkingDir, side))];
+        File.WriteAllText(Path.Join(module.WorkingDir, "sample.doc"), "work tree");
+        foreach (string side in paths)
+        {
+            File.WriteAllText(side, "conflict side");
+        }
+
+        // WScript rejects long relative paths before resolving '..'. Use the normal script directory.
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(directory);
+            File.WriteAllText(script, """WScript.CreateObject("Scripting.FileSystemObject").CreateTextFile(WScript.Arguments(0) + ".seen").Close();""");
+        }
+
+        try
+        {
+            object? handled = typeof(FormResolveConflicts).GetMethod("TryMergeWithScript", flags)!
+                .Invoke(form, ["sample.doc", paths[0], paths[1], paths[2]]);
+            handled.Should().Be(OperatingSystem.IsWindows());
+            if (OperatingSystem.IsWindows())
+            {
+                string marker = Path.Join(module.WorkingDir, "sample.doc.seen");
+                SpinWait.SpinUntil(() => File.Exists(marker), TimeSpan.FromSeconds(10)).Should().BeTrue();
+            }
+        }
+        finally
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                File.Delete(script);
+            }
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            _messageBoxes.Messages.First().Should().Contain(scriptName);
+            _messageBoxes.Messages.Should().HaveCount(3);
+            paths.Should().OnlyContain(path => !File.Exists(path));
+        }
+        else
+        {
+            _messageBoxes.Messages.Should().BeEmpty();
+            paths.Should().OnlyContain(path => File.Exists(path));
+        }
     }
 
     private static (IGitUICommands Commands, IGitModule Module) CreateCommands()

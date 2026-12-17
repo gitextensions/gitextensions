@@ -17,12 +17,43 @@ namespace GitExtensionsTests;
 public sealed class GitStatusMonitorTests
 {
     [AvaloniaTest]
+    [Platform("Win")]
+    public void Desktop_route_should_watch_the_worktree_for_a_WSL_git_link()
+    {
+        string? workTree = Environment.GetEnvironmentVariable("GE_TEST_WSL_LINK_WORKTREE");
+        if (string.IsNullOrEmpty(workTree))
+        {
+            Assert.Ignore("Set GE_TEST_WSL_LINK_WORKTREE to a WSL directory containing a .git directory symlink.");
+        }
+
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        string git = Path.Join(workTree, ".git");
+        Directory.Exists(git).Should().BeFalse();
+        GitCommands.PathUtil.IsWslLink(git).Should().BeTrue();
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(workTree!);
+        module.WorkingDirGitDir.Returns(git);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using GitStatusMonitor monitor = new(source, () => true);
+        GetGitDirWatcher(monitor).Path.Should().Be(workTree);
+        GetSubmodulesPath(monitor).Should().Be(Path.Join(git, "modules"));
+
+        [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_submodulesPath")]
+        static extern ref string? GetSubmodulesPath(GitStatusMonitor monitor);
+    }
+
+    [AvaloniaTest]
     [TestCase("fsmonitor--daemon/cookies", true, true)]
     [TestCase("worktrees/linked/fsmonitor--daemon/cookies", true, true)]
     [TestCase("modules/group/module/fsmonitor--daemon/cookies", true, true)]
     [TestCase("nested/.git/fsmonitor--daemon/cookies", false, true)]
     [TestCase("fsmonitor--daemon/cookies-backup", true, false)]
-    public void Watcher_should_ignore_only_fsmonitor_cookie_events(string relativePath, bool gitDirectory, bool ignored)
+    [TestCase("nested/.git", false, true, "index.lock")]
+    [TestCase("nested/working", false, false, "index.lock")]
+    public void Watcher_should_ignore_only_fsmonitor_cookie_events(string relativePath, bool gitDirectory, bool ignored, string fileName = "cookie")
     {
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         string root = Directory.CreateTempSubdirectory("GitExtensions.Avalonia.FsMonitor-").FullName;
@@ -50,7 +81,7 @@ public sealed class GitStatusMonitorTests
 
             // Deliver the filesystem event through the monitor's actual watcher subscription.
             // Scheduling can be verified even when the test host cannot enable another native watcher.
-            RaiseCreated(watcher, new FileSystemEventArgs(WatcherChangeTypes.Created, directory, "cookie"));
+            RaiseCreated(watcher, new FileSystemEventArgs(WatcherChangeTypes.Created, directory, fileName));
 
             int scheduleChange = GetNextUpdateTime(monitor) - scheduledUpdate;
             if (ignored)

@@ -5220,6 +5220,103 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    public void Desktop_route_should_open_an_existing_file_or_recent_repository_in_its_own_directory([Values] bool recent)
+    {
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        string directory = Directory.CreateDirectory(Path.Join(_workingDirectory, "test repo")).FullName;
+        GitModule module = new(executors, directory.EnsureTrailingPathSeparator());
+        module.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
+        string file = recent ? Path.Join(_workingDirectory, "recent.gitext") : Path.Join(directory, "file.txt");
+        File.WriteAllText(file, recent ? directory : "content");
+        GitUICommands commands = new(_serviceContainer, new GitModule(executors, _workingDirectory));
+        FormBrowse? opened = null;
+        using IDisposable windowOpened = Window.WindowOpenedEvent.AddClassHandler<FormBrowse>((window, _) => opened = window);
+        try
+        {
+            commands.RunCommand(recent ? ["gitextensions", "openrepo", file] : ["gitextensions", file]).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            opened.Should().NotBeNull();
+            Path.TrimEndingDirectorySeparator(opened!.UICommands.Module.WorkingDir).Should().Be(directory);
+        }
+        finally
+        {
+            opened?.Close();
+            (opened as IDisposable)?.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Desktop_route_should_return_the_selected_path_and_preserve_outside_files()
+    {
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory.EnsureTrailingPathSeparator());
+        module.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
+        string tracked = Path.Join(module.WorkingDir, "tracked.txt");
+        File.WriteAllText(tracked, "text");
+        module.GitExecutable.RunCommand("add tracked.txt").Should().BeTrue();
+        module.GitExecutable.RunCommand("-c user.name=Tester -c user.email=test@example.org commit -qm tracked").Should().BeTrue();
+        GitUICommands commands = new(_serviceContainer, module);
+        string outside = typeof(FormBrowseTests).Assembly.Location;
+        MethodInfo normalize = typeof(GitUICommands).GetMethod("NormalizeFileName", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        normalize.Invoke(commands, [outside]).Should().Be(outside.Replace('\\', '/'));
+        normalize.Invoke(commands, [tracked]).Should().Be("tracked.txt");
+
+        string? patchDirectory = null;
+        Exception? error = null;
+        using IDisposable patch = Window.WindowOpenedEvent.AddClassHandler<FormApplyPatch>((window, _) =>
+        {
+            patchDirectory = window.FindControl<RadioButton>("PatchDirMode")!.IsChecked == true
+                ? window.FindControl<TextBox>("PatchDir")!.Text
+                : null;
+            Dispatcher.UIThread.Post(() => window.Close());
+        });
+        commands.StartApplyPatchDialog(null, module.WorkingDir).Should().BeTrue();
+        patchDirectory.Should().Be(module.WorkingDir);
+
+        using IDisposable search = Window.WindowOpenedEvent.AddClassHandler<SearchWindow<string>>((window, args) =>
+        {
+            Dispatcher.UIThread.Post(() => { _ = SelectFileAsync(); });
+
+            async Task SelectFileAsync()
+            {
+                try
+                {
+                    SearchControl<string> control = window.GetLogicalDescendants().OfType<SearchControl<string>>().Single();
+                    window.KeyTextInput("tracked");
+                    Dispatcher.UIThread.RunJobs();
+                    await control.PendingSearch.WaitAsync(TimeSpan.FromSeconds(8));
+                    window.PressKey(Key.Enter, PhysicalKey.Enter);
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+                finally
+                {
+                    if (window.IsVisible)
+                    {
+                        window.Close();
+                    }
+                }
+            }
+        });
+        TextWriter saved = Console.Out;
+        using StringWriter output = new();
+        try
+        {
+            Console.SetOut(output);
+            bool result = commands.GetTestAccessor().RunCommandBasedOnArgument(["", "searchfile"]);
+            error.Should().BeNull();
+            result.Should().BeTrue();
+        }
+        finally
+        {
+            Console.SetOut(saved);
+        }
+
+        output.ToString().Should().Contain(tracked);
+    }
+
+    [AvaloniaTest]
     [Platform("Linux")]
     [TestCase(false)]
     [TestCase(true)]

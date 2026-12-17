@@ -10,6 +10,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Platform;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -125,6 +126,71 @@ public sealed class GourcePluginTests
             launched.WorkingDirectory.Should().Be(module.WorkingDir);
             form.PathToGource.Should().Be(hostProgram);
             form.GourceArguments.Should().Be("--hide filenames");
+            _messageBoxes.Messages.Should().BeEmpty();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Desktop_route_should_use_the_extracted_Gource_executable_only_on_Windows()
+    {
+        GourcePlugin plugin = new();
+        IGitPluginSettingsContainer container = Substitute.For<IGitPluginSettingsContainer>();
+        container.GetSettingsSource().Returns(new DictionarySettingsSource());
+        plugin.SettingsContainer = container;
+        PlatformToolLocator.TestAccessor.Current = new(TerminalPlatform.Windows, _ => false, _ => null, _ => [], [], [], isFlatpak: false);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(CreateRepository());
+        using MemoryStream data = new();
+        using (ZipArchive archive = new(data, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            using StreamWriter writer = new(archive.CreateEntry("gource.exe").Open());
+            writer.Write("fixture");
+        }
+
+        RecordingHttpHandler handler = new(request => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = request.RequestUri!.AbsoluteUri.EndsWith("/latest", StringComparison.Ordinal)
+                ? new StringContent("{\"assets\":[{\"name\":\"gource-1.0.win64.zip\",\"browser_download_url\":\"https://example.invalid/gource.zip\"}]}")
+                : new ByteArrayContent(data.ToArray())
+        });
+        using HttpClient client = new(handler);
+        _messageBoxes.Result = WinFormsShims.DialogResult.Yes;
+        string? executable = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<GourceStart>((form, _) =>
+        {
+            executable = form.GetTestAccessor().GourcePath.Text;
+            Dispatcher.UIThread.Post(() => form.Close());
+        });
+        string? temp = Environment.GetEnvironmentVariable("TMP");
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Environment.SetEnvironmentVariable("TMP", _workingDirectory);
+                Path.TrimEndingDirectorySeparator(Path.GetTempPath()).Should().BeEquivalentTo(_workingDirectory);
+            }
+
+            plugin.Execute(new GitUIEventArgs(ownerForm: null, commands), client).Should().BeFalse();
+        }
+        finally
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                Environment.SetEnvironmentVariable("TMP", temp);
+            }
+        }
+
+        handler.Requests.Should().HaveCount(OperatingSystem.IsWindows() ? 2 : 0);
+        File.Exists(Path.Join(_workingDirectory, "gource.zip")).Should().BeFalse();
+        if (OperatingSystem.IsWindows())
+        {
+            executable.Should().Be(Path.Join(_workingDirectory, "gource", "gource.exe"));
+            File.ReadAllText(executable!).Should().Be("fixture");
+            _messageBoxes.Messages.Should().HaveCount(3);
+        }
+        else
+        {
+            executable.Should().BeNullOrEmpty();
             _messageBoxes.Messages.Should().BeEmpty();
         }
     }
@@ -441,6 +507,7 @@ public sealed class GourcePluginTests
         using (ZipArchive archive = ZipFile.Open(archivePath, ZipArchiveMode.Create))
         {
             WriteEntry("gource.exe", "binary");
+            WriteEntry("assets/font.txt", "glyphs");
             WriteEntry("settings.ini", "ignored");
             WriteEntry("../escape.txt", "blocked");
 
@@ -454,6 +521,7 @@ public sealed class GourcePluginTests
         GourcePluginTestSupport.Accessor.UnZipFiles(null, archivePath, outputDirectory, deleteZipFile: true);
 
         File.ReadAllText(Path.Combine(outputDirectory, "gource.exe")).Should().Be("binary");
+        File.ReadAllText(Path.Join(outputDirectory, "assets", "font.txt")).Should().Be("glyphs");
         File.Exists(Path.Combine(outputDirectory, "settings.ini")).Should().BeFalse();
         File.Exists(Path.Combine(_workingDirectory, "escape.txt")).Should().BeFalse();
         File.Exists(archivePath).Should().BeFalse();

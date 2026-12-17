@@ -3168,6 +3168,77 @@ public sealed class FormCommitTests
         }
     }
 
+    [AvaloniaTest]
+    public async Task Desktop_route_should_reset_soft_and_keep_the_index()
+    {
+        GitModule module = CreateRepositoryWithStagedAndUnstagedChanges();
+        string previous = module.RevParse("HEAD").ToString();
+        module.GitExecutable.RunCommand("commit --quiet -m second").Should().BeTrue();
+        AppSettings.DontConfirmAmend.Value = true;
+        FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            await WaitForCountsAsync(unstaged, 1, staged, 0);
+            form.GetTestAccessor().ResetSoft.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            await WaitForCountsAsync(unstaged, 1, staged, 1);
+            module.RevParse("HEAD").ToString().Should().Be(previous);
+            staged.GitItemStatuses.Single().Name.Should().Be("tracked.txt");
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Desktop_route_should_generate_the_staged_submodule_log_and_open_the_commit_guide()
+    {
+        using DesktopRouteTests.RecordingShell shell = new();
+        GitModule module = CreateCleanRepository();
+        string path = Path.Join(_workingDirectory, "component");
+        Directory.CreateDirectory(path);
+        GitModule child = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), path);
+        child.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
+        child.SetSetting("user.name", "Submodule Author");
+        child.SetSetting("user.email", "author@example.invalid");
+        child.GitExecutable.RunCommand("commit --allow-empty --quiet -m base").Should().BeTrue();
+        File.WriteAllText(Path.Join(_workingDirectory, ".gitmodules"), "[submodule \"component\"]\n\tpath = component\n\turl = ./component\n");
+        module.GitExecutable.RunCommand("add -- .gitmodules component").Should().BeTrue();
+        module.GitExecutable.RunCommand("commit --quiet -m component").Should().BeTrue();
+        child.GitExecutable.RunCommand("commit --allow-empty --quiet -m update-component").Should().BeTrue();
+        module.GitExecutable.RunCommand("add -- component").Should().BeTrue();
+
+        FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 0, form.FindControl<FileStatusList>("Staged")!, 1);
+            DropDownButton history = form.FindControl<DropDownButton>("commitMessageToolStripMenuItem")!;
+            MenuFlyout flyout = (MenuFlyout)history.Flyout!;
+            flyout.ShowAt(history);
+            Dispatcher.UIThread.RunJobs();
+            flyout.Items.OfType<MenuItem>().Single(item => item.Name == "generateListOfChangesInSubmodulesChangesToolStripMenuItem")
+                .RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            flyout.Hide();
+            form.GetTestAccessor().Message.Text.Should().Contain("Submodule component updated").And.Contain("update-component");
+
+            form.PopulateCommitTemplates();
+            MenuFlyout templates = (MenuFlyout)form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!.Flyout!;
+            MenuItem conventional = templates.Items.OfType<MenuItem>().Last(item => item.Items.OfType<MenuItem>().Any());
+            conventional.Items.OfType<MenuItem>().Last().RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            shell.Targets.Should().ContainSingle().Which.Should().Be("https://www.conventionalcommits.org");
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
     private GitModule CreateRepositoryWithStagedAndUnstagedChanges()
     {
         GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);

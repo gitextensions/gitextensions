@@ -51,7 +51,14 @@ public sealed class FormUpdatesTests
         form.UpdateLabel.Text.Should().Be("There is a new version 99.1 of Git Extensions available");
         form.linkChangeLog.IsVisible.Should().BeTrue();
         form.linkDirectDownload.IsVisible.Should().BeTrue();
-        GetField<string>(form, "_updateUrl").Should().Contain("GitExtensions-");
+        string architecture = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+        string downloadUrl = $"https://example.test/GitExtensions-{architecture}-99.1.msi";
+        GetField<string>(form, "_updateUrl").Should().Be(downloadUrl);
+        using DesktopRouteTests.RecordingShell shell = new();
+        accessor.LaunchUrl(FormUpdates.LaunchType.DirectDownload);
+        shell.Targets.Should().Equal(OperatingSystem.IsWindows() && !AppSettings.IsPortable()
+            ? downloadUrl
+            : "https://github.com/gitextensions/gitextensions/releases");
         form.btnUpdateNow.IsVisible.Should().Be(
             OperatingSystem.IsWindows() && !AppSettings.IsPortable());
         accessor.linkRequiredNetRuntime.IsVisible.Should().Be(OperatingSystem.IsWindows());
