@@ -305,12 +305,13 @@ internal sealed class ComponentStateDriver(Window host)
         DatePicker? date = button.TemplatedParent as DatePicker;
         bool conflicts = button.Classes.Contains("gitextensions-merge-conflicts");
         bool checklist = button.Classes.Contains("checklist-status");
+        bool commandLink = button.Classes.Contains("gitextensions-command-link");
         // The config page uses non-focusable, transparent help images.
         bool help = !button.Focusable && button.Name?.StartsWith("pic", StringComparison.Ordinal) == true
             && button.FindAncestorOfType<GitUI.CommandsDialogs.SettingsDialog.Pages.GitConfigAdvancedSettingsPage>() is not null;
-        Brush("enabled", Background(), help ? "Transparent" : conflicts ? "MergeConflictsBackground" : date is not null ? TextBackground : clear ? "WindowBackground"
+        Brush("enabled", Background(), commandLink ? "WindowBackground" : help ? "Transparent" : conflicts ? "MergeConflictsBackground" : date is not null ? TextBackground : clear ? "WindowBackground"
             : splitPart ? "Transparent" : native || button.TemplatedParent is SplitButton ? "NativeButtonBackground" : ControlBackground);
-        Brush("caption", button.Foreground, conflicts ? "MergeConflictsForeground" : date is not null ? WindowText : ControlForeground);
+        Brush("caption", button.Foreground, commandLink ? "XhtmlLinkForeground" : conflicts ? "MergeConflictsForeground" : date is not null ? WindowText : ControlForeground);
         Hover(button, () =>
         {
             Brush("hover", Background(), help ? "Transparent" : checklist ? "ChecklistStatusHover" : clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
@@ -634,8 +635,9 @@ internal sealed class ComponentStateDriver(Window host)
                     Disable(spacer, () => Require(!spacer.IsEffectivelyEnabled && spacer.Background is null, "disabled spacer"));
                     break;
                 case TextBlock label:
-                    Brush("enabled", label.Foreground, WindowText);
-                    Disable(label, () => Brush("disabled inherited text", label.Foreground, WindowText));
+                    string labelText = label.Classes.Contains("gitextensions-task-heading") ? "TaskHeading" : WindowText;
+                    Brush("enabled", label.Foreground, labelText);
+                    Disable(label, () => Brush("disabled inherited text", label.Foreground, labelText));
                     break;
                 case UserControl view:
                     string viewText = view is RepositoryList ? RepositoryText : WindowText;
@@ -1234,6 +1236,11 @@ internal sealed class ComponentStateDriver(Window host)
                 // Supply real containers to an empty typed list without fabricating a domain object for its row template.
                 object[] sample = list switch
                 {
+                    ListBox grid when grid.Classes.Contains("gitextensions-cell-select") =>
+                    [
+                        new GitExtensions.Plugins.FindLargeFiles.GitObject("abc1234", "first.txt", 100, "first"),
+                        new GitExtensions.Plugins.FindLargeFiles.GitObject("def5678", "second.txt", 200, "second"),
+                    ],
                     ComboBox { IsEditable: true } => ["A", "B"],
                     ComboBox => [new ComboBoxItem { Content = "A" }, new ComboBoxItem { Content = "B" }],
                     _ => [new ListBoxItem { Content = "A" }, new ListBoxItem { Content = "B" }],
@@ -1312,7 +1319,9 @@ internal sealed class ComponentStateDriver(Window host)
                 {
                     SelectedItem(item, list);
                     ContentPresenter caption = Part<ContentPresenter>(item, "PART_ContentPresenter");
-                    list.SelectedIndex = -1;
+                    // An AlwaysSelected grid deselects a cell by selecting another row.
+                    list.SelectedIndex = list is ListBox box && box.SelectionMode.HasFlag(SelectionMode.AlwaysSelected)
+                        ? (index + 1) % count : -1;
                     Layout();
                     bool tile = item.Classes.Contains("repository-tile");
                     Brush("unselected foreground", caption.Foreground, tile || item.Classes.Contains("repository-group") ? RepositoryText : WindowText);
@@ -1354,6 +1363,7 @@ internal sealed class ComponentStateDriver(Window host)
     {
         ComboBox? owner = list as ComboBox;
         bool grid = list?.Classes.Contains("gitextensions-data-grid-rows") == true;
+        bool cell = list?.Classes.Contains("gitextensions-cell-select") == true;
         bool nativeList = list?.Classes.Contains("gitextensions-native-list-items") == true;
         bool suggestions = list?.Classes.Contains("gitextensions-directory-suggestions") == true;
         bool standard = list?.Classes.Contains("gitextensions-native-list-box-selection") == true;
@@ -1384,6 +1394,9 @@ internal sealed class ComponentStateDriver(Window host)
             item is TreeViewItem ? "PART_HeaderPresenter" : "PART_ContentPresenter");
         Border? tree = explorer ? Part<Border>(item, "PART_NativeSelectionBorder")
             : item is TreeViewItem && !nativeTree ? Part<Border>(item, "PART_LayoutRoot") : null;
+        Border? selection = cell
+            ? item.GetVisualDescendants().OfType<Border>().Single(border => border.Classes.Contains("gitextensions-cell-highlight"))
+            : tree;
         Require(item.Classes.Contains(":selected"), "selected");
         // A ComboBox keeps keyboard focus in its edit while the popup highlights the item.
         GitUI.UserControls.CaseSensitiveComboBox? completion = list is { Name: "Suggestions", Focusable: false }
@@ -1410,13 +1423,24 @@ internal sealed class ComponentStateDriver(Window host)
         Focus(target, () =>
         {
             Require(item.IsEffectivelyVisible && item.Bounds.Height > 0, "visible selection");
-            Brush("selected foreground", caption.Foreground, foreground);
-            Brush("selected background", tree?.Background ?? caption.Background, active);
+            if (cell)
+            {
+                TextBlock selected = item.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Classes.Contains("gitextensions-current-cell"));
+                Brush("selected cell foreground", selected.Foreground, foreground);
+                Brush("other cells", caption.Background, "WindowBackground");
+                Brush("other cell text", caption.Foreground, WindowText);
+            }
+            else
+            {
+                Brush("selected foreground", caption.Foreground, foreground);
+            }
+
+            Brush("selected background", selection?.Background ?? caption.Background, active);
             Hover(item,
-                () => Brush("selected hover", tree?.Background ?? caption.Background, active),
-                () => Brush("selected pressed", tree?.Background ?? caption.Background, active));
+                () => Brush("selected hover", selection?.Background ?? caption.Background, active),
+                () => Brush("selected pressed", selection?.Background ?? caption.Background, active));
         });
-        Brush("inactive selection", tree?.Background ?? caption.Background, inactive);
+        Brush("inactive selection", selection?.Background ?? caption.Background, inactive);
         if (item.Classes.Contains("repository-tile"))
         {
             // The native owner-drawn tile paints its content rectangle, leaving the presenter transparent.
@@ -1559,7 +1583,9 @@ internal sealed class ComponentStateDriver(Window host)
                 : text.Classes.Contains("gitextensions-control-light-edit") ? "KnownColorControlLight"
                 : text.Classes.Contains("gitextensions-control-edit") ? "KnownColorControl"
                 : text.Classes.Contains("gitextensions-info-edit") ? "KnownColorInfo" : null;
-            string background = editor is not null ? "CommitEditorBackground" : fixedFill ?? (transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground);
+            // The editable system combo supplies a separate fill inside the arrow well. The read-only edit inherits it.
+            bool systemEdit = text.TemplatedParent is ComboBox combo && combo.Classes.Contains("gitextensions-system-combo");
+            string background = systemEdit ? TextBackground : editor is not null ? "CommitEditorBackground" : fixedFill ?? (transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground);
             Require(!text.IsReadOnly, "editable");
             Brush("editable", border.Background, background);
             string foreground = text.Classes.Contains("winforms-watermark") ? "KnownColorGrayText"

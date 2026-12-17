@@ -1172,7 +1172,9 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeComboTextBrush}" />
   </Style>
   <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True] /template/ TextBox#PART_EditableTextBox">
-    <!-- The native edit sits inside the frame. Keep the text position stable during interaction. -->
+    <!-- An embedded edit must fit inside the frame even when the standalone minimum exceeds the combo height. -->
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="Margin" Value="1,1,0,1" />
   </Style>
   <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True]:not(:disabled):not(:pointerover):not(:pressed) /template/ TextBox#PART_EditableTextBox">
@@ -1926,6 +1928,7 @@
        on the presenter in its current foreground, including the pressed and disabled states. -->
   <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{Binding $self.Foreground}" />
+    <Setter Property="CornerRadius" Value="0" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
   <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter TextBlock">
@@ -3385,8 +3388,10 @@
                    ToggleButton.gitextensions-toolbar-button:pressed /template/ compat|NativeToolStripButtonChrome#PART_NativeToolStripButtonChrome">
     <Setter Property="IsPressed" Value="True" />
   </Style>
-  <Style Selector="Button.gitextensions-command-link">
+  <Style Selector="Button.gitextensions-command-link:not(:disabled)">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-command-link">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     <Setter Property="Padding" Value="8,5" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />

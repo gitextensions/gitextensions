@@ -44,10 +44,15 @@ public sealed class FrameworkControlParityTests
             GetColor(system.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "ContentPresenter").Foreground)
                 .Should().Be(GetResourceColor("GitExtensionsNativeComboTextBrush", theme));
             system.IsEditable = true;
+            system.Height = 21;
+            host.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
             GetColor(Chrome(system).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
             TextBox inner = Find<TextBox>(system, "PART_EditableTextBox");
             inner.Margin.Should().Be(new Thickness(1, 1, 0, 1));
+            Point origin = inner.TranslatePoint(default, system)!.Value;
+            origin.Y.Should().BeGreaterThanOrEqualTo(1);
+            (origin.Y + inner.Bounds.Height).Should().BeLessThanOrEqualTo(system.Bounds.Height - 1);
             GetColor(inner.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
             GetColor(progress.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeProgressForegroundBrush", theme));
             if (dark)
@@ -61,6 +66,7 @@ public sealed class FrameworkControlParityTests
                 .Which.Location.Should().Be(TextDecorationLocation.Underline);
             ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
             caption.BorderThickness.Should().Be(new Thickness(0, 0, 0, 1));
+            caption.CornerRadius.Should().Be(new CornerRadius(0));
             GetColor(caption.BorderBrush).Should().Be(GetColor(caption.Foreground));
             Chrome(flat).BorderThickness.Should().Be(new Thickness(0));
             Find<TextBox>(flat, "PART_EditableTextBox").Focus().Should().BeTrue();

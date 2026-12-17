@@ -272,7 +272,9 @@ public sealed partial class PreviewabilityTests
                 new InvalidRepositoryRemover().ShowDeleteInvalidRepositoryDialog("missing").Should().BeFalse();
             }
 
-            Content.Should().BeOfType<Grid>();
+            DockPanel layout = Content.Should().BeOfType<DockPanel>().Which;
+            layout.Children.OfType<Grid>().Should().ContainSingle();
+            layout.Children.OfType<Border>().Should().ContainSingle(border => border.Classes.Contains("gitextensions-task-footer"));
         }
 
         public Type Service { get; }

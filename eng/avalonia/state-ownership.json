@@ -209,7 +209,7 @@
   },
   "src/app/GitUI/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs": {
     "reason": "ShellExtensionManager handles infrastructure services or stored data. It owns no control or visual state.",
-    "sha256": "dd34506ab73b7ae48518e97d511cb25d4de517747b6ecc484f8eb8a347268e9c"
+    "sha256": "7f45a8f1a65dc2ca209ebf7c921ff2eab3b21750305bd9ea72789146aa8310e3"
   },
   "src/app/GitUI/ConsoleEmulation/ConsoleEmulatorsRegistry.cs": {
     "reason": "ConsoleEmulatorsRegistry handles infrastructure services or stored data. It owns no control or visual state.",
@@ -897,7 +897,7 @@
   },
   "src/plugins/Gource/GourcePlugin.cs": {
     "reason": "GourcePlugin resolves executable settings, downloads and launches Gource. GourceStart and the shared prompt own the controls. The plugin entry point has no visual state.",
-    "sha256": "cfd1203f205a5ddda64123b878ef1e1140b9ef34d75f6804f14e169da2482eff"
+    "sha256": "018d74253e5834f5feb1e4734bdf1fcde102656ff81fc2f3c59a18dc9e6f0528"
   },
   "src/app/BugReporter/Program.cs": {
     "reason": "Program decodes the command-line error payload and hands it to BugReportForm. That form owns the controls. The entry point has no visual state.",
