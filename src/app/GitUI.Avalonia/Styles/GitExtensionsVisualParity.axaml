@@ -221,6 +221,8 @@
       <SolidColorBrush x:Key="GitExtensionsRebaseDropBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsBranchSearchBorderBrush" Color="LightGray" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
+      <SolidColorBrush x:Key="GitExtensionsNativeComboFaceBrush" Color="White" />
+      <SolidColorBrush x:Key="GitExtensionsNativeComboTextBrush" Color="Black" />
       <SolidColorBrush x:Key="GitExtensionsSystemLinkForegroundBrush" Color="Blue" />
       <SolidColorBrush x:Key="GitExtensionsChecklistStatusHoverBrush" Color="#C0C0FF" />
       <SolidColorBrush x:Key="GitExtensionsFileFilterRemovedBrush" Color="#FF0000" />
@@ -424,6 +426,8 @@
                            Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsPlaceholderForegroundBrush" Color="#99000000" />
           <SolidColorBrush x:Key="GitExtensionsSeparatorBackgroundBrush" Color="#66000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionBackgroundBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBackgroundBrush" Color="#CCE8FF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBorderBrush" Color="#0078D4" />
@@ -693,6 +697,8 @@
                            Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsPlaceholderForegroundBrush" Color="#99F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsSeparatorBackgroundBrush" Color="#66F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionBackgroundBrush" Color="#626262" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBackgroundBrush" Color="#626262" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBorderBrush" Color="#60CDFF" />
@@ -713,7 +719,7 @@
           <SolidColorBrush x:Key="GitExtensionsDialogControlsBackgroundBrush" Color="#383838" />
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#2E2E2E" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#2E2E2E" />
-          <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#2864B4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressTrackBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#282828" />
@@ -776,7 +782,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeSecondaryButtonDisabledForegroundBrush" Color="#CCCCCC" />
           <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#CCCCCC" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#3B3B3B" />
-          <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabUnselectedBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabSelectedBackgroundBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#202020" />
@@ -1156,6 +1162,27 @@
     <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
     <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
   </Style>
+  <!-- The system drop-down face excludes the nested text edit. Keep its own theme and input states. -->
+  <Style Selector="ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboFaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ PathIcon#DropDownGlyph,
+                   ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ ContentControl#ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeComboTextBrush}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True] /template/ TextBox#PART_EditableTextBox">
+    <!-- The native edit sits inside the frame. Keep the text position stable during interaction. -->
+    <Setter Property="Margin" Value="1,1,0,1" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True]:not(:disabled):not(:pointerover):not(:pressed) /template/ TextBox#PART_EditableTextBox">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+  </Style>
+  <!-- FlatStyle.Flat omits the idle frame while keeping the native editor's input states. -->
+  <Style Selector="ComboBox.gitextensions-flat-combo:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="1" />
+  </Style>
   <Style Selector="ComboBox.gitextensions-native-editable-list[IsEditable=True]:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
     <!-- An idle drop-down uses the list surface. The focused edit keeps its native focus rim. -->
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
@@ -1163,6 +1190,9 @@
   </Style>
   <Style Selector="ComboBox[IsEditable=True]:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboFocusBorderBrush}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-branch-picker:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
   </Style>
   <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                    Button:pressed /template/ ContentPresenter#PART_ContentPresenter,
@@ -1891,6 +1921,12 @@
   <Style Selector="HyperlinkButton">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
+  </Style>
+  <!-- AccessText can suppress the underline with the access-key cues. Draw the LinkLabel rule
+       on the presenter in its current foreground, including the pressed and disabled states. -->
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{Binding $self.Foreground}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
   <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter TextBlock">
     <Setter Property="TextDecorations" Value="Underline" />
@@ -2682,6 +2718,12 @@
   <Style Selector="TreeView.gitextensions-explorer-tree:focus-within TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeTreeSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="TreeView.gitextensions-dialog-tree:focus-within TreeViewItem:selected /template/ Border#PART_NativeSelectionBorder">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDialogTreeSelectionBackgroundBrush}" />
+  </Style>
+  <Style Selector="TreeView.gitextensions-dialog-tree:focus-within TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDialogTreeSelectionForegroundBrush}" />
   </Style>
   <Style Selector="TreeView.gitextensions-explorer-tree:not(:focus-within) TreeViewItem:selected /template/ Border#PART_NativeSelectionBorder">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeInactiveSelectionBackgroundBrush}" />

@@ -26,6 +26,7 @@
                 RowDefinitions="29,29,Auto,*"
                 TabIndex="1">
             <ComboBox x:Name="_NO_TRANSLATE_comboBoxCommitTemplates"
+                      Classes="gitextensions-system-combo"
                       Grid.Row="0" Grid.ColumnSpan="2"
                       Height="23"
                       Margin="3"

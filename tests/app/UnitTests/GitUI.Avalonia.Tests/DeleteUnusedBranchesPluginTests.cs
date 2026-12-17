@@ -251,6 +251,9 @@ public sealed class DeleteUnusedBranchesPluginTests
             Button delete = form.FindControl<Button>("Delete")!;
             Button cancel = form.FindControl<Button>("Cancel")!;
             await WaitForRowsAsync(list, 2);
+            NumericUpDown age = form.FindControl<NumericUpDown>("olderThanDays")!;
+            age.IsKeyboardFocusWithin.Should().BeFalse();
+            age.GetVisualDescendants().OfType<TextBox>().Single().SelectedText.Should().BeNullOrEmpty();
             foreach (string name in new[]
             {
                 "useRegexFilter", "useRegexCaseInsensitive", "regexDoesNotMatch",

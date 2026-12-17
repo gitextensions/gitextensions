@@ -836,7 +836,8 @@ public partial class FileStatusList : GitModuleControl
             SelectFirstVisibleItem();
         }
 
-        if (!GetTarget().Focus())
+        // A constructor-time Focus has no window in WinForms. Only defer a request from a live tab.
+        if (!GetTarget().Focus() && TopLevel.GetTopLevel(this) is not null)
         {
             // Framework constraint: a newly selected tab lays out its native presenter after the focus request.
             Dispatcher.UIThread.Post(() => GetTarget().Focus(), DispatcherPriority.Loaded);

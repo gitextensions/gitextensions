@@ -28,10 +28,6 @@
         </Border>
       </Grid>
 
-      <ListBox x:Name="Submodules"
-               Classes="gitextensions-dense-items gitextensions-data-grid-rows"
-               Grid.Row="1" />
-
       <Button x:Name="AddSubmodule"
               Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
               Grid.Row="2"
@@ -39,6 +35,10 @@
               Width="162"
               HorizontalAlignment="Left"
               Content="Add submodule" />
+
+      <ListBox x:Name="Submodules"
+               Classes="gitextensions-dense-items gitextensions-data-grid-rows"
+               Grid.Row="1" />
     </Grid>
 
     <GridSplitter Grid.Column="1"

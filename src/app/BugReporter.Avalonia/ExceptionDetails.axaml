@@ -2,7 +2,7 @@
   <DockPanel>
     <controls:Label x:Name="exceptionLabel" DockPanel.Dock="Top" Text="Exception(s):" />
     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}" BorderThickness="1">
-      <TreeView x:Name="exceptionTreeView" Classes="gitextensions-native-tree gitextensions-explorer-tree gitextensions-hide-tree-selection" Height="60"
+      <TreeView x:Name="exceptionTreeView" Classes="gitextensions-native-tree gitextensions-explorer-tree gitextensions-hide-tree-selection gitextensions-dialog-tree" Height="60"
                 Background="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     </Border>
     <controls:Label x:Name="exceptionDetailsLabel" DockPanel.Dock="Top" Margin="0,16,0,0" Text="Exception Details (double click on items to see details):" />

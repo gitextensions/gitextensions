@@ -839,7 +839,10 @@ internal sealed class ComponentStateDriver(Window host)
             if (input is ComboBox selector)
             {
                 Brush("focus border", selector.BorderBrush, selector.IsEditable ? Highlight : "ControlBorder");
-                Brush("painted focus border", Part<Border>(selector, "Background").BorderBrush, selector.IsEditable ? "NativeComboFocusBorder" : "ControlBorder");
+                string border = selector.Classes.Contains("gitextensions-branch-picker")
+                    ? "NativeComboIdleBorder"
+                    : selector.IsEditable ? "NativeComboFocusBorder" : "ControlBorder";
+                Brush("painted focus border", Part<Border>(selector, "Background").BorderBrush, border);
             }
         });
         Disable(input, () =>
@@ -1362,6 +1365,8 @@ internal sealed class ComponentStateDriver(Window host)
             _ when item.Classes.Contains("repository-tile") || item.Classes.Contains("repository-group")
                 => ("Transparent", "Transparent", "NativeSelectionForeground"),
             ComboBoxItem => (Highlight, Highlight, "HighlightForeground"),
+            TreeViewItem when explorer && ownerTree!.Classes.Contains("gitextensions-dialog-tree")
+                => ("NativeDialogTreeSelectionBackground", "Transparent", "NativeDialogTreeSelectionForeground"),
             TreeViewItem when explorer => ("NativeTreeSelectionBackground",
                 ownerTree!.Classes.Contains("gitextensions-hide-tree-selection") ? "Transparent" : "NativeTreeInactiveSelectionBackground",
                 "NativeTreeSelectionForeground"),

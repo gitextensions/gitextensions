@@ -343,9 +343,16 @@ public sealed class CompositionEvidenceTests
         NativePairReview.ReviewedDrawings(review).Should().BeEmpty();
         second["drawings"] = new JsonArray("B.cs", "a.cs");
         NativePairReview.ReviewedDrawings(review).Should().Equal("B.cs");
+
+        JsonObject toolbar = new() { ["drawings"] = new JsonArray("C.cs") };
+        JsonArray extra = [new JsonObject { ["drawings"] = new JsonArray("A.cs", "C.cs") }, toolbar];
+        review["drawingReviews"] = new JsonArray(new JsonObject { ["pairs"] = extra });
+        NativePairReview.ReviewedDrawings(review).Should().Equal("B.cs", "C.cs");
     }
 
     [TestCase("reviewed", true)]
+    [TestCase("reused drawing", false)]
+    [TestCase("missing drawing", false)]
     [TestCase("missing pair", false)]
     [TestCase("same capture", false)]
     [TestCase("changed capture", false)]
@@ -411,6 +418,12 @@ public sealed class CompositionEvidenceTests
         }
 
         JsonObject review = new() { ["pairs"] = pairs };
+        if (difference is "reused drawing" or "missing drawing")
+        {
+            JsonArray captures = difference == "reused drawing" ? pairs.DeepClone().AsArray() : [];
+            review["drawingReviews"] = new JsonArray(new JsonObject { ["pairs"] = captures });
+        }
+
         bool valid = NativePairReview.Validate(temporary.Path, FixtureHead, review).Length == 0;
         valid.Should().Be(expected);
         if (difference is "layout" or "color" or "both")

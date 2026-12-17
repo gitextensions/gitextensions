@@ -171,7 +171,7 @@ internal static class AvaloniaThemeResources
         DrawingColor nativeTabBorder = isDark
             ? DrawingColor.FromArgb(59, 59, 59)
             : DrawingColor.FromArgb(229, 229, 229);
-        DrawingColor nativeTabSelectedBackground = isDark ? control : window;
+        DrawingColor nativeTabSelectedBackground = isDark ? controlLight : window;
         DrawingColor nativeTabPageBackground = isDark ? control : DrawingColor.FromArgb(249, 249, 249);
         DrawingColor highlight = ResolveSystemColor(settings, KnownColor.Highlight);
         DrawingColor highlightText = ResolveSystemColor(settings, KnownColor.HighlightText);
@@ -277,8 +277,8 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeLinkActiveBrush", DrawingColor.Red.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsControlErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(control));
 
-        // The native marquee uses the green visual style in light mode and the system highlight in dark mode.
-        SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? highlight : DrawingColor.FromArgb(15, 123, 15));
+        // The native marquee uses the green visual style in light mode and the window text color in dark mode.
+        SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? windowText : DrawingColor.FromArgb(15, 123, 15));
         SetBrush(resources, "GitExtensionsNativeProgressTrackBrush", isDark ? panel : DrawingColor.FromArgb(230, 230, 230));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
@@ -450,6 +450,10 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsSelectionForegroundBrush", windowText);
         SetBrush(resources, "GitExtensionsNativeEditSelectionBackgroundBrush", DrawingColor.FromArgb(0, 120, 215));
         SetBrush(resources, "GitExtensionsNativeEditBorderBrush", isDark ? windowText : controlDark);
+
+        // Native combo faces created with the system palette keep the system glyph and arrow well.
+        SetBrush(resources, "GitExtensionsNativeComboFaceBrush", ResolveNativeSystemColor(false, KnownColor.Window));
+        SetBrush(resources, "GitExtensionsNativeComboTextBrush", ResolveNativeSystemColor(false, KnownColor.WindowText));
         SetBrush(resources, "GitExtensionsNativeComboFocusBorderBrush", isDark ? windowText : highlight);
         SetBrush(resources, "GitExtensionsNativeComboIdleBorderBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDarkDark) : controlDark);
         SetBrush(resources, "GitExtensionsNativeEditFocusUnderlineBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
@@ -463,6 +467,10 @@ internal static class AvaloniaThemeResources
         // Native Explorer's image-based TREEVIEW selection is separate from CSS Highlight.
         NativeTreePaintPalette treeSelection = NativeTreePaintPalette.Resolve(isDark, ToMediaColor(panel));
         NativeTreePaintPalette treeInactiveSelection = NativeTreePaintPalette.Resolve(isDark, ToMediaColor(panel), inactive: true);
+
+        // Dialog trees retain the standard Windows selection in light mode and the dark Explorer theme.
+        SetBrush(resources, "GitExtensionsNativeDialogTreeSelectionBackgroundBrush", isDark ? treeSelection.Background : ToMediaColor(highlight));
+        SetBrush(resources, "GitExtensionsNativeDialogTreeSelectionForegroundBrush", isDark ? treeSelection.Foreground : ToMediaColor(highlightText));
         SetBrush(resources, "GitExtensionsNativeTreeSelectionBackgroundBrush", treeSelection.Background);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionForegroundBrush", treeSelection.Foreground);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionBorderBrush", treeSelection.Border);

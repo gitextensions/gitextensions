@@ -42,6 +42,7 @@
                                VerticalAlignment="Top"
                                ColumnDefinitions="*,Auto,*">
             <winFormsEvents:ComboBox x:Name="_NO_TRANSLATE_Branch"
+                      Classes="gitextensions-system-combo"
                       Height="21"
                       HorizontalAlignment="Stretch"
                       IsEditable="True" />

@@ -124,7 +124,8 @@ internal static class InputAccessibility
         {
             foreach (InputElement child in parent.GetLogicalChildren().OfType<InputElement>())
             {
-                if (!child.IsEffectivelyVisible || !child.IsEffectivelyEnabled || TopLevel.GetTopLevel(child) != window)
+                // MenuStrip and its titles enter through menu activation, never through the form's first tab stop.
+                if (child is Menu || !child.IsEffectivelyVisible || !child.IsEffectivelyEnabled || TopLevel.GetTopLevel(child) != window)
                 {
                     continue;
                 }

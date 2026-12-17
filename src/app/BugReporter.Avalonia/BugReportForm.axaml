@@ -1,12 +1,12 @@
 <compat:GitExtensionsFormBase xmlns="https://github.com/avaloniaui" xmlns:compat="clr-namespace:ResourceManager" xmlns:controls="clr-namespace:GitUI.Compat.WinFormsControls" xmlns:report="clr-namespace:BugReporter" xmlns:translation="clr-namespace:GitUI.Compat" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="BugReporter.BugReportForm" Width="558" Height="469" MinWidth="558" MinHeight="469" WindowStartupLocation="CenterScreen" Topmost="True" CanMinimize="False">
   <DockPanel Margin="4">
-    <controls:TableLayoutPanel x:Name="tableLayoutPanel1" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto,Auto" Margin="4,3,4,0">
-      <Button x:Name="btnCopy" Content="_Copy" HorizontalAlignment="Left" Classes="gitextensions-dialog-action" />
-      <Button x:Name="IgnoreButton" Grid.Column="1" Content="_Ignore" Classes="gitextensions-dialog-action" />
-      <Button x:Name="sendAndQuitButton" Grid.Column="2" Content="_Send and Quit" MinWidth="120" Classes="gitextensions-dialog-action" />
-      <HyperlinkButton x:Name="quitButton" Grid.Column="3" Content="_Quit" Classes="gitextensions-link" Margin="4,0" Padding="4,0" />
+    <controls:TableLayoutPanel x:Name="tableLayoutPanel1" TabIndex="1" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto,Auto" Margin="4,3,4,0">
+      <Button x:Name="btnCopy" TabIndex="0" Content="_Copy" HorizontalAlignment="Left" Classes="gitextensions-dialog-action" />
+      <Button x:Name="IgnoreButton" TabIndex="1" Grid.Column="1" Content="_Ignore" Classes="gitextensions-dialog-action" />
+      <Button x:Name="sendAndQuitButton" TabIndex="2" Grid.Column="2" Content="_Send and Quit" MinWidth="120" Classes="gitextensions-dialog-action" />
+      <HyperlinkButton x:Name="quitButton" TabIndex="3" Grid.Column="3" Content="_Quit" Classes="gitextensions-link" Margin="4,0" Padding="4,0" />
     </controls:TableLayoutPanel>
-    <TabControl x:Name="mainTabs" Classes="gitextensions-native-tabs" SelectedIndex="0">
+    <TabControl x:Name="mainTabs" TabIndex="0" Classes="gitextensions-native-tabs" SelectedIndex="0">
       <controls:TabPage x:Name="generalTabPage" Classes="gitextensions-dialog-tab" Header="General" Padding="3">
         <DockPanel>
           <controls:Panel x:Name="panel1" DockPanel.Dock="Top" Margin="0,0,0,3">
