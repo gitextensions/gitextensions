@@ -471,7 +471,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             _windowsJumpListManager?.Dispose();
             _gpgInfoSequence.Dispose();
             _worktreesDropDownSequence.Dispose();
-            if (_workTreeListProvider.IsValueCreated)
+
+            // _workTreeListProvider is only assigned in the constructor, so it can be null when
+            // the form is created without the constructor running to completion (e.g. the
+            // translation tooling instantiates translatable forms via reflection).
+            if (_workTreeListProvider is not null && _workTreeListProvider.IsValueCreated)
             {
                 _workTreeListProvider.Value.Dispose();
             }
