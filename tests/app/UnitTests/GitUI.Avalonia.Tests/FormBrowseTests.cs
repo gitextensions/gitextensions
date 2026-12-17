@@ -1926,8 +1926,15 @@ public sealed class FormBrowseTests
         settings.GetValue(options[2].Name).Returns("true");
         settings.GetValue(options[3].Name).Returns(fetchSubmodules ? "true" : "false");
         settings.GetValue(options[4].Name).Returns(onOpen ? "true" : "false");
+
+        // On Windows the process check also sees Git commands in unrelated repositories and other test hosts.
+        IGitModule scheduledModule = Substitute.For<IGitModule>();
+        scheduledModule.IsValidGitWorkingDir().Returns(module.IsValidGitWorkingDir());
+        scheduledModule.GetEffectiveSettings().Returns(module.GetEffectiveSettings());
+        scheduledModule.GitExecutable.Returns(module.GitExecutable);
+        scheduledModule.IsRunningGitProcess().Returns(interval == 0, false);
         IGitUICommands commands = Substitute.For<IGitUICommands>();
-        commands.Module.Returns(module);
+        commands.Module.Returns(scheduledModule);
         TaskCompletionSource refreshed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         commands.RepoChangedNotifier.When(notifier => notifier.Notify()).Do(_ => refreshed.TrySetResult());
 
@@ -1935,6 +1942,7 @@ public sealed class FormBrowseTests
         try
         {
             await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            scheduledModule.Received(interval == 0 ? 2 : 1).IsRunningGitProcess();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("show-ref") { "--verify", "--quiet", "refs/heads/scheduled" }).Should().BeTrue();
             if (remote is not null)
             {
