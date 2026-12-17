@@ -125,6 +125,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
         AvaloniaCheckBox delete = new()
         {
+            Classes = { "gitextensions-grid-check" },
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             IsChecked = gitObject.Delete,

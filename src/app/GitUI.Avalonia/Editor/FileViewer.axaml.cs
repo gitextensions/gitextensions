@@ -1327,7 +1327,6 @@ public partial class FileViewer : GitModuleControl
     {
         _viewMode = viewMode;
         _fileName = fileName;
-        TextEditor.Tag = fileName;
         _viewItem = item;
         _openWithDifftool = openWithDifftool;
         _deferShowFunc = null;

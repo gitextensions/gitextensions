@@ -196,6 +196,7 @@ public sealed class ModalDialogTests
         owner.Show();
         Window? closeTarget = null;
         Window? messageBox = null;
+        Border? footer = null;
         using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
         {
             if (messageBox is not null)
@@ -205,6 +206,7 @@ public sealed class ModalDialogTests
             }
 
             messageBox = dialog;
+            footer = dialog.GetVisualDescendants().OfType<Border>().SingleOrDefault(border => border.Classes.Contains("gitextensions-task-footer"));
             closeTarget = WindowsCloseRequests.FindModalForm();
             dialog.AnswerMessageBox(accept: true);
             owner.Close();
@@ -216,6 +218,9 @@ public sealed class ModalDialogTests
             .Should().Be(WinFormsShims.DialogResult.No);
         messageBox.Should().NotBeNull();
         closeTarget.Should().BeSameAs(messageBox);
+        messageBox!.RequestedThemeVariant.Should().Be(Avalonia.Styling.ThemeVariant.Light);
+        footer.Should().NotBeNull();
+        footer!.Background.Should().NotBeSameAs(messageBox.Background);
         owner.IsVisible.Should().BeFalse();
 
         int followUps = 0;

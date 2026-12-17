@@ -65,7 +65,22 @@
               <ToggleButton x:Name="TaskDetailsHeader"
                             HorizontalAlignment="Left"
                             Content="{TemplateBinding Header}"
-                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                <ToggleButton.Template>
+                  <ControlTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Border Width="18" Height="18" CornerRadius="9" BorderThickness="1"
+                              BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}">
+                        <Path x:Name="TaskChevron" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                              Data="M 0,0 L 4,4 8,0" />
+                      </Border>
+                      <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding Content}"
+                                        RecognizesAccessKey="True" />
+                    </StackPanel>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
               <ContentPresenter x:Name="PART_ContentPresenter"
                                 IsVisible="{TemplateBinding IsExpanded}"
                                 Content="{TemplateBinding Content}"
@@ -1230,14 +1245,24 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
   </Style>
-  <Style Selector="DatePicker.gitextensions-native-disabled-edit /template/ Rectangle#PART_FirstSpacer,
-                   DatePicker.gitextensions-native-disabled-edit /template/ Rectangle#PART_SecondSpacer">
-    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeGroupBoxBorderBrush}" />
-  </Style>
-  <Style Selector="DatePicker.gitextensions-native-disabled-edit /template/ TextBlock#PART_DayTextBlock,
-                   DatePicker.gitextensions-native-disabled-edit /template/ TextBlock#PART_MonthTextBlock,
-                   DatePicker.gitextensions-native-disabled-edit /template/ TextBlock#PART_YearTextBlock">
-    <Setter Property="Foreground" Value="{Binding $parent[DatePicker].Foreground}" />
+  <!-- Replace only the closed face. The DatePicker still opens its day/month/year flyout. -->
+  <Style Selector="DatePicker.gitextensions-native-disabled-edit /template/ Button#PART_FlyoutButton">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="1" Padding="3,0,6,0"
+                          Foreground="{Binding $parent[DatePicker].Foreground}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="3">
+            <TextBlock x:Name="LongDate" VerticalAlignment="Center"
+                       Text="{Binding $parent[DatePicker].SelectedDate, StringFormat='{}{0:D}'}" />
+            <Path Grid.Column="1" VerticalAlignment="Center"
+                  Fill="{Binding $parent[DatePicker].Foreground}" Data="M 0,0 H 8 L 4,4 Z" />
+          </Grid>
+        </ContentPresenter>
+      </ControlTemplate>
+    </Setter>
   </Style>
   <Style Selector="DatePicker.gitextensions-native-disabled-edit:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledDateForegroundBrush}" />
@@ -2382,7 +2407,7 @@
     <Setter Property="SelectionBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
     <Setter Property="SelectionForegroundBrush" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
   </Style>
-  <Style Selector="Window.gitextensions-task-dialog">
+  <Style Selector="Window.gitextensions-task-dialog, Window.gitextensions-message-box">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
@@ -2395,6 +2420,10 @@
   </Style>
   <Style Selector="Border.gitextensions-task-footer Expander">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsTaskExpander}" />
+  </Style>
+
+  <Style Selector="Expander /template/ ToggleButton#TaskDetailsHeader:checked /template/ Path#TaskChevron">
+    <Setter Property="RenderTransform" Value="rotate(180deg)" />
   </Style>
 
   <Style Selector="SelectableTextBlock.gitextensions-commit-message">
@@ -3411,6 +3440,24 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-command-link">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_NativeButtonChrome"
+                Padding="{TemplateBinding Padding}"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{DynamicResource GitExtensionsNativeButtonBorderBrush}"
+                BorderThickness="1" CornerRadius="4">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Path x:Name="CommandArrow" VerticalAlignment="Top" Margin="0,3,0,0"
+                  Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
+                  Data="M 0,5 H 12 M 7,0 L 12,5 7,10" />
+            <ContentPresenter Grid.Column="1" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                              RecognizesAccessKey="True" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     <Setter Property="Padding" Value="8,5" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />

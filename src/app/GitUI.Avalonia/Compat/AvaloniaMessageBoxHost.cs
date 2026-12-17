@@ -22,6 +22,9 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
             Window dialog = new()
             {
                 Title = caption ?? string.Empty,
+
+                // Like TaskDialog, Windows draws MessageBox with the system dialog palette.
+                RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
                 Icon = Properties.Images.ApplicationIcon,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 CanResize = false,
@@ -63,6 +66,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
             StackPanel messagePanel = new()
             {
                 Orientation = Orientation.Horizontal,
+                Margin = new Avalonia.Thickness(20),
                 Spacing = 16,
             };
             Avalonia.Controls.Control? messageIcon = DialogIconFactory.Create(icon);
@@ -80,12 +84,16 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
 
             dialog.Content = new StackPanel
             {
-                Margin = new Avalonia.Thickness(20),
-                Spacing = 16,
                 Children =
                 {
                     messagePanel,
-                    buttonPanel,
+                    new Border
+                    {
+                        Classes = { "gitextensions-task-footer" },
+                        Child = buttonPanel,
+                        Padding = new Avalonia.Thickness(12, 8),
+                        BorderThickness = new Avalonia.Thickness(0, 1, 0, 0),
+                    },
                 },
             };
 

@@ -210,7 +210,6 @@ public static class TaskDialog
                     Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(page.Verification.Text ?? string.Empty),
                     IsChecked = page.Verification.Checked,
                 };
-                footer.Children.Add(verification);
             }
 
             if (!string.IsNullOrEmpty(page.Footnote))
@@ -264,7 +263,15 @@ public static class TaskDialog
                 buttonPanel.Children.Add(button);
             }
 
-            if (buttonPanel.Children.Count > 0)
+            if (verification is not null)
+            {
+                Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 12 };
+                Grid.SetColumn(buttonPanel, 1);
+                row.Children.Add(verification);
+                row.Children.Add(buttonPanel);
+                footer.Children.Add(row);
+            }
+            else if (buttonPanel.Children.Count > 0)
             {
                 footer.Children.Add(buttonPanel);
             }

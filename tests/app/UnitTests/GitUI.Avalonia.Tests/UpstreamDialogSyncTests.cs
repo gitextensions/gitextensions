@@ -39,6 +39,7 @@ public sealed class UpstreamDialogSyncTests
         TaskDialogPage page = new()
         {
             Heading = "Operation failed",
+            Expander = new TaskDialogExpander { CollapsedButtonText = "Show", ExpandedButtonText = "Hide", Text = "Details" },
             Buttons = { new TaskDialogCommandLinkButton("Inspect"), TaskDialogButton.Cancel },
             Verification = new TaskDialogVerificationCheckBox { Text = "Remember" },
         };
@@ -54,6 +55,17 @@ public sealed class UpstreamDialogSyncTests
             Button command = window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("gitextensions-command-link"));
             window.TryFindResource("GitExtensionsXhtmlLinkForegroundBrush", ThemeVariant.Light, out object? link).Should().BeTrue();
             command.Foreground.Should().BeSameAs(link);
+            command.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single(path => path.Name == "CommandArrow")
+                .Stroke.Should().BeSameAs(link);
+            Expander details = footer.GetVisualDescendants().OfType<Expander>().Single();
+            ToggleButton toggle = details.GetVisualDescendants().OfType<ToggleButton>().Single();
+            toggle.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Should().ContainSingle(path => path.Name == "TaskChevron");
+            toggle.IsChecked = true;
+            details.IsExpanded.Should().BeTrue();
+            details.Header.Should().Be("Hide");
+            toggle.IsChecked = false;
+            details.IsExpanded.Should().BeFalse();
+            details.Header.Should().Be("Show");
             window.Close();
         });
 
@@ -81,7 +93,13 @@ public sealed class UpstreamDialogSyncTests
             buttons.Single(button => button.IsDefault).Content.Should().BeOfType<AccessText>()
                 .Which.Text.Should().Be(TaskDialogButton.Yes.Text);
             buttons.Should().OnlyContain(button => !button.IsCancel);
-            window.GetVisualDescendants().OfType<CheckBox>().Single().IsChecked = true;
+            CheckBox verification = window.GetVisualDescendants().OfType<CheckBox>().Single();
+            Button yes = buttons.Single(button => button.IsDefault);
+            StackPanel actions = yes.Parent.Should().BeOfType<StackPanel>().Which;
+            verification.Parent.Should().BeSameAs(actions.Parent);
+            verification.Bounds.Bottom.Should().BeGreaterThan(actions.Bounds.Top);
+            verification.Bounds.Right.Should().BeLessThanOrEqualTo(actions.Bounds.Left);
+            verification.IsChecked = true;
             if (dismissal == "escape")
             {
                 window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);

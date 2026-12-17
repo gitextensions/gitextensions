@@ -19,7 +19,7 @@
             BorderBrush="{DynamicResource GitExtensionsDataGridViewGridLineBrush}"
             BorderThickness="1">
       <Grid RowDefinitions="Auto,*" Grid.IsSharedSizeScope="True">
-        <Grid Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
+        <Grid Background="{DynamicResource GitExtensionsNativeListHeaderBackgroundBrush}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" SharedSizeGroup="LargeFileSha" />
             <ColumnDefinition Width="*" />
