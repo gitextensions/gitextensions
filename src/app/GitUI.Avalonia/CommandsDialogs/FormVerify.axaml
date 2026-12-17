@@ -6,6 +6,7 @@
         xmlns:properties="using:GitUI.Properties"
         CanMinimize="False"
         x:Class="GitUI.CommandsDialogs.FormVerify"
+        Design.Width="1180" Design.Height="575"
         Width="859"
         Height="575"
         WindowStartupLocation="CenterOwner"

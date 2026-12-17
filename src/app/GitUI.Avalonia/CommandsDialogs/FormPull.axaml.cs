@@ -124,6 +124,9 @@ public sealed partial class FormPull : GitExtensionsDialog
         InitializeComponent();
         InitializeLayout();
         InitializeComplete();
+
+        // The expanded help column measures its image, which runtime normally selects from the pull action.
+        DesignPreview.Populate(() => PanelLeftImage.Image1 = Properties.Images.HelpPullMerge);
     }
 
     public bool ErrorOccurred { get; private set; }
