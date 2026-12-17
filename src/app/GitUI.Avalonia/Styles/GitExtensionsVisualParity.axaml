@@ -449,6 +449,7 @@
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#0F7B0F" />
+          <SolidColorBrush x:Key="GitExtensionsNativeProgressMarqueeBrush" Color="#0F7B0F" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressTrackBrush" Color="#E6E6E6" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#646464" />
@@ -720,6 +721,7 @@
           <SolidColorBrush x:Key="GitExtensionsReadOnlyTextInputBackgroundBrush" Color="#2E2E2E" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBackgroundBrush" Color="#2E2E2E" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressForegroundBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeProgressMarqueeBrush" Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeProgressTrackBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#282828" />
@@ -950,6 +952,7 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeProgressForegroundBrush}" />
   </Style>
   <Style Selector="ProgressBar[IsIndeterminate=True]">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeProgressMarqueeBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeProgressTrackBrush}" />
   </Style>
   <Style Selector="Separator">

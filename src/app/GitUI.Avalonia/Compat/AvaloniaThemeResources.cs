@@ -277,8 +277,10 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeLinkActiveBrush", DrawingColor.Red.AdaptForeColor(control));
         SetBrush(resources, "GitExtensionsControlErrorForegroundBrush", DrawingColor.Red.AdaptForeColor(control));
 
-        // The native marquee uses the green visual style in light mode and the window text color in dark mode.
-        SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? windowText : DrawingColor.FromArgb(15, 123, 15));
+        // Dark native progress uses window text for a value and highlight for the moving marquee.
+        DrawingColor progressGreen = DrawingColor.FromArgb(15, 123, 15);
+        SetBrush(resources, "GitExtensionsNativeProgressForegroundBrush", isDark ? windowText : progressGreen);
+        SetBrush(resources, "GitExtensionsNativeProgressMarqueeBrush", isDark ? highlight : progressGreen);
         SetBrush(resources, "GitExtensionsNativeProgressTrackBrush", isDark ? panel : DrawingColor.FromArgb(230, 230, 230));
         SetBrush(resources, "GitExtensionsNativeProcessOutputBackgroundBrush", isDark ? editor : ResolveNativeSystemColor(false, KnownColor.Info));
         SetBrush(resources, "GitExtensionsWindowBackgroundBrush", window);
