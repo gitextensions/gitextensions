@@ -167,6 +167,7 @@ public sealed class IndexWatcher : IDisposable
         // Wait for the baseline; if the capture raced with the rewrite and stored null, re-capture the now-stable index once.
         byte[]? hashAtReset = null;
         Task? capture;
+        bool hashIsPostChange = false;
         lock (_syncRoot)
         {
             capture = _indexContentHashCapture;
@@ -194,10 +195,15 @@ public sealed class IndexWatcher : IDisposable
                 // The capture raced with the rewrite and stored null, so re-capture the now-stable index
                 CaptureIndexContentHash();
                 capture = _indexContentHashCapture;
+                hashIsPostChange = true;
             }
         }
 
-        if (hashAtReset is not null && ReadIndexContentHash(e.FullPath) is byte[] hash && hash.AsSpan().SequenceEqual(hashAtReset))
+        // The re-captured hash is of the index after the change which made the initial capture fail, so it cannot
+        // prove that the entries are unchanged: a concurrent change which raced with the self-induced rewrite would
+        // compare equal and be swallowed. The pre-change hash is not reliably available, the failed read may have
+        // read either the old or the new file after the rename over, so report the notification conservatively.
+        if (!hashIsPostChange && hashAtReset is not null && ReadIndexContentHash(e.FullPath) is byte[] hash && hash.AsSpan().SequenceEqual(hashAtReset))
         {
             return;
         }

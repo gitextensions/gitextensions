@@ -124,7 +124,7 @@ public sealed class IndexWatcherContentTests
     }
 
     [Test]
-    public void Notification_should_re_capture_the_baseline_if_the_initial_capture_raced_with_a_rewrite()
+    public void Notification_should_re_capture_the_baseline_and_report_if_the_initial_capture_raced_with_a_rewrite()
     {
         SelfInducedIndexRewrite setup = CreateSelfInducedIndexRewrite();
         using (setup.Repo)
@@ -133,8 +133,28 @@ public sealed class IndexWatcherContentTests
             // Simulate the initial capture racing with the index rewrite: the baseline is null
             setup.Accessor.SimulateCaptureRacedWithRewrite();
 
+            // The re-captured hash is of the post-rewrite index, so it cannot prove the entries are unchanged
             setup.Accessor.RaiseIndexChanged();
-            setup.Accessor.IndexChanged.Should().BeFalse("the re-captured baseline matches the index, so the self-induced rewrite is ignored");
+            setup.Accessor.IndexChanged.Should().BeTrue("the notification is reported conservatively");
+            setup.Accessor.WaitForIndexContentHashAtReset(TimeSpan.FromSeconds(10)).Should().BeTrue("the re-captured baseline is stored for future notifications");
+        }
+    }
+
+    [Test]
+    public void Notification_should_report_a_concurrent_change_if_the_initial_capture_raced_with_a_rewrite()
+    {
+        SelfInducedIndexRewrite setup = CreateSelfInducedIndexRewrite();
+        using (setup.Repo)
+        using (setup.IndexWatcher)
+        {
+            // Simulate the initial capture racing with a concurrent "git add" which changed the entries
+            setup.Accessor.SimulateCaptureRacedWithRewrite();
+            setup.Repo.CreateRepoFile("b.txt", "b");
+            setup.Repo.Module.GitExecutable.GetOutput("add b.txt");
+
+            // The re-captured baseline is the post-change hash, so the notification must not be swallowed
+            setup.Accessor.RaiseIndexChanged();
+            setup.Accessor.IndexChanged.Should().BeTrue("the concurrent change is reported");
         }
     }
 
