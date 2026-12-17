@@ -3,7 +3,7 @@
     "sha256": "7A8F57DB726959D6F53D640EB43BC46D65A3DCEFF8F1EEDD40B681B6B831A102",
     "sources": {
       "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": "D1742FADC01848925DD9D6FEDEFB16444BE7EA2F43C13CC6060557A267A4C4AC",
-      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "D58FA427CC046B941BE2BF994FB64914F3CD3D345B80CF2E271DBD3FCF1BAF5E"
+      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "4D3D22E228D744898A61B13C3FD9B2CF45926DA5A0A39A56F426BC2817DA3ED5"
     },
     "reason": "DashboardTheme.Light and Dark supply the original named constructor arguments including Goldenrod.AdaptBackColor. System colors are resolved when the dashboard palette is published.",
     "expressions": [
@@ -31,7 +31,7 @@
     "sources": {
       "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.cs": "0554D3BD4EEC627E2B3C9EC831CFD6AFB40D49680F5C3F3C6C286E076007CA28",
       "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": "7A8F57DB726959D6F53D640EB43BC46D65A3DCEFF8F1EEDD40B681B6B831A102",
-      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "D58FA427CC046B941BE2BF994FB64914F3CD3D345B80CF2E271DBD3FCF1BAF5E"
+      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "4D3D22E228D744898A61B13C3FD9B2CF45926DA5A0A39A56F426BC2817DA3ED5"
     },
     "reason": "ApplyRepositoryColors supplies DashboardTheme text, heading, header, search and start roles. The panel, list and menu inherit WindowBackground. Setters re-resolve those roles through DashboardBrush with the supplied dashboard value.",
     "expressions": [
@@ -67,7 +67,7 @@
     "sources": {
       "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.Designer.cs": "A3F5C46A00154DA45ABF74A4DD9278183682701B59E74C7E0E51CC1581B0C3BC",
       "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.axaml.cs": "8A402928A7174BCCFC10BE4E8E2065A803BFE387BFA77F3E8B6FE4994E1D75E0",
-      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "D58FA427CC046B941BE2BF994FB64914F3CD3D345B80CF2E271DBD3FCF1BAF5E"
+      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "4D3D22E228D744898A61B13C3FD9B2CF45926DA5A0A39A56F426BC2817DA3ED5"
     },
     "reason": "The repository list publishes the local text and hover keys at construction and from the property setters. Their brushes come from the dashboard link and start roles.",
     "expressions": [
