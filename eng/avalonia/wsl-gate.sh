@@ -141,7 +141,7 @@ build_solution()
 
 run_in_test_temp()
 (
-    test_temp="$(mktemp -d "${TMPDIR:-/tmp}/ge-XXXXXXXX")"
+    test_temp="$(mktemp -d "$mirror_parent/t.XXXXXX")"
     trap 'rm -rf -- "$test_temp" || exit 1' EXIT
     export TMPDIR="$test_temp"
     "$@"
@@ -265,7 +265,7 @@ run_flatpak_routes()
     cd "$mirror_root"
     # /tmp is private to Flatpak. Keep the SDK and results on the native build filesystem.
     local scratch
-    scratch=$(mktemp -d "$HOME/.ge-routes.XXXXXXXX")
+    scratch=$(mktemp -d "$mirror_parent/.ge-routes.XXXXXXXX")
     mkdir -p "$destination"
     trap 'cp -a "$scratch/results/." "$destination/" && rm -r -- "$scratch"' EXIT
     # The normal application initializes a shared TMPDIR for tools launched on the host.
@@ -290,6 +290,8 @@ run_flatpak_routes()
 
 run_flatpak_smoke()
 {
+    # Keep the private builder state and host-visible Git fixtures beside the ext4 mirror.
+    local -x GITEXTENSIONS_WSL_MIRROR_PARENT="$mirror_parent"
     mkdir -p "$evidence_root"
     cd "$mirror_root"
     if [[ -n "${GITEXTENSIONS_PRIVATE_XVFB:-}" ]]; then
@@ -346,7 +348,7 @@ case "$command_name" in
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
         sync_source
         build_solution
-        run_runtime_smokes
+        run_in_test_temp run_runtime_smokes
         ;;
     flatpak-routes)
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }
@@ -363,7 +365,7 @@ case "$command_name" in
         sync_source
         build_solution
         run_tests "$2"
-        run_runtime_smokes
+        run_in_test_temp run_runtime_smokes
         run_flatpak_smoke
         ;;
     run)
