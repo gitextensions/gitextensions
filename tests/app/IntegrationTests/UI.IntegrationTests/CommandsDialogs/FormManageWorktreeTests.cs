@@ -52,8 +52,8 @@ public class FormManageWorktreeTests
         {
             FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
 
-            form.ActiveControl.Should().BeSameAs(accessor.WorktreeFilter);
-            accessor.WorktreeFilter.AccessibilityObject.Name.Should().Be(accessor.WorktreeFilterLabel.Text.Replace("&", string.Empty));
+            form.ActiveControl.Should().BeSameAs(accessor.txtWorktreeFilter);
+            accessor.txtWorktreeFilter.AccessibilityObject.Name.Should().Be(accessor.lblWorktreeFilter.Text.Replace("&", string.Empty));
         });
     }
 
@@ -65,14 +65,14 @@ public class FormManageWorktreeTests
             FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
             IEnumerable<DataGridViewRow> rows = accessor.Worktrees.Rows.Cast<DataGridViewRow>();
 
-            accessor.WorktreeFilter.Text = "LINK";
+            accessor.txtWorktreeFilter.Text = "LINK";
             rows.Should().ContainSingle().Which.Selected.Should().BeTrue();
             rows.Single().DataBoundItem.Should().BeOfType<GitWorktree>().Which.Branch.Should().Be("linked");
 
-            accessor.WorktreeFilter.Text = "no such worktree";
+            accessor.txtWorktreeFilter.Text = "no such worktree";
             rows.Should().BeEmpty();
 
-            accessor.WorktreeFilter.Clear();
+            accessor.txtWorktreeFilter.Clear();
             rows.Should().HaveCount(2);
             SelectedRowIndex(form).Should().Be(0, "the open worktree is selected again");
         });

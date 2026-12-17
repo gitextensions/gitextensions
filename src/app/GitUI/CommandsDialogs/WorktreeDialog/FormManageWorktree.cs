@@ -215,19 +215,10 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     internal TestAccessor GetTestAccessor() => new(this);
 
-    internal readonly struct TestAccessor
+    internal readonly struct TestAccessor(FormManageWorktree form)
     {
-        private readonly FormManageWorktree _form;
-
-        public TestAccessor(FormManageWorktree form)
-        {
-            _form = form;
-        }
-
-        public TextBox WorktreeFilter => _form.txtWorktreeFilter;
-
-        public Label WorktreeFilterLabel => _form.lblWorktreeFilter;
-
-        public DataGridView Worktrees => _form.Worktrees;
+        public TextBox txtWorktreeFilter => form.txtWorktreeFilter;
+        public Label lblWorktreeFilter => form.lblWorktreeFilter;
+        public DataGridView Worktrees => form.Worktrees;
     }
 }
