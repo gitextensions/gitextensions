@@ -1,0 +1,100 @@
+{
+  "route": "FormStatusPassword",
+  "originalFailure": "eng/avalonia/parity-evidence/run-20261228/tab-pairs/96-light/FormStatusPassword/Avalonia/stderr.log",
+  "product": "9C78682B1BB3ACE5DB72BB81742C5FFFA4AF23DF235EA40B250B6E035676C391",
+  "start": "2026-12-16T23:03:25.9097710+01:00",
+  "end": "2026-12-16T23:52:19.8784788+01:00",
+  "attempts": 101,
+  "clean": 100,
+  "crashes": 0,
+  "checks": [
+    "Unique isolatedProcessHive for every launch",
+    "Owner hashes unchanged through exit",
+    "Process dialog and Send input present in UI Automation",
+    "Product and PNG hashes match the record",
+    "Exit code zero and empty stderr"
+  ],
+  "excluded": {
+    "attempt": 56,
+    "reason": "The 35 second observation period ended with PID 15584 still running and the Git Extensions window hidden. No exception was recorded. Further observations allowed 90 seconds.",
+    "registry": {
+      "registryAccess": "isolatedProcessHive",
+      "registryPath": "Software\\GitExtensions.Avalonia.Tests\\2996-0a553d878e4c4e84848df15967a7e0bc",
+      "probeProcessId": 13164,
+      "probeLaunchIdentity": "b8b58a1f23b2476da590d87bb0be562f",
+      "provenThroughProcessExit": true,
+      "ownerBeforeSha256": "faed9e8b247ad5ea28ea7b78d86acd95b60dca403dc4249bb0f2c952826b3906",
+      "ownerAfterSha256": "faed9e8b247ad5ea28ea7b78d86acd95b60dca403dc4249bb0f2c952826b3906",
+      "ownerUnchanged": true,
+      "applicationProofs": [
+        {
+          "processId": 15584,
+          "launchIdentity": "97370244f9104b499e4ad9ccab089880",
+          "startTimeUtcTicks": 639330568942386897
+        }
+      ],
+      "managedProcessProofs": [
+        {
+          "ProcessId": 13164,
+          "StartTimeUtcTicks": 639330568913408211,
+          "Launch": "b8b58a1f23b2476da590d87bb0be562f"
+        },
+        {
+          "ProcessId": 15584,
+          "StartTimeUtcTicks": 639330568942386897,
+          "Launch": "97370244f9104b499e4ad9ccab089880"
+        }
+      ],
+      "applicationsProved": true,
+      "cleaned": true
+    },
+    "windows": [
+      {
+        "Handle": {
+          "value": 10486956
+        },
+        "Visible": false,
+        "Enabled": true,
+        "Foreground": false,
+        "Title": "Git Extensions"
+      },
+      {
+        "Handle": {
+          "value": 21169462
+        },
+        "Visible": false,
+        "Enabled": true,
+        "Foreground": false,
+        "Title": ""
+      },
+      {
+        "Handle": {
+          "value": 3278292
+        },
+        "Visible": false,
+        "Enabled": true,
+        "Foreground": false,
+        "Title": ""
+      },
+      {
+        "Handle": {
+          "value": 16974662
+        },
+        "Visible": false,
+        "Enabled": false,
+        "Foreground": false,
+        "Title": "Default IME"
+      },
+      {
+        "Handle": {
+          "value": 28771698
+        },
+        "Visible": false,
+        "Enabled": false,
+        "Foreground": false,
+        "Title": "Default IME"
+      }
+    ],
+    "stderrBytes": 0
+  }
+}

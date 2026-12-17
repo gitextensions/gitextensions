@@ -1,0 +1,28 @@
+{
+  "window": "GitExtensions.Compat.GitCredentialPromptApplication",
+  "scope": "Standalone Avalonia helper, no WinForms application window counterpart. The fixture used the shipped helper with a synthetic example.invalid prompt. No input was entered or submitted.",
+  "frames": [
+    {
+      "variant": "96-light",
+      "scale": 100,
+      "avalonia": {
+        "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+        "path": "eng/avalonia/parity-evidence/run-20261229/walk-helper/96-light/OfflinePrompt/Avalonia/dialog.png",
+        "sha256": "1d2f56298867daad3eb491c7e5948e3d33ba4511d87eca431942a00a44723f74",
+        "productSha256": "9E0CF97782C49C06770B80542DD1675D11916B9460F742E664D3E43AE04953A4"
+      },
+      "captureTree": "5450f92901532e9e41bdf4e614e5871c0455411f"
+    },
+    {
+      "variant": "144-dark",
+      "scale": 150,
+      "avalonia": {
+        "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+        "path": "eng/avalonia/parity-evidence/run-20261229/walk-helper/144-dark/OfflinePrompt/Avalonia/dialog.png",
+        "sha256": "dd7d572079a07d540496d36d4ed13644af3ee4025619c1206ed9b6d5e2f898f7",
+        "productSha256": "9E0CF97782C49C06770B80542DD1675D11916B9460F742E664D3E43AE04953A4"
+      },
+      "captureTree": "5450f92901532e9e41bdf4e614e5871c0455411f"
+    }
+  ]
+}
