@@ -1,6 +1,6 @@
 # Run 20261229 evidence
 
-The run started on a clean `ccd02d14f`. The last application change is `85fc59215f`. The mapping count stayed at 682. On the original queue **582 complete rows became 672** before the closeout walk. The ten deferred functional rows and their reasons are in [remaining.csv](remaining.csv). New closeout observations are tracked individually in [open-findings.csv](open-findings.csv).
+The run started on a clean `ccd02d14f`. The last application change before the first Exit was `85fc59215f`. The mapping count stayed at 682. On the original queue **582 complete rows became 672** before the closeout walk. The ten deferred functional rows and their reasons are in [remaining.csv](remaining.csv). New closeout observations are tracked individually in [open-findings.csv](open-findings.csv).
 
 | Axis | Verified before | N/A | Open | Verified before walk | N/A | Open | Verified after walk | N/A | Open |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -35,5 +35,7 @@ The [open register](open-findings.csv) has 25 paired observations, one standalon
 The [pre-walk snapshot](before-closeout.json) records 672 complete mappings. The [final ledger counts](after.json) show **646 complete mappings**. The [closeout mapping list](closeout-mappings.csv) links 27 newly blocked axes to their findings. They affect 26 previously complete mappings. The remaining ten mappings still need their live service or owner environment.
 
 The separate walk composition validates all captured pairs, including two supporting drawing records. It reports layout findings on 18 mappings and color findings on the two Find Large Files mappings. The manual review adds the Remote Color layout, the Remote Color and HOME prompt colors and four functional differences. Each affects only its own axis. The state count remains 446. The open register also keeps observations without a directly applicable mapping, including system or port-only controls, designer issues, reference clipping and shell folder history.
+
+The first Exit on `f77275bb18` found two shared regressions. A newly selected tab can own the file list before the visual presenter attaches. The focus guard now recognizes that interval. Ref labels consult the window variant’s panel brush when its system window brush has yet to be published. The existing Browse focus and ref palette assertions cover both corrections. The Pull fixture seeds its remote from the initial commit and checks each setup command. The earlier push failure did not recur in isolation. The closeout images and IDE review predate these recovery changes. No new axis was credited from them.
 
 The evidence index and ledger precede the final Exit. Raw image, test and diagnostic files remain in the local evidence folders. The local run report records final verification, timing and disk measurements.

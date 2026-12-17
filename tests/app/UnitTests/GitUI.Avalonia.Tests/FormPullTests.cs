@@ -963,10 +963,11 @@ public sealed class FormPullTests
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
 
         string branch = module.GetSelectedBranch();
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--bare", _bareRemoteDirectory });
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "origin", _bareRemoteDirectory });
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("push") { "--quiet", "-u", "origin", branch });
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("clone") { "--quiet", _bareRemoteDirectory, _publisherDirectory });
+        // Seed the bare remote from the initial commit before opening it through Git's transport.
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("clone") { "--quiet", "--bare", ".", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "add", "-f", "origin", _bareRemoteDirectory.Quote() }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { $"--set-upstream-to=origin/{branch}", branch }).Should().BeTrue();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("clone") { "--quiet", _bareRemoteDirectory.Quote(), _publisherDirectory.Quote() }).Should().BeTrue();
 
         GitModule publisher = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _publisherDirectory);
         publisher.SetSetting("user.name", "Avalonia Publisher");
