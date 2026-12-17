@@ -4,7 +4,7 @@ set -euo pipefail
 # parity-scaffolding: keeps Linux build and runtime evidence reproducible until the parity gate closes.
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-source_root="$(git -C "$script_dir" rev-parse --show-toplevel)"
+source_root="$(cd -- "$script_dir/../.." && pwd -P)"
 mirror_parent="${GITEXTENSIONS_WSL_MIRROR_PARENT:-$HOME/src}"
 mirror_root="${GITEXTENSIONS_WSL_MIRROR:-$mirror_parent/gitextensions-wsl}"
 marker_name="gitextensions-wsl-mirror-source"
@@ -42,6 +42,31 @@ ensure_source()
     esac
 }
 
+# Read Windows metadata with Git for Windows. Only the exported objects cross into Linux Git.
+source_git()
+{
+    git.exe -C "$(wslpath -w "$source_root")" "$@"
+}
+
+transfer_history()
+(
+    bundle="$(mktemp "$mirror_parent/history.XXXXXXXX")"
+    trap 'rm -- "$bundle"' EXIT
+    if [[ -d "$mirror_root/.git" ]]; then
+        previous="$(git -C "$mirror_root" rev-parse HEAD)"
+        exclude=()
+        if source_git cat-file -e "$previous^{commit}" 2>/dev/null; then
+            exclude=("^$previous")
+        fi
+        source_git bundle create - "refs/heads/$source_branch" "${exclude[@]}" > "$bundle"
+        git -C "$mirror_root" fetch --quiet --no-recurse-submodules "$bundle" "refs/heads/$source_branch"
+    else
+        source_git bundle create - HEAD "refs/heads/$source_branch" > "$bundle"
+        git -c core.autocrlf=true -c core.safecrlf=false clone --origin source "$bundle" "$mirror_root"
+        git -C "$mirror_root" remote set-url source "$source_root"
+    fi
+)
+
 ensure_mirror()
 {
     case "$mirror_root" in
@@ -58,9 +83,7 @@ ensure_mirror()
             exit 2
         fi
 
-        mkdir -p "$mirror_parent"
-        git -c core.autocrlf=true -c core.safecrlf=false \
-            clone --no-local --origin source "$source_root" "$mirror_root"
+        transfer_history
         git -C "$mirror_root" config core.autocrlf true
         git -C "$mirror_root" config core.safecrlf false
         git -C "$mirror_root" config core.fileMode false
@@ -77,18 +100,22 @@ ensure_mirror()
 sync_source()
 {
     ensure_source
+    mkdir -p "$mirror_parent"
+    cd "$mirror_parent"
+    [[ "$(findmnt -n -o FSTYPE -T .)" == ext4 ]] || { echo "expected an ext4 mirror parent" >&2; exit 2; }
+    source_branch="$(source_git symbolic-ref --quiet --short HEAD)"
+    source_head="$(source_git rev-parse HEAD)"
     ensure_mirror
 
-    source_branch="$(git -C "$source_root" symbolic-ref --quiet --short HEAD)"
-    source_head="$(git -C "$source_root" rev-parse HEAD)"
     mirror_branch="$(git -C "$mirror_root" symbolic-ref --quiet --short HEAD)"
     if [[ "$source_branch" != "$mirror_branch" ]]; then
         echo "error: source branch '$source_branch' does not match mirror branch '$mirror_branch'" >&2
         exit 2
     fi
 
-    git -C "$mirror_root" remote set-url source "$source_root"
-    git -C "$mirror_root" fetch --quiet --no-recurse-submodules source "$source_branch"
+    if ! git -C "$mirror_root" cat-file -e "$source_head^{commit}" 2>/dev/null; then
+        transfer_history
+    fi
     git -C "$mirror_root" update-ref "refs/heads/$mirror_branch" "$source_head"
     git -C "$mirror_root" read-tree "$source_head"
     rsync -a --delete \
@@ -311,6 +338,7 @@ case "$command_name" in
     retry)
         [[ $# -eq 2 ]] || { usage >&2; exit 2; }
         ensure_source
+        cd "$mirror_parent"
         ensure_mirror
         run_tests "$2" --no-build
         ;;

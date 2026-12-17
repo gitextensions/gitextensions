@@ -296,6 +296,10 @@ public sealed class GraphHistoryRenderingTests
             }
 
             loaded.Should().BeTrue("the real revision reader must publish the submodule commit");
+
+            // RevisionsLoaded can precede the superproject lookup and the posted detail refresh.
+            // Both replace the controls that own the pointer hit boxes.
+            grid.GetNativeTestAccessor().JoinBackgroundOperations();
             RevisionGridRefRenderer.RefLabelControl[] labels;
             int expectedLabelCount = extraRefs == 0 ? 3 : 6;
             timeout.Restart();
@@ -303,7 +307,7 @@ public sealed class GraphHistoryRenderingTests
             {
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                labels = [.. grid.GetVisualDescendants().OfType<RevisionGridRefRenderer.RefLabelControl>()];
+                labels = GetLabels();
                 if (labels.Length >= expectedLabelCount)
                 {
                     break;
@@ -330,15 +334,23 @@ public sealed class GraphHistoryRenderingTests
 
             using WriteableBitmap frame = window.CaptureRenderedFrame()!;
             frame.Should().NotBeNull("the actual revision cell must be rendered for pointer input");
+            labels = GetLabels();
             Point localPoint = labels[1].TranslatePoint(new Point(labels[1].Bounds.Width / 2, labels[1].Bounds.Height / 2), window)!.Value;
             Point superprojectPoint = labels[2].TranslatePoint(new Point(labels[2].Bounds.Width / 2, labels[2].Bounds.Height / 2), window)!.Value;
             window.MouseMove(localPoint, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
+            labels = GetLabels();
             labels[1].IsHighlighted.Should().BeTrue("the matching local ref owns a real hit-box");
             window.MouseMove(superprojectPoint, RawInputModifiers.None);
             Dispatcher.UIThread.RunJobs();
+            labels = GetLabels();
             labels[1].IsHighlighted.Should().BeFalse();
             labels[2].IsHighlighted.Should().BeFalse("the original paints additional superproject refs without registering hit-boxes");
+
+            return;
+
+            RevisionGridRefRenderer.RefLabelControl[] GetLabels()
+                => [.. grid.GetVisualDescendants().OfType<RevisionGridRefRenderer.RefLabelControl>()];
         }
         finally
         {
