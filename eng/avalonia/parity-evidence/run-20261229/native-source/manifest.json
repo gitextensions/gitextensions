@@ -1,0 +1,38 @@
+{
+  "native-source/native-command-hook/NativeCommandHook.csproj.txt": {
+    "compiledSourceSha256": "3472fccce5613343d3b55f6c2bbc48cbfd3de01f9cf32fd8607b8ac3a7e26395",
+    "snapshotSha256": "c5fc3eb64ae56fc55eaf04c20e143c231a8eafbfc5a6bd797f140931bf8e2dbf"
+  },
+  "native-source/native-command-hook/RepositoryHostFixture.cs.txt": {
+    "compiledSourceSha256": "e00f67c72d1b861397d958728f52a7db09a7c4c5c63b159f311ec77e04c3915c",
+    "snapshotSha256": "f8051556b42ada1306fcb89265448fe4575204e6f066d6e0bb2f779a6174b90c"
+  },
+  "native-source/native-command-hook/StartupHook.cs.txt": {
+    "compiledSourceSha256": "ca4401873693e16f83ec1a1be6f562e8f6edbbf71444f8c53e6db8aaa30cd5cb",
+    "snapshotSha256": "7967ab9ad95711c71b719fa6777bcd0dc2433f1f13d1905a39ce032049fe606a"
+  },
+  "native-source/native-command-hook/ToolbarPreview.cs.txt": {
+    "compiledSourceSha256": "dba81dad47b75c11599524c1adaeea2e00f164703f3f6e7c07827f8113cb8c24",
+    "snapshotSha256": "dba81dad47b75c11599524c1adaeea2e00f164703f3f6e7c07827f8113cb8c24"
+  },
+  "native-source/reference-host-source/Program.cs.txt": {
+    "compiledSourceSha256": "4678340a5c05663bc3d1faf5aa5fc349a7403a078ded3896002614fca22e3e0b",
+    "snapshotSha256": "fb58ae31e92cb5e585b01eacf76f75bda81b77168a4c156a5749e419f7299692"
+  },
+  "native-source/reference-host-source/ReferenceWalk.csproj.txt": {
+    "compiledSourceSha256": "83c57c4aebd13a6323bc6831ade6738ee64a521b44696be1a6c1583358315766",
+    "snapshotSha256": "4a2f76be248962e53071f2dcb8ce91d69c5f0939e4e0913a062a518fb42a9840"
+  },
+  "capture-initial/ReferenceWalk.dll": {
+    "sha256": "415b7b1f925055b4b1cb36a8f844e76e9b8df5e29d2fd4cc7c03b40e30b51f01"
+  },
+  "capture-initial/NativeCommandHook.dll": {
+    "sha256": "1a19001451bd0dfd7df376ca419de75d8ac7eb3626ce8351090f79462c1500cc"
+  },
+  "capture-corrected/ReferenceWalk.dll": {
+    "sha256": "900f7b30068430fb1061fec9246567eda82aeb1fc77984bb13c12787f4407d02"
+  },
+  "capture-corrected/NativeCommandHook.dll": {
+    "sha256": "b568f8b946920dd2436a3bbd279646bf4d86f3b84c7c4557313fc2a0409d1b10"
+  }
+}

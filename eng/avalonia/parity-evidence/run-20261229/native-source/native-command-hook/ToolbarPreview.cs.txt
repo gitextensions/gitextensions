@@ -1,0 +1,58 @@
+using System.Reflection;
+using System.Runtime.InteropServices;
+
+// parity-scaffolding: present each native 48px jump-list icon on the capture desktop without publishing a shell entry.
+internal static class ToolbarPreview
+{
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern nint CreateWindowExW(uint exStyle, string className, string title, uint style,
+        int x, int y, int width, int height, nint parent, nint menu, nint instance, nint param);
+
+    [DllImport("user32.dll")]
+    private static extern nint SendMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    private static readonly List<object> Icons = new();
+
+    internal static void Show(object owner)
+    {
+        const BindingFlags All = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+        Type browse = owner.GetType();
+        bool avalonia = Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_UI") == "Avalonia";
+        MethodInfo factory = browse.Assembly.GetType("GitUI.WindowsJumpListManager", true)!.GetMethod("MakeIcon", All)!;
+        List<IntPtr> handles = new();
+        foreach (string key in new[] { "Commit", "Push", "Pull", "DeleteFile" })
+        {
+            object? image;
+            if (key == "DeleteFile")
+            {
+                Type resources = browse.Assembly.GetType("GitUI.Properties.Images", true)!;
+                image = resources.GetProperty(key, All)?.GetValue(null) ?? resources.GetField(key, All)!.GetValue(null);
+            }
+            else
+            {
+                string name = "toolStripButton" + key;
+                object button = browse.GetField(name, All)?.GetValue(owner) ?? browse.GetProperty(name, All)!.GetValue(owner)!;
+                image = button.GetType().GetProperty(avalonia ? "Icon" : "Image", All)!.GetValue(button);
+            }
+
+            object result = factory.Invoke(null, new object?[] { image, 48, true })!;
+            Icons.Add(result);
+            IntPtr handle = (IntPtr)(avalonia
+                ? result.GetType().GetMethod("GetHandle", All)!.Invoke(result, null)!
+                : result.GetType().GetProperty("Handle", All)!.GetValue(result)!);
+            if (handle == 0) throw new InvalidOperationException("No native icon for " + key);
+            handles.Add(handle);
+        }
+
+        nint browseHandle = avalonia ? new IntPtr(long.Parse(File.ReadAllLines(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST")!)[0])) : (nint)browse.GetProperty("Handle", All)!.GetValue(owner)!;
+        uint background = Environment.GetEnvironmentVariable("WALK_WINDOWS_THEME") == "dark" ? 4u : 6u;
+        nint window = CreateWindowExW(0x80, "STATIC", "Thumbnail toolbar icons", 0x90800000u | background, 120, 140, 290, 86, browseHandle, 0, 0, 0);
+        if (window == 0) throw new System.ComponentModel.Win32Exception();
+        for (int i = 0; i < handles.Count; i++)
+        {
+            nint item = CreateWindowExW(0, "STATIC", "", 0x50000803, 18 + i * 68, 18, 48, 48, window, 0, 0, 0);
+            if (item == 0) throw new System.ComponentModel.Win32Exception();
+            SendMessageW(item, 0x0170, handles[i], 0);
+        }
+    }
+}

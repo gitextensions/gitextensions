@@ -1,0 +1,2368 @@
+{
+  "basis": "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
+  "baseCommit": "ccd02d14f0674addb754224b96d7280db5242d66",
+  "tree": "0cfd09f73c7b494802d3bd0a7da9a02077d6751e",
+  "receipts": [
+    "eng/avalonia/parity-evidence/gates/20261216-235301-batch/receipt.json",
+    "eng/avalonia/parity-evidence/gates/20261216-235924-edit/receipt.json",
+    "eng/avalonia/parity-evidence/gates/20261216-200012-exit/receipt.json"
+  ],
+  "runtime": [
+    "eng/avalonia/parity-evidence/gates/20261216-200012-exit/windows-smoke/smoke.json",
+    "eng/avalonia/parity-evidence/gates/20261216-200012-exit/linux-runtime/x11/smoke.json",
+    "eng/avalonia/parity-evidence/gates/20261216-200012-exit/linux-runtime/wayland/smoke.json",
+    "eng/avalonia/parity-evidence/gates/20261216-200012-exit/flatpak-smoke/flatpak/smoke.json"
+  ],
+  "tests": {
+    "windows": [
+      "Checklist_and_updates_should_open_help_through_the_platform_shell",
+      "Checklist_should_check_all_three_PuTTY_files_and_the_native_SSH_path",
+      "Desktop_route_should_generate_the_staged_submodule_log_and_open_the_commit_guide",
+      "Desktop_route_should_open_an_existing_file_or_recent_repository_in_its_own_directory(False)",
+      "Desktop_route_should_open_an_existing_file_or_recent_repository_in_its_own_directory(True)",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepBase\",\"CheckForBaseRevision\")",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepLocal\",\"CheckForLocalRevision\")",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepRemote\",\"CheckForRemoteRevision\")",
+      "Desktop_route_should_reset_soft_and_keep_the_index",
+      "Desktop_route_should_return_the_selected_path_and_preserve_outside_files",
+      "Desktop_route_should_select_the_merge_base_and_open_revision_links",
+      "Desktop_route_should_use_the_extracted_Gource_executable_only_on_Windows",
+      "Desktop_route_should_use_the_native_document_script_only_on_Windows",
+      "Desktop_route_should_watch_the_worktree_for_a_WSL_git_link",
+      "Entry_point_should_supply_the_original_STA_apartment_for_the_Windows_clipboard",
+      "Gource_archive_extraction_should_skip_ini_and_traversal_entries_and_delete_the_zip",
+      "Installer_handoff_should_close_the_download_and_honor_cancellation(False)",
+      "Installer_handoff_should_close_the_download_and_honor_cancellation(True)",
+      "Missing_Plink_connection_should_report_the_configured_path_without_launching_a_command",
+      "Missing_PuTTY_utilities_should_report_the_missing_file_only_on_Windows",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(False,False)",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(False,False,69)",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(False,True)",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(True,False)",
+      "Process_group_wrapper_should_preserve_arguments_and_use_the_first_match_on_PATH",
+      "Process_queries_should_bind_the_platform_entry_points_and_read_the_current_Windows_command",
+      "Push_should_load_and_persist_the_chosen_key_before_retrying(False)",
+      "Push_should_load_and_persist_the_chosen_key_before_retrying(True)",
+      "Registration_should_quote_the_native_library_and_report_a_failed_start(\"/s /u {0}\")",
+      "Registration_should_quote_the_native_library_and_report_a_failed_start(\"/s {0}\")",
+      "Reset_confirmation_should_size_to_the_active_screen",
+      "Update_dialog_should_parse_the_shared_feed_and_expose_host_appropriate_actions",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"fsmonitor--daemon/cookies\",True,True)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"fsmonitor--daemon/cookies-backup\",True,False)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"modules/group/module/fsmonitor--daemon/cookies\",True,True)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"nested/.git\",False,True,\"index.lock\")",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"nested/.git/fsmonitor--daemon/cookies\",False,True)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"nested/working\",False,False,\"index.lock\")",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"worktrees/linked/fsmonitor--daemon/cookies\",True,True)",
+      "WorktreeDelete_should_let_git_remove_the_translated_path_before_using_the_fallback(0)",
+      "WorktreeDelete_should_let_git_remove_the_translated_path_before_using_the_fallback(1)"
+    ],
+    "linux": [
+      "Checklist_and_updates_should_open_help_through_the_platform_shell",
+      "Checklist_should_check_all_three_PuTTY_files_and_the_native_SSH_path",
+      "Desktop_route_should_generate_the_staged_submodule_log_and_open_the_commit_guide",
+      "Desktop_route_should_open_an_existing_file_or_recent_repository_in_its_own_directory(False)",
+      "Desktop_route_should_open_an_existing_file_or_recent_repository_in_its_own_directory(True)",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepBase\",\"CheckForBaseRevision\")",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepLocal\",\"CheckForLocalRevision\")",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepRemote\",\"CheckForRemoteRevision\")",
+      "Desktop_route_should_reset_soft_and_keep_the_index",
+      "Desktop_route_should_return_the_selected_path_and_preserve_outside_files",
+      "Desktop_route_should_select_the_merge_base_and_open_revision_links",
+      "Desktop_route_should_use_the_extracted_Gource_executable_only_on_Windows",
+      "Desktop_route_should_use_the_native_document_script_only_on_Windows",
+      "Gource_archive_extraction_should_skip_ini_and_traversal_entries_and_delete_the_zip",
+      "Installer_handoff_should_close_the_download_and_honor_cancellation(False)",
+      "Installer_handoff_should_close_the_download_and_honor_cancellation(True)",
+      "Linux_desktop_selection_should_use_only_a_usable_display(\"\",null,null,False,\"Unavailable\",\"WAYLAND_DISPLAY is unset. DISPLAY is unset.\")",
+      "Linux_desktop_selection_should_use_only_a_usable_display(\"wayland-0\",\":0\",\"Compositor too old.\",False,\"Unavailable\",\"Compositor too old. The X11 display could not be opened.\")",
+      "Linux_desktop_selection_should_use_only_a_usable_display(\"wayland-0\",\":0\",\"Compositor too old.\",True,\"X11\",\"Compositor too old. Using X11 instead.\")",
+      "Linux_desktop_selection_should_use_only_a_usable_display(\"wayland-0\",\":0\",null,True,\"Wayland\",null)",
+      "Linux_desktop_selection_should_use_only_a_usable_display(\"wayland-0\",null,\"Compositor too old.\",False,\"Unavailable\",\"Compositor too old. DISPLAY is unset.\")",
+      "Linux_desktop_selection_should_use_only_a_usable_display(null,\":0\",null,True,\"X11\",null)",
+      "Missing_Plink_connection_should_report_the_configured_path_without_launching_a_command",
+      "Missing_PuTTY_utilities_should_report_the_missing_file_only_on_Windows",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(False,False)",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(False,False,69)",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(False,True)",
+      "OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(True,False)",
+      "Process_group_wrapper_should_preserve_arguments_and_use_the_first_match_on_PATH",
+      "Process_queries_should_bind_the_platform_entry_points_and_read_the_current_Windows_command",
+      "Registration_should_quote_the_native_library_and_report_a_failed_start(\"/s /u {0}\")",
+      "Registration_should_quote_the_native_library_and_report_a_failed_start(\"/s {0}\")",
+      "Reset_confirmation_should_size_to_the_active_screen",
+      "Update_dialog_should_parse_the_shared_feed_and_expose_host_appropriate_actions",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"fsmonitor--daemon/cookies\",True,True)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"fsmonitor--daemon/cookies-backup\",True,False)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"modules/group/module/fsmonitor--daemon/cookies\",True,True)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"nested/.git\",False,True,\"index.lock\")",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"nested/.git/fsmonitor--daemon/cookies\",False,True)",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"nested/working\",False,False,\"index.lock\")",
+      "Watcher_should_ignore_only_fsmonitor_cookie_events(\"worktrees/linked/fsmonitor--daemon/cookies\",True,True)",
+      "WorktreeDelete_should_let_git_remove_the_translated_path_before_using_the_fallback(0)",
+      "WorktreeDelete_should_let_git_remove_the_translated_path_before_using_the_fallback(1)"
+    ],
+    "flatpak": [
+      "Checklist_and_updates_should_open_help_through_the_platform_shell",
+      "Checklist_should_check_all_three_PuTTY_files_and_the_native_SSH_path",
+      "Desktop_route_should_generate_the_staged_submodule_log_and_open_the_commit_guide",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepBase\",\"CheckForBaseRevision\")",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepLocal\",\"CheckForLocalRevision\")",
+      "Desktop_route_should_open_and_delete_the_missing_conflict_side(\"KeepRemote\",\"CheckForRemoteRevision\")",
+      "Desktop_route_should_reset_soft_and_keep_the_index",
+      "Desktop_route_should_select_the_merge_base_and_open_revision_links",
+      "Installer_handoff_should_close_the_download_and_honor_cancellation(False)",
+      "Installer_handoff_should_close_the_download_and_honor_cancellation(True)",
+      "Missing_Plink_connection_should_report_the_configured_path_without_launching_a_command",
+      "Missing_PuTTY_utilities_should_report_the_missing_file_only_on_Windows",
+      "Process_group_wrapper_should_preserve_arguments_and_use_the_first_match_on_PATH",
+      "Registration_should_quote_the_native_library_and_report_a_failed_start(\"/s /u {0}\")",
+      "Registration_should_quote_the_native_library_and_report_a_failed_start(\"/s {0}\")"
+    ]
+  },
+  "components": {
+    "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs": {
+      "checks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "priorSites": 5
+    },
+    "src/app/GitExtensions/Program.cs": {
+      "checks": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "priorSites": 9
+    },
+    "src/app/GitUI/CommandsDialogs/BrowseDialog/FormUpdates.Designer.cs": {
+      "checks": [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "priorSites": 2
+    },
+    "src/app/GitUI/CommandsDialogs/BrowseDialog/FormUpdates.cs": {
+      "checks": [
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "priorSites": 2
+    },
+    "src/app/GitUI/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs": {
+      "checks": [
+        27,
+        28,
+        29,
+        30
+      ],
+      "priorSites": 28
+    },
+    "src/app/GitUI/CommandsDialogs/FormCommit.cs": {
+      "checks": [
+        31,
+        32,
+        33,
+        34,
+        35
+      ],
+      "priorSites": 0
+    },
+    "src/app/GitUI/CommandsDialogs/FormRemotes.cs": {
+      "checks": [
+        36
+      ],
+      "priorSites": 4
+    },
+    "src/app/GitUI/CommandsDialogs/FormResetChanges.cs": {
+      "checks": [
+        37
+      ],
+      "priorSites": 2
+    },
+    "src/app/GitUI/CommandsDialogs/FormResolveConflicts.cs": {
+      "checks": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "priorSites": 15
+    },
+    "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.Designer.cs": {
+      "checks": [
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+      ],
+      "priorSites": 5
+    },
+    "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.cs": {
+      "checks": [
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+      ],
+      "priorSites": 5
+    },
+    "src/app/GitUI/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs": {
+      "checks": [
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76
+      ],
+      "priorSites": 0
+    },
+    "src/app/GitUI/GitUICommands.cs": {
+      "checks": [
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85
+      ],
+      "priorSites": 21
+    },
+    "src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.Command.cs": {
+      "checks": [
+        86,
+        87,
+        88,
+        89
+      ],
+      "priorSites": 4
+    },
+    "src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.cs": {
+      "checks": [
+        86,
+        87,
+        88,
+        89
+      ],
+      "priorSites": 4
+    },
+    "src/plugins/Gource/GourcePlugin.cs": {
+      "checks": [
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98
+      ],
+      "priorSites": 11
+    },
+    "src/app/GitUI/Infrastructure/PuttyHelpers.cs": {
+      "checks": [
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105
+      ],
+      "priorSites": 0
+    }
+  },
+  "checks": [
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 94,
+      "column": 6,
+      "api": "SupportedOSPlatform",
+      "code": "[SupportedOSPlatform(\"windows\")]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 142,
+      "column": 51,
+      "api": "GetEnvironmentVariable",
+      "code": "string[] searchDirectories = (Environment.GetEnvironmentVariable(\"PATH\") ?? string.Empty)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        }
+      },
+      "review": "Empty and matching PATH with native separators and a quoted argument list. The signature is measured through its implementation. Linux alone needs setsid at launch."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 143,
+      "column": 20,
+      "api": "Path",
+      "code": ".Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        }
+      },
+      "review": "Empty and matching PATH with native separators and a quoted argument list. The signature is measured through its implementation. Linux alone needs setsid at launch."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 146,
+      "column": 32,
+      "api": "Path",
+      "code": "string candidate = Path.Combine(directory, \"setsid\");",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        }
+      },
+      "review": "Empty and matching PATH with native separators and a quoted argument list. The signature is measured through its implementation. Linux alone needs setsid at launch."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 147,
+      "column": 17,
+      "api": "File",
+      "code": "if (File.Exists(candidate))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": true
+        }
+      },
+      "review": "Empty and matching PATH with native separators and a quoted argument list. The signature is measured through its implementation. Linux alone needs setsid at launch."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 156,
+      "column": 39,
+      "api": "ProcessStartInfo",
+      "code": "private static void WrapStartInfo(ProcessStartInfo startInfo, string wrapperPath)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Process_group_wrapper_should",
+          "lineHit": null
+        }
+      },
+      "review": "Empty and matching PATH with native separators and a quoted argument list. The signature is measured through its implementation. Linux alone needs setsid at launch."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 199,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"kernel32.dll\")]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 202,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"kernel32.dll\", SetLastError = true)]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 205,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"kernel32.dll\", SetLastError = true)]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 209,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"kernel32.dll\", SetLastError = true)]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 212,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"ntdll.dll\")]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 215,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"libc\", EntryPoint = \"getpgid\", SetLastError = true)]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs",
+      "line": 218,
+      "column": 10,
+      "api": "DllImport",
+      "code": "[DllImport(\"libc\", EntryPoint = \"kill\", SetLastError = true)]",
+      "witness": {
+        "windows": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Process_queries_should_bind",
+          "lineHit": false
+        }
+      },
+      "review": "Metadata only. Reflection verifies the OS attribute and each DLL and entry point. Windows additionally queries this test host through OpenProcess and NtQueryInformationProcess. No signal is sent to the owner."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 56,
+      "column": 80,
+      "api": "AppPlatform",
+      "code": "if (args is [GitCredentialPromptApplication.Command, string prompt] && AppPlatform.IsFlatpak)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Entry_point_should_supply",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": null
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 89,
+      "column": 52,
+      "api": "GetEnvironmentVariable",
+      "code": "if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FlatpakConformanceProbe.ReportPathEnvironmentVariable)))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Entry_point_should_supply",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 118,
+      "column": 13,
+      "api": "AppPlatform",
+      "code": "if (AppPlatform.IsLinux)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Entry_point_should_supply",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 120,
+      "column": 14,
+      "api": "LinuxDesktopBackend",
+      "code": "(LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select();",
+      "witness": {
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 120,
+      "column": 73,
+      "api": "LinuxDesktopBackend",
+      "code": "(LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select();",
+      "witness": {
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 121,
+      "column": 28,
+      "api": "LinuxDesktopBackend",
+      "code": "if (backend == LinuxDesktopBackend.Backend.Unavailable)",
+      "witness": {
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 131,
+      "column": 28,
+      "api": "LinuxDesktopBackend",
+      "code": "if (backend == LinuxDesktopBackend.Backend.Wayland)",
+      "witness": {
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitExtensions.Avalonia/Program.cs",
+      "line": 202,
+      "column": 17,
+      "api": "AppPlatform",
+      "code": "if (AppPlatform.IsWindows)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Entry_point_should_supply",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Linux_desktop_selection_should",
+          "lineHit": false
+        }
+      },
+      "review": "The application smokes reached the real entry point. Normal arguments bypass the credential prompt. The separate installed sandbox prompt and probe exercise the Flatpak-only dispatch. Linux display selection tests include missing backends. Windows takes the HOME branch."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs",
+      "line": 213,
+      "column": 25,
+      "api": "RuntimeInformation",
+      "code": "$\"-{RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}-\",",
+      "witness": {
+        "windows": {
+          "testPrefix": "Update_dialog_should_parse",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Update_dialog_should_parse",
+          "lineHit": null
+        }
+      },
+      "review": "The exact MSI URL uses the running architecture. Both hosts are x64. The runtime RID only exists on Windows and the non-Windows action uses the release page. The runtime help and changelog clicks are also intercepted."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs",
+      "line": 294,
+      "column": 51,
+      "api": "AppPlatform",
+      "code": "if (requiredNetRuntimeVersion is null || !AppPlatform.IsWindows)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Update_dialog_should_parse",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Update_dialog_should_parse",
+          "lineHit": null
+        }
+      },
+      "review": "The exact MSI URL uses the running architecture. Both hosts are x64. The runtime RID only exists on Windows and the non-Windows action uses the release page. The runtime help and changelog clicks are also intercepted."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs",
+      "line": 311,
+      "column": 23,
+      "api": "RuntimeInformation",
+      "code": "string arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();",
+      "witness": {
+        "windows": {
+          "testPrefix": "Update_dialog_should_parse",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Update_dialog_should_parse",
+          "lineHit": false
+        }
+      },
+      "review": "The exact MSI URL uses the running architecture. Both hosts are x64. The runtime RID only exists on Windows and the non-Windows action uses the release page. The runtime help and changelog clicks are also intercepted."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs",
+      "line": 334,
+      "column": 13,
+      "api": "OsShellUtil",
+      "code": "OsShellUtil.OpenUrlInDefaultBrowser(url);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_and_updates_should",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Checklist_and_updates_should",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Checklist_and_updates_should",
+          "lineHit": null
+        }
+      },
+      "review": "The exact MSI URL uses the running architecture. Both hosts are x64. The runtime RID only exists on Windows and the non-Windows action uses the release page. The runtime help and changelog clicks are also intercepted."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs",
+      "line": 371,
+      "column": 74,
+      "api": "Process",
+      "code": "HttpClient, new Uri(_updateUrl), static startInfo => Process.Start(startInfo)?.Dispose(), cancellationToken);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Installer_handoff_should",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Installer_handoff_should",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Installer_handoff_should",
+          "lineHit": null
+        }
+      },
+      "review": "Test installer bytes must be closed before the request. Both cancellation and the recorded request run. The policy test covers portable and non-Windows rejection. The production msiexec call is outside the intercepted boundary."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs",
+      "line": 414,
+      "column": 16,
+      "api": "ProcessStartInfo",
+      "code": "Action<ProcessStartInfo> startInstaller,",
+      "witness": {
+        "windows": {
+          "testPrefix": "Installer_handoff_should",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Installer_handoff_should",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Installer_handoff_should",
+          "lineHit": null
+        }
+      },
+      "review": "Test installer bytes must be closed before the request. Both cancellation and the recorded request run. The policy test covers portable and non-Windows rejection. The production msiexec call is outside the intercepted boundary."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs",
+      "line": 199,
+      "column": 35,
+      "api": "Path",
+      "code": "&& string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), \".git\", FileSystemPath.Comparison))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": null
+        }
+      },
+      "review": "Dispatch index.lock under nested .git and under a normal directory. Only the .git case leaves the schedule unchanged."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs",
+      "line": 199,
+      "column": 52,
+      "api": "Path",
+      "code": "&& string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), \".git\", FileSystemPath.Comparison))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": null
+        }
+      },
+      "review": "Dispatch index.lock under nested .git and under a normal directory. Only the .git case leaves the schedule unchanged."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs",
+      "line": 199,
+      "column": 96,
+      "api": "FileSystemPath",
+      "code": "&& string.Equals(Path.GetFileName(Path.GetDirectoryName(e.FullPath)), \".git\", FileSystemPath.Comparison))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": null
+        }
+      },
+      "review": "Dispatch index.lock under nested .git and under a normal directory. Only the .git case leaves the schedule unchanged."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs",
+      "line": 523,
+      "column": 39,
+      "api": "Path",
+      "code": "_submodulesPath = Path.Join(gitDirPath, \"modules\");",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_watch",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Watcher_should_ignore_only",
+          "lineHit": false
+        }
+      },
+      "review": "A real WSL directory link through the Windows UNC provider makes File.Exists true and Directory.Exists false. Assert both the worktree watcher and modules path. On Linux a real .git directory uses the ordinary watcher."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormCommit.axaml.cs",
+      "line": 1684,
+      "column": 20,
+      "api": "GitExecutable",
+      "code": "Module.GitExecutable.RunCommand(Commands.Reset(ResetMode.Soft, _resetSoftRevision));",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_reset",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_reset",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_reset",
+          "lineHit": null
+        }
+      },
+      "review": "Real soft reset verifies both HEAD and the staged file."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormCommit.axaml.cs",
+      "line": 1801,
+      "column": 31,
+      "api": "Directory",
+      "code": "&& Directory.Exists(_fullPathResolver.Resolve(item.Name))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": null
+        }
+      },
+      "review": "Read a local staged gitlink and its child log through Git and observe the conventional commits URL at the platform shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormCommit.axaml.cs",
+      "line": 1829,
+      "column": 34,
+      "api": "GitExecutable",
+      "code": "string diff = Module.GitExecutable.GetOutput(arguments);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": null
+        }
+      },
+      "review": "Read a local staged gitlink and its child log through Git and observe the conventional commits URL at the platform shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormCommit.axaml.cs",
+      "line": 1847,
+      "column": 33,
+      "api": "GitExecutable",
+      "code": "string log = module.GitExecutable.GetOutput(arguments);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": null
+        }
+      },
+      "review": "Read a local staged gitlink and its child log through Git and observe the conventional commits URL at the platform shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormCommit.axaml.cs",
+      "line": 2677,
+      "column": 42,
+      "api": "OsShellUtil",
+      "code": "documentation.Click += (_, _) => OsShellUtil.OpenUrlInDefaultBrowser(\"https://www.conventionalcommits.org\");",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_generate",
+          "lineHit": null
+        }
+      },
+      "review": "Read a local staged gitlink and its child log through Git and observe the conventional commits URL at the platform shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormRemotes.axaml.cs",
+      "line": 845,
+      "column": 46,
+      "api": "Plink",
+      "code": "ThreadHelper.FileAndForget(() => new Plink().ConnectAsync(url));",
+      "witness": {
+        "windows": {
+          "testPrefix": "Missing_Plink_connection",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_Plink_connection",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Missing_Plink_connection",
+          "lineHit": null
+        }
+      },
+      "review": "The connection command reports the unique configured missing executable through ThreadException."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResetChanges.axaml.cs",
+      "line": 49,
+      "column": 64,
+      "api": "Screens",
+      "code": "Screen? screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;",
+      "witness": {
+        "windows": {
+          "testPrefix": "Reset_confirmation_should",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Reset_confirmation_should",
+          "lineHit": null
+        }
+      },
+      "review": "Compare the confirmation limits to the active screen working area and scaling."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 487,
+      "column": 89,
+      "api": "Path",
+      "code": "&& MessageBoxes.Show(this, string.Format(_uskUseCustomMergeScript.Text, Path.GetFileName(script)),",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": null
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 507,
+      "column": 45,
+      "api": "File",
+      "code": "DateTime lastWriteTimeBeforeMerge = File.Exists(filePath) ? File.GetLastWriteTime(filePath) : DateTime.Now;",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 507,
+      "column": 69,
+      "api": "File",
+      "code": "DateTime lastWriteTimeBeforeMerge = File.Exists(filePath) ? File.GetLastWriteTime(filePath) : DateTime.Now;",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": null
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 524,
+      "column": 48,
+      "api": "File",
+      "code": "DateTime lastWriteTimeAfterMerge = File.Exists(filePath) ? File.GetLastWriteTime(filePath) : lastWriteTimeBeforeMerge;",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 524,
+      "column": 72,
+      "api": "File",
+      "code": "DateTime lastWriteTimeAfterMerge = File.Exists(filePath) ? File.GetLastWriteTime(filePath) : lastWriteTimeBeforeMerge;",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": null
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 538,
+      "column": 13,
+      "api": "File",
+      "code": "if (File.Exists(baseFileName))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 540,
+      "column": 13,
+      "api": "File",
+      "code": "File.Delete(baseFileName);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 543,
+      "column": 13,
+      "api": "File",
+      "code": "if (File.Exists(remoteFileName))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 545,
+      "column": 13,
+      "api": "File",
+      "code": "File.Delete(remoteFileName);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 548,
+      "column": 13,
+      "api": "File",
+      "code": "if (File.Exists(localFileName))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 550,
+      "column": 13,
+      "api": "File",
+      "code": "File.Delete(localFileName);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_native",
+          "lineHit": false
+        }
+      },
+      "review": "Windows verifies the script receipt, unchanged file and cleanup of base, local and remote. Linux rejects document scripts before the Windows-only body and retains the files."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 743,
+      "column": 43,
+      "api": "AppPlatform",
+      "code": "if (res.ExitCode == 69 && AppPlatform.IsFlatpak)",
+      "witness": {
+        "windows": {
+          "testPrefix": "OpenMergetool_should_forward",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "OpenMergetool_should_forward",
+          "lineHit": null
+        }
+      },
+      "review": "Real merge-tool invocation returns exit 69. Only Flatpak reports the missing host bridge."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 1226,
+      "column": 32,
+      "api": "GitExecutable",
+      "code": "Module.GitExecutable.GetOutput(args);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": null
+        }
+      },
+      "review": "KeepBase, KeepLocal and KeepRemote each exercise the missing side and the open action through a recorded shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 1284,
+      "column": 32,
+      "api": "GitExecutable",
+      "code": "Module.GitExecutable.GetOutput(args);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": null
+        }
+      },
+      "review": "KeepBase, KeepLocal and KeepRemote each exercise the missing side and the open action through a recorded shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 1357,
+      "column": 32,
+      "api": "GitExecutable",
+      "code": "Module.GitExecutable.GetOutput(args);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": null
+        }
+      },
+      "review": "KeepBase, KeepLocal and KeepRemote each exercise the missing side and the open action through a recorded shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs",
+      "line": 1725,
+      "column": 13,
+      "api": "OsShellUtil",
+      "code": "OsShellUtil.Open(filePath);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_open_and_delete",
+          "lineHit": null
+        }
+      },
+      "review": "KeepBase, KeepLocal and KeepRemote each exercise the missing side and the open action through a recorded shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 158,
+      "column": 13,
+      "api": "PuttyTools",
+      "code": "if (PuttyTools.IsPlink)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 408,
+      "column": 13,
+      "api": "PuttyTools",
+      "code": "if (PuttyTools.IsPlink)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 411,
+      "column": 24,
+      "api": "File",
+      "code": "() => !File.Exists(AppSettings.Plink)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": false
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 411,
+      "column": 48,
+      "api": "Plink",
+      "code": "() => !File.Exists(AppSettings.Plink)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 412,
+      "column": 25,
+      "api": "File",
+      "code": "|| !File.Exists(AppSettings.Puttygen)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 413,
+      "column": 25,
+      "api": "File",
+      "code": "|| !File.Exists(AppSettings.Pageant),",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 421,
+      "column": 44,
+      "api": "File",
+      "code": "if (!string.IsNullOrEmpty(ssh) && !File.Exists(ssh))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 436,
+      "column": 20,
+      "api": "File",
+      "code": "() => !File.Exists(Path.Join(AppSettings.LinuxToolsDir, \"sh.exe\"))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 436,
+      "column": 32,
+      "api": "Path",
+      "code": "() => !File.Exists(Path.Join(AppSettings.LinuxToolsDir, \"sh.exe\"))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 437,
+      "column": 21,
+      "api": "File",
+      "code": "&& !File.Exists(Path.Join(AppSettings.LinuxToolsDir, \"sh\"))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 437,
+      "column": 33,
+      "api": "Path",
+      "code": "&& !File.Exists(Path.Join(AppSettings.LinuxToolsDir, \"sh\"))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": null
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 549,
+      "column": 14,
+      "api": "AppPlatform",
+      "code": "if (!AppPlatform.IsWindows)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 577,
+      "column": 14,
+      "api": "AppPlatform",
+      "code": "if (!AppPlatform.IsWindows)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "Plink and PuTTYgen exist and Pageant changes from missing to present. Windows takes the PuTTY path. Linux and Flatpak reject missing SSH then accept the configured file. Their registry and install checks return locally and the shell check resolves sh."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs",
+      "line": 657,
+      "column": 12,
+      "api": "OsShellUtil",
+      "code": "=> OsShellUtil.OpenUrlInDefaultBrowser(",
+      "witness": {
+        "windows": {
+          "testPrefix": "Checklist_and_updates_should",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Checklist_and_updates_should",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Checklist_and_updates_should",
+          "lineHit": null
+        }
+      },
+      "review": "The GCM action reaches the credential help URL in the recording shell."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 56,
+      "column": 83,
+      "api": "Process",
+      "code": "=> RunRegSvrForShellExtensionDlls(argumentsPattern, FindFileInBinFolders, Process.Start);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": null
+        }
+      },
+      "review": "Both registration and unregistration compose the native system path, quoted DLL, shell flag and elevation verb. The intercepted starter returns no process and the UI receives the expected exception. No DLL is registered."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 62,
+      "column": 14,
+      "api": "ProcessStartInfo",
+      "code": "Func<ProcessStartInfo, Process?> start)",
+      "witness": {
+        "windows": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": false
+        },
+        "linux": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": null
+        }
+      },
+      "review": "Both registration and unregistration compose the native system path, quoted DLL, shell flag and elevation verb. The intercepted starter returns no process and the UI receives the expected exception. No DLL is registered."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 82,
+      "column": 17,
+      "api": "ProcessStartInfo",
+      "code": "ProcessStartInfo processStartInfo = new()",
+      "witness": {
+        "windows": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": null
+        }
+      },
+      "review": "Both registration and unregistration compose the native system path, quoted DLL, shell flag and elevation verb. The intercepted starter returns no process and the UI receives the expected exception. No DLL is registered."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 84,
+      "column": 32,
+      "api": "Path",
+      "code": "FileName = Path.Combine(",
+      "witness": {
+        "windows": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        }
+      },
+      "review": "Both registration and unregistration compose the native system path, quoted DLL, shell flag and elevation verb. The intercepted starter returns no process and the UI receives the expected exception. No DLL is registered."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 85,
+      "column": 37,
+      "api": "GetFolderPath",
+      "code": "Environment.GetFolderPath(Environment.SpecialFolder.System),",
+      "witness": {
+        "windows": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        }
+      },
+      "review": "Both registration and unregistration compose the native system path, quoted DLL, shell flag and elevation verb. The intercepted starter returns no process and the UI receives the expected exception. No DLL is registered."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 85,
+      "column": 63,
+      "api": "SpecialFolder",
+      "code": "Environment.GetFolderPath(Environment.SpecialFolder.System),",
+      "witness": {
+        "windows": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Registration_should_quote",
+          "lineHit": true
+        }
+      },
+      "review": "Both registration and unregistration compose the native system path, quoted DLL, shell flag and elevation verb. The intercepted starter returns no process and the UI receives the expected exception. No DLL is registered."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 116,
+      "column": 31,
+      "api": "Path",
+      "code": "string filePath = Path.Join(binDirectory, fileName);",
+      "witness": {
+        "windows": {
+          "priorWitness": "GitExtensionsTests.PreviewabilityTests.Design_preview_audit_should_report_each_view"
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "The non-Windows checklist asks FilesExist to probe the real assembly directory without the Windows DLLs."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 117,
+      "column": 17,
+      "api": "File",
+      "code": "if (File.Exists(filePath))",
+      "witness": {
+        "windows": {
+          "priorWitness": "GitExtensionsTests.PreviewabilityTests.Design_preview_audit_should_report_each_view"
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "The non-Windows checklist asks FilesExist to probe the real assembly directory without the Windows DLLs."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs",
+      "line": 134,
+      "column": 41,
+      "api": "Path",
+      "code": "string? assemblyDirectory = Path.GetDirectoryName(assemblyPath);",
+      "witness": {
+        "windows": {
+          "priorWitness": "GitExtensionsTests.PreviewabilityTests.Design_preview_audit_should_report_each_view"
+        },
+        "linux": {
+          "testPrefix": "Checklist_should_check",
+          "lineHit": true
+        }
+      },
+      "review": "The non-Windows checklist asks FilesExist to probe the real assembly directory without the Windows DLLs."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 327,
+      "column": 21,
+      "api": "Path",
+      "code": "Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gitDirectory)),",
+      "witness": {
+        "windows": {
+          "testPrefix": "WorktreeDelete_should_let",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "WorktreeDelete_should_let",
+          "lineHit": null
+        }
+      },
+      "review": "Use a linked checkout and the real git worktree removal route. The common-directory guard must admit the translated path."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 327,
+      "column": 43,
+      "api": "Path",
+      "code": "Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(gitDirectory)),",
+      "witness": {
+        "windows": {
+          "testPrefix": "WorktreeDelete_should_let",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "WorktreeDelete_should_let",
+          "lineHit": null
+        }
+      },
+      "review": "Use a linked checkout and the real git worktree removal route. The common-directory guard must admit the translated path."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 328,
+      "column": 21,
+      "api": "Path",
+      "code": "Path.Combine(Module.GitCommonDirectory, \"worktrees\"));",
+      "witness": {
+        "windows": {
+          "testPrefix": "WorktreeDelete_should_let",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "WorktreeDelete_should_let",
+          "lineHit": null
+        }
+      },
+      "review": "Use a linked checkout and the real git worktree removal route. The common-directory guard must admit the translated path."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 1509,
+      "column": 17,
+      "api": "Directory",
+      "code": "if (Directory.Exists(patchFile!))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        }
+      },
+      "review": "Assert directory radio selection, search for a tracked file using Enter, read its absolute stdout path and compare inside and outside paths."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 1858,
+      "column": 93,
+      "api": "Path",
+      "code": "string? dir = !string.IsNullOrWhiteSpace(command) && File.Exists(command) ? Path.GetDirectoryName(command) : command;",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_open_an_existing",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_open_an_existing",
+          "lineHit": null
+        }
+      },
+      "review": "The opened Browse module must match the parent of an existing file and the content of a separate repository file."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 1906,
+      "column": 31,
+      "api": "Path",
+      "code": "Console.WriteLine(Path.Combine(Module.WorkingDir, searchWindow.SelectedItem));",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        }
+      },
+      "review": "Assert directory radio selection, search for a tracked file using Enter, read its absolute stdout path and compare inside and outside paths."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 2017,
+      "column": 31,
+      "api": "File",
+      "code": "if (args.Count > 2 && File.Exists(args[2]))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_open_an_existing",
+          "lineHit": null
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_open_an_existing",
+          "lineHit": null
+        }
+      },
+      "review": "The opened Browse module must match the parent of an existing file and the content of a separate repository file."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 2076,
+      "column": 13,
+      "api": "Path",
+      "code": "Path.TrimEndingDirectorySeparator(Module.WorkingDir), out string? exactWorkingDirectory))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        }
+      },
+      "review": "Assert directory radio selection, search for a tracked file using Enter, read its absolute stdout path and compare inside and outside paths."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/GitUICommands.cs",
+      "line": 2079,
+      "column": 50,
+      "api": "FileSystemPath",
+      "code": "if (fileName.StartsWith(exactPrefix, FileSystemPath.Comparison))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_return",
+          "lineHit": true
+        }
+      },
+      "review": "Assert directory radio selection, search for a tracked file using Enter, read its absolute stdout path and compare inside and outside paths."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridControl.axaml.cs",
+      "line": 3874,
+      "column": 41,
+      "api": "GitExecutable",
+      "code": "ExecutionResult result = Module.GitExecutable.Execute(args, throwOnErrorExit: false);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": null
+        }
+      },
+      "review": "Check the selected merge base and destinations for help, build status and the review link."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridControl.axaml.cs",
+      "line": 4138,
+      "column": 9,
+      "api": "OsShellUtil",
+      "code": "OsShellUtil.OpenUrlInDefaultBrowser(",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": null
+        }
+      },
+      "review": "Check the selected merge base and destinations for help, build status and the review link."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridControl.axaml.cs",
+      "line": 4165,
+      "column": 12,
+      "api": "OsShellUtil",
+      "code": "=> OsShellUtil.OpenUrlInDefaultBrowser(revision?.BuildStatus?.Url);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": null
+        }
+      },
+      "review": "Check the selected merge base and destinations for help, build status and the review link."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridControl.axaml.cs",
+      "line": 4172,
+      "column": 13,
+      "api": "OsShellUtil",
+      "code": "OsShellUtil.OpenUrlInDefaultBrowser(url);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Desktop_route_should_select",
+          "lineHit": null
+        }
+      },
+      "review": "Check the selected merge base and destinations for help, build status and the review link."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 110,
+      "column": 38,
+      "api": "Path",
+      "code": "string downloadDir = Path.GetTempPath();",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 110,
+      "column": 43,
+      "api": "GetTempPath",
+      "code": "string downloadDir = Path.GetTempPath();",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 111,
+      "column": 35,
+      "api": "Path",
+      "code": "string fileName = Path.Join(downloadDir, \"gource.zip\");",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 118,
+      "column": 21,
+      "api": "Directory",
+      "code": "Directory.CreateDirectory(Path.Join(downloadDir, \"gource\"));",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 118,
+      "column": 47,
+      "api": "Path",
+      "code": "Directory.CreateDirectory(Path.Join(downloadDir, \"gource\"));",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 119,
+      "column": 58,
+      "api": "Path",
+      "code": "UnZipFiles(args.OwnerForm, fileName, Path.Join(downloadDir, \"gource\"), true);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 121,
+      "column": 44,
+      "api": "Path",
+      "code": "string newGourcePath = Path.Join(downloadDir, \"gource\\\\gource.exe\");",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 122,
+      "column": 25,
+      "api": "File",
+      "code": "if (File.Exists(newGourcePath))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Desktop_route_should_use_the_extracted",
+          "lineHit": false
+        }
+      },
+      "review": "The Windows dialog receives the executable from a real ZIP in an isolated TMP folder. Linux skips the Windows release entirely. Both hosts use a deterministic HTTP handler."
+    },
+    {
+      "path": "src/plugins/Gource/GourcePlugin.NonWindows.cs",
+      "line": 194,
+      "column": 25,
+      "api": "Directory",
+      "code": "Directory.CreateDirectory(fullDirPath);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Gource_archive_extraction",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Gource_archive_extraction",
+          "lineHit": true
+        }
+      },
+      "review": "Nested archive entry creates a new subdirectory and preserves its file contents."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 22,
+      "column": 9,
+      "api": "PuttyTools",
+      "code": "PuttyTools.StartUtility(() =>",
+      "witness": {
+        "windows": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": null
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 40,
+      "column": 9,
+      "api": "PuttyTools",
+      "code": "PuttyTools.StartUtility(() =>",
+      "witness": {
+        "windows": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": true
+        },
+        "flatpak": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": null
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 65,
+      "column": 32,
+      "api": "PuttyTools",
+      "code": "PuttyAgentMode agent = PuttyTools.GetAgentMode(() => ThreadHelper.ThrowIfNotOnUIThread());",
+      "witness": {
+        "windows": {
+          "testPrefix": "Push_should_load_and_persist",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": null
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 86,
+      "column": 13,
+      "api": "PuttyTools",
+      "code": "PuttyTools.StartAgent(pageantExecutable);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Push_should_load_and_persist",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": null
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 97,
+      "column": 16,
+      "api": "PuttyTools",
+      "code": "return PuttyTools.LoadKey(pageantExecutable, sshKeyFile);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Push_should_load_and_persist",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": null
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 99,
+      "column": 43,
+      "api": "PuttyTools",
+      "code": "static bool IsPageantRunning() => PuttyTools.IsAgentRunning(AppSettings.Pageant);",
+      "witness": {
+        "windows": {
+          "testPrefix": "Push_should_load_and_persist",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": false
+        },
+        "flatpak": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": null
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    },
+    {
+      "path": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
+      "line": 104,
+      "column": 14,
+      "api": "File",
+      "code": "if (!File.Exists(filePath))",
+      "witness": {
+        "windows": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": true
+        },
+        "linux": {
+          "testPrefix": "Missing_PuTTY_utilities",
+          "lineHit": false
+        }
+      },
+      "review": "Windows reports missing utility files and the Pageant recovery cases observe the configured key launcher. Other platforms short-circuit agent discovery and do not ask for keys."
+    }
+  ],
+  "files": {
+    "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs": "c2a900cd391dc9f518ef9970bda4af3a84bef7a0c6230323a45d49f9fb898e59",
+    "src/app/GitExtensions.Avalonia/Program.cs": "7a57595d4ecf6fbc46e7ad45658b394271344e9e35352ab98677808889517ff0",
+    "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormUpdates.axaml.cs": "db834b47ff891c0e2fdfa82a97c8dd3db3379fc0b64a583a12568e23f54cd6c6",
+    "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs": "cde53e7ea2581efc3d0777d578070d90e007371b680b74f342e258c9a3dfc511",
+    "src/app/GitUI.Avalonia/CommandsDialogs/FormCommit.axaml.cs": "4e95b687e43c124eda2d4b5a95a9a118375215b348c0182d7c4799511e3ec90c",
+    "src/app/GitUI.Avalonia/CommandsDialogs/FormRemotes.axaml.cs": "2559e4a62be68c011e1a6272dc259dfc9ede7a7feeab34f0ac0181d88abadeb5",
+    "src/app/GitUI.Avalonia/CommandsDialogs/FormResetChanges.axaml.cs": "67a5876f68b098effcb26705f31605a5bb79b5976fd5fdac30a737b9b58fd991",
+    "src/app/GitUI.Avalonia/CommandsDialogs/FormResolveConflicts.axaml.cs": "e1c3a4f12b6c9b1f2c7ca695b66a570a07cb7148148d71ad6b03ff8fcb252744",
+    "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/ChecklistSettingsPage.axaml.cs": "1e635aa05c87aa847fd502838f54d5a3ad82c77689d3d35095bdc3d90392d903",
+    "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs": "7f45a8f1a65dc2ca209ebf7c921ff2eab3b21750305bd9ea72789146aa8310e3",
+    "src/app/GitUI.Avalonia/GitUICommands.cs": "a3a7afafff32eb2e1bd6c062872a08bd0cd289e7d45470b1ac37186ee29ce22b",
+    "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs": "76bdc3452aa1c8d5e3d54a774fbbf4c3dadccedb8f1e8d5888696ad7405df020",
+    "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridControl.axaml.cs": "610bbd1a7f8c156e99d3644f1ea2e1acb72e21badc78767b9c318b79af0a275b",
+    "src/plugins/Gource/GourcePlugin.NonWindows.cs": "018d74253e5834f5feb1e4734bdf1fcde102656ff81fc2f3c59a18dc9e6f0528"
+  },
+  "scope": "Previously missing routes and updated adapter locations. The referenced prior proof retains unchanged sites. lineHit records positive or absent Coverlet lines for this focused desktop subset only. Null denotes a conditional expression or a confined assertion. The review records direct assertions, guarded bodies, metadata and intercepted boundaries separately. Starter delegates are checked at the request boundary. No installer, elevated operation or live service is executed."
+}
