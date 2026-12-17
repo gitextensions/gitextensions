@@ -1925,8 +1925,9 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
   </Style>
   <!-- AccessText can suppress the underline with the access-key cues. Draw the LinkLabel rule
-       on the presenter in its current foreground, including the pressed and disabled states. -->
+       on the caption alone, even when its button stretches across the row. -->
   <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="HorizontalAlignment" Value="{Binding $parent[HyperlinkButton].HorizontalContentAlignment}" />
     <Setter Property="BorderBrush" Value="{Binding $self.Foreground}" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />

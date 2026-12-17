@@ -86,6 +86,33 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    public void Stretched_link_should_underline_only_its_caption([Values(HorizontalAlignment.Left, HorizontalAlignment.Center)] HorizontalAlignment alignment)
+    {
+        HyperlinkButton link = new()
+        {
+            Classes = { "gitextensions-native-link-label" },
+            Content = "Git Extensions",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = alignment,
+            Padding = new Thickness(0),
+        };
+        Window host = Show(ThemeVariant.Light, link);
+        try
+        {
+            ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
+            TextBlock text = caption.GetVisualDescendants().OfType<TextBlock>().Single();
+            caption.Bounds.Width.Should().BeApproximately(text.DesiredSize.Width, 1);
+            caption.Bounds.Width.Should().BeLessThan(link.Bounds.Width);
+            double offset = alignment == HorizontalAlignment.Left ? 0 : (link.Bounds.Width - caption.Bounds.Width) / 2;
+            caption.TranslatePoint(default, link)!.Value.X.Should().BeApproximately(offset, 1);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Native_dialog_should_prefer_the_first_command_link_unless_a_default_is_explicit([Values] bool explicitDefault)
     {
         TaskDialogCommandLinkButton command = new("Open");
