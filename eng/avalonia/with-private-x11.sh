@@ -8,7 +8,7 @@ private_root=${TMPDIR:-/var/tmp}
 temporary_home=false
 if [[ "${1:-}" == --temporary-home ]]; then
     # Flatpak hides system temporary directories even with host filesystem access.
-    private_root=$HOME
+    private_root=${GITEXTENSIONS_WSL_MIRROR_PARENT:-$HOME}
     temporary_home=true
     shift
 fi
