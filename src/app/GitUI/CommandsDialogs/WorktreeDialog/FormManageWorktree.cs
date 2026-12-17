@@ -9,11 +9,12 @@ namespace GitUI.CommandsDialogs.WorktreeDialog;
 public partial class FormManageWorktree : GitExtensionsDialog
 {
     private IReadOnlyList<GitWorktree>? _worktrees;
+    private Font? _deletedFont;
 
     public bool ShouldRefreshRevisionGrid { get; private set; }
 
     public FormManageWorktree(IGitUICommands commands)
-        : base(commands, enablePositionRestore: false)
+        : base(commands, enablePositionRestore: true)
     {
         InitializeComponent();
 
@@ -27,9 +28,18 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
         Worktrees.Columns[3].DefaultCellStyle.Font = AppSettings.MonospaceFont;
         Worktrees.Columns[3].DefaultCellStyle.WrapMode = DataGridViewTriState.True;
-        Worktrees.Select();
 
         InitializeComplete();
+
+        // Styled and filtered as the branch grid of the push dialog
+        Worktrees.BackgroundColor = Worktrees.DefaultCellStyle.BackColor;
+        DataGridViewCellStyle headerStyle = Worktrees.ColumnHeadersDefaultCellStyle;
+        headerStyle.SelectionBackColor = headerStyle.BackColor;
+        headerStyle.SelectionForeColor = headerStyle.ForeColor;
+        txtWorktreeFilter.TextChanged += (_, _) => ShowWorktrees();
+        txtWorktreeFilter.Select();
+
+        Disposed += (_, _) => _deletedFont?.Dispose();
     }
 
     /// <summary>
@@ -37,6 +47,9 @@ public partial class FormManageWorktree : GitExtensionsDialog
     /// remote name will be preselected in the listbox.
     /// </summary>
     public string? PreselectRemoteOnLoad { get; set; }
+
+    private GitWorktree? SelectedWorktree
+        => Worktrees.SelectedRows.Count > 0 ? (GitWorktree?)Worktrees.SelectedRows[0].DataBoundItem : null;
 
     protected override void OnRuntimeLoad(EventArgs e)
     {
@@ -49,20 +62,59 @@ public partial class FormManageWorktree : GitExtensionsDialog
     {
         _worktrees = Module.GetWorktrees();
 
-        Worktrees.DataSource = _worktrees;
-
-        Font? font = Worktrees.DefaultCellStyle.Font;
-        Font deletedFont = new(font?.FontFamily ?? FontFamily.GenericSansSerif, font?.Size ?? 8.25f, (font?.Style ?? FontStyle.Regular) | FontStyle.Strikeout);
-
-        for (int i = 0; i < Worktrees.Rows.Count; i++)
-        {
-            if (_worktrees[i].IsDeleted)
-            {
-                Worktrees.Rows[i].DefaultCellStyle.Font = deletedFont;
-            }
-        }
+        ShowWorktrees();
 
         buttonPruneWorktrees.Enabled = _worktrees.Skip(1).Any(w => w.IsDeleted || w.IsPrunable);
+    }
+
+    /// <summary>
+    ///  Matches a literal substring of the path or the branch, ignoring case.
+    /// </summary>
+    private static bool MatchesFilter(GitWorktree worktree, string filter)
+        => worktree.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || worktree.Branch?.Contains(filter, StringComparison.OrdinalIgnoreCase) is true;
+
+    /// <summary>
+    ///  Shows the worktrees that match the filter. Keeps the selected worktree selected while it is shown;
+    ///  otherwise selects the open worktree, or else the first one shown.
+    /// </summary>
+    private void ShowWorktrees()
+    {
+        if (_worktrees is null)
+        {
+            return;
+        }
+
+        GitWorktree? selected = SelectedWorktree;
+        string filter = txtWorktreeFilter.Text;
+        Worktrees.DataSource = filter.Length == 0
+            ? _worktrees
+            : _worktrees.Where(worktree => MatchesFilter(worktree, filter)).ToList();
+
+        List<DataGridViewRow> rows = [.. Worktrees.Rows.Cast<DataGridViewRow>()];
+        foreach (DataGridViewRow row in rows.Where(row => WorktreeOf(row).IsDeleted))
+        {
+            row.DefaultCellStyle.Font = DeletedFont;
+        }
+
+        DataGridViewRow? rowToSelect = rows.FirstOrDefault(row => WorktreeOf(row) == selected)
+            ?? rows.FirstOrDefault(row => IsCurrentlyOpenedWorktree(WorktreeOf(row)))
+            ?? rows.FirstOrDefault();
+        if (rowToSelect is not null)
+        {
+            Worktrees.CurrentCell = rowToSelect.Cells[0];
+        }
+
+        static GitWorktree WorktreeOf(DataGridViewRow row) => (GitWorktree)row.DataBoundItem!;
+    }
+
+    private Font DeletedFont
+    {
+        get
+        {
+            Font? font = Worktrees.DefaultCellStyle.Font;
+            return _deletedFont ??= new(font?.FontFamily ?? FontFamily.GenericSansSerif, font?.Size ?? 8.25f, (font?.Style ?? FontStyle.Regular) | FontStyle.Strikeout);
+        }
     }
 
     private void buttonPruneWorktrees_Click(object sender, EventArgs e) => PruneWorktrees();
@@ -124,18 +176,18 @@ public partial class FormManageWorktree : GitExtensionsDialog
     }
 
     private bool CanDeleteSelectedWorkspace()
-        => CanActOnSelectedWorkspace(out _) && Worktrees.SelectedRows[0].Index != 0;
+        => CanActOnSelectedWorkspace(out GitWorktree? workTree) && workTree != _worktrees![0];
 
     private bool CanActOnSelectedWorkspace([NotNullWhen(true)] out GitWorktree? workTree)
     {
         workTree = null;
 
-        if (_worktrees is null or { Count: <= 1 } || Worktrees.SelectedRows.Count == 0)
+        if (_worktrees is null or { Count: <= 1 } || SelectedWorktree is not GitWorktree selected)
         {
             return false;
         }
 
-        workTree = _worktrees[Worktrees.SelectedRows[0].Index];
+        workTree = selected;
 
         if (workTree.IsDeleted)
         {
@@ -159,5 +211,14 @@ public partial class FormManageWorktree : GitExtensionsDialog
             ShouldRefreshRevisionGrid = true;
             Initialize();
         }
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(FormManageWorktree form)
+    {
+        public TextBox txtWorktreeFilter => form.txtWorktreeFilter;
+        public Label lblWorktreeFilter => form.lblWorktreeFilter;
+        public DataGridView Worktrees => form.Worktrees;
     }
 }
