@@ -186,6 +186,11 @@ public static class TaskDialog
                 });
             }
 
+            // Command links precede standard buttons in the native task dialog's default-button order.
+            TaskDialogButton? defaultButton = page.DefaultButton
+                ?? page.Buttons.OfType<TaskDialogCommandLinkButton>().FirstOrDefault()
+                ?? page.Buttons.FirstOrDefault();
+
             // WinForms renders command links as a stack of wide buttons above the
             // regular button row.
             foreach (TaskDialogButton pageButton in page.Buttons.Where(button => button is TaskDialogCommandLinkButton))
@@ -250,17 +255,12 @@ public static class TaskDialog
                 Spacing = 8,
             };
 
-            bool isFirst = true;
             foreach (TaskDialogButton pageButton in page.Buttons.Where(button => button is not TaskDialogCommandLinkButton))
             {
                 Button button = CreateButton(pageButton, minWidth: 80, HorizontalAlignment.Right);
-                button.IsDefault = page.DefaultButton is null
-                    ? isFirst
-                    : ReferenceEquals(pageButton, page.DefaultButton);
 
                 // WinForms only enables Escape for a Cancel action or an explicitly cancelable page.
                 button.IsCancel = pageButton == TaskDialogButton.Cancel;
-                isFirst = false;
                 buttonPanel.Children.Add(button);
             }
 
@@ -316,6 +316,7 @@ public static class TaskDialog
                 Button button = new()
                 {
                     Content = CreateButtonContent(pageButton),
+                    IsDefault = ReferenceEquals(pageButton, defaultButton),
                     MinWidth = minWidth,
                     HorizontalAlignment = alignment,
                     HorizontalContentAlignment = HorizontalAlignment.Center,

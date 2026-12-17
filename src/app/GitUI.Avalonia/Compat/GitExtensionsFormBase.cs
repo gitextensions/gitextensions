@@ -213,7 +213,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
 
                     // The Designer orders each container separately. A footer button at index zero
                     // must not precede the first edit inside an earlier panel.
-                    if (first is InputElement initial && initial.IsSet(InputElement.TabIndexProperty))
+                    if (first is Menu or MenuItem || (first is InputElement initial && initial.IsSet(InputElement.TabIndexProperty)))
                     {
                         first = InputAccessibility.FindFirstTabStop(client) ?? first;
                     }

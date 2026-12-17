@@ -49,9 +49,26 @@ internal sealed class NativePairReview
 
     internal bool ShowsDrawing(string view, string source) => _drawings.Contains((view, source));
 
+    // A drawing may appear only after opening another surface, such as the taskbar toolbar.
+    // Validate these captures independently of the main window and keep findings on their own axis.
+    private static IEnumerable<JsonObject> Surfaces(JsonObject review)
+    {
+        yield return review;
+        if (review["drawingReviews"] is JsonArray drawings)
+        {
+            foreach (JsonObject surface in drawings.Cast<JsonObject>())
+            {
+                yield return surface;
+            }
+        }
+    }
+
     // A consumer can instantiate a renderer without displaying its content. Both captures
     // must identify the same source explicitly, and Validate still checks each pair.
     internal static IEnumerable<string> ReviewedDrawings(JsonObject review)
+        => Surfaces(review).SelectMany(DrawingsInBothPairs);
+
+    private static IEnumerable<string> DrawingsInBothPairs(JsonObject review)
     {
         if (review["pairs"] is not JsonArray { Count: 2 } pairs)
         {
@@ -67,7 +84,7 @@ internal sealed class NativePairReview
     internal static string[] Findings(JsonObject review, string kind)
     {
         List<string> findings = [];
-        foreach (JsonObject cell in review["pairs"]!.AsArray().Cast<JsonObject>())
+        foreach (JsonObject cell in Surfaces(review).SelectMany(surface => surface["pairs"]!.AsArray().Cast<JsonObject>()))
         {
             string[] kinds = CompositionEvidence.ReadStrings(cell, "findings");
             if (kinds.Any(value => value is not ("color" or "layout")))
@@ -88,9 +105,19 @@ internal sealed class NativePairReview
 
     internal static string[] Validate(string repository, string head, JsonObject review)
     {
-        HashSet<(string Theme, int Scale)> required = [("light", 100), ("dark", 150)];
         HashSet<string> files = new(StringComparer.OrdinalIgnoreCase);
         List<string> issues = [.. Findings(review, "color")];
+        foreach (JsonObject surface in Surfaces(review))
+        {
+            ValidateSurface(repository, head, surface, files, issues);
+        }
+
+        return [.. issues];
+    }
+
+    private static void ValidateSurface(string repository, string head, JsonObject review, HashSet<string> files, List<string> issues)
+    {
+        HashSet<(string Theme, int Scale)> required = [("light", 100), ("dark", 150)];
         foreach (JsonObject cell in review["pairs"]!.AsArray().Cast<JsonObject>())
         {
             string theme = CompositionEvidence.ReadString(cell, "theme");
@@ -125,8 +152,6 @@ internal sealed class NativePairReview
         {
             issues.Add($"Missing {theme} {scale}% pair.");
         }
-
-        return [.. issues];
     }
 
     private static bool MatchesCapture(string repository, string path, string head, string side, string theme, int scale)

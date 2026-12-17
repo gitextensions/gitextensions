@@ -7,6 +7,7 @@
              MinHeight="26">
   <Grid ColumnDefinitions="*,23" ColumnSpacing="4">
     <ComboBox x:Name="branches"
+              Classes="gitextensions-branch-picker"
               IsEditable="True"
               Height="23"
               HorizontalAlignment="Stretch"

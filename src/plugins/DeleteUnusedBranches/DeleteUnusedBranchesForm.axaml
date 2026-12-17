@@ -8,22 +8,22 @@
         WindowStartupLocation="CenterOwner"
         Title="Delete obsolete branches">
   <Grid RowDefinitions="*,22">
-    <Grid x:Name="tableLayoutPanel1" RowDefinitions="25,247,*,37">
-      <TextBlock x:Name="instructionLabel"
+    <Grid x:Name="tableLayoutPanel1" TabIndex="1" RowDefinitions="25,247,*,37">
+      <TextBlock x:Name="instructionLabel" TabIndex="1"
                  Margin="3,0"
                  VerticalAlignment="Center"
                  Text="...." />
 
-      <Grid x:Name="tableLayoutPanel3"
+      <Grid x:Name="tableLayoutPanel3" TabIndex="3"
             Grid.Row="1"
             Margin="3"
             ColumnDefinitions="*,*"
             RowDefinitions="30,30,30,30,30,30,30,30">
-        <TextBlock x:Name="label1"
+        <TextBlock x:Name="label1" TabIndex="9"
                    Margin="0,5,3,0"
                    VerticalAlignment="Top"
                    Text="Delete branches older than x days" />
-        <NumericUpDown x:Name="olderThanDays"
+        <NumericUpDown x:Name="olderThanDays" TabIndex="13"
                        Grid.Column="1"
                        Width="120"
                        Height="27"
@@ -32,23 +32,23 @@
                        Maximum="100000"
                        Value="30" />
 
-        <TextBlock x:Name="label2"
+        <TextBlock x:Name="label2" TabIndex="10"
                    Grid.Row="1"
                    Margin="0,5,3,0"
                    VerticalAlignment="Top"
                    Text="Delete branches fully merged into branch" />
-        <TextBox x:Name="mergedIntoBranch"
+        <TextBox x:Name="mergedIntoBranch" TabIndex="12"
                  Grid.Row="1"
                  Grid.Column="1"
                  Width="218"
                  Height="27"
                  HorizontalAlignment="Left" />
 
-        <CheckBox x:Name="IncludeRemoteBranches"
+        <CheckBox x:Name="IncludeRemoteBranches" TabIndex="3"
                   Grid.Row="2"
                   VerticalAlignment="Center"
                   Content="Delete remote branches from" />
-        <TextBox x:Name="_NO_TRANSLATE_Remote"
+        <TextBox x:Name="_NO_TRANSLATE_Remote" TabIndex="4"
                  Grid.Row="2"
                  Grid.Column="1"
                  Width="218"
@@ -56,11 +56,11 @@
                  HorizontalAlignment="Left"
                  Text="origin" />
 
-        <CheckBox x:Name="useRegexFilter"
+        <CheckBox x:Name="useRegexFilter" TabIndex="5"
                   Grid.Row="3"
                   VerticalAlignment="Center"
                   Content="Use regex to filter branches" />
-        <TextBox x:Name="regexFilter"
+        <TextBox x:Name="regexFilter" TabIndex="6"
                  Grid.Row="3"
                  Grid.Column="1"
                  Width="218"
@@ -68,25 +68,25 @@
                  HorizontalAlignment="Left"
                  Text="/(feature|develop)/" />
 
-        <CheckBox x:Name="useRegexCaseInsensitive"
+        <CheckBox x:Name="useRegexCaseInsensitive" TabIndex="15"
                   Grid.Row="4"
                   Grid.Column="1"
                   VerticalAlignment="Center"
                   Content="Case insensitive" />
-        <CheckBox x:Name="regexDoesNotMatch"
+        <CheckBox x:Name="regexDoesNotMatch" TabIndex="16"
                   Grid.Row="5"
                   Grid.Column="1"
                   VerticalAlignment="Center"
                   Content="Does not match" />
-        <CheckBox x:Name="includeUnmergedBranches"
+        <CheckBox x:Name="includeUnmergedBranches" TabIndex="14"
                   Grid.Row="6"
                   VerticalAlignment="Center"
                   Content="Include unmerged branches" />
-        <CheckBox x:Name="includeSessionRefs"
+        <CheckBox x:Name="includeSessionRefs" TabIndex="17"
                   Grid.Row="7"
                   VerticalAlignment="Center"
                   Content="Include agentic session refs" />
-        <Button x:Name="RefreshBtn"
+        <Button x:Name="RefreshBtn" TabIndex="7"
                 Classes="gitextensions-dialog-action"
                 Grid.Row="7"
                 Grid.Column="1"
@@ -96,7 +96,7 @@
                 Content="Search branches" />
       </Grid>
 
-      <Border x:Name="pnlBranchesArea"
+      <Border x:Name="pnlBranchesArea" TabIndex="2"
               Grid.Row="2"
               Margin="3,0"
               Classes="gitextensions-grid-frame">
@@ -153,7 +153,7 @@
                 </Border>
               </Grid>
 
-              <ListBox x:Name="BranchesGrid"
+              <ListBox x:Name="BranchesGrid" TabIndex="0"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                        Classes="gitextensions-data-grid-rows gitextensions-dense-items"
                        Grid.Row="1"
@@ -161,7 +161,7 @@
             </Grid>
           </ScrollViewer>
 
-          <Border x:Name="imgLoading"
+          <Border x:Name="imgLoading" TabIndex="1"
                   Background="{DynamicResource GitExtensionsPanelBackgroundBrush}"
                   IsVisible="False">
             <ProgressBar Width="220"
@@ -173,23 +173,23 @@
         </Grid>
       </Border>
 
-      <Grid x:Name="tableLayoutPanel2"
+      <Grid x:Name="tableLayoutPanel2" TabIndex="2"
             Grid.Row="3"
             Margin="3"
             ColumnDefinitions="Auto,*,Auto,Auto">
-        <Button x:Name="buttonSettings"
+        <Button x:Name="buttonSettings" TabIndex="2"
                 Classes="gitextensions-dialog-action"
                 Width="75"
                 Height="25"
                 Content="Settings" />
-        <Button x:Name="Delete"
+        <Button x:Name="Delete" TabIndex="1"
                 Classes="gitextensions-dialog-action"
                 Grid.Column="2"
                 Width="75"
                 Height="25"
                 Margin="0,0,6,0"
                 Content="Delete" />
-        <Button x:Name="Cancel"
+        <Button x:Name="Cancel" TabIndex="0"
                 Classes="gitextensions-dialog-action"
                 Grid.Column="3"
                 Width="75"
@@ -197,7 +197,7 @@
                 Content="Close" />
       </Grid>
     </Grid>
-    <Border x:Name="statusStrip1"
+    <Border x:Name="statusStrip1" TabIndex="2"
             Grid.Row="1"
             Padding="3,1"
             BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"

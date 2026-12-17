@@ -13,7 +13,7 @@
         RowDefinitions="*,Auto"
         RowSpacing="13">
     <TreeView x:Name="treeViewTeamCityProjects"
-              Classes="gitextensions-native-tree gitextensions-explorer-tree gitextensions-hide-tree-selection"
+              Classes="gitextensions-native-tree gitextensions-explorer-tree gitextensions-hide-tree-selection gitextensions-dialog-tree"
               Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
               BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}"
               BorderThickness="1" />

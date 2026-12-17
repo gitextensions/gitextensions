@@ -59,6 +59,7 @@ public sealed class BugReportFormTests
         {
             form.Show();
             form.UpdateLayout();
+            form.FindControl<Button>("btnCopy")!.IsKeyboardFocusWithin.Should().BeFalse();
             form.AddTranslationItems(collector);
 
             TextBox message = form.FindControl<TextBox>("exceptionMessageTextBox")!;

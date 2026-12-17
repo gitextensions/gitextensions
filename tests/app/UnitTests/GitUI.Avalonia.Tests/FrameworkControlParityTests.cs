@@ -27,6 +27,99 @@ namespace GitExtensionsTests;
 public sealed class FrameworkControlParityTests
 {
     [AvaloniaTest]
+    public void Native_dialog_surfaces_should_keep_their_own_palette_and_input_states([Values] bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox system = new() { ItemsSource = new[] { "Selected" }, SelectedIndex = 0, Classes = { "gitextensions-system-combo" } };
+        ComboBox flat = new() { IsEditable = true, Classes = { "gitextensions-flat-combo" } };
+        ComboBox picker = new() { IsEditable = true, Classes = { "gitextensions-branch-picker" } };
+        HyperlinkButton link = new() { Content = "Documentation", Classes = { "gitextensions-native-link-label" } };
+        ProgressBar progress = new() { Value = 65 };
+        TabItem page = new() { Header = "Selected", Classes = { "gitextensions-dialog-tab" } };
+        TabControl tabs = new() { Items = { page }, Classes = { "gitextensions-native-tabs" } };
+        Window host = Show(theme, new StackPanel { Children = { system, flat, picker, link, progress, tabs } });
+        try
+        {
+            GetColor(Chrome(system).Background).Should().Be(GetResourceColor("GitExtensionsNativeComboFaceBrush", theme));
+            GetColor(system.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "ContentPresenter").Foreground)
+                .Should().Be(GetResourceColor("GitExtensionsNativeComboTextBrush", theme));
+            system.IsEditable = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Chrome(system).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            TextBox inner = Find<TextBox>(system, "PART_EditableTextBox");
+            inner.Margin.Should().Be(new Thickness(1, 1, 0, 1));
+            GetColor(inner.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            GetColor(progress.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeProgressForegroundBrush", theme));
+            if (dark)
+            {
+                GetColor(progress.Foreground).Should().Be(GetResourceColor("GitExtensionsWindowTextBrush", theme));
+                GetColor(page.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_LayoutRoot").Background)
+                    .Should().Be(GetResourceColor("GitExtensionsNativeTabSelectedBackgroundBrush", theme));
+            }
+
+            link.GetVisualDescendants().OfType<TextBlock>().Single().TextDecorations.Should().ContainSingle()
+                .Which.Location.Should().Be(TextDecorationLocation.Underline);
+            ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
+            caption.BorderThickness.Should().Be(new Thickness(0, 0, 0, 1));
+            GetColor(caption.BorderBrush).Should().Be(GetColor(caption.Foreground));
+            Chrome(flat).BorderThickness.Should().Be(new Thickness(0));
+            Find<TextBox>(flat, "PART_EditableTextBox").Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            Chrome(flat).BorderThickness.Should().NotBe(new Thickness(0));
+            Find<TextBox>(picker, "PART_EditableTextBox").Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Chrome(picker).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+            Chrome(flat).BorderThickness.Should().Be(new Thickness(0));
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        static Border Chrome(ComboBox control) => control.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Background");
+    }
+
+    [AvaloniaTest]
+    public void Native_dialog_should_prefer_the_first_command_link_unless_a_default_is_explicit([Values] bool explicitDefault)
+    {
+        TaskDialogCommandLinkButton command = new("Open");
+        TaskDialogPage page = new()
+        {
+            Buttons = { TaskDialogButton.Cancel, command },
+            DefaultButton = explicitDefault ? TaskDialogButton.Cancel : null,
+        };
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            Button selected = window.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault);
+            selected.Classes.Contains("gitextensions-command-link").Should().Be(!explicitDefault);
+            selected.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        });
+        TaskDialogButton result = TaskDialog.ShowDialog(null, page);
+        observer.Failure.Should().BeNull();
+        observer.Count.Should().Be(1);
+        result.Should().BeSameAs(explicitDefault ? TaskDialogButton.Cancel : command);
+    }
+
+    [AvaloniaTest]
+    public void Native_dialog_should_skip_the_menu_and_not_replay_a_detached_file_focus_request()
+    {
+        using JoinableTaskContextTestScope context = new();
+        MenuItem title = new() { Header = "_Start" };
+        Menu menu = new() { TabIndex = 0, Items = { title } };
+        TextBox editor = new() { TabIndex = 1 };
+        using GitUI.FileStatusList files = new();
+        files.Focus();
+        using ShellTestWindow host = new()
+        {
+            Content = new StackPanel { Children = { menu, editor, files } },
+        };
+        host.Show();
+        Dispatcher.UIThread.RunJobs();
+        editor.IsFocused.Should().BeTrue();
+        title.IsSelected.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void Exception_details_grid_should_follow_both_live_column_widths()
     {
         BugReporter.ExceptionDetails details = new() { Width = 580, Height = 370 };
