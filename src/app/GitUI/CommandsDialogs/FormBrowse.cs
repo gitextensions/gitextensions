@@ -470,7 +470,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnApplicationActivated()
     {
-        if (AppSettings.RefreshArtificialCommitOnApplicationActivated && !Application.OpenForms.OfType<FormCommit>().Any())
+        // The mintty console integration in FormStatus/FormProcess moves the focus to the external mintty process and back to GE. Do not react on this.
+        if (AppSettings.RefreshArtificialCommitOnApplicationActivated && !Application.OpenForms.OfType<FormStatus>().Any())
         {
             if (CommitInfoTabControl.SelectedTab == DiffTabPage)
             {
