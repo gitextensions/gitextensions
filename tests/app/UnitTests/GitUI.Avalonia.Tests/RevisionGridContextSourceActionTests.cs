@@ -630,6 +630,39 @@ public sealed class RevisionGridContextSourceActionTests
             .StartApplyPatchDialog(Arg.Any<WinFormsShims.IWin32Window?>(), second);
     }
 
+    [AvaloniaTest]
+    public void Desktop_route_should_select_the_merge_base_and_open_revision_links()
+    {
+        using GitModuleTestHelper repository = new(nameof(RevisionGridContextSourceActionTests));
+        repository.Module.SetSetting("commit.gpgsign", "false");
+        repository.Module.GitExecutable.RunCommand("commit --allow-empty -qm parent").Should().BeTrue();
+        GitRevision parent = repository.Module.GetRevision();
+        repository.Module.GitExecutable.RunCommand("commit --allow-empty -qm selected").Should().BeTrue();
+        GitRevision tip = repository.Module.GetRevision();
+        parent.BuildStatus = new GitExtensions.Extensibility.BuildServerIntegration.BuildInfo
+        {
+            Url = "https://example.invalid/build/1",
+            PullRequestUrl = "https://example.invalid/review/2",
+        };
+
+        using GridFixture fixture = new(bare: false, revisions: [tip, parent], module: repository.Module);
+        fixture.Grid.SetSelectedRevision(tip.ObjectId).Should().BeTrue();
+        fixture.Grid.SetSelectedRevision(parent.ObjectId, toggleSelection: true).Should().BeTrue();
+        Invoke("GoToMergeBase");
+        fixture.Grid.GetSelectedRevisions().Should().Equal(parent);
+        using DesktopRouteTests.RecordingShell shell = new();
+        Invoke("openBuildReportToolStripMenuItem_Click", fixture.Grid, EventArgs.Empty);
+        Invoke("openPullRequestPageStripMenuItem_Click", fixture.Grid, EventArgs.Empty);
+        Invoke("getHelpOnHowToUseTheseFeaturesToolStripMenuItem_Click", fixture.Grid, EventArgs.Empty);
+        shell.Targets.Should().HaveCount(3);
+        shell.Targets[0].Should().Be(parent.BuildStatus.Url);
+        shell.Targets[1].Should().Be(parent.BuildStatus.PullRequestUrl);
+        shell.Targets[2].Should().Contain("using-autosquash-rebase-feature");
+
+        void Invoke(string method, params object[] arguments)
+            => typeof(RevisionGridControl).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(fixture.Grid, arguments);
+    }
+
     private static void ChangeDialogOwner(GridFixture fixture, string outcome)
     {
         if (outcome == "repository")

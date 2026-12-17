@@ -64,6 +64,10 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
     }
 
     public override bool Execute(GitUIEventArgs args)
+        => Execute(args, null);
+
+    // parity-scaffolding: exercise the Windows archive handoff without a live release.
+    internal bool Execute(GitUIEventArgs args, HttpClient? client)
     {
         if (!args.GitModule.IsValidGitWorkingDir())
         {
@@ -93,7 +97,9 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
                     args.OwnerForm, _doYouWantDownloadGource.Text, _download.Text,
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
             {
-                string gourceUrl = ThreadHelper.JoinableTaskFactory.Run(() => SearchForGourceUrlAsync(args.OwnerForm));
+                string gourceUrl = ThreadHelper.JoinableTaskFactory.Run(() => client is null
+                    ? SearchForGourceUrlAsync(args.OwnerForm)
+                    : SearchForGourceUrlAsync(args.OwnerForm, client));
 
                 if (string.IsNullOrEmpty(gourceUrl))
                 {
@@ -103,7 +109,9 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
 
                 string downloadDir = Path.GetTempPath();
                 string fileName = Path.Join(downloadDir, "gource.zip");
-                int downloadSize = ThreadHelper.JoinableTaskFactory.Run(() => DownloadFileAsync(args.OwnerForm, gourceUrl, fileName));
+                int downloadSize = ThreadHelper.JoinableTaskFactory.Run(() => client is null
+                    ? DownloadFileAsync(args.OwnerForm, gourceUrl, fileName)
+                    : DownloadFileAsync(args.OwnerForm, gourceUrl, fileName, client));
                 if (downloadSize > 0)
                 {
                     MessageBoxes.Show(args.OwnerForm, string.Format(_bytesDownloaded.Text, downloadSize), "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);

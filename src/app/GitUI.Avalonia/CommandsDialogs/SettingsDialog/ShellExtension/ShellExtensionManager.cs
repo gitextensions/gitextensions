@@ -53,6 +53,13 @@ public static class ShellExtensionManager
         => RunRegSvrForShellExtensionDlls("/s /u {0}");
 
     private static void RunRegSvrForShellExtensionDlls(string argumentsPattern)
+        => RunRegSvrForShellExtensionDlls(argumentsPattern, FindFileInBinFolders, Process.Start);
+
+    // parity-scaffolding: observe the registration request in tests without changing shell registration.
+    private static void RunRegSvrForShellExtensionDlls(
+        string argumentsPattern,
+        Func<string, string> findFile,
+        Func<ProcessStartInfo, Process?> start)
     {
         if (Environment.Is64BitOperatingSystem)
         {
@@ -61,11 +68,11 @@ public static class ShellExtensionManager
 
         RunRegSvrForSingleDll(GitExtensionsShellEx32Name, argumentsPattern);
 
-        static void RunRegSvrForSingleDll(string dllName, string argumentsPattern)
+        void RunRegSvrForSingleDll(string dllName, string argumentsPattern)
         {
             try
             {
-                string path = FindFileInBinFolders(dllName);
+                string path = findFile(dllName);
                 if (string.IsNullOrEmpty(path))
                 {
                     throw new FileNotFoundException(null, dllName);
@@ -81,7 +88,7 @@ public static class ShellExtensionManager
                     Verb = "RunAs",
                     UseShellExecute = true,
                 };
-                using Process? process = Process.Start(processStartInfo);
+                using Process? process = start(processStartInfo);
                 process?.WaitForExit();
                 if (process?.ExitCode is not 0)
                 {
