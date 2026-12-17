@@ -139,7 +139,7 @@ public class RevisionGraphTests
     }
 
     [Test]
-    public async Task ShouldReorderOutOfOrderParentInLinearTime()
+    public async Task Add_should_reorder_out_of_order_parent_within_timeout()
     {
         /* A chain of merges, loaded in topo order, newest first:
          *
