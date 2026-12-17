@@ -16,11 +16,11 @@
                             TabIndex="11"
                             Header="Enter a file pattern to ignore:">
       <TextBox x:Name="FilePattern"
+               Classes="gitextensions-scroll-vertical"
                Height="71"
                TabIndex="6"
                AcceptsReturn="True"
-               TextWrapping="NoWrap"
-               ScrollViewer.VerticalScrollBarVisibility="Auto" />
+               TextWrapping="NoWrap" />
     </HeaderedContentControl>
 
     <HeaderedContentControl x:Name="groupBox1"

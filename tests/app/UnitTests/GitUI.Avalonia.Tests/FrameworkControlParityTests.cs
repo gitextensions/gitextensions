@@ -86,6 +86,76 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    public void Native_multiline_edit_should_reserve_requested_scrollbars([Values] bool both)
+    {
+        TextBox edit = new()
+        {
+            AcceptsReturn = true,
+            Classes = { both ? "gitextensions-scroll-both" : "gitextensions-scroll-vertical" },
+            Height = 64,
+            Width = 160,
+        };
+        Window host = Show(ThemeVariant.Light, edit);
+        try
+        {
+            ScrollViewer viewer = edit.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            ScrollBar[] bars = [.. viewer.GetVisualDescendants().OfType<ScrollBar>()];
+            foreach (string text in new[] { string.Empty, "Short", string.Join(Environment.NewLine, Enumerable.Repeat(new string('x', 80), 12)) })
+            {
+                edit.Text = text;
+                host.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                bars.Single(bar => bar.Orientation == Orientation.Vertical).IsEffectivelyVisible.Should().BeTrue();
+                bars.Single(bar => bar.Orientation == Orientation.Horizontal).IsEffectivelyVisible.Should().Be(both);
+                viewer.Viewport.Width.Should().BeLessThan(edit.Bounds.Width - 16);
+            }
+
+            viewer.ScrollToEnd();
+            host.UpdateLayout();
+            viewer.Offset.Y.Should().BePositive();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("Hide help", 58)]
+    [TestCase("Show options", 0)]
+    [TestCase("Gource project", 0)]
+    public void Native_link_should_exclude_the_extra_label_width_from_its_rule(string text, int fixedWidth)
+    {
+        HyperlinkButton link = new()
+        {
+            Classes = { "gitextensions-native-link-label" },
+            Content = text,
+            Padding = new Thickness(0),
+        };
+        if (fixedWidth == 0)
+        {
+            WinFormsAutoSizeContentControl.Attach(link, 7, 15);
+        }
+        else
+        {
+            link.Width = fixedWidth;
+        }
+
+        Window host = Show(ThemeVariant.Light, new StackPanel { Orientation = Orientation.Horizontal, Children = { link } });
+        try
+        {
+            ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
+            TextBlock label = caption.GetVisualDescendants().OfType<TextBlock>().Single();
+            caption.Bounds.Width.Should().BeApproximately(label.TextLayout.Width, 1);
+            caption.Bounds.Width.Should().BeLessThan(link.Bounds.Width);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Stretched_link_should_underline_only_its_caption([Values(HorizontalAlignment.Left, HorizontalAlignment.Center)] HorizontalAlignment alignment)
     {
         HyperlinkButton link = new()

@@ -95,14 +95,12 @@
         </StackPanel>
 
         <TextBox x:Name="textBoxResult"
-                 Classes="gitextensions-native-readonly-edit"
+                 Classes="gitextensions-native-readonly-edit gitextensions-scroll-both"
                  Grid.Row="1"
                  AcceptsReturn="True"
                  AcceptsTab="True"
                  IsReadOnly="True"
-                 TextWrapping="NoWrap"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                 TextWrapping="NoWrap" />
 
         <HeaderedContentControl x:Name="groupBoxCopy"
                                 Classes="gitextensions-group-box gitextensions-native-group-border"
