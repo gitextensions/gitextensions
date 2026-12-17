@@ -1116,6 +1116,17 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorInfoBrush}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
+  <!-- WinForms ScrollBars reserves its tracks even when the editor is empty. -->
+  <Style Selector="TextBox.gitextensions-scroll-vertical, TextBox.gitextensions-scroll-both">
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Visible" />
+    <Setter Property="ScrollViewer.AllowAutoHide" Value="False" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-scroll-vertical">
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-scroll-both">
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Visible" />
+  </Style>
   <Style Selector="TextBox.gitextensions-cleanup-preview /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsCleanupPreviewBackgroundBrush}" />
   </Style>
@@ -1926,6 +1937,10 @@
   <Style Selector="HyperlinkButton">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeLinkForegroundBrush}" />
+  </Style>
+  <!-- Fluent stretches the presenter into the extra width reserved by LinkLabel.AutoSize. -->
+  <Style Selector="HyperlinkButton.gitextensions-native-link-label">
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
   </Style>
   <!-- AccessText can suppress the underline with the access-key cues. Draw the LinkLabel rule
        on the caption alone, even when its button stretches across the row. -->

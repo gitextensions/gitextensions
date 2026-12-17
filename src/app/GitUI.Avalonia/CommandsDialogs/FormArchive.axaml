@@ -54,14 +54,13 @@
                             Header="Filter files">
       <Canvas>
         <TextBox x:Name="textBoxPaths"
-                 Classes="gitextensions-native-disabled-edit"
+                 Classes="gitextensions-native-disabled-edit gitextensions-scroll-vertical"
                  Canvas.Left="13"
                  Canvas.Top="28"
                  Width="553"
                  Height="75"
                  AcceptsReturn="True"
-                 TextWrapping="NoWrap"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                 TextWrapping="NoWrap" />
         <TextBlock x:Name="label4"
                    Canvas.Left="16"
                    Canvas.Top="106"

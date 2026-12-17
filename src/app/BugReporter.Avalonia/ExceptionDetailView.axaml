@@ -7,6 +7,6 @@
       </Grid>
     </controls:Panel>
     <Border x:Name="statusStrip" DockPanel.Dock="Bottom" Height="22" Classes="gitextensions-section" />
-    <TextBox x:Name="propertyInformationTextBox" Classes="gitextensions-native-readonly-edit" IsReadOnly="True" AcceptsReturn="True" VerticalContentAlignment="Top" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+    <TextBox x:Name="propertyInformationTextBox" Classes="gitextensions-native-readonly-edit gitextensions-scroll-both" IsReadOnly="True" AcceptsReturn="True" VerticalContentAlignment="Top" TextWrapping="NoWrap" />
   </DockPanel>
 </compat:GitExtensionsFormBase>
