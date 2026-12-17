@@ -1,7 +1,7 @@
 {
   "$schema": "parity-ledger.schema.json",
   "schemaVersion": 1,
-  "analyzedCommit": "da2791f89230b4f105237241af28be581141d26c",
+  "analyzedCommit": "189973413f9c43e1015528c4b5b8d3be99cc87a9",
   "axisOrder": [
     "structural",
     "functional",
@@ -6433,7 +6433,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormAddToGitIgnore.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormAddToGitIgnore.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -6463,9 +6463,9 @@
           "note": "The real modal previews with Git, appends exact patterns to the selected repository or local ignore file, retains a failed write draft, and Cancel leaves both files unchanged."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-palette/96-light/FormAddToGitIgnore/WinForms/dialog.png",
@@ -6480,13 +6480,17 @@
             "eng/avalonia/parity-evidence/P8.6i/progress-102-final/editors/avalonia/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/progress-102-final/editors/diff/findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W07. The file pattern editor requests automatic scrolling instead of the original always-visible vertical track."
+          "findingCount": 0,
+          "note": "Run 20261230 W07 fixed. The pattern editor reserves a vertical track, including with no text. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -6551,7 +6555,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormAddToGitIgnore.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormAddToGitIgnore.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -6581,9 +6585,9 @@
           "note": "The real modal previews with Git, appends exact patterns to the selected repository or local ignore file, retains a failed write draft, and Cancel leaves both files unchanged."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-palette/96-light/FormAddToGitIgnore/WinForms/dialog.png",
@@ -6598,13 +6602,17 @@
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/avalonia-final-4/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/ignore-editors-20/diff-final-4/findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W07. The file pattern editor requests automatic scrolling instead of the original always-visible vertical track."
+          "findingCount": 0,
+          "note": "Run 20261230 W07 fixed. The pattern editor reserves a vertical track, including with no text. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -6780,7 +6788,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormArchive.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormArchive.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -6811,19 +6819,23 @@
           "note": "Check formats, path filters, save destination, failure, cancellation and export. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261228/paired-review.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W13. The native path list shows an idle vertical scrollbar even when empty. In the twin its track is hidden."
+          "findingCount": 0,
+          "note": "Run 20261230 W13 fixed. The empty paths editor shows the vertical track. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -11787,7 +11799,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormMergeBranch.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormMergeBranch.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -11818,9 +11830,9 @@
           "note": "Check merge choice, options, conflict handling, result and persisted preferences. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormMergeBranch/WinForms/dialog.png",
@@ -11834,13 +11846,17 @@
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W08. The shared help panel gives Hide help a fixed width. Its underline extends past the caption at both settings. Check the same panel in Pull and Rebase when adjusting the link presenter."
+          "findingCount": 0,
+          "note": "Run 20261230 W08 fixed. The shared link presenter ends the rule at Hide help. Pull and Rebase also passed both comparisons. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -12196,7 +12212,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormPush.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormPush.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -12227,9 +12243,9 @@
           "note": "Exercise local and remote rows, filtering, push and delete decisions, failure and create-request continuation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormPush/WinForms/dialog.png",
@@ -12246,13 +12262,17 @@
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json",
             "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W09. The source and destination fields have complete frames. The Show options underline still runs past the end of the caption."
+          "findingCount": 0,
+          "note": "Run 20261230 W09 fixed. The Show options underline ends at the caption. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -12544,7 +12564,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormRemotes.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormRemotes.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -12575,9 +12595,9 @@
           "note": "Verify remote selection, URL and tracking, add, delete, reload, failed writes and retry. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "17bfb8545acf112d69bc4b99b8bf846c3a4daeb1",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormRemotes/WinForms/dialog.png",
@@ -12594,32 +12614,42 @@
             "eng/avalonia/parity-evidence/P8.6i/remote-evidence-contract-85/diff-final/findings.json",
             "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/run-20261230/chooser-tests.json",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W25. The tabbed Avalonia editor presents the spectrum and preview separately from detailed values. Windows shows basic colors, custom swatches and component edits together. Its surface stays light in dark mode."
+          "findingCount": 0,
+          "note": "Run 20261230 W25 accepted. D7. The tabbed color chooser and separate preview are intentional. The selected RGB value survives reopening. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "17bfb8545acf112d69bc4b99b8bf846c3a4daeb1",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
             "eng/avalonia/parity-evidence/run-20261229/paired-review.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/run-20261230/chooser-tests.json",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W24. The tabbed Avalonia editor presents the spectrum and preview separately from detailed values. Windows shows basic colors, custom swatches and component edits together. Its surface stays light in dark mode."
+          "findingCount": 0,
+          "note": "Run 20261230 W24 accepted. D7. The color dialog follows the application theme. The settings test saves and reloads RGB #123456 on Windows and Linux. Native light 100% and dark 150% reviewed."
         },
         "behavioralState": {
           "status": "verified",
@@ -16869,7 +16899,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/RepoHosting/ViewPullRequestsForm.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/RepoHosting/ViewPullRequestsForm.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -16900,9 +16930,9 @@
           "note": "Verify list, diff, discussion, requests, checkout, refresh and release of pending work. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "17bfb8545acf112d69bc4b99b8bf846c3a4daeb1",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/96-light/ViewPullRequestsForm/WinForms/dialog.png",
@@ -16920,13 +16950,17 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.RepoHosting.ViewPullRequestsForm.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W12. At dark 150% the native grid requires horizontal scrolling to see Created and the fetch ref. The twin fits all columns by narrowing the heading and author columns."
+          "findingCount": 0,
+          "note": "Run 20261230 W12 accepted. D6. The port fits Created and the fetch ref by narrowing the heading and author columns. The original scrolls. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -17021,7 +17055,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/RepoHosting/ViewPullRequestsForm.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/RepoHosting/ViewPullRequestsForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -17052,9 +17086,9 @@
           "note": "Verify list, diff, discussion, requests, checkout, refresh and release of pending work. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "17bfb8545acf112d69bc4b99b8bf846c3a4daeb1",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/96-light/ViewPullRequestsForm/WinForms/dialog.png",
@@ -17072,13 +17106,17 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.RepoHosting.ViewPullRequestsForm.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W12. At dark 150% the native grid requires horizontal scrolling to see Created and the fetch ref. The twin fits all columns by narrowing the heading and author columns."
+          "findingCount": 0,
+          "note": "Run 20261230 W12 accepted. D6. The port fits Created and the fetch ref by narrowing the heading and author columns. The original scrolls. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -33358,7 +33396,7 @@
     {
       "source": "src/app/GitUI/Editor/FindAndReplaceForm.cs",
       "twin": "src/app/GitUI.Avalonia/Editor/FindAndReplaceForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -33373,9 +33411,9 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261226/W6-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-185310-edit/receipt.json",
@@ -33385,14 +33423,18 @@
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.TextEditorSearcher.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.TextRange.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/prompts-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/prompts-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W03. The editor Find window adds the current filename to its title. The WinForms launch shows just Find."
+          "findingCount": 0,
+          "note": "Run 20261230 W03 fixed. The viewer opens Find without a filename. An explicitly named editor and the selection suffix still work. Native light 100% and dark 150% reviewed."
         },
         "visual": {
           "status": "verified",
@@ -42209,7 +42251,7 @@
     {
       "source": "src/app/GitUI/MessageBoxes.cs",
       "twin": "src/app/GitUI.Avalonia/MessageBoxes.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -42249,23 +42291,27 @@
           "note": "This source mapping does not declare UI chrome."
         },
         "themingAndColor": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
             "eng/avalonia/parity-evidence/run-20261229/paired-review.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/home-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/home-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W19. The separate automatic HOME information prompt uses a white message area with a gray footer in Windows. Avalonia uses the application background, including dark mode. The checkable task dialog is a different route."
+          "findingCount": 0,
+          "note": "Run 20261230 W19 fixed. The shared information prompt uses a white message area and gray footer in both application profiles. Native light 100% and dark 150% reviewed."
         },
         "behavioralState": {
           "status": "verified",
@@ -58603,7 +58649,7 @@
     {
       "source": "src/app/GitUI/UserControls/RevisionGrid/FormRevisionFilter.cs",
       "twin": "src/app/GitUI.Avalonia/UserControls/RevisionGrid/FormRevisionFilter.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -58618,22 +58664,26 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261226/W7-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-190230-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.UserControls.RevisionGrid.FormRevisionFilter.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/prompts-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/prompts-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W10. The disabled Since and Until selectors show month, day and year in segments. The native picker also includes the weekday and a drop-down arrow."
+          "findingCount": 0,
+          "note": "Run 20261230 W10 fixed. Since and Until show localized long dates including weekdays and arrows. The original day, month and year flyout remains available. Native light 100% and dark 150% reviewed."
         },
         "visual": {
           "status": "verified",
@@ -65778,7 +65828,7 @@
     {
       "source": "src/plugins/FindLargeFiles/FindLargeFilesForm.Designer.cs",
       "twin": "src/plugins/FindLargeFiles/FindLargeFilesForm.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -65822,23 +65872,27 @@
           "note": "Reviewed the representative light 100% and dark 150% pairs for src/plugins/FindLargeFiles/FindLargeFilesForm.axaml. No remaining layout finding."
         },
         "themingAndColor": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
             "eng/avalonia/parity-evidence/run-20261229/paired-review.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/other-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/other-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W15. At dark 150% the grid header uses the row background and the unchecked Delete cell has a dark center. The reference has a darker header and a white checkbox. The original missing SHA selection is fixed."
+          "findingCount": 0,
+          "note": "Run 20261230 W15 fixed. The native list header and grid check resources restore the darker header and white Delete cell in dark mode. SHA stays selected. Native light 100% and dark 150% reviewed."
         },
         "behavioralState": {
           "status": "verified",
@@ -65882,7 +65936,7 @@
     {
       "source": "src/plugins/FindLargeFiles/FindLargeFilesForm.cs",
       "twin": "src/plugins/FindLargeFiles/FindLargeFilesForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -65926,23 +65980,27 @@
           "note": "Reviewed the representative light 100% and dark 150% pairs for src/plugins/FindLargeFiles/FindLargeFilesForm.axaml. No remaining layout finding."
         },
         "themingAndColor": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
             "eng/avalonia/parity-evidence/run-20261229/paired-review.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/other-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/other-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W15. At dark 150% the grid header uses the row background and the unchecked Delete cell has a dark center. The reference has a darker header and a white checkbox. The original missing SHA selection is fixed."
+          "findingCount": 0,
+          "note": "Run 20261230 W15 fixed. The native list header and grid check resources restore the darker header and white Delete cell in dark mode. SHA stays selected. Native light 100% and dark 150% reviewed."
         },
         "behavioralState": {
           "status": "verified",
@@ -66297,7 +66355,7 @@
     {
       "source": "src/plugins/ReleaseNotesGenerator/ReleaseNotesGeneratorForm.Designer.cs",
       "twin": "src/plugins/ReleaseNotesGenerator/ReleaseNotesGeneratorForm.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -66328,9 +66386,9 @@
           "note": "Verify ranges, plain text, HTML encoding, copy after inputs change and clearing empty results. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/96-light/WinForms/release-notes-default.png",
@@ -66342,13 +66400,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/WinForms/release-notes-default.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/Avalonia/release-notes-default.png",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W18. The empty output has horizontal and vertical tracks in the reference. The twin hides both."
+          "findingCount": 0,
+          "note": "Run 20261230 W18 fixed. The empty output reserves both tracks. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -66409,7 +66471,7 @@
     {
       "source": "src/plugins/ReleaseNotesGenerator/ReleaseNotesGeneratorForm.cs",
       "twin": "src/plugins/ReleaseNotesGenerator/ReleaseNotesGeneratorForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -66440,9 +66502,9 @@
           "note": "Verify ranges, plain text, HTML encoding, copy after inputs change and clearing empty results. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/96-light/WinForms/release-notes-default.png",
@@ -66454,13 +66516,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/WinForms/release-notes-default.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/Avalonia/release-notes-default.png",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W18. The empty output has horizontal and vertical tracks in the reference. The twin hides both."
+          "findingCount": 0,
+          "note": "Run 20261230 W18 fixed. The empty output reserves both tracks. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -66997,7 +67063,7 @@
     {
       "source": "src/plugins/Statistics/GitImpact/ImpactLoader.cs",
       "twin": "src/plugins/Statistics/GitImpact/ImpactLoader.NonWindows.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -67012,22 +67078,30 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "17bfb8545acf112d69bc4b99b8bf846c3a4daeb1",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261226/W11-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-194130-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitExtensions.Plugins.GitImpact.ImpactLoader.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/impact-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/impact-index.csv",
+            "eng/avalonia/parity-evidence/run-20261230/impact/96-light/WinForms/impact-author-commits.json",
+            "eng/avalonia/parity-evidence/run-20261230/impact/96-light/Avalonia/impact-author-commits.json",
+            "eng/avalonia/parity-evidence/run-20261230/impact/144-dark/WinForms/impact-author-commits.json",
+            "eng/avalonia/parity-evidence/run-20261230/impact/144-dark/Avalonia/impact-author-commits.json",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W16. Impact shows different totals on the same checkout. The WinForms loader advances the enumerator twice while the port visits all commits. This is separate from the runtime hash selection of author colors."
+          "findingCount": 0,
+          "note": "Run 20261230 W16 accepted. D5, decision of 2026-12-12. Keep the correct 137 non-merge commits. The original advances twice and counts 69. Native light 100% and dark 150% reviewed."
         },
         "visual": {
           "status": "notApplicable",
@@ -67079,7 +67153,7 @@
     {
       "source": "src/plugins/Statistics/GitStatistics/FormGitStatistics.Designer.cs",
       "twin": "src/plugins/Statistics/GitStatistics/FormGitStatistics.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -67109,9 +67183,9 @@
           "note": "The discovered plugin shows the original tab and summary content, loads real commit and language statistics and reports incremental counters before final totals."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-final/96-light/WinForms/statistics-default.png",
@@ -67123,13 +67197,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/WinForms/statistics-default.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/Avalonia/statistics-default.png",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/chart-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/chart-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W17. The chart fills more of the panel and leaves less outer margin in the twin. Legend counts and segment colors match."
+          "findingCount": 0,
+          "note": "Run 20261230 W17 fixed. The four chart panels use the shorter side and the original scaled splitter distances. The second pair confirms the chart margin at 150%. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -67189,7 +67267,7 @@
     {
       "source": "src/plugins/Statistics/GitStatistics/FormGitStatistics.cs",
       "twin": "src/plugins/Statistics/GitStatistics/FormGitStatistics.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -67219,9 +67297,9 @@
           "note": "The discovered plugin shows the original tab and summary content, loads real commit and language statistics and reports incremental counters before final totals."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-final/96-light/WinForms/statistics-default.png",
@@ -67233,13 +67311,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/WinForms/statistics-default.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/Avalonia/statistics-default.png",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/chart-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/chart-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W17. The chart fills more of the panel and leaves less outer margin in the twin. Legend counts and segment colors match."
+          "findingCount": 0,
+          "note": "Run 20261230 W17 fixed. The four chart panels use the shorter side and the original scaled splitter distances. The second pair confirms the chart margin at 150%. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -67662,7 +67744,7 @@
     {
       "source": "src/plugins/Statistics/GitStatistics/PieChart/PieChartControl.cs",
       "twin": "src/plugins/Statistics/GitStatistics/PieChart/PieChartControl.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -67693,9 +67775,9 @@
           "note": "Check selection, hover, replacement, side hits and tooltip expiry on rendered data. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W11-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-final/96-light/WinForms/statistics-default.png",
@@ -67707,13 +67789,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/WinForms/statistics-default.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/Avalonia/statistics-default.png",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/chart-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/chart-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W17. The chart fills more of the panel and leaves less outer margin in the twin. Legend counts and segment colors match."
+          "findingCount": 0,
+          "note": "Run 20261230 W17 fixed. The four chart panels use the shorter side and the original scaled splitter distances. The second pair confirms the chart margin at 150%. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -67948,7 +68034,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormCleanupRepository.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormCleanupRepository.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -67979,9 +68065,9 @@
           "note": "Check choices, repository cleanup and cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormCleanupRepository/WinForms/dialog.png",
@@ -67996,13 +68082,17 @@
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/avalonia-final-2/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/diff-final-3/findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W04. Empty include and exclude boxes and the preview log hide their scrollbars. The original forces vertical bars on both paths and both axes on the log. The twin requests Auto."
+          "findingCount": 0,
+          "note": "Run 20261230 W04 fixed. The include and exclude paths show vertical tracks and the log reserves both axes. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -68074,7 +68164,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormCleanupRepository.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormCleanupRepository.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -68105,9 +68195,9 @@
           "note": "Check choices, repository cleanup and cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormCleanupRepository/WinForms/dialog.png",
@@ -68122,13 +68212,17 @@
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/avalonia-final-2/manifest.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-maintenance-21/diff-final-3/findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W04. Empty include and exclude boxes and the preview log hide their scrollbars. The original forces vertical bars on both paths and both axes on the log. The twin requests Auto."
+          "findingCount": 0,
+          "note": "Run 20261230 W04 fixed. The include and exclude paths show vertical tracks and the log reserves both axes. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -70599,7 +70693,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/BrowseDialog/FormOpenDirectory.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/FormOpenDirectory.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -70614,23 +70708,27 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "9eaa7c6fe35967b80878aa0080b8a354054ce036",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261226/W4-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-182352-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-183657-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.BrowseDialog.FormOpenDirectory.functional-findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/other-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/other-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-110658-batch/receipt.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
-          "findingCount": 1,
-          "note": "Closeout W14. The long selected path starts at the drive in the twin. The native picker initially shows its last components."
+          "findingCount": 0,
+          "note": "Run 20261230 W14 fixed. The shared directory editor reveals the end of the fully selected path after layout. Native light 100% and dark 150% reviewed."
         },
         "visual": {
           "status": "verified",
@@ -73174,7 +73272,7 @@
     {
       "source": "src/plugins/Gource/GourceStart.cs",
       "twin": "src/plugins/Gource/GourceStart.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -73206,9 +73304,9 @@
           "note": "Focused tests cover picker options/selections/cancellation, avatar substitution and invalid filenames, separate executable/arguments launch, launch failure, documentation links, field persistence, and the confined unavailable substitute; no unclassified product-functional debt remains. Documentation-link tests now exercise Click through the runtime dialog. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-final/96-light/WinForms/gource-default.png",
@@ -73221,13 +73319,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-corrected/144-light/Avalonia/gource-default.png",
             "eng/avalonia/parity-evidence/P7.1/final/diff/findings.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W20. Both project and command-line links have trailing underlines in their allocated space. The reference rules end at their captions."
+          "findingCount": 0,
+          "note": "Run 20261230 W20 fixed. Both the project and command-line underline stop at the caption. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -73299,7 +73401,7 @@
     {
       "source": "src/plugins/Gource/GourceStart.Designer.cs",
       "twin": "src/plugins/Gource/GourceStart.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -73331,9 +73433,9 @@
           "note": "The generated input boundary now covers the plugin Designer and round-trips byte-identically from both source-root pairs; control identity and action behavior are covered by the focused suite."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-plugins-final/96-light/WinForms/gource-default.png",
@@ -73347,13 +73449,17 @@
             "eng/avalonia/parity-evidence/P8.6g/g3a/final/diff/findings.json",
             "eng/avalonia/parity-evidence/P8.6g/g3a/final/paired-diagnostic-classification.json",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/menus-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W20. Both project and command-line links have trailing underlines in their allocated space. The reference rules end at their captions."
+          "findingCount": 0,
+          "note": "Run 20261230 W20 fixed. Both the project and command-line underline stop at the caption. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -74896,7 +75002,7 @@
     {
       "source": "src/app/BugReporter/ExceptionDetailView.cs",
       "twin": "src/app/BugReporter.Avalonia/ExceptionDetailView.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -74928,9 +75034,9 @@
           "note": "The application opens the actual detail window by double-clicking the exception property. The test checks both property text fields against the originating exception, the owning report window and dismissal of the modal."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-light/ExceptionDetailView/WinForms/dialog.png",
@@ -74943,13 +75049,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/144-light/ExceptionDetailView/Avalonia/dialog.png",
             "eng/avalonia/parity-evidence/run-20261107-2/report.md",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W02. WinForms sets ScrollBars.Both and shows both tracks for a short property. The twin sets both to Auto and omits them. Compare overflow and empty content too."
+          "findingCount": 0,
+          "note": "Run 20261230 W02 fixed. The shared Both mapping reserves both property-editor tracks. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
@@ -75058,7 +75168,7 @@
     {
       "source": "src/app/BugReporter/ExceptionDetailView.Designer.cs",
       "twin": "src/app/BugReporter.Avalonia/ExceptionDetailView.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -75090,9 +75200,9 @@
           "note": "Verify the selected exception detail in the visible report. The reviewed type inventory has no outstanding difference. Windows and Linux case names and the earlier inventory note are recorded by source in W14-functional.json."
         },
         "visual": {
-          "status": "partial",
+          "status": "verified",
           "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-final/96-light/ExceptionDetailView/WinForms/dialog.png",
@@ -75105,13 +75215,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/144-light/ExceptionDetailView/Avalonia/dialog.png",
             "eng/avalonia/parity-evidence/run-20261107-2/report.md",
             "eng/avalonia/parity-evidence/run-20261229/open-findings.csv",
-            "eng/avalonia/parity-evidence/run-20261229/walk-review.json"
+            "eng/avalonia/parity-evidence/run-20261229/walk-review.json",
+            "eng/avalonia/parity-evidence/run-20261230/findings.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-proof.json",
+            "eng/avalonia/parity-evidence/run-20261230/dialogs-index.csv",
+            "eng/avalonia/parity-evidence/gates/20261217-103904-batch/receipt.json"
           ],
           "platforms": [
             "windows"
           ],
-          "findingCount": 1,
-          "note": "Closeout W02. WinForms sets ScrollBars.Both and shows both tracks for a short property. The twin sets both to Auto and omits them. Compare overflow and empty content too."
+          "findingCount": 0,
+          "note": "Run 20261230 W02 fixed. The shared Both mapping reserves both property-editor tracks. Native light 100% and dark 150% reviewed."
         },
         "themingAndColor": {
           "status": "verified",
