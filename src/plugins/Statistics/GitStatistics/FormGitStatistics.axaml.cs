@@ -88,10 +88,20 @@ public partial class FormGitStatistics : GitExtensionsFormBase
         Tabs.SelectionChanged += TabsSelectedIndexChanged;
         Closing += FormGitStatistics_FormClosing;
 
-        SetPieStyle(CommitCountPie);
-        SetPieStyle(LinesOfCodeExtensionPie);
-        SetPieStyle(LinesOfCodePie);
-        SetPieStyle(TestCodePie);
+        foreach (PieChartControl pie in new[] { CommitCountPie, LinesOfCodeExtensionPie, LinesOfCodePie, TestCodePie })
+        {
+            SetPieStyle(pie);
+
+            // Avalonia arranges each tab and splitter after the form's SizeChanged event.
+            Border panel = (Border)pie.Parent!;
+            pie.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            pie.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
+            panel.SizeChanged += (_, e) =>
+            {
+                double side = Math.Min(e.NewSize.Width, e.NewSize.Height - panel.BorderThickness.Top);
+                pie.Width = pie.Height = Math.Max(0, side);
+            };
+        }
 
         // The runtime loader reveals the tabs after repository statistics are available.
         if (Design.IsDesignMode)
@@ -329,6 +339,27 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
     private void FormGitStatisticsShown(object sender, EventArgs e)
     {
+        // WinForms explicitly scales the designer splitter distances in addition to form autoscaling.
+        // Avalonia knows the window scale at Shown. Only the summary panels have FixedPanel.Panel1.
+        foreach (Grid split in new[] { splitContainer2, splitContainer3, splitContainer5, splitContainer7 })
+        {
+            RowDefinition summary = split.RowDefinitions[0];
+            summary.Height = new GridLength(Math.Round(summary.Height.Value * RenderScaling));
+        }
+
+        foreach (Grid split in new[] { splitContainer1, splitContainer4, splitContainer6, splitContainer8 })
+        {
+            ColumnDefinition legend = split.ColumnDefinitions[0];
+
+            // The designer width is 737, Panel1MinSize is 250 and Panel2MinSize defaults to 25.
+            double available = 737 - split.ColumnDefinitions[1].Width.Value;
+            double distance = Math.Clamp(Math.Round(legend.Width.Value * RenderScaling), 250, available - 25);
+            legend.MinWidth = 250;
+            split.ColumnDefinitions[2].MinWidth = 25;
+            legend.Width = new GridLength(distance, GridUnitType.Star);
+            split.ColumnDefinitions[2].Width = new GridLength(available - distance, GridUnitType.Star);
+        }
+
         Initialize();
 
         Tabs.IsVisible = true;

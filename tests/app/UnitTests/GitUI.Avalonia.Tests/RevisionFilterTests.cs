@@ -184,7 +184,19 @@ public sealed class RevisionFilterTests
             form.Show();
 
             form.FindControl<CheckBox>("SinceCheck")!.IsChecked.Should().BeTrue();
-            form.FindControl<DatePicker>("Since")!.SelectedDate?.Date.Should().Be(new DateTime(2026, 7, 1));
+            DatePicker since = form.FindControl<DatePicker>("Since")!;
+            since.SelectedDate?.Date.Should().Be(new DateTime(2026, 7, 1));
+            foreach (DatePicker picker in new[] { since, form.FindControl<DatePicker>("Until")! })
+            {
+                Button face = picker.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_FlyoutButton");
+                TextBlock caption = face.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "LongDate");
+                caption.Text.Should().Be(picker.SelectedDate!.Value.Date.ToLongDateString());
+                face.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Should().ContainSingle();
+            }
+
+            since.SelectedDate = since.SelectedDate!.Value.AddDays(1);
+            since.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "LongDate")
+                .Text.Should().Be(new DateTime(2026, 7, 2).ToLongDateString());
             form.FindControl<TextBox>("Author")!.IsEnabled.Should().BeTrue();
             form.FindControl<TextBox>("Message")!.IsEnabled.Should().BeTrue();
             form.FindControl<TextBox>("PathFilter")!.IsEnabled.Should().BeTrue();

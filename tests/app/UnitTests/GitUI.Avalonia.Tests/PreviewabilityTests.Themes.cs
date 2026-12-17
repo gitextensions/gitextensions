@@ -251,10 +251,10 @@ public sealed partial class PreviewabilityTests
             list.Foreground.Should().BeSameAs(text.CaretBrush);
             list.BorderBrush.Should().BeSameAs(text.CaretBrush);
             list.Background.Should().BeSameAs(palette["GitExtensionsWindowBackgroundBrush"]);
-            TextBlock month = date.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "PART_MonthTextBlock");
-            month.Foreground.Should().BeSameAs(text.CaretBrush);
+            TextBlock longDate = date.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Name == "LongDate");
+            longDate.Foreground.Should().BeSameAs(text.CaretBrush);
             date.IsEnabled = false;
-            month.Foreground.Should().BeSameAs(palette["GitExtensionsNativeDisabledDateForegroundBrush"]);
+            longDate.Foreground.Should().BeSameAs(palette["GitExtensionsNativeDisabledDateForegroundBrush"]);
             date.GetVisualDescendants().OfType<ContentPresenter>().Single(presenter =>
                 presenter.Name == "PART_ContentPresenter" && presenter.TemplatedParent is Button { Name: "PART_FlyoutButton" })
                 .Background.Should().BeSameAs(palette["GitExtensionsNativeDisabledDateBackgroundBrush"]);

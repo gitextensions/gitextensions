@@ -906,20 +906,28 @@ public sealed class FileViewerSearchTests
     }
 
     [AvaloniaTest]
-    public async Task FindAndReplaceForm_should_show_the_file_name_and_render_the_scan_region()
+    [TestCase(null, "Find")]
+    [TestCase("other/sample.txt", "Find - sample.txt")]
+    public async Task FindAndReplaceForm_should_show_the_file_name_and_render_the_scan_region(string? editorFileName, string title)
     {
         FileViewer viewer = new();
-        await viewer.ViewTextAsync("folder/sample.txt", "first\nselected text\nlast");
+        await viewer.ViewTextAsync("folder/viewed.txt", "first\nselected text\nlast");
+        if (editorFileName is not null)
+        {
+            // The editor's own FileName is independent of the viewer's current document.
+            viewer.TextEditor.Tag = editorFileName;
+        }
+
         FindAndReplaceForm form = viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
         FindAndReplaceForm.TestAccessor accessor = form.GetTestAccessor();
         accessor.SetEditor(viewer.TextEditor);
         form.ReplaceMode = false;
 
-        form.Text.Should().Be("Find - sample.txt");
+        form.Text.Should().Be(title);
 
         accessor.Search.SetScanRegion(offset: 6, length: 13);
 
-        form.Text.Should().Be("Find - sample.txt (selection only)");
+        form.Text.Should().Be(title + " (selection only)");
         form.HasScanRegionRenderer().Should().BeTrue();
 
         accessor.Search.ClearScanRegion();

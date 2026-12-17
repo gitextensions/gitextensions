@@ -145,6 +145,12 @@ public sealed class FindLargeFilesPluginTests
             Grid.GetColumn(highlight).Should().Be(0);
             highlight.Background.Should().NotBeNull();
             ListBoxItem row = (ListBoxItem)grid.ContainerFromIndex(0)!;
+            Grid header = form.FindControl<Border>("sHADataGridViewTextBoxColumn")!.Parent.Should().BeOfType<Grid>().Which;
+            form.TryFindResource("GitExtensionsNativeListHeaderBackgroundBrush", form.ActualThemeVariant, out object? headerBrush).Should().BeTrue();
+            header.Background.Should().BeSameAs(headerBrush);
+            CheckBox delete = row.GetVisualDescendants().OfType<CheckBox>().Single();
+            form.TryFindResource("GitExtensionsGridCheckBackgroundBrush", form.ActualThemeVariant, out object? checkBrush).Should().BeTrue();
+            delete.Background.Should().BeSameAs(checkBrush);
             row.Focus();
             form.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
             form.KeyRelease(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);

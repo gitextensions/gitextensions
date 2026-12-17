@@ -324,14 +324,14 @@
     ]
   },
   "src/plugins/Statistics/GitStatistics/FormGitStatistics.axaml.cs": {
-    "sha256": "9A40AC61C6DAA1679E1610F8E565E35C1A9E2D4DCBDDD4E06AC37E3FF970111A",
+    "sha256": "65409DF70E291E88A0E526284789B9A9799CE5D1505CF726449CDBAF82B82F2E",
     "sources": {
       "src/plugins/Statistics/GitStatistics/FormGitStatistics.cs": "1A134BF9051FE5AF0727333389D05B61EFC92525D93C9B81E57CA46C6F095FAF"
     },
     "reason": "The ordered thirteen DecentColors are the source pie palette. Each slice is passed through the same AdaptBackColor transform and copied with all four channels.",
     "expressions": [
-      "359 untraced paint DrawingColor.FromArgb(color.A, color.R, color.G, color.B)",
-      "361 untraced paint Color.FromArgb(adapted.A, adapted.R, adapted.G, adapted.B)",
+      "390 untraced paint DrawingColor.FromArgb(color.A, color.R, color.G, color.B)",
+      "392 untraced paint Color.FromArgb(adapted.A, adapted.R, adapted.G, adapted.B)",
       "46 untraced paint Colors.Red",
       "47 untraced paint Colors.Yellow",
       "48 untraced paint Colors.DodgerBlue",

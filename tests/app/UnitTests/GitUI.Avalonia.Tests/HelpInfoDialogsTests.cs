@@ -451,6 +451,31 @@ public sealed class HelpInfoDialogsTests
     }
 
     [AvaloniaTest]
+    public async Task FormOpenDirectory_should_show_the_end_of_a_long_selected_directory()
+    {
+        using AppSettingsTestScope settings = new();
+        string path = Path.Combine(Path.GetTempPath(), new string('w', 110), "repository");
+        await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([new(path)]);
+        using FormOpenDirectory form = new(Substitute.For<IGitExecutorProvider>(), currentModule: null);
+        form.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            ComboBox directory = form.FindControl<ComboBox>("_NO_TRANSLATE_Directory")!;
+            TextBox editor = directory.GetVisualDescendants().OfType<TextBox>().Single();
+            ScrollViewer scroll = editor.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            editor.SelectedText.Should().Be(editor.Text);
+            scroll.Extent.Width.Should().BeGreaterThan(scroll.Viewport.Width);
+            scroll.Offset.X.Should().BeApproximately(scroll.Extent.Width - scroll.Viewport.Width, 1);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormOpenDirectory_should_offer_filesystem_suggestions_without_replacing_recent_history()
     {
         using AppSettingsTestScope settings = new();
