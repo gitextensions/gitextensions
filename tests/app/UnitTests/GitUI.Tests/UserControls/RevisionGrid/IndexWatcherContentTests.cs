@@ -14,16 +14,18 @@ public sealed class IndexWatcherContentTests
 {
     private const uint _regularFileMode = 0x81A4; // 100644
     private const uint _executableFileMode = 0x81ED; // 100755
+    private const string FileA = "a.txt";
+    private const string FileB = "dir/b.txt";
 
     [TestCase(2u)]
     [TestCase(3u)]
     [TestCase(4u)]
     public void GetIndexContentHash_should_ignore_the_file_system_data_refreshed_by_git_status(uint version)
     {
-        byte[]? hash = IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt"), new Entry("dir/b.txt")));
+        byte[]? hash = IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA), new Entry(FileB)));
 
         hash.Should().NotBeNull();
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 2, new Entry("a.txt"), new Entry("dir/b.txt")))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 2, new Entry(FileA), new Entry(FileB)))
             .Should().Equal(hash);
     }
 
@@ -32,51 +34,51 @@ public sealed class IndexWatcherContentTests
     [TestCase(4u)]
     public void GetIndexContentHash_should_detect_changed_entries(uint version)
     {
-        byte[]? hash = IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt"), new Entry("dir/b.txt")));
+        byte[]? hash = IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA), new Entry(FileB)));
 
         hash.Should().NotBeNull();
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt", ObjectId: 2), new Entry("dir/b.txt")))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA, ObjectId: 2), new Entry(FileB)))
             .Should().NotEqual(hash, "the content of a file has been staged");
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt", Mode: _executableFileMode), new Entry("dir/b.txt")))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA, Mode: _executableFileMode), new Entry(FileB)))
             .Should().NotEqual(hash, "the mode of a file has been staged");
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt"), new Entry("dir/c.txt")))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA), new Entry("dir/c.txt")))
             .Should().NotEqual(hash, "a file has been renamed");
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt")))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA)))
             .Should().NotEqual(hash, "a file has been removed");
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry("a.txt", Stage: 2), new Entry("dir/b.txt")))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(version, statData: 1, new Entry(FileA, Stage: 2), new Entry(FileB)))
             .Should().NotEqual(hash, "a conflict has been recorded");
     }
 
     [Test]
     public void GetIndexContentHash_should_detect_changed_extended_flags()
     {
-        byte[]? hash = IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 1, new Entry("a.txt", ExtendedFlags: 0x2000)));
+        byte[]? hash = IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 1, new Entry(FileA, ExtendedFlags: 0x2000)));
 
         hash.Should().NotBeNull();
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 2, new Entry("a.txt", ExtendedFlags: 0x2000)))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 2, new Entry(FileA, ExtendedFlags: 0x2000)))
             .Should().Equal(hash);
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 1, new Entry("a.txt", ExtendedFlags: 0x4000)))
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 1, new Entry(FileA, ExtendedFlags: 0x4000)))
             .Should().NotEqual(hash, "the file has been marked skip-worktree instead of intent-to-add");
     }
 
     [Test]
     public void GetIndexContentHash_should_return_null_for_invalid_data()
     {
-        byte[] index = CreateIndex(2, statData: 1, new Entry("a.txt"));
+        byte[] index = CreateIndex(2, statData: 1, new Entry(FileA));
 
         IndexWatcher.TestAccessor.GetIndexContentHash([]).Should().BeNull();
         IndexWatcher.TestAccessor.GetIndexContentHash(Encoding.ASCII.GetBytes("initial")).Should().BeNull();
         IndexWatcher.TestAccessor.GetIndexContentHash(index[..30]).Should().BeNull("the entry is truncated");
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(5, statData: 1, new Entry("a.txt"))).Should().BeNull("the version is unknown");
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(5, statData: 1, new Entry(FileA))).Should().BeNull("the version is unknown");
         IndexWatcher.TestAccessor.GetIndexContentHash(index[..^1]).Should().BeNull("the checksum is truncated");
-        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 1, new Entry("a.txt", ExtendedFlags: 0x2000))[..(12 + 62)])
+        IndexWatcher.TestAccessor.GetIndexContentHash(CreateIndex(3, statData: 1, new Entry(FileA, ExtendedFlags: 0x2000))[..(12 + 62)])
             .Should().BeNull("the extended flags are truncated");
     }
 
     [Test]
     public void GetIndexContentHash_should_return_null_for_an_invalid_checksum()
     {
-        byte[] index = CreateIndex(2, statData: 1, new Entry("a.txt"));
+        byte[] index = CreateIndex(2, statData: 1, new Entry(FileA));
         byte[] withCorruptedChecksum = (byte[])index.Clone();
         withCorruptedChecksum[^1] ^= 0xFF;
 
@@ -87,7 +89,7 @@ public sealed class IndexWatcherContentTests
     [Test]
     public void GetIndexContentHash_should_skip_extensions_but_not_hash_a_split_index()
     {
-        byte[] index = CreateIndex(2, statData: 1, new Entry("a.txt"));
+        byte[] index = CreateIndex(2, statData: 1, new Entry(FileA));
         byte[] withUntrackedCache = InsertExtension(index, "UNTR"u8.ToArray(), [1, 2, 3]);
 
         IndexWatcher.TestAccessor.GetIndexContentHash(withUntrackedCache).Should().Equal(IndexWatcher.TestAccessor.GetIndexContentHash(index));
@@ -99,7 +101,8 @@ public sealed class IndexWatcherContentTests
             byte[] size = new byte[sizeof(uint)];
             BinaryPrimitives.WriteUInt32BigEndian(size, (uint)data.Length);
             byte[] content = [.. index[..^20], .. signature, .. size, .. data];
-            using IncrementalHash checksum = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+            // The git index file format mandates a trailing SHA-1 checksum (integrity, not security); suppress the weak-hash warning.
+            using IncrementalHash checksum = IncrementalHash.CreateHash(HashAlgorithmName.SHA1); // NOSONAR S4790
             checksum.AppendData(content);
             return [.. content, .. checksum.GetHashAndReset()];
         }
@@ -113,13 +116,13 @@ public sealed class IndexWatcherContentTests
         using (setup.IndexWatcher)
         {
             setup.Accessor.RaiseIndexChanged();
-            setup.Accessor.IndexChanged.Should().BeFalse();
+            setup.Accessor.IsIndexChanged.Should().BeFalse();
 
             File.WriteAllText(setup.File, "changed");
             setup.Repo.Module.GitExecutable.GetOutput("add a.txt");
 
             setup.Accessor.RaiseIndexChanged();
-            setup.Accessor.IndexChanged.Should().BeTrue();
+            setup.Accessor.IsIndexChanged.Should().BeTrue();
         }
     }
 
@@ -135,7 +138,7 @@ public sealed class IndexWatcherContentTests
 
             // The re-captured hash is of the post-rewrite index, so it cannot prove the entries are unchanged
             setup.Accessor.RaiseIndexChanged();
-            setup.Accessor.IndexChanged.Should().BeTrue("the notification is reported conservatively");
+            setup.Accessor.IsIndexChanged.Should().BeTrue("the notification is reported conservatively");
             setup.Accessor.WaitForIndexContentHashAtReset(TimeSpan.FromSeconds(10)).Should().BeTrue("the re-captured baseline is stored for future notifications");
         }
     }
@@ -154,7 +157,7 @@ public sealed class IndexWatcherContentTests
 
             // The re-captured baseline is the post-change hash, so the notification must not be swallowed
             setup.Accessor.RaiseIndexChanged();
-            setup.Accessor.IndexChanged.Should().BeTrue("the concurrent change is reported");
+            setup.Accessor.IsIndexChanged.Should().BeTrue("the concurrent change is reported");
         }
     }
 
@@ -163,7 +166,7 @@ public sealed class IndexWatcherContentTests
     private static SelfInducedIndexRewrite CreateSelfInducedIndexRewrite()
     {
         GitModuleTestHelper repo = new();
-        string file = repo.CreateRepoFile("a.txt", "a");
+        string file = repo.CreateRepoFile(FileA, "a");
         repo.Module.GitExecutable.GetOutput("add a.txt");
         repo.Module.GitExecutable.GetOutput("commit -m initial");
         IGitUICommandsSource uiCommandsSource = Substitute.For<IGitUICommandsSource>();
@@ -196,6 +199,20 @@ public sealed class IndexWatcherContentTests
         WriteUInt32((uint)entries.Length);
         foreach (Entry entry in entries)
         {
+            WriteEntry(entry);
+        }
+
+        // Compute the trailing SHA-1 checksum of the preceding bytes, as git does.
+        // SHA-1 is mandated by the git index file format (integrity, not security); suppress the weak-hash warning.
+        byte[] content = stream.ToArray();
+        using IncrementalHash checksum = IncrementalHash.CreateHash(HashAlgorithmName.SHA1); // NOSONAR S4790
+        checksum.AppendData(content);
+        stream.Write(checksum.GetHashAndReset());
+
+        return stream.ToArray();
+
+        void WriteEntry(Entry entry)
+        {
             long start = stream.Position;
             for (int offset = 0; offset < statDataLength; offset += sizeof(uint))
             {
@@ -227,14 +244,6 @@ public sealed class IndexWatcherContentTests
                 while ((stream.Position - start) % 8 != 0);
             }
         }
-
-        // Compute the trailing SHA-1 checksum of the preceding bytes, as git does
-        byte[] content = stream.ToArray();
-        using IncrementalHash checksum = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
-        checksum.AppendData(content);
-        stream.Write(checksum.GetHashAndReset());
-
-        return stream.ToArray();
 
         void WriteUInt16(ushort value)
         {
