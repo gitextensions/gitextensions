@@ -689,6 +689,15 @@ public sealed class FrameworkControlParityTests
                     : Color.Parse("#E6E6E6"));
                 progress.GetVisualDescendants().OfType<Border>().Should().Contain(
                     part => part.Background is ISolidColorBrush && GetColor(part.Background) == expected);
+
+                progress.IsIndeterminate = false;
+                progress.Value = 65;
+                host.UpdateLayout();
+                GetColor(progress.Foreground).Should().Be(theme == ThemeVariant.Dark
+                    ? GetResourceColor("GitExtensionsWindowTextBrush", theme)
+                    : Color.Parse("#0F7B0F"));
+                progress.IsIndeterminate = true;
+                GetColor(progress.Foreground).Should().Be(expected);
             }
             finally
             {
