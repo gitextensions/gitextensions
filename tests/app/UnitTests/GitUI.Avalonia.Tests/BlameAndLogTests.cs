@@ -501,8 +501,8 @@ public sealed class BlameAndLogTests
     public async Task Command_log_input_should_copy_export_clear_and_reopen_with_its_original_default()
     {
         using AppSettingsTestScope settings = new();
-        using GitModuleTestHelper repository = new("command log interaction");
-        string path = Path.Combine(repository.TemporaryPath, "commands.txt");
+        // Initializing a repository can log a background config read between the two commands under test.
+        string path = Path.Combine(Path.GetTempPath(), $"commands-{Guid.NewGuid():N}.txt");
         IStorageFile file = Substitute.For<IStorageFile>();
         file.Path.Returns(new Uri(path));
         IStorageProvider storage = Substitute.For<IStorageProvider>();
@@ -595,6 +595,7 @@ public sealed class BlameAndLogTests
             owner.Close();
             CommandLog.Clear();
             GitModule.GitCommandCache.Clear();
+            File.Delete(path);
         }
     }
 
