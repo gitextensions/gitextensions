@@ -176,7 +176,9 @@ public class FormBrowseTests
 
                 UITest.ProcessUntil(
                     "loading the revisions of the repository switched to",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(otherCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && revisionGrid.GetRevision(otherCommit) is not null
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
@@ -202,7 +204,9 @@ public class FormBrowseTests
 
                 UITest.ProcessUntil(
                     "reloading the revisions",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(newCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && revisionGrid.GetRevision(newCommit) is not null
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
