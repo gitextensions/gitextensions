@@ -1,6 +1,7 @@
 ﻿using System.Drawing;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Properties;
+using GitUI.Theming;
 
 namespace GitUI.UserControls;
 
@@ -72,7 +73,46 @@ internal sealed class TemporaryFileLabels
         ArgumentOutOfRangeException.ThrowIfLessThan(label, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
 
-        return _labelColors[label - 1].AdaptForeColor(backColor);
+        Color color = _labelColors[label - 1];
+        if (backColor == Color.Empty)
+        {
+            backColor = AppColor.PanelBackground.GetThemeColor();
+        }
+
+        // AdaptForeColor forces a 4.5:1 text contrast ratio, which darkens
+        // these saturated colours a lot in light mode and even more on the
+        // selection highlight. The markers only need to stay recognisable,
+        // so keep the palette as is on a light background and blend towards
+        // white on a selected row / dark background instead.
+        double luminance = RelativeLuminance(backColor);
+        int saturation = Math.Max(backColor.R, Math.Max(backColor.G, backColor.B))
+            - Math.Min(backColor.R, Math.Min(backColor.G, backColor.B));
+        if (saturation > 30 && luminance is > 0.03 and < 0.75)
+        {
+            // Selection highlight (or inactive selection): towards white.
+            return BlendTowardsWhite(color, 0.65);
+        }
+
+        return luminance < 0.1
+            ? BlendTowardsWhite(color, 0.35)
+            : color;
+
+        static Color BlendTowardsWhite(Color color, double amount) => Color.FromArgb(
+            color.A,
+            (int)(color.R + ((255 - color.R) * amount)),
+            (int)(color.G + ((255 - color.G) * amount)),
+            (int)(color.B + ((255 - color.B) * amount)));
+
+        static double RelativeLuminance(Color color)
+        {
+            static double Linearize(int channel)
+            {
+                double value = channel / 255.0;
+                return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            }
+
+            return (0.2126 * Linearize(color.R)) + (0.7152 * Linearize(color.G)) + (0.0722 * Linearize(color.B));
+        }
     }
 
     /// <summary>
@@ -120,7 +160,7 @@ internal sealed class TemporaryFileLabels
 
                     // Pale body: shade the label color by the pixel brightness
                     // so the original shading of the tag survives.
-                    double shade = 0.55 + (0.45 * lightest / 255.0);
+                    double shade = 0.85 + (0.15 * lightest / 255.0);
                     icon.SetPixel(x, y, Color.FromArgb(
                         pixel.A,
                         (int)(color.R * shade),

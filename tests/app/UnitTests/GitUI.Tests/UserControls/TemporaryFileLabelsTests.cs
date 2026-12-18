@@ -107,4 +107,15 @@ public class TemporaryFileLabelsTests
 
         colors.Should().HaveCount(TemporaryFileLabels.MaxLabel);
     }
+
+    [Test]
+    public void GetColor_should_adapt_towards_white_on_selected_background()
+    {
+        System.Drawing.Color onWhite = TemporaryFileLabels.GetColor(2, System.Drawing.Color.White);
+        System.Drawing.Color onHighlight = TemporaryFileLabels.GetColor(2, System.Drawing.Color.FromArgb(0, 120, 215));
+
+        onHighlight.R.Should().BeGreaterThan(onWhite.R);
+        onHighlight.G.Should().BeGreaterThan(onWhite.G);
+        onHighlight.B.Should().BeGreaterThan(onWhite.B);
+    }
 }
