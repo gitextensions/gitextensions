@@ -63,7 +63,7 @@ internal static partial class LinuxDesktopBackend
         if (waylandFailure is not null && string.IsNullOrWhiteSpace(x11Display) && !string.IsNullOrWhiteSpace(flatpakId))
         {
             // The package's fallback-x11 socket hides X11 whenever the session has a Wayland socket.
-            diagnostic += $" To use X11 instead, run: flatpak override --user --socket=x11 {flatpakId}";
+            diagnostic += $" Start with X11 using flatpak run --nosocket=wayland {flatpakId}";
         }
 
         return (Backend.Unavailable, diagnostic);

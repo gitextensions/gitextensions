@@ -397,8 +397,8 @@ modal dialogs continue to block owner input. The opening key may continue to rep
 The Flatpak release candidate uses Wayland. On a desktop without a Wayland session it receives
 the X11 display instead (`--socket=fallback-x11`). Flatpak hides X11 whenever a Wayland socket
 exists, so a compositor that lacks the required protocol versions cannot fall back. Startup then
-names the per-user override that grants X11:
-`flatpak override --user --socket=x11 com.github.gitextensions.GitExtensions.Avalonia`.
+suggests launching once without the Wayland socket so Flatpak exposes X11.
+Run `flatpak run --nosocket=wayland com.github.gitextensions.GitExtensions.Avalonia`.
 
 On Linux, the compositor draws the window frame when it offers server-side decorations.
 When the application draws its own frame, the title bar follows the desktop's button

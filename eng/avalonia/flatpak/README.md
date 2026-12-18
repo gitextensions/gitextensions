@@ -27,6 +27,11 @@ GITEXTENSIONS_FLATPAK_PREBUILT=/tmp/gitextensions-flatpak-publish \
   bash eng/avalonia/flatpak/build-and-smoke.sh /tmp/gitextensions-flatpak-smoke
 ```
 
+The smoke stages the same bundled plugins as the maintainer release. Set
+`GITEXTENSIONS_FLATPAK_CONFIGURATION=Debug` to reuse a Debug build. For prebuilt input,
+either include the staged Plugins directory or retain the matching configuration's plugin output.
+The confined Browse must load each assembly and display its GitHub menu with a local repository.
+
 The smoke uses `com.github.gitextensions.GitExtensions.Avalonia.P83Smoke`, a throwaway
 repository under `~/.local/share`, isolated Flatpak settings, an inaccessible-plugin probe,
 a custom theme, and a nested Wayland compositor. It validates the installed permissions and

@@ -16,6 +16,7 @@ public static class ShimServices
     // parity-scaffolding: substitute only external OS detection and portal I/O in headless tests.
     internal static void Install(IClassicDesktopStyleApplicationLifetime desktop, IXdgDesktopPortal portal, Func<bool>? isLinux = null)
     {
+        WindowActivationService.Install();
         ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(desktop);
         ShimHost.TaskDialogHost = new AvaloniaTaskDialogHost();
         ShimHost.Clipboard = new AvaloniaClipboard(desktop);
