@@ -19,9 +19,12 @@ using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
+using GitUI.Infrastructure.Telemetry;
 using GitUI.NBugReports;
 using GitUIPluginInterfaces;
 using Application = GitExtensions.Shims.WinForms.Application;
+
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensions;
 
@@ -210,6 +213,9 @@ internal static class Program
                 formChoose.ShowDialog();
             }
 
+            AskTelemetryPermission();
+            DiagnosticsClient.Initialize(ThisAssembly.Git.IsDirty, desktop);
+
             FlatpakHostGit.InitializeEnvironment();
             DispatcherPump.Wait(async () =>
             {
@@ -275,6 +281,22 @@ internal static class Program
             ReportUnhandledException(exception, isTerminating: false);
             desktop.Shutdown(-1);
         }
+    }
+
+    private static void AskTelemetryPermission()
+    {
+        AppSettings.TelemetryEnabled.Value ??= GitUI.MessageBoxes.Show(
+            null,
+            ResourceManager.TranslatedStrings.TelemetryPermissionMessage,
+            ResourceManager.TranslatedStrings.TelemetryPermissionCaption,
+            WinFormsShims.MessageBoxButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question) == WinFormsShims.DialogResult.Yes;
+    }
+
+    // parity-scaffolding: exercise consent independently of the desktop lifetime.
+    internal readonly struct TestAccessor
+    {
+        internal static void AskTelemetryPermission() => Program.AskTelemetryPermission();
     }
 
     internal static void ReportUnhandledException(Exception exception, bool isTerminating)

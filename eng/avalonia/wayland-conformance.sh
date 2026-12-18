@@ -69,6 +69,7 @@ trap cleanup EXIT
 cat > "$settings_root/config/GitExtensions/GitExtensions/GitExtensions.settings" <<'EOF'
 <?xml version="1.0" encoding="utf-8"?>
 <dictionary>
+  <item><key><string>TelemetryEnabled</string></key><value><string>false</string></value></item>
   <item>
     <key><string>CheckSettings</string></key>
     <value><string>false</string></value>

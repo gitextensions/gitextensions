@@ -1,7 +1,7 @@
 {
   "$schema": "parity-ledger.schema.json",
   "schemaVersion": 1,
-  "analyzedCommit": "189973413f9c43e1015528c4b5b8d3be99cc87a9",
+  "analyzedCommit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
   "axisOrder": [
     "structural",
     "functional",
@@ -561,7 +561,7 @@
     {
       "source": "src/app/GitExtensions/Program.cs",
       "twin": "src/app/GitExtensions.Avalonia/Program.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -576,9 +576,9 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-02",
-          "commit": "1642cf7c47310b2424551c5f77351aeab69c264b",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P7.3/tests/windows/plugin-discovery-tests.trx",
@@ -591,15 +591,15 @@
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json",
             "eng/avalonia/parity-evidence/run-20261128/report.md#wave-17--startup-plugin-results-and-control-lifetimes",
             "eng/avalonia/framework-adaptations.json",
-            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs",
+            "owner live check 2026-12-18"
           ],
           "platforms": [
             "windows",
-            "linux",
-            "flatpak"
+            "linux"
           ],
           "findingCount": 62,
-          "note": "P7.3 verifies isolated UserPlugins.Avalonia path selection, Flatpak XDG_DATA_HOME resolution, and bundled-only fallback when the directory is unavailable. The reviewer-feedback regression verifies that shared MEF dependency probing uses managed assembly metadata, ignores invalid DLLs and culture-specific satellite requests, and therefore cannot recurse through FileVersionInfo localization. The earlier entry-point member/event/menu/hotkey/settings/translation inventory findings remain open. 2026-10-03 batch74 working-tree evidence based on c5c259a7f52de330127a1a4a20960333d0cb4f3d: An opt-in unconfined Linux font diagnostic waits for an explicit post-screenshot request, then snapshots existing measured glyph layouts before requested face resolution. Ordinary, Windows/macOS and Flatpak startup are unchanged; no user-font override, new window or settings write. Actual requested/resolved family evidence and unsupported roles are retained at eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-wayland-final2/fonts.json and eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/runtime-x11-final2/fonts.json. Gate counts and unresolved parity debt: eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-74/verification.json. Existing axis status and findings remain unchanged; diagnostic coverage is not full startup parity. The original working-directory resolver, command routing, exception wiring and missing-Git prompt live in Program. Windows retains the source workaround for a trailing quote in a directory argument. The portable resolver preserves a literal trailing quote in the Unix repository name and passes a directory separator through the shared lookup or normalization when the path ends with whitespace. A repository-backed startup regression exercises the working-directory resolver; native launch and macOS coverage stay open. The Avalonia lifetime supplies the dispatcher context and posts RunApplication after bootstrap. Missing Git offers the source Cancel, executable picker and installation instructions actions. A selection updates GitCommandValue before retrying. The portal picker uses the live prompt as its owner. Telemetry/configuration recovery and the isolated portable plugin path retain their existing decisions. 2026-12-02 owner decision review: Startup recognizes damaged settings XML before load. Installed copies require confirmation before directory deletion and offer restart. Portable copies show the affected path and repair guidance. Startup telemetry stays deferred."
+          "note": "owner live check 2026-12-18. Windows and packaged Linux startup exercised. Consent and saved settings are covered separately with the shared translated question, a recording channel and explicit checks for unset, decline and revocation. No live telemetry was sent."
         },
         "visual": {
           "status": "notApplicable",
@@ -1809,7 +1809,7 @@
     {
       "source": "src/app/GitUI/Avatars/GithubAvatarProvider.cs",
       "twin": "src/app/GitUI.Avalonia/Avatars/GithubAvatarProvider.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -1824,16 +1824,20 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "unverified",
-          "verifiedOn": "2026-12-04",
-          "commit": "aad6a344d592ebbd12de0837207a7d4d589b1da0",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
           "evidence": [
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
-            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md"
+            "eng/avalonia/parity-evidence/run-20261210/functional-walkthrough.md",
+            "owner live check 2026-12-18"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 1,
-          "note": "External. Request a known GitHub avatar and a missing/failed one through the real provider; compare the returned image or fallback and cancellation. Requires a live GitHub response and rate-limit behavior."
+          "note": "owner live check 2026-12-18. The default identicon was ignored, real photos appeared, and missing photos fell back to the expected initials on Windows and in the Flatpak. The memory cache notification is tested separately."
         },
         "visual": {
           "status": "notApplicable",
@@ -16409,7 +16413,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/RepoHosting/CreatePullRequestForm.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/RepoHosting/CreatePullRequestForm.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -16424,21 +16428,22 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-26",
-          "commit": "85fb37e6673ab264a2a0cc4c40cf9d8b049e392e",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/windows/CreatePullRequestForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/linux/CreatePullRequestForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/windows/focused-final.trx",
-            "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/linux/wsl-gate.log"
+            "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/linux/wsl-gate.log",
+            "owner live check 2026-12-18"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "The 96-test Windows/Linux gate covers provider loading, cancellation, templates, validation, creation, focus, source AutoSize, and the restored source-shaped async-loader boundary. Exhaustive live provider interaction remains open."
+          "note": "owner live check 2026-12-18. Both Windows clients created pull requests with template bodies. The release-shaped Flatpak added upstream, submitted a third request and handled a duplicate without crashing. Browser activation in confinement was not observed."
         },
         "visual": {
           "status": "verified",
@@ -16534,7 +16539,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/RepoHosting/CreatePullRequestForm.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/RepoHosting/CreatePullRequestForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -16549,21 +16554,22 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-08-26",
-          "commit": "85fb37e6673ab264a2a0cc4c40cf9d8b049e392e",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/windows/CreatePullRequestForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/linux/CreatePullRequestForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/windows/focused-final.trx",
-            "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/linux/wsl-gate.log"
+            "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/linux/wsl-gate.log",
+            "owner live check 2026-12-18"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "The 96-test Windows/Linux gate covers provider loading, cancellation, templates, validation, creation, focus, source AutoSize, and the restored source-shaped async-loader boundary. Exhaustive live provider interaction remains open. Branch selection can suggest a title after a previous branch returned no commit messages. The entered title stays intact when the selection changes. Bounded evidence: eng/avalonia/parity-evidence/run-20261127/report.md."
+          "note": "owner live check 2026-12-18. Both Windows clients created pull requests with template bodies. The release-shaped Flatpak added upstream, submitted a third request and handled a duplicate without crashing. Browser activation in confinement was not observed."
         },
         "visual": {
           "status": "verified",
@@ -62063,7 +62069,7 @@
     {
       "source": "src/app/GitUI/VisualStudioIntegration.cs",
       "twin": "src/app/GitUI.Avalonia/VisualStudioIntegration.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -62078,19 +62084,21 @@
           "note": "The mapped type has no current structural findings in file path, type and member names, member order, control names, or partial-file placement."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-04",
-          "commit": "075c58fe1ab9d167369640ef267b2e6225aa6c64",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6c/c2b/avalonia-100/",
             "eng/avalonia/parity-evidence/P8.6c/c2b/manual-review.json",
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json"
+            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
+            "owner live check 2026-12-18"
           ],
           "platforms": [
-            "windows"
+            "windows",
+            "linux"
           ],
           "findingCount": 0,
-          "note": "The FileStatusList route, installed-state visibility, running-instance lookup, file/line navigation, foreground activation, retry prompt, and devenv fallback are restored. Live automation against a running Visual Studio instance and RPC rejection remain unexercised. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "owner live check 2026-12-18. The owner found no differences opening at a line in a running instance, handling the busy retry and starting Visual Studio. The command was absent on Linux."
         },
         "visual": {
           "status": "notApplicable",
@@ -77513,6 +77521,444 @@
           ],
           "findingCount": 0,
           "note": "3 of 3 platform sites covered. 2 require confined execution. Site witnesses identify tests by system and index. Guard evaluation is required on both desktops and a guarded body only on its target OS. FileChooser file, folder and save requests and cancellation verified in the installed Flatpak."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Infrastructure/Telemetry/AppEnvironmentTelemetryInitializer.cs",
+      "twin": "src/app/GitUI/Infrastructure/Telemetry/AppEnvironmentTelemetryInitializer.cs",
+      "complete": true,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "src/app/GitUI/Infrastructure/Telemetry/AppEnvironmentTelemetryInitializer.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Linked unchanged for consented Application Insights events."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "StartupSettingsRepairTests exercises the Application Insights reporting path with an isolated channel and checks consent and revocation. Linked unchanged for consented Application Insights events."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This telemetry helper renders no surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Reports metadata only and applies no brushes, fonts or colors."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This reporting class owns no controls or interaction states."
+        },
+        "platform": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "The recording client runs through the same portable SDK and Avalonia metadata initializers on Windows and Linux."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Infrastructure/Telemetry/AppInfoTelemetryInitializer.cs",
+      "twin": "src/app/GitUI/Infrastructure/Telemetry/AppInfoTelemetryInitializer.cs",
+      "complete": true,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "src/app/GitUI/Infrastructure/Telemetry/AppInfoTelemetryInitializer.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Linked unchanged for consented Application Insights events."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "StartupSettingsRepairTests exercises the Application Insights reporting path with an isolated channel and checks consent and revocation. Linked unchanged for consented Application Insights events."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This telemetry helper renders no surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Reports metadata only and applies no brushes, fonts or colors."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This reporting class owns no controls or interaction states."
+        },
+        "platform": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "The recording client runs through the same portable SDK and Avalonia metadata initializers on Windows and Linux."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Infrastructure/Telemetry/DiagnosticsClient.cs",
+      "twin": "src/app/GitUI.Avalonia/Infrastructure/Telemetry/DiagnosticsClient.cs",
+      "complete": true,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Infrastructure/Telemetry/DiagnosticsClient.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The Avalonia desktop lifetime supplies Exit. The upstream Application Insights package and configuration load on first consented use. A processor also guards automatic SDK events after revocation."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "StartupSettingsRepairTests exercises the Application Insights reporting path with an isolated channel and checks consent and revocation. The Avalonia desktop lifetime supplies Exit. The upstream Application Insights package and configuration load on first consented use. A processor also guards automatic SDK events after revocation."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This telemetry helper renders no surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Reports metadata only and applies no brushes, fonts or colors."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This reporting class owns no controls or interaction states."
+        },
+        "platform": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "The recording client runs through the same portable SDK and Avalonia metadata initializers on Windows and Linux."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Infrastructure/Telemetry/FormBrowseDiagnosticsReporter.cs",
+      "twin": "src/app/GitUI.Avalonia/Infrastructure/Telemetry/FormBrowseDiagnosticsReporter.cs",
+      "complete": true,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Infrastructure/Telemetry/FormBrowseDiagnosticsReporter.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The Avalonia split grid reports collapse through leftPanel visibility."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "StartupSettingsRepairTests exercises the Application Insights reporting path with an isolated channel and checks consent and revocation. The Avalonia split grid reports collapse through leftPanel visibility."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This telemetry helper renders no surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Reports metadata only and applies no brushes, fonts or colors."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This reporting class owns no controls or interaction states."
+        },
+        "platform": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "The recording client runs through the same portable SDK and Avalonia metadata initializers on Windows and Linux."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Infrastructure/Telemetry/MonitorsTelemetryInitializer.cs",
+      "twin": "src/app/GitUI.Avalonia/Infrastructure/Telemetry/MonitorsTelemetryInitializer.cs",
+      "complete": true,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Infrastructure/Telemetry/MonitorsTelemetryInitializer.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Avalonia supplies screens and primary scaling through the shown top level. Skip monitor metadata while no top level is shown."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "StartupSettingsRepairTests exercises the Application Insights reporting path with an isolated channel and checks consent and revocation. Avalonia supplies screens and primary scaling through the shown top level. Skip monitor metadata while no top level is shown."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This telemetry helper renders no surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Reports metadata only and applies no brushes, fonts or colors."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This reporting class owns no controls or interaction states."
+        },
+        "platform": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "The recording client runs through the same portable SDK and Avalonia metadata initializers on Windows and Linux."
+        }
+      }
+    },
+    {
+      "source": "src/app/GitUI/Infrastructure/Telemetry/ThemingTelemetryInitializer.cs",
+      "twin": "src/app/GitUI.Avalonia/Infrastructure/Telemetry/ThemingTelemetryInitializer.cs",
+      "complete": true,
+      "axes": {
+        "structural": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "src/app/GitUI.Avalonia/Infrastructure/Telemetry/ThemingTelemetryInitializer.cs"
+          ],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "The shared theme exposes its system color mode through the portable shim enum."
+        },
+        "functional": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "StartupSettingsRepairTests exercises the Application Insights reporting path with an isolated channel and checks consent and revocation. The shared theme exposes its system color mode through the portable shim enum."
+        },
+        "visual": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This telemetry helper renders no surface."
+        },
+        "themingAndColor": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "Reports metadata only and applies no brushes, fonts or colors."
+        },
+        "behavioralState": {
+          "status": "notApplicable",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [],
+          "platforms": [],
+          "findingCount": 0,
+          "note": "This reporting class owns no controls or interaction states."
+        },
+        "platform": {
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
+          "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/StartupSettingsRepairTests.cs"
+          ],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
+          "findingCount": 0,
+          "note": "The recording client runs through the same portable SDK and Avalonia metadata initializers on Windows and Linux."
         }
       }
     }

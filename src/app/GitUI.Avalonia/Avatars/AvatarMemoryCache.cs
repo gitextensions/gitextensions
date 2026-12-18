@@ -103,7 +103,7 @@ public sealed class AvatarMemoryCache : IAvatarProvider, IAvatarCacheCleaner
     }
 
     /// <inheritdoc />
-    public Task ClearCacheAsync()
+    public async Task ClearCacheAsync()
     {
         lock (_cacheLock)
         {
@@ -119,7 +119,11 @@ public sealed class AvatarMemoryCache : IAvatarProvider, IAvatarCacheCleaner
             _requested.Clear();
         }
 
-        CacheCleared?.Invoke(this, EventArgs.Empty);
-        return Task.CompletedTask;
+        if (CacheCleared is not null)
+        {
+            // The settings page clears on a worker, but the avatar column refreshes realized rows.
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            CacheCleared?.Invoke(this, EventArgs.Empty);
+        }
     }
 }
