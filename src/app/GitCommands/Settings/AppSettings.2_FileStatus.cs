@@ -10,5 +10,5 @@ public static partial class AppSettings
 
     public static BooleanSetting FileStatusShowGroupNodesInFlatList { get; } = new(FileStatusSettingsPath, nameof(FileStatusShowGroupNodesInFlatList), defaultValue: false);
 
-    public static BooleanSetting TemporaryLabelsEnabled { get; } = new(FileStatusSettingsPath, nameof(TemporaryLabelsEnabled), defaultValue: true);
+    public static BooleanSetting TemporaryLabelsEnabled { get; } = new(FileStatusSettingsPath, nameof(TemporaryLabelsEnabled), defaultValue: false);
 }

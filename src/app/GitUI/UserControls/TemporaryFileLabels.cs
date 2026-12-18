@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using GitExtUtils.GitUI.Theming;
 using GitUI.Properties;
 
 namespace GitUI.UserControls;
@@ -26,7 +27,7 @@ internal sealed class TemporaryFileLabels
     /// </summary>
     public const int MaxLabel = 9;
 
-    // Fixed palette, readable on both light and dark backgrounds.
+    // Base palette; GetColor adapts each color to the active theme.
     private static readonly Color[] _labelColors =
     [
         Color.FromArgb(0xD3, 0x2F, 0x2F),
@@ -40,7 +41,7 @@ internal sealed class TemporaryFileLabels
         Color.FromArgb(0x54, 0x6E, 0x7A),
     ];
 
-    private static readonly Bitmap?[] _labelIcons = new Bitmap?[MaxLabel];
+    private static readonly (Color Color, Bitmap Icon)?[] _labelIcons = new (Color, Bitmap)?[MaxLabel];
 
     private readonly Dictionary<string, int> _labels = new(StringComparer.Ordinal);
 
@@ -58,7 +59,9 @@ internal sealed class TemporaryFileLabels
         ArgumentOutOfRangeException.ThrowIfLessThan(label, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
 
-        return _labelColors[label - 1];
+        // Adapt to the panel background of the active theme so the marker
+        // stays readable in custom and high-contrast themes.
+        return _labelColors[label - 1].AdaptForeColor(Color.Empty);
     }
 
     /// <summary>
@@ -73,7 +76,16 @@ internal sealed class TemporaryFileLabels
         ArgumentOutOfRangeException.ThrowIfLessThan(label, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
 
-        return _labelIcons[label - 1] ??= CreateIcon(GetColor(label));
+        Color color = GetColor(label);
+        (Color Color, Bitmap Icon)? cached = _labelIcons[label - 1];
+        if (cached is null || cached.Value.Color != color)
+        {
+            cached?.Icon.Dispose();
+            cached = (color, CreateIcon(color));
+            _labelIcons[label - 1] = cached;
+        }
+
+        return cached.Value.Icon;
 
         static Bitmap CreateIcon(Color color)
         {
