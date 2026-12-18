@@ -1130,7 +1130,7 @@ public class FilterInfoTests
                 @"(^|\s)--exclude=refs/\*/checkpoints/\*\*($|\s)",
                 @"(^|\s)--exclude=refs/copilot/\*\*($|\s)",
                 @"(^|\s)--exclude=refs/jj/keep/\*\*($|\s)",
-                @"(^|\s) --exclude=refs/prefetch/\*\*($|\s)"
+                @"(^|\s)--exclude=refs/prefetch/\*\*($|\s)"
             };
 
             foreach (string sessionRefExclusion in sessionRefExclusions)
