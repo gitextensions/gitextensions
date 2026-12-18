@@ -109,6 +109,8 @@ partial class RepoObjectsTree
         toolStripSeparator13 = new ToolStripSeparator();
         mnubtnCopyWorktreePath = new ToolStripMenuItem();
         mnubtnShowWorktreeInFolder = new ToolStripMenuItem();
+        mnubtnShowWorktreeBranch = new ToolStripMenuItem();
+        mnubtnShowBranchWorktree = new ToolStripMenuItem();
         toolStripSeparator9 = new ToolStripSeparator();
         mnubtnCollapse = new ToolStripMenuItem();
         mnubtnExpand = new ToolStripMenuItem();
@@ -157,6 +159,7 @@ partial class RepoObjectsTree
         copyContextMenuItem,
         filterForSelectedRefsMenuItem,
         toolStripSeparator2,
+        mnubtnShowBranchWorktree,
         mnuBtnManageRemotesFromRootNode,
         mnuBtnFetchAllRemotes,
         mnuBtnPruneAllRemotes,
@@ -205,6 +208,7 @@ partial class RepoObjectsTree
         toolStripSeparator13,
         mnubtnCopyWorktreePath,
         mnubtnShowWorktreeInFolder,
+        mnubtnShowWorktreeBranch,
         toolStripSeparator9,
         mnubtnCollapse,
         mnubtnExpand,
@@ -571,6 +575,22 @@ partial class RepoObjectsTree
         mnubtnShowWorktreeInFolder.Text = "Show &in folder";
         mnubtnShowWorktreeInFolder.ToolTipText = "Show the worktree in File Explorer";
         // 
+        // mnubtnShowWorktreeBranch
+        // 
+        mnubtnShowWorktreeBranch.Image = Properties.Images.BranchLocal;
+        mnubtnShowWorktreeBranch.Name = "mnubtnShowWorktreeBranch";
+        mnubtnShowWorktreeBranch.Size = new Size(266, 26);
+        mnubtnShowWorktreeBranch.Text = "Show &branch";
+        mnubtnShowWorktreeBranch.ToolTipText = "Select the branch checked out in this worktree";
+        // 
+        // mnubtnShowBranchWorktree
+        // 
+        mnubtnShowBranchWorktree.Image = Properties.Images.WorkTree;
+        mnubtnShowBranchWorktree.Name = "mnubtnShowBranchWorktree";
+        mnubtnShowBranchWorktree.Size = new Size(266, 26);
+        mnubtnShowBranchWorktree.Text = "Show &worktree";
+        mnubtnShowBranchWorktree.ToolTipText = "Select the worktree in which this branch is checked out";
+        // 
         // toolStripSeparator9
         // 
         toolStripSeparator9.Name = "toolStripSeparator9";
@@ -871,6 +891,8 @@ partial class RepoObjectsTree
     private ToolStripSeparator toolStripSeparator13;
     private ToolStripMenuItem mnubtnCopyWorktreePath;
     private ToolStripMenuItem mnubtnShowWorktreeInFolder;
+    private ToolStripMenuItem mnubtnShowWorktreeBranch;
+    private ToolStripMenuItem mnubtnShowBranchWorktree;
     private ToolStripSeparator toolStripSeparator9;
     private ToolStripSeparator toolStripSeparator1;
     private ToolStripMenuItem runScriptToolStripMenuItem;

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using ConEmu.WinForms;
 using GitCommands;
@@ -121,7 +121,7 @@ internal sealed class ConEmuConsoleCommandRunner : ContainerControl, IConsoleCom
                 _nLastExitCode = args.ExitCode;
                 operation.LogProcessEnd(_nLastExitCode);
                 outputProcessor.Flush();
-                WriteConsoleOutput("Done");
+                WriteConsoleOutput(TranslatedStrings.Done);
                 CommandProcessExited?.Invoke(this, new ConsoleProcessExitEventArgs(args.ExitCode));
             };
 

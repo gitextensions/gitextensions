@@ -139,7 +139,7 @@ public class RevisionGraphTests
     }
 
     [Test]
-    public async Task ShouldReorderOutOfOrderParentInLinearTime()
+    public async Task Add_should_reorder_out_of_order_parent_within_timeout()
     {
         /* A chain of merges, loaded in topo order, newest first:
          *
@@ -187,7 +187,7 @@ public class RevisionGraphTests
     }
 
     [Test]
-    public void ShouldNotInvalidateOrderedNodesWhenAddingRevisionSeenAsParent()
+    public void Add_should_not_invalidate_orderedNodes_when_adding_revision_seen_as_parent()
     {
         /* git-log order (not topo-order), e.g. date order:
          *   a     (parent b, not yet loaded)
@@ -212,7 +212,7 @@ public class RevisionGraphTests
     }
 
     [Test]
-    public async Task ShouldKeepOrderedNodesWhileExtendingThem()
+    public async Task Add_should_keep_orderedNodes_while_extending_them()
     {
         // While the ordered nodes are rebuilt to include newly loaded revisions, the previously ordered nodes are still valid.
         // Other threads (painting) must be able to keep using them instead of rebuilding them on their own.
