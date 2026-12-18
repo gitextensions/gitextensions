@@ -1374,7 +1374,7 @@ internal sealed class ComponentStateDriver(Window host)
         {
             _ when item.Classes.Contains("repository-tile") || item.Classes.Contains("repository-group")
                 => ("Transparent", "Transparent", "NativeSelectionForeground"),
-            ComboBoxItem => (Highlight, Highlight, "HighlightForeground"),
+            ComboBoxItem => ("NativeListBoxSelectionBackground", "NativeListBoxSelectionBackground", "NativeListBoxSelectionForeground"),
             TreeViewItem when explorer && ownerTree!.Classes.Contains("gitextensions-dialog-tree")
                 => ("NativeDialogTreeSelectionBackground", "Transparent", "NativeDialogTreeSelectionForeground"),
             TreeViewItem when explorer => ("NativeTreeSelectionBackground",
