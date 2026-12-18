@@ -21,6 +21,7 @@ if (-not $guard) {
 
 $root = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "gitextensions-credentials-$([guid]::NewGuid().ToString('N'))")).FullName
 try {
+    $ssh = 'bundled ssh host-reject=passed trust=passed encrypted-key=passed known-host-cancel=passed'
     $legacy = 'legacy-store removed=passed'
     $bundled = 'bundled helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
     $hostGit = 'host helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
@@ -29,11 +30,12 @@ try {
     $cases = @(
         @{ Name = 'missing'; Pass = $false }
         @{ Name = 'empty'; Lines = @(); Pass = $false }
-        @{ Name = 'bundled only'; Lines = @($legacy, $bundled); Pass = $false }
-        @{ Name = 'host cancellation failed'; Lines = @($legacy, $bundled, 'host helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=0', $denied, $noPortal); Pass = $false }
+        @{ Name = 'bundled only'; Lines = @($ssh, $legacy, $bundled); Pass = $false }
+        @{ Name = 'host cancellation failed'; Lines = @($ssh, $legacy, $bundled, 'host helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=0', $denied, $noPortal); Pass = $false }
         @{ Name = 'previous evidence without the built-in storage'; Lines = @('bundled helper=passed askpass=passed cancel=128', 'host helper=passed askpass=passed cancel=128'); Pass = $false }
-        @{ Name = 'no-portal case missing'; Lines = @($legacy, $bundled, $hostGit, $denied); Pass = $false }
-        @{ Name = 'both Git modes, both stores, no permission and no portal passed'; Lines = @($legacy, $bundled, $hostGit, $denied, $noPortal); Pass = $true }
+        @{ Name = 'no-portal case missing'; Lines = @($ssh, $legacy, $bundled, $hostGit, $denied); Pass = $false }
+        @{ Name = 'SSH proof missing'; Lines = @($legacy, $bundled, $hostGit, $denied, $noPortal); Pass = $false }
+        @{ Name = 'both Git modes, both stores, no permission and no portal passed'; Lines = @($ssh, $legacy, $bundled, $hostGit, $denied, $noPortal); Pass = $true }
     )
     foreach ($case in $cases) {
         $path = Join-Path $root 'results.txt'

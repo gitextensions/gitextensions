@@ -76,7 +76,7 @@ Do you want to register the host's fingerprint and restart the process?");
     {
         if (_restart)
         {
-            Retry();
+            RetryAfterHostKey();
             return true;
         }
 
@@ -131,13 +131,21 @@ Do you want to register the host's fingerprint and restart the process?");
 
                 if (AskForCacheHostkey(this, remoteUrl))
                 {
-                    Retry();
+                    RetryAfterHostKey();
                     return true;
                 }
             }
         }
 
         return base.HandleOnExit(ref isError);
+
+        void RetryAfterHostKey()
+        {
+            // Git's tortoiseplink variant adds -batch to Plink without replacing the configured SSH
+            // command. Another interactive prompt would block the redirected Git protocol stream.
+            ProcessEnvVariables["GIT_SSH_VARIANT"] = "tortoiseplink";
+            Retry();
+        }
     }
 
     public static bool AskForCacheHostkey(IWin32Window owner, string remoteUrl)

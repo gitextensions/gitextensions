@@ -92,7 +92,8 @@ it; cancelling leaves the file alone. The macOS picker uses AppKit directly beca
 current Avalonia storage provider filters application bundles out of file-picker results.
 On Windows, selecting Plink enables PuTTY recovery when Clone lists branches and when remote
 commands run. Users can load a private key through Pageant, confirm an unknown host key, and
-retry the operation. Linux and macOS use OpenSSH and the process dialog's existing input.
+retry the operation. The PuTTY retry after host-key registration uses Plink’s noninteractive
+mode to avoid waiting for another console prompt. Linux and macOS use OpenSSH and the process dialog's existing input.
 On Linux with `setsid` available, commands shown in the process dialog run in an isolated
 process group so cancelling the dialog also terminates descendant processes, including
 children that have been re-parented.
@@ -286,7 +287,9 @@ for Git and OpenSSH. Ordinary launches use the main executable. Git keeps its no
 for `GIT_ASKPASS` and `core.askPass`. Git Extensions preserves an inherited custom `SSH_ASKPASS`
 and restores the user's original value in terminals. If a Windows
 Git Extensions installation supplies `GitExtSshAskPass.exe`, the shared Git launcher still uses
-that helper. PuTTY keeps its own prompts. Flatpak uses its packaged credential prompt.
+that helper. PuTTY keeps its own prompts. In Flatpak, bundled Git uses the companion
+prompt for OpenSSH host keys and encrypted keys. A forwarded SSH agent can supply loaded
+keys. Host Git resolves its own SSH prompt on the host.
 
 By default, Git uses the configured credential helpers. On Linux the application can use
 libsecret for built-in storage through **Settings → Paths → Credentials**. Outside Flatpak,
