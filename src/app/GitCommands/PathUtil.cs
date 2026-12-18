@@ -263,7 +263,7 @@ public static partial class PathUtil
     /// </summary>
     /// <param name="path">Path to check</param>
     /// <returns><see langword="true"/> if a path is a known WSL path; otherwise, <see langword="false"/>.</returns>
-    public static bool IsWslPath(string? path)
+    public static bool IsWslPath(this string? path)
     {
         return !string.IsNullOrWhiteSpace(path)
             && (IsWslPrefixPath(path) || IsWslLocalhostPrefixPath(path));
