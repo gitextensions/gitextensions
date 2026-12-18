@@ -110,20 +110,24 @@ public sealed class RepositoryHostForkCloneTests
         cloneSetup.Classes.Should().Contain("repository-host-clone-group");
         Grid cloneLayout = cloneSetup.Content.Should().BeOfType<Grid>().Subject;
         cloneLayout.Children.Should().HaveCount(12);
-        AssertGridBounds(form.FindControl<TextBlock>("label1")!, 7, 16, 104, 15);
+        AssertAutoLabel(form.FindControl<TextBlock>("label1")!, 7, 16, 104, 15);
         AssertGridBounds(form.FindControl<TextBox>("destinationTB")!, 10, 32, 294, 23);
         AssertGridBounds(browse, 310, 32, 102, 23);
-        AssertGridBounds(form.FindControl<TextBlock>("ProtocolLabel")!, 418, 36, 55, 15);
-        AssertGridBounds(form.FindControl<ComboBox>("ProtocolDropdownList")!, 470, 32, 121, 23);
-        AssertGridBounds(form.FindControl<TextBlock>("createDirectoryLbl")!, 7, 55, 94, 15);
+        AssertAutoLabel(form.FindControl<TextBlock>("ProtocolLabel")!, 0, 36, 55, 15, right: 3);
+        AssertGridBounds(form.FindControl<ComboBox>("ProtocolDropdownList")!, 0, 32, 121, 23);
+        cloneLayout.ColumnDefinitions[0].Width.Value.Should().Be(418);
+        cloneLayout.ColumnDefinitions[1].Width.IsAuto.Should().BeTrue();
+        Grid.GetColumn(form.FindControl<TextBlock>("ProtocolLabel")!).Should().Be(1);
+        Grid.GetColumn(form.FindControl<ComboBox>("ProtocolDropdownList")!).Should().Be(2);
+        AssertAutoLabel(form.FindControl<TextBlock>("createDirectoryLbl")!, 7, 55, 94, 15);
         AssertGridBounds(form.FindControl<TextBox>("createDirTB")!, 10, 71, 183, 23);
-        AssertGridBounds(form.FindControl<TextBlock>("label3")!, 211, 55, 140, 15);
+        AssertAutoLabel(form.FindControl<TextBlock>("label3")!, 211, 55, 140, 15);
         AssertGridBounds(form.FindControl<ComboBox>("addUpstreamRemoteAsCB")!, 212, 71, 200, 23);
         TextBlock cloneInfo = form.FindControl<TextBlock>("cloneInfoText")!;
         cloneInfo.Margin.Should().Be(new Avalonia.Thickness(10, 97, 7, 0));
         cloneInfo.Height.Should().Be(35);
         cloneInfo.HorizontalAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Stretch);
-        AssertGridBounds(form.FindControl<TextBlock>("depthLabel")!, 7, 135, 72, 15);
+        AssertAutoLabel(form.FindControl<TextBlock>("depthLabel")!, 7, 135, 72, 15);
         AssertGridBounds(form.FindControl<NumericUpDown>("depthUpDown")!, 10, 151, 100, 23);
         FlowLayoutPanel footerPanel = form.FindControl<FlowLayoutPanel>("flowLayoutPanel1")!;
         footerPanel.Margin.Should().Be(new Avalonia.Thickness(3));
@@ -417,6 +421,17 @@ public sealed class RepositoryHostForkCloneTests
         }
     }
 
+    private static void AssertAutoLabel(TextBlock label, double left, double top, double width, double height, double right = 0)
+    {
+        label.Margin.Should().Be(new Thickness(left, top, right, 0));
+        label.HorizontalAlignment.Should().Be(Avalonia.Layout.HorizontalAlignment.Left);
+        label.VerticalAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Top);
+        label.MinWidth.Should().Be(width);
+        label.MinHeight.Should().Be(height);
+        label.Width.Should().Be(double.NaN);
+        label.Height.Should().Be(double.NaN);
+    }
+
     private static void AssertGridBounds(Control control, double left, double top, double width, double height)
     {
         control.Margin.Should().Be(new Avalonia.Thickness(left, top, 0, 0));
@@ -477,6 +492,58 @@ public sealed class RepositoryHostForkCloneTests
         Grid searchHeader = (Grid)form.FindControl<ContentControl>("columnHeaderSearchName")!.Parent!;
         searchHeader.ColumnDefinitions[0].Width.Value.Should().BeGreaterThan(180);
         searchHeader.ColumnDefinitions[1].Width.Value.Should().BeGreaterThan(110);
+    }
+
+    [AvaloniaTest]
+    public async Task ForkAndCloneForm_should_clip_and_scroll_both_column_headers_with_the_rows()
+    {
+        IHostedRepository repository = CreateRepository(new string('W', 120), owner: "contributor", isFork: false);
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        host.GetMyRepos().Returns([repository]);
+        host.SearchForRepository("wide").Returns([repository]);
+        using ForkAndCloneForm form = CreateForm(host);
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
+        form.Show();
+        try
+        {
+            await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            CheckHeader("myReposLV", "columnHeaderMyReposName");
+            form.FindControl<TabControl>("tabControl")!.SelectedIndex = 1;
+            await accessor.SearchAsync("wide", byUser: false).WaitAsync(TimeSpan.FromSeconds(5));
+            CheckHeader("searchResultsLV", "columnHeaderSearchName");
+
+            foreach (string name in new[] { "label1", "label3", "createDirectoryLbl", "depthLabel" })
+            {
+                TextBlock label = form.FindControl<TextBlock>(name)!;
+                label.Text += " (gyp)";
+                form.UpdateLayout();
+                label.Bounds.Width.Should().BeGreaterThanOrEqualTo(label.TextLayout.WidthIncludingTrailingWhitespace);
+                label.Bounds.Height.Should().BeGreaterThanOrEqualTo(label.TextLayout.Height);
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        void CheckHeader(string listName, string columnName)
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            NativeListView list = form.FindControl<NativeListView>(listName)!;
+            ScrollViewer viewer = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Grid header = (Grid)form.FindControl<ContentControl>(columnName)!.Parent!;
+            viewer.Extent.Width.Should().BeGreaterThan(viewer.Viewport.Width);
+            viewer.Offset = new Vector(viewer.Extent.Width, 0);
+            form.UpdateLayout();
+            viewer.Offset.X.Should().BePositive();
+            header.RenderTransform!.Value.M31.Should().Be(-viewer.Offset.X);
+            header.Clip!.Bounds.Should().Be(new Rect(viewer.Offset.X, 0, viewer.Viewport.Width, header.Bounds.Height));
+            viewer.Offset = default;
+            form.UpdateLayout();
+            header.RenderTransform.Value.M31.Should().Be(0);
+            header.Clip.Bounds.X.Should().Be(0);
+        }
     }
 
     [AvaloniaTest]

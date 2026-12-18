@@ -208,11 +208,12 @@
                             Classes="repository-host-clone-group"
                             Header="Clone"
                             Margin="4">
-      <Grid>
+      <!-- The Designer labels use AutoSize. Let the protocol column follow the actual font too. -->
+      <Grid ColumnDefinitions="418,Auto,*">
         <winformsControls:Label x:Name="label1"
                    Margin="7,16,0,0"
-                   Width="104"
-                   Height="15"
+                   MinWidth="104"
+                   MinHeight="15"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Top"
                    Text="Destination folder:" />
@@ -232,22 +233,23 @@
 
         <winformsControls:Label x:Name="createDirectoryLbl"
                    Margin="7,55,0,0"
-                   Width="94"
-                   Height="15"
+                   MinWidth="94"
+                   MinHeight="15"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Top"
                    Text="Create directory:" />
         <winformsControls:Label x:Name="label3"
                    Margin="211,55,0,0"
-                   Width="140"
-                   Height="15"
+                   MinWidth="140"
+                   MinHeight="15"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Top"
                    Text="Add upstream remote as:" />
         <winformsControls:Label x:Name="ProtocolLabel"
-                   Margin="418,36,0,0"
-                   Width="55"
-                   Height="15"
+                   Grid.Column="1"
+                   Margin="0,36,3,0"
+                   MinWidth="55"
+                   MinHeight="15"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Top"
                    Text="Protocol:" />
@@ -265,12 +267,14 @@
                   VerticalAlignment="Top"
                   IsEditable="True" />
         <ComboBox x:Name="ProtocolDropdownList"
-                  Margin="470,32,0,0"
+                  Grid.Column="2"
+                  Margin="0,32,0,0"
                   Width="121"
                   Height="23"
                   HorizontalAlignment="Left"
                   VerticalAlignment="Top" />
         <winformsControls:Label x:Name="cloneInfoText"
+                   Grid.ColumnSpan="3"
                    Margin="10,97,7,0"
                    Height="35"
                    HorizontalAlignment="Stretch"
@@ -279,8 +283,8 @@
 
         <winformsControls:Label x:Name="depthLabel"
                    Margin="7,135,0,0"
-                   Width="72"
-                   Height="15"
+                   MinWidth="72"
+                   MinHeight="15"
                    HorizontalAlignment="Left"
                    VerticalAlignment="Top"
                    Text="Limit Depth:" />

@@ -31,6 +31,8 @@ internal sealed class AppSettingsTestScope : IDisposable
         _cache = GitExtSettingsCache.Create(Path.Combine(_directory, AppSettings.SettingsFileName), useSharedCache);
         // Borrow the settings reference without holding UsingContainer's cache lock across asynchronous UI work.
         SettingsContainerSetter.Invoke(null, [new DistributedSettings(null, _cache, SettingLevel.Unknown)]);
+        AppSettings.CheckForUpdates.Value = false;
+        AppSettings.TelemetryEnabled.Value = false;
         AppSettings.GetTestAccessor().ApplicationDataPath = new Lazy<string?>(() => _directory);
         WindowPositionList.ConfigFilePathProvider = () => WindowPositionPath;
         ReloadWindowPositions();

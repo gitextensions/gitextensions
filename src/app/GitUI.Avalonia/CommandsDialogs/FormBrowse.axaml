@@ -77,7 +77,7 @@
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorGrayTextBrush}" />
     </Style>
     <Style Selector="Menu#mainMenuStrip > MenuItem">
-      <Setter Property="Height" Value="19" />
+      <Setter Property="Height" Value="NaN" />
       <Setter Property="MinHeight" Value="19" />
       <Setter Property="Margin" Value="0,4" />
       <Setter Property="Padding" Value="8,0" />
@@ -86,7 +86,7 @@
   <DockPanel>
     <wf:MenuStripEx x:Name="mainMenuStrip"
                     DockPanel.Dock="Top"
-                    Height="27"
+                    MinHeight="27"
                     Background="{DynamicResource GitExtensionsWindowBackgroundBrush}">
       <menus:StartToolStripMenuItem x:Name="fileToolStripMenuItem" />
       <wf:ToolStripMenuItem x:Name="dashboardToolStripMenuItem" Header="_Dashboard">

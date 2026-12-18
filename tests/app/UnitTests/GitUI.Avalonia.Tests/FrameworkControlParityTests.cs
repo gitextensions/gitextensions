@@ -1066,8 +1066,35 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
-    public void Native_combo_box_should_use_desktop_arrow_and_popup_selection_chrome()
+    public void Combo_box_rows_should_fit_the_full_line_for_selected_and_unselected_items()
     {
+        ComboBox combo = new() { Width = 220, FontSize = 22, ItemsSource = new[] { "repository", "packaging" }, SelectedIndex = 0 };
+        Window window = Show(ThemeVariant.Light, combo);
+        try
+        {
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            for (int index = 0; index < 2; index++)
+            {
+                ComboBoxItem item = (ComboBoxItem)combo.ContainerFromIndex(index)!;
+                TextBlock caption = item.GetVisualDescendants().OfType<TextBlock>().Single();
+                caption.TextLayout.Height.Should().BeGreaterThan(15);
+                caption.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.TextLayout.Height);
+                item.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.Bounds.Height);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_combo_box_should_use_desktop_arrow_and_popup_selection_chrome(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ComboBox comboBox = new()
         {
             Width = 200,
@@ -1075,7 +1102,7 @@ public sealed class FrameworkControlParityTests
             ItemsSource = new[] { "first", "second" },
             SelectedIndex = 0,
         };
-        Window window = Show(ThemeVariant.Light, comboBox);
+        Window window = Show(theme, comboBox);
         try
         {
             Border overlay = Find<Border>(comboBox, "DropDownOverlay");
@@ -1094,17 +1121,17 @@ public sealed class FrameworkControlParityTests
                 ?? throw new AssertionException("The ComboBox popup border was not materialized.");
             popupBorder.Name.Should().Be("PopupBorder");
             GetColor(popupBorder.Background).Should().Be(
-                GetResourceColor("GitExtensionsWindowBackgroundBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
             GetColor(popupBorder.BorderBrush).Should().Be(
-                GetResourceColor("GitExtensionsWindowTextBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsWindowTextBrush", theme));
             GetColor(selected.Background).Should().Be(
-                GetResourceColor("GitExtensionsHighlightBackgroundBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsNativeListBoxSelectionBackgroundBrush", theme));
             GetColor(selected.Foreground).Should().Be(
-                GetResourceColor("GitExtensionsHighlightForegroundBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsNativeListBoxSelectionForegroundBrush", theme));
             GetColor(selectedPresenter.Background).Should().Be(
-                GetResourceColor("GitExtensionsHighlightBackgroundBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsNativeListBoxSelectionBackgroundBrush", theme));
             GetColor(selectedPresenter.Foreground).Should().Be(
-                GetResourceColor("GitExtensionsHighlightForegroundBrush", ThemeVariant.Light));
+                GetResourceColor("GitExtensionsNativeListBoxSelectionForegroundBrush", theme));
         }
         finally
         {
