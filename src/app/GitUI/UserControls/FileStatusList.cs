@@ -1770,14 +1770,21 @@ public sealed partial class FileStatusList : GitModuleControl
             // Draw the colored tag icon and label number in front of the file name.
             // Range diffs are excluded: their text is the node .Text, which
             // already carries the marker from CreateNode.
-            Bitmap labelIcon = TemporaryFileLabels.GetIcon(label);
+            // Adapt the label color to the actual row background so it stays
+            // readable on selected rows (highlight / inactive selection).
+            Color rowBackColor = selected
+                ? Focused
+                    ? SystemColors.Highlight
+                    : _inactiveSelectionHighlightBrush.Color
+                : _backgroundBrush.Color;
+            Bitmap labelIcon = TemporaryFileLabels.GetIcon(label, rowBackColor);
             int iconSize = Math.Min(DpiUtil.Scale(labelIcon.Width), textRect.Height);
             Rectangle iconRect = new(textRect.X, textRect.Y + ((textRect.Height - iconSize) / 2), iconSize, iconSize);
             e.Graphics.DrawImage(labelIcon, iconRect);
             textRect.Offset(iconSize, 0);
 
             string labelText = $"{label} ";
-            DrawString(textRect, labelText, TemporaryFileLabels.GetColor(label));
+            DrawString(textRect, labelText, TemporaryFileLabels.GetColor(label, rowBackColor));
             Size labelSize = formatter.MeasureString(labelText);
             textRect.Offset(labelSize.Width, 0);
         }

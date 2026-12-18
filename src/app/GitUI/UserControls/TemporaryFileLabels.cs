@@ -41,7 +41,9 @@ internal sealed class TemporaryFileLabels
         Color.FromArgb(0x54, 0x6E, 0x7A),
     ];
 
-    private static readonly (Color Color, Bitmap Icon)?[] _labelIcons = new (Color, Bitmap)?[MaxLabel];
+    // Keyed by label and adapted color: the same label is drawn against the
+    // panel background, the selection highlight and the menu background.
+    private static readonly Dictionary<(int Label, Color Color), Bitmap> _labelIcons = [];
 
     private readonly Dictionary<string, int> _labels = new(StringComparer.Ordinal);
 
@@ -51,17 +53,26 @@ internal sealed class TemporaryFileLabels
     public int Count => _labels.Count;
 
     /// <summary>
-    ///  Gets the display color of the given label.
+    ///  Gets the display color of the given label, adapted to the panel
+    ///  background of the active theme.
     /// </summary>
     /// <param name="label">The label, 1 to <see cref="MaxLabel"/>.</param>
-    public static Color GetColor(int label)
+    public static Color GetColor(int label) => GetColor(label, Color.Empty);
+
+    /// <summary>
+    ///  Gets the display color of the given label, adapted for contrast
+    ///  against <paramref name="backColor"/> (for example the selection
+    ///  highlight of a selected row). <see cref="Color.Empty"/> means the
+    ///  panel background of the active theme.
+    /// </summary>
+    /// <param name="label">The label, 1 to <see cref="MaxLabel"/>.</param>
+    /// <param name="backColor">The background the label is drawn on.</param>
+    public static Color GetColor(int label, Color backColor)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(label, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
 
-        // Adapt to the panel background of the active theme so the marker
-        // stays readable in custom and high-contrast themes.
-        return _labelColors[label - 1].AdaptForeColor(Color.Empty);
+        return _labelColors[label - 1].AdaptForeColor(backColor);
     }
 
     /// <summary>
@@ -71,21 +82,25 @@ internal sealed class TemporaryFileLabels
     ///  the dark outline is kept as is.
     /// </summary>
     /// <param name="label">The label, 1 to <see cref="MaxLabel"/>.</param>
-    public static Bitmap GetIcon(int label)
-    {
-        ArgumentOutOfRangeException.ThrowIfLessThan(label, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
+    public static Bitmap GetIcon(int label) => GetIcon(label, Color.Empty);
 
-        Color color = GetColor(label);
-        (Color Color, Bitmap Icon)? cached = _labelIcons[label - 1];
-        if (cached is null || cached.Value.Color != color)
+    /// <summary>
+    ///  Gets the tag icon tinted in the color of the given label, adapted
+    ///  for contrast against <paramref name="backColor"/>.
+    /// </summary>
+    /// <param name="label">The label, 1 to <see cref="MaxLabel"/>.</param>
+    /// <param name="backColor">The background the icon is drawn on;
+    ///  <see cref="Color.Empty"/> means the panel background.</param>
+    public static Bitmap GetIcon(int label, Color backColor)
+    {
+        Color color = GetColor(label, backColor);
+        if (!_labelIcons.TryGetValue((label, color), out Bitmap? icon))
         {
-            cached?.Icon.Dispose();
-            cached = (color, CreateIcon(color));
-            _labelIcons[label - 1] = cached;
+            icon = CreateIcon(color);
+            _labelIcons[(label, color)] = icon;
         }
 
-        return cached.Value.Icon;
+        return icon;
 
         static Bitmap CreateIcon(Color color)
         {
