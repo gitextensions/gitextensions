@@ -33,6 +33,34 @@ public sealed class RevisionGridAvatarPresentationTests
     public void SetUp() => ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
 
     [AvaloniaTest]
+    public async Task ClearCacheAsync_should_refresh_a_shown_grid_on_the_UI_thread_from_a_worker()
+    {
+        AvatarMemoryCache cache = new(Substitute.For<IAvatarProvider>());
+        RevisionGridControl grid = new();
+        AvatarColumnProvider column = new(grid, cache, cache);
+        Window window = new() { Content = grid };
+        int notifications = 0;
+        cache.CacheCleared += (_, _) =>
+        {
+            Dispatcher.UIThread.VerifyAccess();
+            notifications++;
+        };
+
+        try
+        {
+            window.Show();
+            await Task.Run(cache.ClearCacheAsync);
+            notifications.Should().Be(1);
+            GC.KeepAlive(column);
+        }
+        finally
+        {
+            window.Close();
+            grid.CancelBackgroundTasks();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void AvatarColumnProvider_should_skip_a_missing_email_and_clear_a_recycled_authors_owned_image(bool recycled)

@@ -6,6 +6,10 @@ Windows Forms application in this repository: both share the same underlying eng
 (`GitCommands`, `GitExtensions.Extensibility`, and related projects), and the Windows Forms
 application remains fully intact and buildable.
 
+On the first normal start without a saved telemetry preference, the application asks for
+permission and saves the answer in the shared Git Extensions settings. Only an opt-in enables
+the upstream Application Insights client. Change this choice under Settings > General.
+
 ## Status
 
 Early development. The application currently provides a repository browser with commit

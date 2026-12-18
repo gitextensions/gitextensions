@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
+using GitUI.Infrastructure.Telemetry;
 using GitUI.ScriptsEngine;
 using ResourceManager;
 using ResourceManager.Hotkey;
@@ -79,6 +80,8 @@ public class GitModuleForm : GitExtensionsForm, IGitUICommandsSource, ResourceMa
         {
             UICommands = commands;
         }
+
+        DiagnosticsClient.TrackPageView(GetType().FullName!);
     }
 
     protected GitModuleForm([NotNull] IGitUICommands commands)

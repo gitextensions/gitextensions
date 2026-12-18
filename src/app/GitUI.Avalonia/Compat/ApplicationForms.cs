@@ -16,7 +16,7 @@ public static class ApplicationForms
     // parity-scaffolding: substitutes only native window handles in a headless host.
     private static Func<TopLevel, nint>? _handleForTesting;
 
-    // parity-scaffolding: substitutes only the native active-window query in a headless host.
+    // parity-scaffolding: substitutes only the native foreground-window query in a headless host.
     private static Func<nint>? _activeWindowForTesting;
 
     private static readonly ConditionalWeakTable<TopLevel, StrongBox<nint>> StandInHandles = new();
@@ -59,8 +59,8 @@ public static class ApplicationForms
 
     /// <summary>
     /// Gets the application's window that is currently active, like WinForms <c>Form.ActiveForm</c>.
-    /// On Windows this reads the native active window, which is already updated while the previously
-    /// active window handles its deactivation.
+    /// Windows can retain the thread’s active window during deactivation. Only the foreground
+    /// window distinguishes an owned dialog from a switch to another application.
     /// </summary>
     internal static Window? ActiveForm
     {
@@ -72,7 +72,7 @@ public static class ApplicationForms
                 return windows.FirstOrDefault(window => window.IsActive);
             }
 
-            nint activeWindow = _activeWindowForTesting?.Invoke() ?? WindowsDesktopMessages.GetActiveWindow();
+            nint activeWindow = _activeWindowForTesting?.Invoke() ?? WindowsDesktopMessages.GetForegroundWindow();
             return activeWindow == 0
                 ? null
                 : windows.FirstOrDefault(window => GetHandle(window) == activeWindow);
@@ -124,7 +124,7 @@ public static class ApplicationForms
             ? desktop.Windows.Concat(OpenWindows).Distinct()
             : OpenWindows;
 
-    // parity-scaffolding: replaces only native window handles and the native active-window query.
+    // parity-scaffolding: replaces only native window handles and the native foreground-window query.
     internal readonly struct TestAccessor
     {
         internal static Func<TopLevel, nint>? Handle

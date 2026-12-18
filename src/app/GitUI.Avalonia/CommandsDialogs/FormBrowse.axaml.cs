@@ -33,6 +33,7 @@ using GitUI.CommandsDialogs.WorktreeDialog;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.HelperDialogs;
+using GitUI.Infrastructure.Telemetry;
 using GitUI.LeftPanel;
 using GitUI.Models;
 using GitUI.Properties;
@@ -248,6 +249,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IRepositoryHistoryUIService? _repositoryHistoryUIService;
     private readonly IConsoleEmulatorsRegistry? _consoleEmulatorsRegistry;
     private List<MenuItem>? _currentSubmoduleMenuItems;
+    private readonly FormBrowseDiagnosticsReporter _formBrowseDiagnosticsReporter;
     private BuildReportTabPageExtension? _buildReportTabPageExtension;
     private readonly IShellProvider _shellProvider = new ShellProvider();
     private IConsoleShellRunner? _terminal;
@@ -278,6 +280,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         commitInfoRightHost.SizeChanged += CommitInfoHost_SizeChanged;
         toolStripSplitStash.Content = string.Empty;
         _formBrowseMenus = new FormBrowseMenus(mainMenuStrip);
+        _formBrowseDiagnosticsReporter = new FormBrowseDiagnosticsReporter(this);
         InitializeWorkspaceLayout();
         InitializeToolbarOverflow();
         InitializeComplete();
@@ -307,6 +310,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         WindowsCloseRequests.Install(this, WndProc);
         toolStripSplitStash.Content = string.Empty;
         _formBrowseMenus = new FormBrowseMenus(mainMenuStrip);
+        _formBrowseDiagnosticsReporter = new FormBrowseDiagnosticsReporter(this);
 
         _hasRuntimeCommands = true;
         _shellProvider = commands.GetService(typeof(IShellProvider)) as IShellProvider ?? _shellProvider;
@@ -588,6 +592,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     protected override void OnLoad(EventArgs e)
     {
         base.OnLoad(e);
+        _formBrowseDiagnosticsReporter.Report();
         UpdateLayout();
         _splitterManager?.RestoreSplitters();
         if (_isFileHistoryMode)
@@ -1068,6 +1073,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         _dashboard.IsVisible = true;
         _dashboard.RefreshContent();
         _dashboard.Focus();
+
+        DiagnosticsClient.TrackPageView("Dashboard");
     }
 
     private void HideDashboard()
@@ -1083,6 +1090,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         toolStripFiltersHost.IsVisible = true;
         ToolStripScripts.IsVisible = true;
         _repositoryHistoryUIService?.TriggerBranchNameCacheUpdate(onlyIfEmpty: true);
+
+        DiagnosticsClient.TrackPageView("Revision graph");
     }
 
     private void UpdatePluginMenu(bool validWorkingDir)
@@ -3630,12 +3639,16 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         RememberWorkspaceDimensions();
         AppSettings.ShowSplitViewLayout.Value = !AppSettings.ShowSplitViewLayout;
+        DiagnosticsClient.TrackEvent("Layout change",
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
         RefreshSplitViewLayout();
     }
 
     private void toggleLeftPanel_Click(object? sender, EventArgs e)
     {
         SetMainPanelCollapsed(panel1: true, leftPanel.IsVisible);
+        DiagnosticsClient.TrackEvent("Layout change",
+            new Dictionary<string, string> { { "ShowLeftPanel", (!leftPanel.IsVisible).ToString() } });
 
         RefreshLayoutToggleButtonStates();
 
@@ -3673,12 +3686,16 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         RememberWorkspaceDimensions();
         AppSettings.CommitInfoPosition.Value = position;
+        DiagnosticsClient.TrackEvent("Layout change",
+            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.ToString() } });
         ApplyRevisionInfoLayout(refreshCommitInfoPositionToolTip: true);
     }
 
     private void RefreshSplitViewLayout()
     {
         CommitInfoTabControl.IsVisible = AppSettings.ShowSplitViewLayout;
+        DiagnosticsClient.TrackEvent("Layout change",
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
         ApplyRightSplitLayout();
         RefreshLayoutToggleButtonStates();
     }

@@ -40,5 +40,5 @@ internal static class WindowsDesktopMessages
     private static extern bool PostMessageW(nint window, uint message, nint wordParameter, nint longParameter);
 
     [DllImport("user32.dll", ExactSpelling = true)]
-    internal static extern nint GetActiveWindow();
+    internal static extern nint GetForegroundWindow();
 }

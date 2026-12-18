@@ -1,7 +1,15 @@
 using System.Diagnostics;
+using System.Reflection;
+using Avalonia.Controls;
+using Avalonia.Headless.NUnit;
+using GitCommands;
 using GitExtensions.Compat;
 using GitExtensions.Shims.WinForms;
 using GitUI.CommandsDialogs;
+using GitUI.Infrastructure.Telemetry;
+using Microsoft.ApplicationInsights.Channel;
+using Microsoft.ApplicationInsights.DataContracts;
+using Microsoft.ApplicationInsights.Extensibility;
 using NSubstitute;
 
 namespace GitExtensionsTests;
@@ -103,14 +111,84 @@ public sealed class StartupSettingsRepairTests
         restart.UseShellExecute.Should().BeFalse();
     }
 
-    [Test]
-    public void Startup_and_Browse_should_exclude_the_deferred_telemetry_implementation()
+    [TestCase(null, DialogResult.Yes, true)]
+    [TestCase(null, DialogResult.No, false)]
+    [TestCase(false, DialogResult.Yes, false)]
+    [TestCase(true, DialogResult.No, true)]
+    public void AskTelemetryPermission_should_save_the_first_answer_only(bool? initial, DialogResult answer, bool expected)
     {
-        const string telemetryNamespace = "GitUI.Infrastructure.Telemetry.";
+        FieldInfo host = typeof(ShimHost).GetField("_messageBoxHost", BindingFlags.NonPublic | BindingFlags.Static)!;
+        object? previous = host.GetValue(null);
+        IMessageBoxHost messages = Substitute.For<IMessageBoxHost>();
+        messages.Show(null, ResourceManager.TranslatedStrings.TelemetryPermissionMessage,
+            ResourceManager.TranslatedStrings.TelemetryPermissionCaption, MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question, MessageBoxDefaultButton.Button1).Returns(answer);
 
-        typeof(GitExtensions.Program).Assembly.GetType(telemetryNamespace + "DiagnosticsClient").Should().BeNull();
-        typeof(FormBrowse).Assembly.GetType(telemetryNamespace + "DiagnosticsClient").Should().BeNull();
-        typeof(FormBrowse).Assembly.GetType(telemetryNamespace + "FormBrowseDiagnosticsReporter").Should().BeNull();
+        try
+        {
+            ShimHost.MessageBoxHost = messages;
+            AppSettings.TelemetryEnabled.Value = initial;
+            GitExtensions.Program.TestAccessor.AskTelemetryPermission();
+            GitExtensions.Program.TestAccessor.AskTelemetryPermission();
+
+            AppSettings.TelemetryEnabled.Value.Should().Be(expected);
+            messages.ReceivedCalls().Should().HaveCount(initial is null ? 1 : 0);
+        }
+        finally
+        {
+            AppSettings.TelemetryEnabled.Value = false;
+            host.SetValue(null, previous);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Startup_and_Browse_should_only_report_with_consent()
+    {
+        ITelemetryChannel channel = Substitute.For<ITelemetryChannel>();
+        using TelemetryConfiguration configuration = new() { TelemetryChannel = channel };
+        configuration.ConnectionString = $"InstrumentationKey={Guid.NewGuid()}";
+        DiagnosticsClient.TestAccessor.SetConfiguration(configuration);
+        try
+        {
+            AppSettings.TelemetryEnabled.Value = null;
+            DiagnosticsClient.TrackPageView("Dashboard");
+            AppSettings.TelemetryEnabled.Value = false;
+            DiagnosticsClient.TrackEvent("AppExit");
+            channel.DidNotReceive().Send(Arg.Any<ITelemetry>());
+
+            AppSettings.TelemetryEnabled.Value = true;
+            Window window = new();
+            window.Show();
+            try
+            {
+                DiagnosticsClient.TrackPageView("Dashboard");
+                channel.Received().Send(Arg.Is<PageViewTelemetry>(item => item.Name == "Dashboard"
+                    && item.Context.GlobalProperties.ContainsKey("Monitor count")
+                    && item.Context.GlobalProperties.ContainsKey("Theme dark")
+                    && item.Context.GlobalProperties.ContainsKey("Git")
+                    && item.Context.GlobalProperties.ContainsKey("GE.IsRelease")));
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            using FormBrowse form = new();
+            new FormBrowseDiagnosticsReporter(form).Report();
+            channel.Received().Send(Arg.Is<EventTelemetry>(item => item.Name == "FormBrowseStart"
+                && item.Properties.ContainsKey("GE.ShowLeftPanel")
+                && item.Context.Cloud.RoleInstance == AppSettings.ApplicationName));
+            channel.ClearReceivedCalls();
+            AppSettings.TelemetryEnabled.Value = false;
+            DiagnosticsClient.Notify(new InvalidOperationException());
+            DiagnosticsClient.TrackTrace("disabled");
+            channel.DidNotReceive().Send(Arg.Any<ITelemetry>());
+        }
+        finally
+        {
+            AppSettings.TelemetryEnabled.Value = false;
+            DiagnosticsClient.TestAccessor.SetConfiguration(null);
+        }
     }
 
     private sealed class TemporaryProfile : IDisposable

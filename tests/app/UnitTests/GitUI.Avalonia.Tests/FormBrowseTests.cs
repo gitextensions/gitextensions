@@ -6689,11 +6689,13 @@ public sealed class FormBrowseTests
             dialog = (FormFilePrompt)prompt;
             dialog.Show();
             activeWindow = dialogHandle;
+            ApplicationForms.ActiveForm.Should().BeSameAs(dialog);
             RaiseNativeDeactivation(form);
             shell.AddedButtons.Select(button => button.Enabled).Should().Equal(false, false, false, true);
 
             // Another application taking activation keeps them available for a repository.
-            activeWindow = 0;
+            activeWindow = 0x7170;
+            ApplicationForms.ActiveForm.Should().BeNull();
             form.Activate();
             Dispatcher.UIThread.RunJobs();
             RaiseNativeDeactivation(form);

@@ -51,6 +51,10 @@
   <ItemGroup>
     <!-- Framework-free GitUI sources compiled unchanged (update
          eng/avalonia/portmap.json when this list changes). -->
+    <PackageReference Include="AppInsights.WindowsDesktop" />
+    <None Include="..\GitUI\ApplicationInsights.config" Link="ApplicationInsights.config" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Compile Include="..\GitUI\Infrastructure\Telemetry\AppEnvironmentTelemetryInitializer.cs" Link="Infrastructure\Telemetry\AppEnvironmentTelemetryInitializer.cs" />
+    <Compile Include="..\GitUI\Infrastructure\Telemetry\AppInfoTelemetryInitializer.cs" Link="Infrastructure\Telemetry\AppInfoTelemetryInitializer.cs" />
     <Compile Include="..\GitExtUtils\Validates.cs" Link="Validates.cs" />
     <Compile Include="..\GitUI\Avatars\CustomAvatarProvider.UriTemplateData.cs" Link="Avatars\CustomAvatarProvider.UriTemplateData.cs" />
     <Compile Include="..\GitUI\Avatars\HexString.cs" Link="Avatars\HexString.cs" />
