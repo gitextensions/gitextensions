@@ -1127,9 +1127,9 @@ internal sealed class AvaloniaControlTreeReader
             },
             ItemHeightDip = isPatchGridDataGrid
                 ? 25
-                : isRevisionGridView
-                ? ReadRevisionGridItemHeight(control)
-                : isComboBoxPopup ? 15 : null,
+                : isRevisionGridView || isComboBoxPopup
+                ? ReadListItemHeight(control)
+                : null,
             Padding = ReadThicknessPair(isComboBoxPopup || isComboBoxPopupItem || isStandaloneSourceComboBox
                 ? default(Thickness)
                 : isSettingsRootTable ? new Thickness(8)
@@ -4596,7 +4596,7 @@ internal sealed class AvaloniaControlTreeReader
     private bool IsDarkTheme()
         => _root.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
 
-    private decimal? ReadRevisionGridItemHeight(Control control)
+    private decimal? ReadListItemHeight(Control control)
         => control.GetVisualDescendants()
             .OfType<ListBoxItem>()
             .Select(item => (decimal?)ToDecimal(item.Bounds.Height))

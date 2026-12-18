@@ -1206,7 +1206,9 @@ public sealed partial class PreviewabilityTests
             driver.Passed.Should().BeTrue();
             driver.Checks.Should().Contain(entry => entry.Contains("selected background GitExtensionsNativeSelectionBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("inactive selection GitExtensionsInactiveSelectionBackgroundBrush"));
-            driver.Checks.Should().Contain(entry => entry.Contains("selected foreground GitExtensionsHighlightForegroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("selected foreground GitExtensionsNativeListBoxSelectionForegroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("selected background GitExtensionsNativeListBoxSelectionBackgroundBrush"));
+            driver.Checks.Should().Contain(entry => entry.Contains("inactive selection GitExtensionsNativeListBoxSelectionBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("inactive selection GitExtensionsDataGridViewSelectionBackgroundBrush"));
             list.SelectedIndex.Should().Be(1);
             combo.SelectedIndex.Should().Be(0);

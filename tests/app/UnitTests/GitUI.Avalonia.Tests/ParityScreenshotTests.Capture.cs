@@ -976,18 +976,25 @@ public sealed partial class ParityScreenshotTests
             comboBox.IsDropDownOpen.Should().BeTrue();
             (comboDriver.PopupSurfaceRoots.Count + comboDriver.ExternalTopLevels.Count).Should().BeGreaterThan(0);
             Control popupRoot = comboDriver.PopupSurfaceRoots.Should().ContainSingle().Subject;
-            popupRoot.Bounds.Height.Should().Be(32);
+            TextBlock caption = comboBox.ContainerFromIndex(0)!.GetVisualDescendants().OfType<TextBlock>().Single();
+            double lineHeight = Math.Max(15, caption.TextLayout.Height);
+            decimal rowHeight = decimal.Round((decimal)lineHeight, 4);
+            double popupHeight = (2 * lineHeight) + 2;
+            popupRoot.Bounds.Height.Should().Be(popupHeight);
+            PixelRect screenBounds = GetScreenBounds(popupRoot, comboWindow, renderScale: 1);
+            screenBounds.Height.Should().Be((int)Math.Round(popupHeight, MidpointRounding.AwayFromZero));
             CaptureNode popupNode = new AvaloniaControlTreeReader(comboWindow, renderScale: 1)
-                .ReadSurface(popupRoot, "popup:0", new PixelRect(0, 0, 220, 32))
+                .ReadSurface(popupRoot, "popup:0", screenBounds)
                 .Root;
             popupNode.BorderWidthDip.Should().Be(1);
-            popupNode.BoundsDip.Height.Should().Be(32);
-            popupNode.ClientSizeDip.Height.Should().Be(32);
+            popupNode.ItemHeightDip.Should().Be(rowHeight);
+            popupNode.BoundsDip.Height.Should().Be(screenBounds.Height);
+            popupNode.ClientSizeDip.Height.Should().Be(screenBounds.Height);
             popupNode.Anchor.Should().BeEmpty();
             popupNode.Dock.Should().BeNull();
             popupNode.Children.Should().HaveCount(2);
             popupNode.Children.Should().OnlyContain(item => item.ControlKind == "listItem"
-                                                          && item.BoundsDip.Height == 15
+                                                          && item.BoundsDip.Height == rowHeight
                                                           && item.Margin!.Dip.Left == 0
                                                           && item.Margin.Dip.Top == 0
                                                           && item.Margin.Dip.Right == 0
