@@ -27,7 +27,7 @@ public static partial class AppSettings
     ///  Additional refs filters to be applied when listing refs for the revision grid in dependency on <see cref="ShowSessionRefs"/>.
     /// </summary>
     public static TextSetting SessionRefsFilters { get; } = new(AppearanceSettingsPath, nameof(SessionRefsFilters),
-        defaultValue: "--exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/**");
+        defaultValue: "--exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/** --exclude=refs/prefetch/**");
 
     /// <summary>
     ///  Controls whether the Find in Commit Files (git grep) box is shown.
