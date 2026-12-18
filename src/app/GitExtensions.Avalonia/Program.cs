@@ -223,6 +223,7 @@ internal static class Program
                 return true;
             });
             FileEditorConformanceProbe.InstallIfRequested(desktop);
+            FlatpakPluginProbe.InstallIfRequested(commands);
 
             StartupCoordinator coordinator = new(_serviceContainer, LocateMissingGit);
             if (!coordinator.EnsurePrerequisites(commands, args))

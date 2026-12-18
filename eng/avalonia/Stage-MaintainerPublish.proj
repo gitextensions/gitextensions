@@ -1,0 +1,55 @@
+<Project DefaultTargets="Stage">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <PluginRoot>$(MSBuildThisFileDirectory)../../artifacts/$(Configuration)/bin/GitExtensions.Avalonia/net10.0/Plugins</PluginRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Plugin Include="AppVeyorIntegration" />
+    <Plugin Include="AutoCompileSubmodules" />
+    <Plugin Include="AzureDevOpsIntegration" />
+    <Plugin Include="BackgroundFetch" />
+    <Plugin Include="CreateLocalBranches" />
+    <Plugin Include="DeleteUnusedBranches" />
+    <Plugin Include="FindLargeFiles" />
+    <Plugin Include="GitHub3" />
+    <Plugin Include="GitHubActionsIntegration" />
+    <Plugin Include="GitImpact" />
+    <Plugin Include="GitlabIntegration" />
+    <Plugin Include="GitStatistics" />
+    <Plugin Include="Gource" />
+    <Plugin Include="JenkinsIntegration" />
+    <Plugin Include="ProxySwitcher" />
+    <Plugin Include="ReleaseNotesGenerator" />
+    <Plugin Include="TeamCityIntegration" />
+  </ItemGroup>
+
+  <Target Name="CheckPublish">
+    <Error Condition="'$(PublishDirectory)' == '' or !Exists('$(PublishDirectory)')" Text="Missing publish directory $(PublishDirectory)" />
+    <Error Condition="!Exists('$(PluginRoot)')" Text="Portable plugin output does not exist at $(PluginRoot)" />
+  </Target>
+
+  <!-- Batch once per plugin. Its own files stay together, and dependencies never replace published assemblies. -->
+  <Target Name="StagePlugin" DependsOnTargets="CheckPublish" Outputs="$(PublishDirectory)/Plugins/%(Plugin.Identity)">
+    <PropertyGroup>
+      <Source>$(PluginRoot)/%(Plugin.Identity)</Source>
+      <Prefix>GitExtensions.Plugins.%(Plugin.Identity)</Prefix>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(Source)/$(Prefix).dll')" Text="Missing portable plugin $(Source)/$(Prefix).dll" />
+    <ItemGroup>
+      <PluginFile Include="$(Source)/$(Prefix).*" />
+      <Dependency Include="$(Source)/*" Exclude="$(Source)/$(Prefix).*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PluginFile)" DestinationFolder="$(PublishDirectory)/Plugins/%(Plugin.Identity)" />
+    <Copy SourceFiles="@(Dependency)" DestinationFolder="$(PublishDirectory)"
+          Condition="!Exists('$(PublishDirectory)/%(Dependency.Filename)%(Dependency.Extension)')" />
+  </Target>
+
+  <Target Name="Stage" DependsOnTargets="StagePlugin">
+    <ItemGroup>
+      <Staged Include="$(PublishDirectory)/Plugins/*/GitExtensions.Plugins.*.dll" />
+    </ItemGroup>
+    <Error Condition="'@(Staged->Count())' != '@(Plugin->Count())'" Text="Expected @(Plugin->Count()) staged plugins, found @(Staged->Count())." />
+    <Message Importance="high" Text="Staged @(Staged->Count()) portable plugins in $(PublishDirectory)/Plugins" />
+  </Target>
+</Project>

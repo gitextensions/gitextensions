@@ -1406,6 +1406,7 @@ public sealed class GitUICommands : IGitUICommands
             desktop.MainWindow = form;
             desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
             form.Show();
+            WindowActivationService.Activate(form);
             return;
         }
 

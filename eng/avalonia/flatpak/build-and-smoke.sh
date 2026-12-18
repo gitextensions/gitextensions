@@ -19,7 +19,12 @@ done
 repo_root="$(git rev-parse --show-toplevel)"
 flatpak_root="$repo_root/eng/avalonia/flatpak"
 manifest="$flatpak_root/com.github.gitextensions.GitExtensions.Avalonia.json"
-publish_root="$flatpak_root/publish"
+configuration=${GITEXTENSIONS_FLATPAK_CONFIGURATION:-Release}
+case "$configuration" in
+    Debug|Release) ;;
+    *) echo "error: invalid Flatpak build configuration" >&2; exit 2 ;;
+esac
+publish_root="$repo_root/artifacts/$configuration/flatpak-publish"
 flatpak_cache_root="$HOME/.cache/gitextensions-avalonia/p83"
 build_root="$flatpak_cache_root/build"
 state_root="$flatpak_cache_root/state"
@@ -35,7 +40,7 @@ user_plugins_directory="$data_root/GitExtensions/UserPlugins.Avalonia"
 unreachable_user_plugins_path="$user_plugins_directory"
 
 case "$publish_root" in
-    "$flatpak_root"/publish) ;;
+    "$repo_root"/artifacts/"$configuration"/flatpak-publish) ;;
     *)
         echo "error: refusing unsafe publish path '$publish_root'" >&2
         exit 2
@@ -129,12 +134,17 @@ if [[ -n "$prebuilt_publish" ]]; then
     cp -a "$prebuilt_publish/." "$publish_root/"
 else
     dotnet publish "$repo_root/src/app/GitExtensions.Avalonia/GitExtensions.Avalonia.csproj" \
-        -c Release \
+        -c "$configuration" \
         -p:BuildAvalonia=true \
         -r linux-x64 \
         --self-contained true \
         -m:1 \
         --output "$publish_root"
+fi
+
+stage_project="$repo_root/eng/avalonia/Stage-MaintainerPublish.proj"
+if [[ -z "$prebuilt_publish" || ! -d "$publish_root/Plugins" ]]; then
+    dotnet msbuild "$stage_project" -nologo "-p:PublishDirectory=$publish_root" "-p:Configuration=$configuration"
 fi
 
 mkdir -p "$settings_directory/Themes"
@@ -404,6 +414,7 @@ run_confined_app \
     --env=MESA_LOADER_DRIVER_OVERRIDE=llvmpipe \
     --env=GALLIUM_DRIVER=llvmpipe \
     --env=GIT_CONFIG_GLOBAL="$git_config_global" \
+    --env=GITEXTENSIONS_FLATPAK_PLUGIN_SMOKE=1 \
     "$app_id" \
     browse \
     "$smoke_repo" >"$stdout_log" 2>"$stderr_log" &
@@ -423,6 +434,27 @@ if [[ ! -d "$user_plugins_directory" ]] || [[ ! -r "$user_plugins_directory" ]];
     exit 1
 fi
 
+# Wait for the asynchronous registration and inspect the actual Browse menu, even without a remote.
+for _ in {1..60}; do
+    grep -Fxq 'repository-host-menu=GitHub' "$stdout_log" && break
+    kill -0 "$flatpak_pid" 2>/dev/null || break
+    sleep 0.5
+done
+python3 - "$stage_project" "$stdout_log" <<'PY'
+from pathlib import Path
+import sys
+import xml.etree.ElementTree as ET
+
+expected = {"GitExtensions.Plugins." + node.attrib["Include"] for node in ET.parse(sys.argv[1]).iter("Plugin")}
+lines = Path(sys.argv[2]).read_text().splitlines()
+loaded = {line.removeprefix("bundled-plugin=") for line in lines if line.startswith("bundled-plugin=")}
+if not expected or expected != loaded:
+    raise SystemExit(f"Unexpected plugin assemblies, missing {expected - loaded}, extra {loaded - expected}")
+if "repository-host-menu=GitHub" not in lines:
+    raise SystemExit("The confined Browse window did not expose its GitHub menu")
+print(f"Confined Browse loaded {len(loaded)} bundled plugins and exposed the GitHub menu")
+PY
+
 cat > "$plugin_discovery_log" <<EOF
 directory=<XDG_DATA_HOME>/GitExtensions/UserPlugins.Avalonia
 normal=created-and-readable
@@ -430,6 +462,7 @@ unreachable=bundled-plugins-only
 unreachableDiagnostic=plugin-unreachable-stderr.log
 winFormsUserPluginsFallback=false
 EOF
+grep -E '^(bundled-plugin|repository-host-menu)=' "$stdout_log" >> "$plugin_discovery_log"
 
 printf '%s\n' \
     'selector=WAYLAND_DISPLAY present' \
