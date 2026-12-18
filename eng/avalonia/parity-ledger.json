@@ -1,7 +1,7 @@
 {
   "$schema": "parity-ledger.schema.json",
   "schemaVersion": 1,
-  "analyzedCommit": "c5711e7bc7ad7d1e985c181f688b3c2d7e23e610",
+  "analyzedCommit": "5235fb0b1c64a4b67941de6eea9fc1e2c04e3452",
   "axisOrder": [
     "structural",
     "functional",
@@ -16665,7 +16665,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/RepoHosting/ForkAndCloneForm.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/RepoHosting/ForkAndCloneForm.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -16680,9 +16680,9 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "5235fb0b1c64a4b67941de6eea9fc1e2c04e3452",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/windows/ForkAndCloneForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/linux/ForkAndCloneForm.json",
@@ -16690,14 +16690,16 @@
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/linux/wsl-gate.log",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.RepoHosting.ForkAndCloneForm.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.RepoHosting.ForkAndCloneForm.functional-findings.json",
+            "owner live check 2026-12-18",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepositoryHostForkCloneTests.cs"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "The 96-test Windows/Linux gate covers provider search/fork/clone behavior, real cancellable validation, effective text changes, and source-shaped content/header column resizing. Exhaustive live provider interaction remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "owner live check 2026-12-18. Windows cloned the existing fork. Confined Linux created a fork and cloned over HTTPS with the fork as origin and its parent as upstream. The wide-list and label regressions are exercised on the selected Search tab and My repositories."
         },
         "visual": {
           "status": "verified",
@@ -16785,7 +16787,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/RepoHosting/ForkAndCloneForm.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/RepoHosting/ForkAndCloneForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -16800,9 +16802,9 @@
           "note": "The current reviewed inventory has zero unreviewed structural findings. The framework adaptations remain recorded with their reasons."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-10-02",
-          "commit": "03cea46cf1b98dda17993dbf7d6ddb23a4241773",
+          "status": "verified",
+          "verifiedOn": "2026-12-18",
+          "commit": "5235fb0b1c64a4b67941de6eea9fc1e2c04e3452",
           "evidence": [
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/windows/ForkAndCloneForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/linux/ForkAndCloneForm.json",
@@ -16810,14 +16812,16 @@
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/linux/wsl-gate.log",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.RepoHosting.ForkAndCloneForm.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.CommandsDialogs.RepoHosting.ForkAndCloneForm.functional-findings.json",
+            "owner live check 2026-12-18",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepositoryHostForkCloneTests.cs"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "The 96-test Windows/Linux gate covers provider search/fork/clone behavior, real cancellable validation, effective text changes, and source-shaped content/header column resizing. Exhaustive live provider interaction remains open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "owner live check 2026-12-18. Windows cloned the existing fork. Confined Linux created a fork and cloned over HTTPS with the fork as origin and its parent as upstream. The wide-list and label regressions are exercised on the selected Search tab and My repositories."
         },
         "visual": {
           "status": "verified",

@@ -293,7 +293,13 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
                 Size shortcut = MeasureSourceText(item, shortcutText);
                 textWidth = Math.Max(textWidth, (int)Math.Ceiling(caption.Width + tabWidth + shortcut.Width));
                 textHeight = Math.Max(textHeight, (int)Math.Ceiling(Math.Max(caption.Height, shortcut.Height)));
-                _itemTextPadding.Add(item, GetFontPadding(item));
+
+                // GDI's text rectangle can be shorter than the line Avalonia actually draws.
+                TextBlock label = CreateFontMetrics(item);
+                label.Text = item.Header as string;
+                label.Measure(Size.Infinity);
+                textHeight = Math.Max(textHeight, (int)Math.Ceiling(label.DesiredSize.Height));
+                _itemTextPadding.Add(item, WinFormsTextMeasurer.GetTextRendererPadding(label));
                 _shortcutHeights.Add(item, (int)Math.Ceiling(shortcut.Height));
             }
 
@@ -321,7 +327,7 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
             ImageRectangle = new Rect(RightToLeft ? ItemWidth - 5 - 16 : 5, (ItemHeight - 16) / 2, 16, 16);
             ArrowRectangle = new Rect(RightToLeft ? 8 : ItemWidth - 8 - 10, (ItemHeight - height) / 2, 10, height);
             Padding = RightToLeft ? new Thickness(1, 2, 25 + 9, 2) : new Thickness(25 + 8, 2, 1, 2);
-            TextPadding = GetFontPadding(owner);
+            TextPadding = WinFormsTextMeasurer.GetTextRendererPadding(CreateFontMetrics(owner));
         }
 
         public Control[] Items { get; }
@@ -359,17 +365,14 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
         internal static string GetShortcut(MenuItem item)
             => WinFormsToolStripMenuSizer.GetShortcutDisplayString(item) ?? item.InputGesture?.ToString() ?? string.Empty;
 
-        private static Thickness GetFontPadding(TemplatedControl owner)
-        {
-            TextBlock fontMetrics = new()
+        private static TextBlock CreateFontMetrics(TemplatedControl owner)
+            => new()
             {
                 FontFamily = owner.FontFamily,
                 FontSize = owner.FontSize,
                 FontStyle = owner.FontStyle,
                 FontWeight = owner.FontWeight,
             };
-            return WinFormsTextMeasurer.GetTextRendererPadding(fontMetrics);
-        }
 
         private static string ToSourceText(string text)
         {

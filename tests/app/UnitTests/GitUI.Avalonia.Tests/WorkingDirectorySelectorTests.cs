@@ -128,6 +128,19 @@ public sealed class WorkingDirectorySelectorTests
     }
 
     [AvaloniaTest]
+    public void Working_directory_popup_should_fit_the_repository_caption_line()
+    {
+        WorkingDirectoryToolStripSplitButton selector = new() { FontSize = 26 };
+        Initialize(selector);
+        WorkingDirectoryTestSupport.Accessor accessor = selector.GetTestAccessor();
+        accessor.FillDropDown([], [new Repository("packaging-gyp")]);
+        MenuItem row = accessor.Menu.Items.OfType<MenuItem>().Single(item => item.Header is string caption && caption.Contains("packaging-gyp"));
+        TextBlock label = new() { Text = (string)row.Header!, FontFamily = row.FontFamily, FontSize = row.FontSize };
+        label.Measure(new Avalonia.Size(double.PositiveInfinity, double.PositiveInfinity));
+        accessor.Layout.TextRectangle.Height.Should().BeGreaterThanOrEqualTo(label.DesiredSize.Height);
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     public void Working_directory_popup_should_use_source_alignment_insets_and_shortcut_spelling()
     {
