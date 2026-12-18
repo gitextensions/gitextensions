@@ -25,6 +25,22 @@ chmod +x "$root/package/libexec/git-core/git"
 bash "$sources/gitextensions-install-tools.sh" "$root/package" >/dev/null
 rm -f "$root/bundled.log"
 
+if [[ $scenario == bundled-ssh ]]; then
+    export GITEXTENSIONS_FLATPAK_PREFIX="$root/package" FLATPAK_ID=org.example.Test
+    unset GITEXTENSIONS_ASKPASS SSH_ASKPASS_REQUIRE SSH_ASKPASS
+    cat > "$root/package/libexec/git-core/git" <<'SH'
+#!/bin/bash
+printf '%s|%s|%s' "${SSH_ASKPASS:-}" "${SSH_ASKPASS_REQUIRE:-}" "${GITEXTENSIONS_ASKPASS:-}"
+SH
+    launcher="$root/package/bin/git"
+    prompt="$root/package/bin/GitExtensions.Avalonia.AskPass"
+    [[ $("$launcher") == "$prompt|prefer|1" ]]
+    [[ $(SSH_ASKPASS=ssh-askpass "$launcher") == "$prompt|prefer|1" ]]
+    [[ $(SSH_ASKPASS=custom "$launcher") == 'custom||' ]]
+    [[ $(SSH_ASKPASS_REQUIRE=never "$launcher") == "$prompt|never|1" ]]
+    exit 0
+fi
+
 # Record the wrapper protocol and use the real Linux helper when it is available.
 cat > "$root/package/bin/GitExtensions.Avalonia" <<SH
 #!/bin/bash

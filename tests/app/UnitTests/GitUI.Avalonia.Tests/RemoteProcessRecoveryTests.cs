@@ -390,6 +390,65 @@ public sealed class RemoteProcessRecoveryTests
         }
     }
 
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Fetch_should_retry_with_noninteractive_plink_only_after_trust(bool trust)
+    {
+        GitModule source = CreateRepository();
+        string path = Path.Combine(_directory, "destination");
+        Directory.CreateDirectory(path);
+        GitModule destination = new(_services.GetRequiredService<IGitExecutorProvider>(), path);
+        destination.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        destination.SetSetting("remote.ssh.url", "git@fixture.invalid:source");
+        destination.SetSetting("remote.ssh.fetch", "+refs/heads/*:refs/remotes/ssh/*");
+        string trusted = Path.Combine(path, "trusted");
+        File.WriteAllText(Path.Combine(path, "fake-plink"), """
+            echo "$*" >> launches
+            if ! test -f trusted; then
+                echo "The server's host key is not cached in the registry." >&2
+                exit 1
+            fi
+            # An interactive retry waits for console input while Git waits for the advertised refs.
+            if test "$1" != -batch; then
+                read -r -t 5 answer
+                exit 1
+            fi
+            exec git upload-pack ../source
+            """.ReplaceLineEndings("\n"));
+
+        ConfirmationHost messages = new(trust);
+        WinFormsShims.ShimHost.MessageBoxHost = messages;
+        FormRemoteProcess.TestAccessor.ConnectHost = url =>
+        {
+            File.WriteAllText(trusted, url);
+            return true;
+        };
+
+        _services.RemoveService(typeof(IConsoleEmulatorsRegistry));
+        _services.AddService<IConsoleEmulatorsRegistry>(PlainTextConsoleEmulatorsRegistry.Instance);
+        using FormRemoteProcess form = new(new GitUICommands(_services, destination), "fetch ssh") { Remote = "ssh" };
+        form.ProcessEnvVariables["GIT_SSH_COMMAND"] = "sh ./fake-plink";
+        form.ProcessEnvVariables["GIT_SSH_VARIANT"] = "plink";
+        _process = form;
+        using IDisposable closeErrors = CloseFinishedErrors();
+        form.ShowDialog(owner: null);
+
+        string[] launches = File.ReadAllLines(Path.Combine(path, "launches"));
+        _timedOut.Should().BeFalse();
+        messages.Confirmations.Should().Be(1);
+        launches.Should().HaveCount(trust ? 2 : 1);
+        launches[0].Should().NotContain("-batch");
+        form.ErrorOccurred().Should().Be(!trust);
+        File.Exists(trusted).Should().Be(trust);
+        if (trust)
+        {
+            launches[1].Should().StartWith("-batch ");
+            destination.RevParse("refs/remotes/ssh/main").Should().Be(source.RevParse("HEAD"));
+        }
+    }
+
     private GitModule CreateRepository()
     {
         string path = Path.Combine(_directory, "source");

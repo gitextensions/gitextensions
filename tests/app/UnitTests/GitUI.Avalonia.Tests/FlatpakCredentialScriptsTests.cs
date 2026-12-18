@@ -8,6 +8,7 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class FlatpakCredentialScriptsTests
 {
+    [TestCase("bundled-ssh")]
     [TestCase("bundled-builtin")]
     [TestCase("bridge-host")]
     [TestCase("bridge-entry-missing")]

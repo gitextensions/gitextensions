@@ -8,6 +8,12 @@ if [[ ${GITEXTENSIONS_HOST_GIT_SELECTED:-0} = 1 && ${GITEXTENSIONS_HOST_GIT_FALL
     exec "$prefix/bin/gitextensions-host-git" "$@"
 fi
 if [[ -n ${FLATPAK_ID:-} ]]; then
+    # The host launcher above resolves its own prompt. Only bundled SSH can use this apphost.
+    if [[ -z ${SSH_ASKPASS:-} || $SSH_ASKPASS == ssh-askpass ]]; then
+        export SSH_ASKPASS="$prefix/bin/GitExtensions.Avalonia.AskPass" GITEXTENSIONS_ASKPASS=1
+        export SSH_ASKPASS_REQUIRE=${SSH_ASKPASS_REQUIRE:-prefer}
+    fi
+
     if [[ ${GITEXTENSIONS_CREDENTIAL_STORE:-host} = builtin ]]; then
         set -- -c credential.helper= -c "credential.helper=!\"$prefix/bin/GitExtensions.Avalonia\" --git-credential" "$@"
     else

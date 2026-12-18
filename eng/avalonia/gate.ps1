@@ -387,6 +387,7 @@ function Read-InventorySummary([string]$Inventory) {
 function Assert-FlatpakCredentialEvidence([string]$Directory) {
     $resultsPath = Join-Path $Directory 'results.txt'
     $expected = @(
+        'bundled ssh host-reject=passed trust=passed encrypted-key=passed known-host-cancel=passed'
         'legacy-store removed=passed'
         'bundled helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
         'host helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
