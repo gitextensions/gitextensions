@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using GitUI.Properties;
 
 namespace GitUI.UserControls;
 
@@ -39,6 +40,8 @@ internal sealed class TemporaryFileLabels
         Color.FromArgb(0x54, 0x6E, 0x7A),
     ];
 
+    private static readonly Bitmap?[] _labelIcons = new Bitmap?[MaxLabel];
+
     private readonly Dictionary<string, int> _labels = new(StringComparer.Ordinal);
 
     /// <summary>
@@ -56,6 +59,51 @@ internal sealed class TemporaryFileLabels
         ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
 
         return _labelColors[label - 1];
+    }
+
+    /// <summary>
+    ///  Gets the tag icon tinted in the color of the given label.
+    ///  Only a few colored tag icons exist as resources, so the pale body of
+    ///  the existing tag icon is recolored at runtime for all nine labels;
+    ///  the dark outline is kept as is.
+    /// </summary>
+    /// <param name="label">The label, 1 to <see cref="MaxLabel"/>.</param>
+    public static Bitmap GetIcon(int label)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(label, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(label, MaxLabel);
+
+        return _labelIcons[label - 1] ??= CreateIcon(GetColor(label));
+
+        static Bitmap CreateIcon(Color color)
+        {
+            Bitmap icon = new(Images.Tag);
+            for (int y = 0; y < icon.Height; y++)
+            {
+                for (int x = 0; x < icon.Width; x++)
+                {
+                    Color pixel = icon.GetPixel(x, y);
+                    int lightest = Math.Max(pixel.R, Math.Max(pixel.G, pixel.B));
+                    int darkest = Math.Min(pixel.R, Math.Min(pixel.G, pixel.B));
+                    if (pixel.A == 0 || darkest < 170)
+                    {
+                        // Transparent background and the dark outline stay untouched.
+                        continue;
+                    }
+
+                    // Pale body: shade the label color by the pixel brightness
+                    // so the original shading of the tag survives.
+                    double shade = 0.55 + (0.45 * lightest / 255.0);
+                    icon.SetPixel(x, y, Color.FromArgb(
+                        pixel.A,
+                        (int)(color.R * shade),
+                        (int)(color.G * shade),
+                        (int)(color.B * shade)));
+                }
+            }
+
+            return icon;
+        }
     }
 
     /// <summary>

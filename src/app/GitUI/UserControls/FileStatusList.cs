@@ -1767,10 +1767,16 @@ public sealed partial class FileStatusList : GitModuleControl
             && !fileStatusItem.Item.IsRangeDiff
             && _temporaryLabels.GetLabel(fileStatusItem.Item.Name) is int label)
         {
-            // Draw the label marker in its color in front of the file name.
+            // Draw the colored tag icon and label number in front of the file name.
             // Range diffs are excluded: their text is the node .Text, which
             // already carries the marker from CreateNode.
-            string labelText = TemporaryFileLabels.Format(label);
+            Bitmap labelIcon = TemporaryFileLabels.GetIcon(label);
+            int iconSize = Math.Min(DpiUtil.Scale(labelIcon.Width), textRect.Height);
+            Rectangle iconRect = new(textRect.X, textRect.Y + ((textRect.Height - iconSize) / 2), iconSize, iconSize);
+            e.Graphics.DrawImage(labelIcon, iconRect);
+            textRect.Offset(iconSize, 0);
+
+            string labelText = $"{label} ";
             DrawString(textRect, labelText, TemporaryFileLabels.GetColor(label));
             Size labelSize = formatter.MeasureString(labelText);
             textRect.Offset(labelSize.Width, 0);
