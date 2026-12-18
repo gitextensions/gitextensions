@@ -89,8 +89,9 @@ internal sealed class TemporaryFileLabels
             - Math.Min(backColor.R, Math.Min(backColor.G, backColor.B));
         if (saturation > 30 && luminance is > 0.03 and < 0.75)
         {
-            // Selection highlight (or inactive selection): towards white.
-            return BlendTowardsWhite(color, 0.65);
+            // Selection highlight (or inactive selection): towards white,
+            // but only partway — 0.65 washed the colours out (too bright).
+            return BlendTowardsWhite(color, 0.42);
         }
 
         return luminance < 0.1
