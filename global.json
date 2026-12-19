@@ -2,5 +2,8 @@
   "sdk": {
     "version": "10.0",
     "rollForward": "feature"
+  },
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
   }
 }
