@@ -182,7 +182,7 @@ partial class FormBrowseRepoSettingsPage
         lblSessionRefsFilters.Name = "lblSessionRefsFilters";
         lblSessionRefsFilters.Size = new Size(251, 27);
         lblSessionRefsFilters.TabIndex = 6;
-        lblSessionRefsFilters.Text = "Additional revision grid ref filters:";
+        lblSessionRefsFilters.Text = "Agentic session refs filters:";
         lblSessionRefsFilters.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // txtSessionRefsFilters
