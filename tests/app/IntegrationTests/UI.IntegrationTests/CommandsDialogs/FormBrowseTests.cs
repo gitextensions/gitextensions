@@ -231,7 +231,7 @@ public class FormBrowseTests
                 revisionGrid.PerformRefreshRevisions(_ =>
                 {
                     refsRequested.Set();
-                    if (!releaseRefs.Wait(TimeSpan.FromSeconds(10)))
+                    if (!releaseRefs.Wait(AsyncTestHelper.UnexpectedTimeout))
                     {
                         throw new TimeoutException("Timed out waiting to release the superseded ref load.");
                     }
