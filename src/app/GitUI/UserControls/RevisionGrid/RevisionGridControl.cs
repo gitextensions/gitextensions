@@ -142,7 +142,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     private readonly CancellationTokenSequence _refreshRevisionsSequence = new();
 
     // Cancellation must not race with a background write into the grid owned by the next load.
-    private readonly object _revisionLoadLock = new();
+    private readonly Lock _revisionLoadLock = new();
 
     /// <summary>
     /// The set of ref names that are ambiguous.
