@@ -10,6 +10,7 @@ namespace GitUI.CommandsDialogs.Menus;
 internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
 {
     private IRepositoryHistoryUIService? _repositoryHistoryUIService;
+    private IGitExecutorProvider? _executorProvider;
 
     public event EventHandler<GitModuleEventArgs>? GitModuleChanged;
     public event EventHandler? RecentRepositoriesCleared;
@@ -38,11 +39,15 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
         base.Dispose(disposing);
     }
 
-    protected override void OnInitialized()
+    /// <summary>
+    ///  Binds the designer-created menu to its owning form.
+    /// </summary>
+    public void Initialize(Func<IGitUICommands> getCommands, IRepositoryHistoryUIService history, IGitExecutorProvider executorProvider)
     {
-        base.OnInitialized();
+        Initialize(getCommands);
 
-        _repositoryHistoryUIService = UICommands.GetRequiredService<IRepositoryHistoryUIService>();
+        _executorProvider = executorProvider;
+        _repositoryHistoryUIService = history;
         _repositoryHistoryUIService.GitModuleChanged += repositoryHistoryUIService_GitModuleChanged;
     }
 
@@ -70,7 +75,7 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
 
     private void OpenToolStripMenuItemClick(object sender, EventArgs e)
     {
-        IGitModule? module = FormOpenDirectory.OpenModule(OwnerForm!, UICommands.GetRequiredService<IGitExecutorProvider>(), UICommands.Module);
+        IGitModule? module = FormOpenDirectory.OpenModule(OwnerForm!, _executorProvider ?? throw new InvalidOperationException("The menu is not initialized."), UICommands.Module);
         if (module is not null)
         {
             GitModuleChanged?.Invoke(OwnerForm, new GitModuleEventArgs(module));

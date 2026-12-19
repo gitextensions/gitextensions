@@ -10,6 +10,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using GitUI.Infrastructure;
@@ -114,7 +115,7 @@ public partial class FormPush : GitModuleForm
 
         // can't be set in OnLoad, because after PushAndShowDialogWhenFailed()
         // they are reset to false
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         Init();
 
         void Init()

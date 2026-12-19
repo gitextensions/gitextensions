@@ -67,7 +67,7 @@ partial class FormBrowse
 
         RevisionGrid.RevisionsLoaded += (sender, e) =>
         {
-            UICommands.GetRequiredService<IRepositoryHistoryUIService>().TriggerBranchNameCacheUpdate();
+            _repositoryHistoryUIService.TriggerBranchNameCacheUpdate();
 
             if (sender is null || MainSplitContainer.Panel1Collapsed)
             {

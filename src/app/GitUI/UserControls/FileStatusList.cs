@@ -10,10 +10,12 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
 using GitUI.Properties;
+using GitUI.ScriptsEngine;
 using GitUI.Theming;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
@@ -34,6 +36,7 @@ public sealed partial class FileStatusList : GitModuleControl
     public static readonly TimeSpan SelectedIndexChangeThrottleDuration = TimeSpan.FromMilliseconds(50);
 
     private readonly FileStatusDiffCalculator _diffCalculator;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
     private readonly IFullPathResolver _fullPathResolver;
     private readonly IGitRevisionTester _gitRevisionTester;
     private readonly FileAssociatedIconProvider _iconProvider = new();
@@ -84,6 +87,9 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public FileStatusList()
     {
+        HotkeysEnabled = true;
+        _moduleProvider = ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>();
+        _diffCalculator = new FileStatusDiffCalculator(_moduleProvider);
         InitializeComponent();
         InitialiseFiltering();
         Disposed += (sender, e) =>
@@ -129,10 +135,9 @@ public sealed partial class FileStatusList : GitModuleControl
         cboFilterComboBox.Items.Add(@"^(?!.*\bg?tests?/)");
         cboFindInCommitFilesGitGrep.Font = new Font(cboFindInCommitFilesGitGrep.Font, FontStyle.Bold);
 
-        _diffCalculator = new FileStatusDiffCalculator(() => Module);
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
-        _gitRevisionTester = new GitRevisionTester(_fullPathResolver);
-        _revisionDiffController = new RevisionDiffController(() => Module, _fullPathResolver);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
+        _gitRevisionTester = ServiceProvider.GetRequiredService<IGitRevisionTester>();
+        _revisionDiffController = ServiceProvider.GetRequiredService<IRevisionDiffController>();
         _noItemStatuses =
         [
             new GitItemStatus(name: $"- {NoFiles.Text} -")
@@ -287,6 +292,7 @@ public sealed partial class FileStatusList : GitModuleControl
     // Wire up events to respond to Settings changes
     protected override void OnUICommandsSourceSet(IGitUICommandsSource source)
     {
+        _movePromptCreator = ServiceProvider.GetService<ISimplePromptCreator>();
         source.UICommandsChanged += OnUICommandsChanged;
         OnUICommandsChanged(source, null);
         return;
@@ -851,6 +857,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public async Task SetDiffsAsync(IReadOnlyList<GitRevision> revisions, ObjectId headId, CancellationToken cancellationToken)
     {
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         FileStatusListLoading();
         UpdateToolbar(revisions);
 
@@ -867,7 +874,7 @@ public sealed partial class FileStatusList : GitModuleControl
             cancellationToken.ThrowIfCancellationRequested();
 
             _diffCalculator.SetDiff(revisions, headId, allowMultiDiff: true, tsmiShowSkipWorktreeFiles.Checked, tsmiShowUntrackedFiles.Checked);
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(repository, prevList: [], refreshDiff: true, refreshGrep: false, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -883,7 +890,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         await TaskScheduler.Default;
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep = _diffCalculator.Calculate(prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
+        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep = _diffCalculator.Calculate(repository, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
 
         await this.SwitchToMainThreadAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
@@ -2060,6 +2067,7 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         SetDeleteSearchButtonVisibility();
 
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         CancellationToken cancellationToken = _reloadSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
@@ -2073,7 +2081,7 @@ public sealed partial class FileStatusList : GitModuleControl
             }
 
             _diffCalculator.SetGrep(searchArg, fileTreeMode: _isFileTreeMode && string.IsNullOrWhiteSpace(searchArg));
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(repository, prevList: GitItemStatusesWithDescription, refreshDiff: false, refreshGrep: true, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cboFindInCommitFilesGitGrep.BackColor = string.IsNullOrEmpty(search) ? SystemColors.Window : _activeInputColor;
@@ -2210,6 +2218,7 @@ public sealed partial class FileStatusList : GitModuleControl
         internal ComboBox FilterComboBox => _fileStatusList.cboFilterComboBox;
         internal Regex? Filter => _fileStatusList._filter;
         internal bool FilterWatermarkLabelVisible => _fileStatusList.cboFilterComboBox.IsWatermarkVisible;
+        internal IFullPathResolver FullPathResolver => _fileStatusList._fullPathResolver;
         internal void StoreFilter(string value) => _fileStatusList.StoreFilter(value);
         internal void SetFileStatusListVisibility(bool showNoFiles) => _fileStatusList.SetFileStatusListVisibility(showNoFiles);
     }

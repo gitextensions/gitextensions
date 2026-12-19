@@ -51,6 +51,8 @@ verifying against the actual source files referenced in the docs.
   L0 primer → [settings-system](L2-core-platform/settings-system.md) → verify in `DetailedSettings.cs` + `DistributedSettings.cs`.
 - **"How does Git Extensions run a git command?"**
   L0 primer → [git-command-execution](L2-core-platform/git-command-execution.md) → [structured-commands](L2-core-platform/structured-commands.md) → verify in `GitModule` / `Executable`.
+- **"Which repository should a long-lived service use?"**
+  L0 primer → [service-container](L2-core-platform/service-container.md#services-that-need-the-current-repository) → verify in `FormBrowse.SetWorkingDir` and `CommitDataManager`.
 - **"How should tests access a private member?"**
   L0 primer → [testing-guide](L2-core-platform/testing-guide.md) → verify in `FormFixHome.TestAccessor` and its tests.
 - **"How does the commit flow work?"**

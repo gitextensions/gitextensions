@@ -62,7 +62,6 @@ public sealed partial class GitStatusMonitor : IDisposable
     private string? _submodulesPath;
     private readonly Lock _statusSequenceLock = new();
     private readonly CancellationTokenSequence _statusSequence = new();
-    private readonly GetAllChangedFilesOutputParser _getAllChangedFilesOutputParser;
     private readonly Func<bool> _isMinimized;
     private bool _disposed;
 
@@ -131,8 +130,6 @@ public sealed partial class GitStatusMonitor : IDisposable
         _gitDirWatcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite;
 
         Init(commandsSource);
-
-        _getAllChangedFilesOutputParser = new GetAllChangedFilesOutputParser(() => commandsSource.UICommands.Module);
 
         return;
 
@@ -546,7 +543,7 @@ public sealed partial class GitStatusMonitor : IDisposable
                         {
                             // Update callers also if cancelled, this is for the correct module
                             string output = result.StandardOutput;
-                            IReadOnlyList<GitItemStatus> changedFiles = _getAllChangedFilesOutputParser.Parse(output);
+                            IReadOnlyList<GitItemStatus> changedFiles = GetAllChangedFilesOutputParser.Parse(output);
 
                             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancelToken);
                             GitWorkingDirectoryStatusChanged?.Invoke(this, new GitWorkingDirectoryStatusEventArgs(changedFiles));

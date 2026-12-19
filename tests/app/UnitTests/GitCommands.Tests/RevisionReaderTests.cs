@@ -94,7 +94,7 @@ public sealed class RevisionReaderTests
         head.IsAutostash.Should().BeFalse();
         head.IsStash.Should().BeFalse();
 
-        CommitData commitData = new CommitDataManager(() => repo.Module).CreateFromRevision(autostash, children: [head.ObjectId]);
+        CommitData commitData = new CommitDataManager(new PinnedGitModuleProvider(repo.Module)).CreateFromRevision(autostash, children: [head.ObjectId]);
         commitData.Author.Should().BeNull();
         commitData.Committer.Should().BeNull();
         commitData.ObjectId.Should().Be(autostashId);

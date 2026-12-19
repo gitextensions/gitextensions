@@ -110,9 +110,8 @@ public class RevisionGridToolTipProviderTests
             runTestAsync: async formBrowse =>
             {
                 RevisionGridControl revisionGrid = formBrowse.RevisionGridControl;
-                UITest.ProcessUntil("Loading Revisions", () => revisionGrid.GetTestAccessor().IsDataLoadComplete);
-                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
-
+                await revisionGrid.WaitForRefreshAsync();
+                revisionGrid.GetTestAccessor().VisibleRevisionCount.Should().BePositive();
                 testDriver(revisionGrid);
             });
     }

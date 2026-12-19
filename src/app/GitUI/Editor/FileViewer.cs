@@ -188,7 +188,7 @@ public partial class FileViewer : GitModuleControl
             ContextMenuOpening?.Invoke(sender, e);
         };
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
         SupportLinePatching = false;
 
         _NO_TRANSLATE_resetSelectedLinesConfirmationDialog = new()

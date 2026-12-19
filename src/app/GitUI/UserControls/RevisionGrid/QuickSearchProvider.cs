@@ -20,11 +20,11 @@ internal sealed class QuickSearchProvider
     private string _lastQuickSearchString = "";
     private string _quickSearchString = "";
 
-    public QuickSearchProvider(RevisionDataGridView gridView, Func<string> getWorkingDir)
+    public QuickSearchProvider(RevisionDataGridView gridView, IGitRevisionTester gitRevisionTester)
     {
         _gridView = gridView;
 
-        _gitRevisionTester = new GitRevisionTester(new FullPathResolver(getWorkingDir));
+        _gitRevisionTester = gitRevisionTester;
 
         _label = new Label
         {

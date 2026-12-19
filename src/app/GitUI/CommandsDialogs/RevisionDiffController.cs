@@ -28,11 +28,8 @@ internal interface IRevisionDiffController
     bool ShouldShowDifftoolMenus(ContextMenuSelectionInfo selectionInfo);
 }
 
-internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPathResolver fullPathResolver) : IRevisionDiffController
+internal sealed class RevisionDiffController(ICurrentGitModuleProvider moduleProvider) : IRevisionDiffController
 {
-    private readonly Func<IGitModule> _getModule = getModule;
-    private readonly IFullPathResolver _fullPathResolver = fullPathResolver;
-
     public void SaveFiles(List<FileStatusItem> files, Func<string, string?> userSelection)
     {
         ArgumentNullException.ThrowIfNull(files);
@@ -44,6 +41,9 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
         ArgumentNullException.ThrowIfNull(userSelection);
 
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(moduleProvider);
+        IGitModule module = repository.Get();
+        FullPathResolver fullPathResolver = new(repository);
         if (files.Count > 1)
         {
             SaveMultipleFiles(files);
@@ -56,10 +56,10 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
         void SaveMultipleFiles(List<FileStatusItem> selectedFiles)
         {
             string longestCommonPath = GetLongestCommonPath(selectedFiles);
-            string? baseSourceDirectory = _fullPathResolver.Resolve(longestCommonPath.Length == 0 ? "." : longestCommonPath).EnsureTrailingPathSeparator();
+            string? baseSourceDirectory = fullPathResolver.Resolve(longestCommonPath.Length == 0 ? "." : longestCommonPath).EnsureTrailingPathSeparator();
             if (baseSourceDirectory is null)
             {
-                throw new ExternalOperationException(innerException: new DirectoryNotFoundException(@$"Could not resolve common relative path ""{longestCommonPath}"" in ""{_getModule().WorkingDir}""."));
+                throw new ExternalOperationException(innerException: new DirectoryNotFoundException(@$"Could not resolve common relative path ""{longestCommonPath}"" in ""{module.WorkingDir}""."));
             }
 
             string? selectedPath = userSelection(baseSourceDirectory);
@@ -73,7 +73,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
             foreach (FileStatusItem item in selectedFiles)
             {
-                string? selectedItemFullName = _fullPathResolver.Resolve(item.Item.Name);
+                string? selectedItemFullName = fullPathResolver.Resolve(item.Item.Name);
                 string? selectedItemSourceDirectory = Path.GetDirectoryName(selectedItemFullName).EnsureTrailingPathSeparator();
 
                 string targetDirectory;
@@ -94,7 +94,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                 string targetFileName = Path.Join(targetDirectory, Path.GetFileName(selectedItemFullName)!).ToNativePath();
                 Debug.WriteLine($"Saving {selectedItemFullName} --> {targetFileName}");
 
-                GetModule().SaveBlobAs(targetFileName, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
+                module.SaveBlobAs(targetFileName, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
             }
 
             return;
@@ -117,7 +117,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
         void SaveSingleFile(FileStatusItem item)
         {
-            string? fullName = _fullPathResolver.Resolve(item.Item.Name);
+            string? fullName = fullPathResolver.Resolve(item.Item.Name);
             string? selectedFileName = userSelection(fullName!);
             if (selectedFileName is null)
             {
@@ -125,7 +125,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                 return;
             }
 
-            GetModule().SaveBlobAs(selectedFileName, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
+            module.SaveBlobAs(selectedFileName, $"{item.SecondRevision.Guid}:\"{item.Item.Name}\"");
         }
     }
 
@@ -237,9 +237,4 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
             && (!selectionInfo.IsAnySubmodule || selectionInfo.IsAnyItemWorkTree || selectionInfo.IsAnyItemIndex);
     }
     #endregion
-
-    private IGitModule GetModule()
-    {
-        return _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
-    }
 }

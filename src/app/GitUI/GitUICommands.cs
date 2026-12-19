@@ -21,7 +21,7 @@ using JetBrains.Annotations;
 namespace GitUI;
 
 /// <summary>Contains methods to invoke GitEx forms, dialogs, etc.</summary>
-public sealed class GitUICommands : IGitUICommands
+public sealed class GitUICommands : IGitUICommands, ICurrentGitModuleProvider
 {
     private const string BlameHistoryCommand = "blamehistory";
     private const string FileHistoryCommand = "filehistory";
@@ -30,8 +30,8 @@ public sealed class GitUICommands : IGitUICommands
     private const string PathFilterArg = "--pathFilter";
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly IGitExecutorProvider? _executorProvider;
     private readonly ICommitTemplateManager _commitTemplateManager;
-    private readonly IFullPathResolver _fullPathResolver;
     private readonly IFindFilePredicateProvider _findFilePredicateProvider;
 
     public static IServiceProvider EmptyServiceProvider = new ServiceContainer();
@@ -46,13 +46,13 @@ public sealed class GitUICommands : IGitUICommands
         ArgumentNullException.ThrowIfNull(module);
 
         _serviceProvider = serviceProvider;
+        _executorProvider = serviceProvider.GetService<IGitExecutorProvider>();
         Module = module;
 
-        _commitTemplateManager = new CommitTemplateManager(() => module);
+        _commitTemplateManager = new CommitTemplateManager(this);
         RepoChangedNotifier = new ActionNotifier(
             () => InvokeEvent(null, PostRepositoryChanged));
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
         _findFilePredicateProvider = new FindFilePredicateProvider();
     }
 
@@ -84,7 +84,12 @@ public sealed class GitUICommands : IGitUICommands
 
     #endregion
 
-    public object? GetService(Type serviceType) => _serviceProvider.GetService(serviceType);
+    public object? GetService(Type serviceType)
+        => serviceType == typeof(ICurrentGitModuleProvider)
+            ? new PinnedGitModuleProvider(Module)
+            : _serviceProvider.GetService(serviceType);
+
+    IGitModule ICurrentGitModuleProvider.Get() => Module;
 
     private bool RequiresValidWorkingDir(object? owner)
     {
@@ -891,10 +896,12 @@ public sealed class GitUICommands : IGitUICommands
     /// <returns><see langword="false"/> if cancelled or if no items match.</returns>
     private bool StartResetChangesDialog(string[] names)
     {
-        ImmutableHashSet<string> relativeFilePaths = [.. names.Select(fileName => Path.GetRelativePath(Module.WorkingDir, fileName).ToPosixPath())];
-        ImmutableHashSet<string> relativeFolderPaths = [.. relativeFilePaths.Where(name => Directory.Exists(Path.Join(Module.WorkingDir, name)))];
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(this);
+        IGitModule module = repository.Get();
+        ImmutableHashSet<string> relativeFilePaths = [.. names.Select(fileName => Path.GetRelativePath(module.WorkingDir, fileName).ToPosixPath())];
+        ImmutableHashSet<string> relativeFolderPaths = [.. relativeFilePaths.Where(name => Directory.Exists(Path.Join(module.WorkingDir, name)))];
         bool allItems = relativeFolderPaths.Contains(".");
-        GitItemStatus[] selectedItems = [.. Module.GetAllChangedFilesWithSubmodulesStatus(cancellationToken: default)
+        GitItemStatus[] selectedItems = [.. module.GetAllChangedFilesWithSubmodulesStatus(cancellationToken: default)
             .Where(item => allItems || relativeFilePaths.Contains(item.Name) || relativeFolderPaths.Any(folder => item.Path.Value.StartsWith(folder)))];
 
         // Show a form asking the user if they want to reset the changes.
@@ -910,7 +917,7 @@ public sealed class GitUICommands : IGitUICommands
             // Reset all changes.
             if (names.Length == 0)
             {
-                return Module.ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete, onlyWorkTree: false);
+                return module.ResetAllChanges(clean: resetType == FormResetChanges.ActionEnum.ResetAndDelete, onlyWorkTree: false);
             }
 
             if (selectedItems.Length == 0)
@@ -918,7 +925,7 @@ public sealed class GitUICommands : IGitUICommands
                 return false;
             }
 
-            Module.ResetChanges(resetId: default, selectedItems, resetAndDelete: resetType == FormResetChanges.ActionEnum.ResetAndDelete, _fullPathResolver, out StringBuilder output, progressAction: null);
+            module.ResetChanges(resetId: default, selectedItems, resetAndDelete: resetType == FormResetChanges.ActionEnum.ResetAndDelete, new FullPathResolver(repository), out StringBuilder output, progressAction: null);
             if (output.Length > 0)
             {
                 MessageBoxes.Show(owner: null, output.ToString(), TranslatedStrings.ResetChangesCaption, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -2114,7 +2121,8 @@ public sealed class GitUICommands : IGitUICommands
     /// </summary>
     /// <param name="workingDirectory">The git repository working directory.</param>
     /// <returns>A new instance of <see cref="IGitUICommands"/>.</returns>
-    public IGitUICommands WithWorkingDirectory(string? workingDirectory) => new GitUICommands(_serviceProvider, new GitModule(this.GetRequiredService<IGitExecutorProvider>(), workingDirectory));
+    public IGitUICommands WithWorkingDirectory(string? workingDirectory)
+        => WithGitModule(new GitModule(_executorProvider ?? throw new InvalidOperationException($"Changing working directory requires {nameof(IGitExecutorProvider)}."), workingDirectory));
 
     #region Nested class: GitRemoteCommand
 

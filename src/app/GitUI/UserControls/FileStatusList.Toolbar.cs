@@ -223,11 +223,12 @@ partial class FileStatusList
     private void ShowDiffForAllParents_Click(object sender, EventArgs e)
     {
         AppSettings.ShowDiffForAllParents.Value = tsmiShowDiffForAllParents.Checked;
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
         CancellationToken cancellationToken = _reloadSequence.Next();
         FileStatusListLoading();
         ThreadHelper.FileAndForget(async () =>
         {
-            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(prevList: GitItemStatusesWithDescription, refreshDiff: true, refreshGrep: false, cancellationToken);
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription = _diffCalculator.Calculate(repository, prevList: GitItemStatusesWithDescription, refreshDiff: true, refreshGrep: false, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             UpdateFileStatusListView(gitItemStatusesWithDescription, cancellationToken: cancellationToken);

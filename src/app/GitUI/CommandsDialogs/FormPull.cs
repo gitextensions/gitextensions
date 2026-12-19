@@ -138,7 +138,7 @@ public sealed partial class FormPull : GitExtensionsDialog
         PanelLeftImage.Visible = !AppSettings.DontShowHelpImages;
         PanelLeftImage.IsOnHoverShowImage2NoticeText = _hoverShowImageLabelText.Text;
 
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         _branch = Module.GetSelectedBranch();
         BindRemotesDropDown(defaultRemote);
 
@@ -209,7 +209,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             Unshallow.Visible = true;
         }
 
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
     }
 
     private void BindRemotesDropDown(string? selectedRemoteName)

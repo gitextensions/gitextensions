@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtUtils;
@@ -11,6 +12,8 @@ namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 
 public partial class Dashboard : GitModuleControl
 {
+    private IGitExecutorProvider? _executorProvider;
+
     private readonly TranslationString _cloneFork = new("Clone {0} repository");
     private readonly TranslationString _cloneRepository = new("Clone repository");
     private readonly TranslationString _createRepository = new("Create new repository");
@@ -53,8 +56,17 @@ public partial class Dashboard : GitModuleControl
         userRepositoriesList.Focus();
     }
 
+    protected override void OnUICommandsSourceSet(IGitUICommandsSource source)
+    {
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
+        UserRepositoriesListController controller = new(RepositoryHistoryManager.Locals, new InvalidRepositoryRemover(), ServiceProvider.GetRequiredService<IRepositoryCurrentBranchNameCache>());
+        userRepositoriesList.Bind(controller, _executorProvider);
+        base.OnUICommandsSourceSet(source);
+    }
+
     public void RefreshContent()
     {
+        _ = UICommandsSource;
         DashboardTheme selectedTheme = Application.IsDarkModeEnabled ? DashboardTheme.Dark : DashboardTheme.Light;
 
         InitDashboardLayout();
@@ -217,7 +229,7 @@ public partial class Dashboard : GitModuleControl
 
     private void openItem_Click(object? sender, EventArgs e)
     {
-        IGitModule? module = FormOpenDirectory.OpenModule(this, UICommands.GetRequiredService<IGitExecutorProvider>(), currentModule: null);
+        IGitModule? module = FormOpenDirectory.OpenModule(this, _executorProvider ?? throw new InvalidOperationException("The dashboard is not bound."), currentModule: null);
         if (module is not null)
         {
             OnModuleChanged(this, new GitModuleEventArgs(module));

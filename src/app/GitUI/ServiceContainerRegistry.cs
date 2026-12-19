@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.Design;
+﻿using System.ComponentModel;
+using System.ComponentModel.Design;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
@@ -11,12 +12,31 @@ using GitUI.Hotkey;
 using GitUI.Models;
 using GitUI.ScriptsEngine;
 using GitUI.Shells;
+using GitUI.UserControls;
 using ResourceManager;
+using ResourceManager.CommitDataRenders;
 
 namespace GitUI;
 
 public static class ServiceContainerRegistry
 {
+    /// <summary>
+    ///  Creates services for one form or control. Both the module and inherited services follow its
+    ///  current commands, even when navigation replaces the commands after construction.
+    /// </summary>
+    internal static IServiceProvider CreateModuleServices(Component owner, Func<IGitUICommands> getCommands)
+    {
+        CurrentCommandServices context = new(getCommands);
+        ServiceContainer services = new(context);
+        services.AddService<ICurrentGitModuleProvider>(context);
+        GitCommands.ServiceContainerRegistry.RegisterModuleServices(services);
+        services.AddService(typeof(ICommitDataBodyRenderer), (scope, _) => new CommitDataBodyRenderer(context, scope.GetRequiredService<ILinkFactory>()));
+        services.AddService(typeof(IGitBlameParser), (_, _) => new GitBlameParser(context));
+        services.AddService(typeof(IRevisionDiffController), (_, _) => new RevisionDiffController(context));
+        owner.Disposed += (_, _) => services.Dispose();
+        return services;
+    }
+
     public static void RegisterServices(ServiceContainer serviceContainer)
     {
         ScriptsManager scriptsManager = new();
@@ -61,5 +81,12 @@ public static class ServiceContainerRegistry
                 consoleEmulatorName: AppSettings.ConsoleEmulatorName,
                 consoleEmulatorTheme: AppSettings.ConEmuStyle,
                 consoleFont: () => AppSettings.ConEmuConsoleFont));
+    }
+
+    private sealed class CurrentCommandServices(Func<IGitUICommands> getCommands) : IServiceProvider, ICurrentGitModuleProvider
+    {
+        public IGitModule Get() => getCommands().Module;
+
+        public object? GetService(Type serviceType) => getCommands().GetService(serviceType);
     }
 }

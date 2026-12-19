@@ -7,15 +7,8 @@ namespace GitCommands.Git;
 /// <summary>
 /// Provides a parser for output of <see cref="Commands.GetAllChangedFiles"/> command.
 /// </summary>
-public class GetAllChangedFilesOutputParser
+public static class GetAllChangedFilesOutputParser
 {
-    private readonly Func<IGitModule> _getModule;
-
-    public GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
-    {
-        _getModule = getModule;
-    }
-
     /// <summary>
     /// Parse the output from git-status --porcelain=2 -z
     /// Note that the caller should check for fatal errors in the Git output.
@@ -23,7 +16,7 @@ public class GetAllChangedFilesOutputParser
     /// <param name="getAllChangedFilesCommandOutput">An output of <see cref="Commands.GetAllChangedFiles"/> command.</param>
     /// <returns>list with the parsed GitItemStatus.</returns>
     /// <seealso href="https://git-scm.com/docs/git-status"/>
-    public IReadOnlyList<GitItemStatus> Parse(string getAllChangedFilesCommandOutput)
+    public static IReadOnlyList<GitItemStatus> Parse(string getAllChangedFilesCommandOutput)
     {
         return GetAllChangedFilesFromString_v2(getAllChangedFilesCommandOutput);
     }
@@ -35,7 +28,7 @@ public class GetAllChangedFilesOutputParser
     /// <param name="getAllChangedFilesCommandOutput">An output of <see cref="Commands.GetAllChangedFiles"/> command.</param>
     /// <param name="staged">The staged status <see cref="GitItemStatus"/>, only relevant for git-diff (parsed for git-status).</param>
     /// <returns>list with the git items.</returns>
-    internal List<GitItemStatus> GetDiffChangedFilesFromString(string getAllChangedFilesCommandOutput, StagedStatus staged)
+    internal static List<GitItemStatus> GetDiffChangedFilesFromString(string getAllChangedFilesCommandOutput, StagedStatus staged)
     {
         List<GitItemStatus> diffFiles = [];
 

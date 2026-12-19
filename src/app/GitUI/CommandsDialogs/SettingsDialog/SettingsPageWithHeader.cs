@@ -1,6 +1,7 @@
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtUtils;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
@@ -13,10 +14,7 @@ public partial class SettingsPageWithHeader : SettingsPageBase, IGlobalSettingsP
         : base(serviceProvider)
     {
         _header = new(() => new SettingsPageHeader(this, _canSaveInsideRepo));
-        if (serviceProvider is IGitUICommands uiCommands)
-        {
-            _canSaveInsideRepo = uiCommands.Module.IsValidGitWorkingDir();
-        }
+        _canSaveInsideRepo = ServiceProvider.GetService<ICurrentGitModuleProvider>()?.Get().IsValidGitWorkingDir() is true;
     }
 
     public override Control GuiControl => _header.Value;

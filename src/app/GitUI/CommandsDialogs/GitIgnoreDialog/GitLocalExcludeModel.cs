@@ -23,18 +23,21 @@ public class GitLocalExcludeModel : Translate, IGitIgnoreDialogModel
     private readonly TranslationString _saveFileQuestion =
         new("Save changes to .git/info/exclude?");
 
-    private readonly IGitModule _module;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
-    public GitLocalExcludeModel(IGitModule module)
+    /// <summary>
+    ///  Creates the editor model for the selected repository's Git-internal exclude file.
+    /// </summary>
+    public GitLocalExcludeModel(ICurrentGitModuleProvider moduleProvider)
     {
-        _module = module;
+        _moduleProvider = moduleProvider;
 
         Translator.Translate(this, AppSettings.CurrentTranslation);
     }
 
     public string FormCaption => _editLocalExcludeTitle.Text;
 
-    public string ExcludeFile => Path.Join(_module.ResolveGitInternalPath("info"), "exclude");
+    public string ExcludeFile => Path.Join(_moduleProvider.Get().ResolveGitInternalPath("info"), "exclude");
 
     public string FileOnlyInWorkingDirSupported => _localExcludeOnlyInWorkingDirSupported.Text;
 

@@ -23,11 +23,13 @@ public static class GlobalServiceContainer
         ServiceContainer serviceContainer = new();
 
         serviceContainer.AddService(Substitute.For<IOutputHistoryProvider>());
+        serviceContainer.AddService(Substitute.For<IOutputHistoryRecorder>());
 
         serviceContainer.AddService(Substitute.For<IAppTitleGenerator>());
         serviceContainer.AddService(Substitute.For<IWindowsJumpListManager>());
         serviceContainer.AddService(Substitute.For<ILinkFactory>());
         serviceContainer.AddService(Substitute.For<IRepositoryHistoryUIService>());
+        serviceContainer.AddService(Substitute.For<IRepositoryCurrentBranchNameCache>());
 
         IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns([]);

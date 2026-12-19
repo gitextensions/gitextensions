@@ -134,6 +134,7 @@ public sealed partial class FormCommit : GitModuleForm
     private event Action? OnStageAreaLoaded;
 
     private readonly ICommitTemplateManager _commitTemplateManager;
+    private readonly IGitExecutorProvider _executorProvider;
     private readonly GitRevision? _editedCommit;
     private readonly ToolStripMenuItem _addSelectionToCommitMessageToolStripMenuItem;
     private readonly AsyncLoader _unstagedLoader = new();
@@ -212,6 +213,7 @@ public sealed partial class FormCommit : GitModuleForm
         ThreadHelper.ThrowIfNotOnUIThread();
 
         _editedCommit = editedCommit;
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
 
         InitializeComponent();
 
@@ -228,9 +230,9 @@ public sealed partial class FormCommit : GitModuleForm
 
         Message.TextChanged += Message_TextChanged;
         Message.TextAssigned += Message_TextAssigned;
-        Message.AddAutoCompleteProvider(new CommitAutoCompleteProvider(() => Module));
+        Message.AddAutoCompleteProvider(new CommitAutoCompleteProvider(ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>()));
         Message.AddAutoCompleteProvider(new CommitMessageMetadataProvider());
-        _commitTemplateManager = new CommitTemplateManager(() => Module);
+        _commitTemplateManager = ServiceProvider.GetRequiredService<ICommitTemplateManager>();
 
         SolveMergeconflicts.Font = new Font(SolveMergeconflicts.Font, FontStyle.Bold);
 
@@ -268,7 +270,7 @@ public sealed partial class FormCommit : GitModuleForm
                 e.IsInputKey = true;
             }
         };
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
 
         /* If not changed, by default show "no sign commit" */
         if (gpgSignCommitToolStripComboBox.SelectedIndex == -1)
@@ -2151,7 +2153,7 @@ public sealed partial class FormCommit : GitModuleForm
             if (!string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to))
             {
                 sb.AppendLine("Submodule " + path + ":");
-                GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), _fullPathResolver.Resolve(name.EnsureTrailingPathSeparator()));
+                GitModule module = new(_executorProvider, _fullPathResolver.Resolve(name.EnsureTrailingPathSeparator()));
                 args = new GitArgumentBuilder("log")
                 {
                     "--pretty=format:\"    %m %h - %s\"",

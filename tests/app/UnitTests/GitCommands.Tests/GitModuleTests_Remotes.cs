@@ -170,6 +170,23 @@ partial class GitModuleTests
     }
 
     [Test]
+    public void GetRemoteNames_should_ignore_partial_output_when_git_fails()
+    {
+        using IDisposable result = _executable.StageOutput("remote", "origin", exitCode: 128, error: "fatal: bad config");
+
+        _gitModule.GetRemoteNames().Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetRemotesAsync_should_ignore_partial_output_when_git_fails()
+    {
+        const string output = "origin\thttps://example.test/repo (fetch)";
+        using IDisposable result = _executable.StageOutput("remote -v", output, exitCode: 128, error: "fatal: bad config");
+
+        (await _gitModule.GetRemotesAsync()).Should().BeEmpty();
+    }
+
+    [Test]
     public void GetRemoteColors_should_return_cached_colors()
     {
         const string origin = nameof(origin);

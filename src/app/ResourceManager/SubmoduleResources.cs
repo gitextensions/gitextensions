@@ -23,7 +23,7 @@ public static partial class SubmoduleResources
         // Submodule directory must exist to run commands, unknown otherwise
         IGitModule module = superproject.GetSubmodule(name);
         if (module.IsValidGitWorkingDir()
-            && new CommitDataManager(() => module).GetCommitData(hash) is CommitData data)
+            && new CommitDataManager(new PinnedGitModuleProvider(module)).GetCommitData(hash) is CommitData data)
         {
             // Get body without Notes, to cache the command
             string header = PlainCommitDataHeaderRenderer.RenderPlain(data);
