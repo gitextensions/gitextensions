@@ -112,7 +112,15 @@ partial class FileStatusList
     /// </summary>
     private void SetDisplayedRevisions(IReadOnlyList<FileStatusWithDescription> items)
     {
-        string key = string.Join(";", items
+        // The git-grep group is added or removed while searching and must not change the key,
+        // unless it is the only group, i.e. in the File Tree mode
+        IEnumerable<FileStatusWithDescription> keyItems = items.Where(i => !FileStatusDiffCalculator.IsGrepItemStatuses(i));
+        if (!keyItems.Any())
+        {
+            keyItems = items;
+        }
+
+        string key = string.Join(";", keyItems
             .Select(i => $"{i.FirstRev?.ObjectId}:{i.SecondRev.ObjectId}")
             .OrderBy(x => x));
 
@@ -131,6 +139,7 @@ partial class FileStatusList
     ///  Siblings with the same tag, e.g. the diff groups "BASE to A" and "BASE to B", are distinguished by their order.
     ///  Folders are keyed by their full path within their group, i.e. independently of their parent folders,
     ///  because the compacted parent folders change if files are added or removed in sibling folders.
+    ///  The group of a folder is part of its key even if the group node is omitted because it is the only group.
     /// </summary>
     private static IEnumerable<(TreeNode Node, string Key, string ChildrenParentKey)> GetExpandableNodes(TreeNodeCollection nodes, string parentKey)
     {
@@ -154,8 +163,11 @@ partial class FileStatusList
 
             int occurrence = occurrences.GetValueOrDefault(key);
             occurrences[key] = occurrence + 1;
-            string nodeKey = occurrence == 0 ? $"{parentKey}|{key}" : $"{parentKey}|{key}#{occurrence}";
-            yield return (node, nodeKey, node.Tag is RelativePath ? parentKey : nodeKey);
+
+            // A folder which is a child of an omitted group node, see FileStatusList.GetNodes, keeps the scope of the group
+            string scopeKey = node.Tag is RelativePath && node.Name.Length > 0 ? $"{parentKey}|:{node.Name}" : parentKey;
+            string nodeKey = occurrence == 0 ? $"{scopeKey}|{key}" : $"{scopeKey}|{key}#{occurrence}";
+            yield return (node, nodeKey, node.Tag is RelativePath ? scopeKey : nodeKey);
         }
     }
 }

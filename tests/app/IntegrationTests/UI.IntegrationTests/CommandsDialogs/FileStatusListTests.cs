@@ -490,6 +490,72 @@ public class FileStatusListTests
         }
     }
 
+    [Test]
+    public void UpdateFileStatusListView_should_keep_the_expanded_state_of_the_folders_while_a_git_grep_group_is_added_and_removed()
+    {
+        FileStatusList.TestAccessor accessor = _fileStatusList.GetTestAccessor();
+        MultiSelectTreeView treeView = accessor.FileStatusListView;
+        GitRevision firstRev = new(ObjectId.Random());
+        GitRevision secondRev = new(ObjectId.Random());
+        FileStatusWithDescription diff = new(firstRev, secondRev, "diff", [new("a/1"), new("a/2"), new("b/3"), new("b/4")]);
+        FileStatusWithDescription grep = new(firstRev: null, secondRev, "grep: x", [new("a/1"), new("b/3")], iconName: "GitGrepIconName");
+
+        accessor.UpdateFileStatusListView([diff]);
+        GetFolder("b").Collapse();
+
+        accessor.UpdateFileStatusListView([diff, grep]); // start the search
+        accessor.UpdateFileStatusListView([diff]); // clear the search
+
+        GetFolder("a").IsExpanded.Should().BeTrue();
+        GetFolder("b").IsExpanded.Should().BeFalse();
+
+        return;
+
+        TreeNode GetFolder(string path) => treeView.Items().First(node => node.Tag is RelativePath folder && folder.Value == path);
+    }
+
+    [TestCase(DiffListSortType.FileExtension)]
+    [TestCase(DiffListSortType.FileStatus)]
+    public void SetDiffs_should_keep_the_collapsed_folders_collapsed_if_the_number_of_groups_changes(DiffListSortType sortType)
+    {
+        MultiSelectTreeView treeView = _fileStatusList.GetTestAccessor().FileStatusListView;
+        GitRevision firstRev = new(ObjectId.Random());
+        GitRevision secondRev = new(ObjectId.Random());
+        GitItemStatus Item(string name, GitItemStatusFlags flags) => new(name) { IsNew = flags == GitItemStatusFlags.New, IsChanged = flags == GitItemStatusFlags.Changed };
+        DiffListSortType original = DiffListSortService.Instance.DiffListSorting;
+        try
+        {
+            DiffListSortService.Instance.DiffListSorting = sortType;
+
+            // a single group, the group node is omitted
+            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", GitItemStatusFlags.New), Item("b/2.txt", GitItemStatusFlags.New)]);
+            GetFolder("b").Collapse();
+
+            // a second group, the group node of the first group is shown
+            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", GitItemStatusFlags.New), Item("b/2.txt", GitItemStatusFlags.New), Item("c/3.cs", GitItemStatusFlags.Changed)]);
+            GetFolder("b").IsExpanded.Should().BeFalse();
+            GetFolder("a").IsExpanded.Should().BeTrue();
+
+            // and back to a single group
+            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", GitItemStatusFlags.New), Item("b/2.txt", GitItemStatusFlags.New)]);
+            GetFolder("b").IsExpanded.Should().BeFalse();
+        }
+        finally
+        {
+            DiffListSortService.Instance.DiffListSorting = original;
+        }
+
+        return;
+
+        TreeNode GetFolder(string path) => treeView.Items().Single(node => node.Tag is RelativePath folder && folder.Value == path);
+    }
+
+    private enum GitItemStatusFlags
+    {
+        New,
+        Changed
+    }
+
     private static void CheckStoreFilter(Color expectedColor, string expectedRegex, FileStatusList.TestAccessor accessor)
     {
         accessor.FilterComboBox.BackColor.Should().Be(expectedColor);
