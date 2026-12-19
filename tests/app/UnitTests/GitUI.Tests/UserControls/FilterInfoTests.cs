@@ -904,6 +904,31 @@ public class FilterInfoTests
         filterInfo.ShowReflogReferences.Should().Be(showReflogReferences);
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ResetAllFilters_should_not_reset_show_only_first_parent(bool showOnlyFirstParent)
+    {
+        bool originalShowOnlyFirstParent = AppSettings.ShowOnlyFirstParent;
+        try
+        {
+            FilterInfo filterInfo = new() { ShowOnlyFirstParent = showOnlyFirstParent };
+            filterInfo.ByAuthor = true;
+            filterInfo.ByMessage = true;
+            filterInfo.ByPathFilter = true;
+
+            filterInfo.ResetAllFilters();
+
+            filterInfo.ShowOnlyFirstParent.Should().Be(showOnlyFirstParent);
+            filterInfo.ByAuthor.Should().BeFalse();
+            filterInfo.ByMessage.Should().BeFalse();
+            filterInfo.ByPathFilter.Should().BeFalse();
+        }
+        finally
+        {
+            AppSettings.ShowOnlyFirstParent.Value = originalShowOnlyFirstParent;
+        }
+    }
+
     [TestCase("author1", "committer2", "message3", "diffContent4", true, true, "pathFilter7", false, false, "branchFilter8",
         "Since: 10/1/2021 1:30:34 AM\r\nUntil: 11/1/2021 1:30:34 AM\r\nPath filter: pathFilter7\r\nAuthor: author1\r\nCommitter: committer2\r\nSimplify by decoration\r\nMessage: message3\r\nDiff contains: diffContent4\r\nBranches: branchFilter8\r\n",
         @"--max-count=100000 --since=""2021-10-01 01:30:34"" --until=""2021-11-01 01:30:34"" --no-merges --simplify-by-decoration --author=""author1"" --committer=""committer2"" --regexp-ignore-case -G""diffContent4"" --grep=""message3"" --parents --glob=refs/stas[h] branchFilter8")]
