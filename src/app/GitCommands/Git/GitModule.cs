@@ -2293,7 +2293,7 @@ public sealed partial class GitModule : IGitModule
             // Double \0 (empty field) marks the boundary between worktree records
             if (field.Length == 0)
             {
-                AddRecord();
+                AddWorktree();
 
                 path = null;
                 sha1 = null;
@@ -2337,7 +2337,7 @@ public sealed partial class GitModule : IGitModule
             }
         }
 
-        AddRecord();
+        AddWorktree();
 
         bool[] exists = PathUtil.CheckExistsInParallel(worktrees.Select(worktree => worktree.Path), Directory.Exists);
         for (int i = 0; i < worktrees.Count; i++)
@@ -2347,20 +2347,22 @@ public sealed partial class GitModule : IGitModule
 
         return worktrees;
 
-        void AddRecord()
+        void AddWorktree()
         {
-            if (path is not null)
+            if (path is null)
             {
-                // IsDeleted is set after the parallel existence check below.
-                worktrees.Add(new GitWorktree(GetWindowsPath(path), headType, sha1, branch, IsDeleted: false)
-                {
-                    IsMain = worktrees.Count == 0,
-                    IsLocked = isLocked,
-                    LockReason = lockReason,
-                    IsPrunable = prunableReason is not null,
-                    PrunableReason = prunableReason
-                });
+                return;
             }
+
+            // IsDeleted is set by the parallel existence check once all records are parsed.
+            worktrees.Add(new GitWorktree(GetWindowsPath(path), headType, sha1, branch, IsDeleted: false)
+            {
+                IsMain = worktrees.Count == 0,
+                IsLocked = isLocked,
+                LockReason = lockReason,
+                IsPrunable = prunableReason is not null,
+                PrunableReason = prunableReason
+            });
         }
     }
 

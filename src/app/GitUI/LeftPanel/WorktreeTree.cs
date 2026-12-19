@@ -20,25 +20,25 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     /// <summary>
     ///  Reloads the worktree nodes.
     /// </summary>
-    /// <param name="worktrees">
+    /// <param name="worktreesTask">
     ///  An already started fetch of the worktrees to display, shared with the revision refresh so that
     ///  <c>git worktree list</c> does not run twice; <see langword="null"/> to fetch the worktrees here.
     /// </param>
-    internal void Refresh(Task<IReadOnlyList<GitWorktree>>? worktrees = null)
+    internal void Refresh(Task<IReadOnlyList<GitWorktree>>? worktreesTask = null)
     {
         if (!IsAttached)
         {
             return;
         }
 
-        ReloadWorktrees(worktrees);
+        ReloadWorktrees(worktreesTask);
     }
 
     // The worktrees are not loaded from refs, so there are no refs to get.
     // The shared fetch runs on the thread pool and does not need the UI thread to complete.
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-    private JoinableTask ReloadWorktrees(Task<IReadOnlyList<GitWorktree>>? worktrees = null)
-        => ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(worktrees, cancellationToken), getRefs: _ => []);
+    private JoinableTask ReloadWorktrees(Task<IReadOnlyList<GitWorktree>>? worktreesTask = null)
+        => ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(worktreesTask, cancellationToken), getRefs: _ => []);
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
     /// <summary>
