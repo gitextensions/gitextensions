@@ -102,6 +102,12 @@ public partial class FormPush : GitModuleForm
 
         InitializeComplete();
 
+        BranchGrid.BackgroundColor = BranchGrid.DefaultCellStyle.BackColor;
+        DataGridViewCellStyle headerStyle = BranchGrid.ColumnHeadersDefaultCellStyle;
+        headerStyle.SelectionBackColor = headerStyle.BackColor;
+        headerStyle.SelectionForeColor = headerStyle.ForeColor;
+        txtBranchFilter.TextChanged += (_, _) => UpdateBranchFilter();
+
         ForcePushTags.DataBindings.Add("Checked", ckForceWithLease, "Checked",
             formattingEnabled: false, updateMode: DataSourceUpdateMode.OnPropertyChanged);
         toolTip1.SetToolTip(ckForceWithLease, _forceWithLeaseTooltips.Text);
@@ -314,7 +320,7 @@ public partial class FormPush : GitModuleForm
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(path));
         }
 
-        AppSettings.RecursiveSubmodules = RecursiveSubmodules.SelectedIndex;
+        AppSettings.RecursiveSubmodules.Value = RecursiveSubmodules.SelectedIndex;
 
         string remote = "";
         string destination;
@@ -614,7 +620,7 @@ public partial class FormPush : GitModuleForm
         {
             string destination = _NO_TRANSLATE_Remotes.Text;
             string pullDefaultButtonText;
-            switch (AppSettings.DefaultPullAction)
+            switch (AppSettings.DefaultPullAction.Value)
             {
                 case GitPullAction.Fetch:
                 case GitPullAction.FetchAll:
@@ -684,7 +690,7 @@ public partial class FormPush : GitModuleForm
 
             if (page.Verification.Checked)
             {
-                AppSettings.AutoPullOnPushRejectedAction = onRejectedPullAction;
+                AppSettings.AutoPullOnPushRejectedAction.Value = onRejectedPullAction;
             }
         }
 
@@ -946,6 +952,35 @@ public partial class FormPush : GitModuleForm
 
     private DataTable? _branchTable;
 
+    /// <summary>
+    ///  Filters the branch view by a literal substring of either branch name.
+    /// </summary>
+    private static void ApplyBranchFilter(DataView branches, string filter)
+    {
+        if (filter.Length == 0)
+        {
+            branches.RowFilter = string.Empty;
+            return;
+        }
+
+        string literal = string.Concat(filter.Select(character => character switch
+        {
+            '\'' => "''",
+            '[' or ']' or '*' or '%' => $"[{character}]",
+            _ => character.ToString()
+        }));
+
+        branches.RowFilter = $"{LocalColumnName} LIKE '%{literal}%' OR {RemoteColumnName} LIKE '%{literal}%'";
+    }
+
+    private void UpdateBranchFilter()
+    {
+        if (_branchTable is not null)
+        {
+            ApplyBranchFilter(_branchTable.DefaultView, txtBranchFilter.Text);
+        }
+    }
+
     private void UpdateMultiBranchView()
     {
         _branchTable = new DataTable();
@@ -963,6 +998,7 @@ public partial class FormPush : GitModuleForm
         ForceColumn.DataPropertyName = ForceColumnName;
         DeleteColumn.DataPropertyName = DeleteColumnName;
         BranchGrid.DataSource = new BindingSource { DataSource = _branchTable };
+        UpdateBranchFilter();
 
         if (_selectedRemote?.Name is null)
         {
@@ -1140,6 +1176,7 @@ public partial class FormPush : GitModuleForm
         if (TabControlTagBranch.SelectedTab == MultipleBranchTab)
         {
             UpdateMultiBranchView();
+            txtBranchFilter.Select();
         }
         else if (TabControlTagBranch.SelectedTab == TagTab)
         {
@@ -1342,12 +1379,22 @@ public partial class FormPush : GitModuleForm
             _form = form;
         }
 
+        public TextBox BranchFilter => _form.txtBranchFilter;
+
+        public Label BranchFilterLabel => _form.lblBranchFilter;
+
+        public DataGridView BranchGrid => _form.BranchGrid;
+
         public CheckBox ckForceWithLease => _form.ckForceWithLease;
 
         public CheckBox ForcePushBranches => _form.ForcePushBranches;
 
         public CheckBox ForcePushTags => _form.ForcePushTags;
 
+        public static void ApplyBranchFilter(DataView branches, string filter) => FormPush.ApplyBranchFilter(branches, filter);
+
         public ForcePushOptions GetForcePushOption() => _form.GetForcePushOption();
+
+        public void SelectMultipleBranchTab() => _form.TabControlTagBranch.SelectedTab = _form.MultipleBranchTab;
     }
 }

@@ -80,7 +80,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         TextEditor.ActiveTextAreaControl.TextEditorProperties.EnableFolding = false;
         _lineNumbersControl = new DiffViewerLineNumberControl(TextEditor.ActiveTextAreaControl.TextArea);
-        VRulerPosition = AppSettings.DiffVerticalRulerPosition;
+        VRulerPosition = AppSettings.DiffVerticalRulerPosition.Value;
         TextEditor.ActiveTextAreaControl.Caret.PositionChanged += GutterSelectedLineChanged;
     }
 
@@ -282,10 +282,10 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             // Difftastic set the position (0 to hide)
             VRulerPosition = vrulerpos;
         }
-        else if (VRulerPosition != AppSettings.DiffVerticalRulerPosition)
+        else if (VRulerPosition != AppSettings.DiffVerticalRulerPosition.Value)
         {
             // Reset if Difftastic changed the position
-            VRulerPosition = AppSettings.DiffVerticalRulerPosition;
+            VRulerPosition = AppSettings.DiffVerticalRulerPosition.Value;
         }
 
         TextEditor.Text = text;
@@ -388,6 +388,11 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         return TextEditor.ActiveTextAreaControl.Caret.Offset;
     }
+
+    /// <summary>
+    /// Gets the caret offset, which may be at either end of a selection.
+    /// </summary>
+    public int GetCaretPosition() => TextEditor.ActiveTextAreaControl.Caret.Offset;
 
     public int GetSelectionLength()
     {

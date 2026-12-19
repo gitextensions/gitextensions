@@ -9,18 +9,18 @@ public class ScriptsManagerTests
 {
     private const string LegacyEvent = "ShowInUserMenuBar";
 
-    private string? _originalScripts;
+    private string _originalScripts = string.Empty;
 
     [SetUp]
     public void Setup()
     {
-        _originalScripts = AppSettings.OwnScripts;
+        _originalScripts = AppSettings.OwnScripts.Value;
     }
 
     [TearDown]
     public void TearDown()
     {
-        AppSettings.OwnScripts = _originalScripts;
+        AppSettings.OwnScripts.Value = _originalScripts;
     }
 
     [Test]
@@ -62,7 +62,7 @@ public class ScriptsManagerTests
     [Test]
     public void TakeScriptsFormerlyShownInUserMenuBar_should_return_them_only_once()
     {
-        AppSettings.OwnScripts = Scripts(("Fetch", "AfterCommit", 9000), ("Open", LegacyEvent, 9001));
+        AppSettings.OwnScripts.Value = Scripts(("Fetch", "AfterCommit", 9000), ("Open", LegacyEvent, 9001));
         ScriptsManager scriptsManager = new();
 
         scriptsManager.TakeScriptsFormerlyShownInUserMenuBar().Should().ContainSingle()
@@ -75,7 +75,7 @@ public class ScriptsManagerTests
     {
         // Loading gives a script whose identifier another script already uses a new one, which is
         // the identifier its toolbar button is then named after.
-        AppSettings.OwnScripts = Scripts(("Fetch", "AfterCommit", 9000), ("Open", LegacyEvent, 9000));
+        AppSettings.OwnScripts.Value = Scripts(("Fetch", "AfterCommit", 9000), ("Open", LegacyEvent, 9000));
         ScriptsManager scriptsManager = new();
 
         scriptsManager.TakeScriptsFormerlyShownInUserMenuBar().Should().ContainSingle()
@@ -85,7 +85,7 @@ public class ScriptsManagerTests
     [Test]
     public void SerializeIntoXml_should_no_longer_write_the_former_event()
     {
-        AppSettings.OwnScripts = Scripts(("Open", LegacyEvent, 9001));
+        AppSettings.OwnScripts.Value = Scripts(("Open", LegacyEvent, 9001));
         ScriptsManager scriptsManager = new();
         scriptsManager.GetScripts();
 

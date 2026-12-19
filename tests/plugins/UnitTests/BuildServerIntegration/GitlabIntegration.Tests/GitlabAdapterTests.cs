@@ -27,7 +27,11 @@ internal class GitlabAdapterTests
         _scheduler = Substitute.For<IScheduler>();
 
         _target = new GitlabAdapter(apiClientFactory);
-        _target.Initialize(Substitute.For<IBuildServerWatcher>(), new MemorySettings(), () => { });
+
+        MemorySettings settings = new();
+        settings.SetString("InstanceUrl", "https://gitlab.example.com");
+
+        _target.Initialize(Substitute.For<IBuildServerWatcher>(), settings, () => { });
     }
 
     [TearDown]
@@ -35,6 +39,65 @@ internal class GitlabAdapterTests
     {
         _target.Dispose();
         _apiClient.Dispose();
+    }
+
+    [Test]
+    public void Initialize_should_create_client_when_instance_url_is_absolute()
+    {
+        IGitlabApiClientFactory freshFactory = Substitute.For<IGitlabApiClientFactory>();
+        GitlabAdapter adapter = new(freshFactory);
+
+        MemorySettings settings = new();
+        settings.SetString("InstanceUrl", "https://gitlab.example.com");
+
+        adapter.Initialize(Substitute.For<IBuildServerWatcher>(), settings, () => { });
+
+        freshFactory.Received(1).CreateGitlabApiClient("https://gitlab.example.com", Arg.Any<string>(), Arg.Any<int>());
+    }
+
+    [Test]
+    public void Initialize_should_not_create_client_when_instance_url_is_missing()
+    {
+        IGitlabApiClientFactory freshFactory = Substitute.For<IGitlabApiClientFactory>();
+        GitlabAdapter adapter = new(freshFactory);
+
+        adapter.Initialize(Substitute.For<IBuildServerWatcher>(), new MemorySettings(), () => { });
+
+        freshFactory.DidNotReceive().CreateGitlabApiClient(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>());
+    }
+
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase("gitlab.example.com")]
+    [TestCase("../relative/path")]
+    public void Initialize_should_not_create_client_when_instance_url_is_not_absolute(string instanceUrl)
+    {
+        IGitlabApiClientFactory freshFactory = Substitute.For<IGitlabApiClientFactory>();
+        GitlabAdapter adapter = new(freshFactory);
+
+        MemorySettings settings = new();
+        settings.SetString("InstanceUrl", instanceUrl);
+
+        adapter.Initialize(Substitute.For<IBuildServerWatcher>(), settings, () => { });
+
+        freshFactory.DidNotReceive().CreateGitlabApiClient(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>());
+    }
+
+    [Test]
+    public void GetFinishedBuildsSince_should_complete_empty_when_client_was_not_created()
+    {
+        GitlabAdapter adapter = new(Substitute.For<IGitlabApiClientFactory>());
+        adapter.Initialize(Substitute.For<IBuildServerWatcher>(), new MemorySettings(), () => { });
+
+        ManualResetEvent observableEvent = new(false);
+        List<BuildInfo> result = [];
+
+        adapter.GetFinishedBuildsSince(_scheduler).Subscribe(
+            e => result.Add(e),
+            () => observableEvent.Set());
+
+        observableEvent.WaitOne().Should().BeTrue();
+        result.Should().BeEmpty();
     }
 
     [Test]
@@ -320,6 +383,7 @@ internal class GitlabAdapterTests
     public void Should_respect_page_limit(int? totalPages, int? pagesLimit, int expectedPages)
     {
         MemorySettings settings = new();
+        settings.SetString("InstanceUrl", "https://gitlab.example.com");
         settings.SetInt("PagesLimit", pagesLimit);
 
         _target.Initialize(Substitute.For<IBuildServerWatcher>(), settings, () => { });

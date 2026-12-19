@@ -95,7 +95,7 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
             using XmlWriter xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
 
             _serializer!.Serialize(xmlWriter, settings.ToArray());
-            AppSettings.SerializedHotkeys = sw.ToString();
+            AppSettings.SerializedHotkeys.Value = sw.ToString();
         }
         catch
         {
@@ -153,9 +153,10 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
 
     private static HotkeySettings[]? LoadSerializedSettings()
     {
-        if (!string.IsNullOrWhiteSpace(AppSettings.SerializedHotkeys))
+        string? serializedHotkeys = AppSettings.SerializedHotkeys;
+        if (!string.IsNullOrWhiteSpace(serializedHotkeys))
         {
-            return LoadSerializedSettings(AppSettings.SerializedHotkeys);
+            return LoadSerializedSettings(serializedHotkeys);
         }
 
         return null;
@@ -338,6 +339,9 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
                 Hk(FileViewer.Command.StageLines, Keys.S),
                 Hk(FileViewer.Command.UnstageLines, Keys.U),
                 Hk(FileViewer.Command.ResetLines, Keys.R),
+                Hk(FileViewer.Command.StageHunk, Keys.Shift | Keys.S),
+                Hk(FileViewer.Command.UnstageHunk, Keys.Shift | Keys.U),
+                Hk(FileViewer.Command.ResetHunk, Keys.Shift | Keys.R),
                 Hk(FileViewer.Command.IgnoreAllWhitespace, Keys.Control | Keys.Shift | Keys.W)),
             new HotkeySettings(
                 FormResolveConflicts.HotkeySettingsName,

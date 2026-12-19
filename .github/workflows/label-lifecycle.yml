@@ -4,21 +4,28 @@ name: Label Lifecycle
 #
 # Manages the author-feedback and no-recent-activity labels in real time:
 #
-#   * Add ":mailbox_with_no_mail: needs: author feedback" when a reviewer
-#     requests changes on a pull request.
-#   * Remove ":mailbox_with_no_mail: needs: author feedback" when the *author*
+#   * Add "status: needs author feedback" when a reviewer
+#     submits a non-approving, non-positive review, i.e. excluding human reviews
+#     beginning with '+<digit>' and Copilot reports containing "no open issues".
+#   * Add "status: ready" when Copilot reports containing "no open issues".
+#   * Remove "status: needs author feedback" when the *author*
 #     pushes, comments or reviews (PRs), or comments (issues).
-#   * Remove ":zzz: status: no recent activity" on any new pull request activity,
+#   * Remove "status: no recent activity" on any new pull request activity,
 #     and on author activity for issues.
 #
 # `pull_request_target` is used (rather than `pull_request`) so that label writes
 # work for pull requests opened from forks, consistent with the other labeler
 # workflows in this repository. No fork code is checked out or executed.
+# Fork reviews use the read-only Label Review Submitted workflow, followed by
+# this trusted default-branch workflow to verify the target and write labels.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited]
   pull_request_review:
     types: [submitted]
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+  workflow_run:
+    workflows: [Label Review Submitted]
+    types: [completed]
   issue_comment:
     types: [created]
 
@@ -26,43 +33,168 @@ permissions:
   contents: read
 
 concurrency:
-  group: label-lifecycle-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: label-lifecycle-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || github.event.workflow_run.id }}
   cancel-in-progress: false
 
 env:
-  FEEDBACK_LABEL: ":mailbox_with_no_mail: needs: author feedback"
-  NO_ACTIVITY_LABEL: ":zzz: status: no recent activity"
+  FEEDBACK_LABEL: "status: needs author feedback"
+  NO_ACTIVITY_LABEL: "status: no recent activity"
+  READY_LABEL: "status: ready"
 
 jobs:
-  # Add the author-feedback label when a reviewer requests changes.
-  add-needs-feedback:
-    if: ${{ github.repository_owner == 'gitextensions' && github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested' }}
+  # Add the author-feedback label for submitted, non-approving, non-positive reviews.
+  review-labels:
+    if: >-
+      github.repository_owner == 'gitextensions' &&
+      ((github.event_name == 'pull_request_review' && github.event.pull_request.head.repo.id == github.event.repository.id) ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'pull_request_review' && github.event.workflow_run.display_title == 'Fork review'))
     runs-on: ubuntu-latest
     permissions:
+      actions: read
+      issues: write
       pull-requests: write
     steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: github.event_name == 'workflow_run'
+        with:
+          name: label-review
+          path: review-context
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
       - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
-            const label = process.env.FEEDBACK_LABEL;
-            const { data: current } = await github.rest.issues.listLabelsOnIssue({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.payload.pull_request.number,
-            });
-            if (!current.some(l => l.name === label)) {
-              await github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.payload.pull_request.number,
-                labels: [label],
+            async function resolveForkReview() {
+              const fs = require('fs');
+              const { prNumber, reviewId } = JSON.parse(fs.readFileSync('review-context/review.json', 'utf8'));
+              if (!Number.isSafeInteger(prNumber) || prNumber <= 0 ||
+                  !Number.isSafeInteger(reviewId) || reviewId <= 0) {
+                core.warning('Invalid PR or review identifier in the review artifact; leaving labels unchanged.');
+                return;
+              }
+
+              const run = context.payload.workflow_run;
+              const { data: pullRequest } = await github.rest.pulls.get({
+                ...context.repo,
+                pull_number: prNumber,
               });
-              core.info(`Added label '${label}'.`);
+              const { data: review } = await github.rest.pulls.getReview({
+                ...context.repo,
+                pull_number: prNumber,
+                review_id: reviewId,
+              });
+              if (pullRequest.base.repo.id !== context.payload.repository.id ||
+                  review.user.login.toLowerCase() !== run.actor.login.toLowerCase()) {
+                core.warning('Review repository or author does not match the triggering run; leaving labels unchanged.');
+                return;
+              }
+
+              const associations = run.pull_requests || [];
+              let verified = associations.length === 1 && associations[0].number === prNumber &&
+                associations[0].base?.repo?.id === context.payload.repository.id;
+              if (associations.length === 0 && pullRequest.head.ref === run.head_branch) {
+                // Fork runs can omit associations. Reject ambiguous branch names rather than scan history.
+                const { repository } = await github.graphql(`
+                  query($owner: String!, $repo: String!, $branch: String!) {
+                    repository(owner: $owner, name: $repo) {
+                      pullRequests(first: 2, headRefName: $branch) {
+                        nodes { number headRefOid }
+                      }
+                    }
+                  }`, { ...context.repo, branch: run.head_branch });
+                const candidates = repository.pullRequests.nodes;
+                verified = candidates.length === 1 && candidates[0].number === prNumber &&
+                  candidates[0].headRefOid === run.head_sha;
+              }
+
+              if (!verified) {
+                core.warning('Cannot verify a unique PR association with the triggering run; leaving labels unchanged.');
+                return;
+              }
+
+              const reviews = await github.paginate(github.rest.pulls.listReviews, {
+                ...context.repo,
+                pull_number: prNumber,
+                per_page: 100,
+              });
+              const latestReview = reviews
+                .filter(candidate => Number.isSafeInteger(candidate.id) &&
+                  candidate.user?.login?.toLowerCase() === review.user.login.toLowerCase() &&
+                  Number.isFinite(Date.parse(candidate.submitted_at)))
+                .reduce((latest, candidate) =>
+                  latest === undefined ||
+                  Date.parse(candidate.submitted_at) > Date.parse(latest.submitted_at) ||
+                  (candidate.submitted_at === latest.submitted_at && candidate.id > latest.id)
+                    ? candidate
+                    : latest, undefined);
+              if (!latestReview || latestReview.id !== reviewId) {
+                core.warning('Artifact review is no longer the latest submission; leaving labels unchanged.');
+                return;
+              }
+
+              return { pullRequest, review };
+            }
+
+            const submission = context.eventName === 'pull_request_review'
+              ? { pullRequest: context.payload.pull_request, review: context.payload.review }
+              : await resolveForkReview();
+            if (!submission) {
+              return;
+            }
+
+            const { pullRequest, review } = submission;
+            const feedbackLabel = process.env.FEEDBACK_LABEL;
+            const noActivityLabel = process.env.NO_ACTIVITY_LABEL;
+            const readyLabel = process.env.READY_LABEL;
+            const actorIsAuthor = review.user.login.toLowerCase() === pullRequest.user.login.toLowerCase();
+            const reviewState = (review.state || '').toLowerCase();
+            const reviewBody = (review.body || '').trim();
+            const reviewerLogin = (review.user.login || '').toLowerCase();
+            const positiveNumericSummary = /^\+\d/.test(reviewBody);
+            const isCopilotReview = reviewerLogin.includes('copilot');
+            const reportsNoOpenIssues = /(?:^|\b)no open issues\b/i.test(reviewBody);
+            const positiveHumanReview = !isCopilotReview && positiveNumericSummary;
+            const copilotApproves = isCopilotReview && reportsNoOpenIssues;
+            const needsFeedback = !actorIsAuthor && reviewState !== 'approved' && reviewState !== 'dismissed' &&
+              !positiveHumanReview && !copilotApproves;
+            const target = { ...context.repo, issue_number: pullRequest.number };
+            const { data: current } = await github.rest.issues.listLabelsOnIssue(target);
+            const names = current.map(label => label.name);
+
+            if (needsFeedback && !names.includes(feedbackLabel)) {
+              await github.rest.issues.addLabels({ ...target, labels: [feedbackLabel] });
+              core.info(`Added label '${feedbackLabel}'.`);
+            }
+
+            if (copilotApproves && !names.includes(readyLabel)) {
+              await github.rest.issues.addLabels({ ...target, labels: [readyLabel] });
+              core.info(`Added label '${readyLabel}'.`);
+            }
+
+            const labelsToRemove = [
+              noActivityLabel,
+              ...(actorIsAuthor || copilotApproves ? [feedbackLabel] : []),
+              ...(needsFeedback ? [readyLabel] : []),
+            ];
+            for (const name of labelsToRemove) {
+              if (names.includes(name)) {
+                try {
+                  await github.rest.issues.removeLabel({ ...target, name });
+                  core.info(`Removed label '${name}'.`);
+                } catch (error) {
+                  if (error.status !== 404) {
+                    throw error;
+                  }
+
+                  core.info(`Label '${name}' is already absent.`);
+                }
+              }
             }
 
   # Remove the author-feedback / no-recent-activity labels on relevant activity.
   remove-labels:
-    if: ${{ github.repository_owner == 'gitextensions' }}
+    if: ${{ github.repository_owner == 'gitextensions' && (github.event_name == 'pull_request_target' || github.event_name == 'issue_comment') }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -87,11 +219,6 @@ jobs:
               isPr = true;
               author = payload.pull_request.user.login;
               actor = context.actor;
-            } else if (eventName === 'pull_request_review') {
-              issueNumber = payload.pull_request.number;
-              isPr = true;
-              author = payload.pull_request.user.login;
-              actor = payload.review.user.login;
             } else if (eventName === 'issue_comment') {
               issueNumber = payload.issue.number;
               isPr = Boolean(payload.issue.pull_request);
@@ -131,13 +258,21 @@ jobs:
 
             const removeLabel = async (name) => {
               if (names.includes(name)) {
-                await github.rest.issues.removeLabel({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  issue_number: issueNumber,
-                  name,
-                });
-                core.info(`Removed label '${name}'.`);
+                try {
+                  await github.rest.issues.removeLabel({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    issue_number: issueNumber,
+                    name,
+                  });
+                  core.info(`Removed label '${name}'.`);
+                } catch (error) {
+                  if (error.status !== 404) {
+                    throw error;
+                  }
+
+                  core.info(`Label '${name}' is already absent.`);
+                }
               }
             };
 

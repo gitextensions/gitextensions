@@ -16,7 +16,7 @@ public class DiffListSortService : IDiffListSortService
             if (previous != value)
             {
                 _diffListSorting = value;
-                AppSettings.DiffListSorting = value;
+                AppSettings.DiffListSorting.Value = value;
                 OnDiffListSortingChanged();
             }
         }

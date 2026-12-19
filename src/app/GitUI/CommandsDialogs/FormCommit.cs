@@ -177,6 +177,11 @@ public sealed partial class FormCommit : GitModuleForm
     [GeneratedRegex(@"\{\{(?<pattern>.*?)\}\}(?:\[(?<index>\d+)\])?", RegexOptions.ExplicitCapture)]
     private static partial Regex ReplaceMessageRegex();
 
+    /// <summary>
+    ///  Occurs after a commit has been created by this dialog.
+    /// </summary>
+    public event EventHandler? CommitCreated;
+
     private CommitKind CommitKind
     {
         get => _commitKind;
@@ -474,6 +479,12 @@ public sealed partial class FormCommit : GitModuleForm
 
         // Keep the progress bar within the height of the other status items.
         toolStripProgressBar1.Height = commitStagedCount.Height - toolStripProgressBar1.Margin.Vertical;
+
+        // The distances which did not fit the design time size of the form are restored only now:
+        // the bounds and window state which RestorePosition() requests in the constructor are
+        // applied when the handle is created, i.e. just before this call, so this is the first
+        // moment the splitters have their final size. This still precedes the first paint.
+        _splitterManager.RestorePendingSplitters();
     }
 
     private void RestoreSplitters()
@@ -755,7 +766,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void ShowOnlyMyMessagesToolStripMenuItem_CheckedChanged(object sender, EventArgs e)
     {
-        AppSettings.CommitDialogShowOnlyMyMessages = ShowOnlyMyMessagesToolStripMenuItem.Checked;
+        AppSettings.CommitDialogShowOnlyMyMessages.Value = ShowOnlyMyMessagesToolStripMenuItem.Checked;
     }
 
     protected override bool ExecuteCommand(int cmd)
@@ -1238,7 +1249,7 @@ public sealed partial class FormCommit : GitModuleForm
                 if (_useFormCommitMessage)
                 {
                     // Save last commit message in settings. This way it can be used in multiple repositories.
-                    AppSettings.LastCommitMessage = Message.Text;
+                    AppSettings.LastCommitMessage.Value = Message.Text;
                     ThreadHelper.JoinableTaskFactory.Run(
                         () => _commitMessageManager.WriteCommitMessageToFileAsync(Message.Text, CommitMessageType.Normal,
                                                                                   usingCommitTemplate: !string.IsNullOrEmpty(_commitTemplate),
@@ -1273,6 +1284,8 @@ public sealed partial class FormCommit : GitModuleForm
                 {
                     return;
                 }
+
+                CommitCreated?.Invoke(this, EventArgs.Empty);
 
                 ScriptsRunner.RunEventScripts(ScriptEvent.AfterCommit, this);
 
@@ -2458,19 +2471,19 @@ public sealed partial class FormCommit : GitModuleForm
     private void closeDialogAfterEachCommitToolStripMenuItem_Click(object sender, EventArgs e)
     {
         closeDialogAfterEachCommitToolStripMenuItem.Checked = !closeDialogAfterEachCommitToolStripMenuItem.Checked;
-        AppSettings.CloseCommitDialogAfterCommit = closeDialogAfterEachCommitToolStripMenuItem.Checked;
+        AppSettings.CloseCommitDialogAfterCommit.Value = closeDialogAfterEachCommitToolStripMenuItem.Checked;
     }
 
     private void closeDialogAfterAllFilesCommittedToolStripMenuItem_Click(object sender, EventArgs e)
     {
         closeDialogAfterAllFilesCommittedToolStripMenuItem.Checked = !closeDialogAfterAllFilesCommittedToolStripMenuItem.Checked;
-        AppSettings.CloseCommitDialogAfterLastCommit = closeDialogAfterAllFilesCommittedToolStripMenuItem.Checked;
+        AppSettings.CloseCommitDialogAfterLastCommit.Value = closeDialogAfterAllFilesCommittedToolStripMenuItem.Checked;
     }
 
     private void refreshDialogOnFormFocusToolStripMenuItem_Click(object sender, EventArgs e)
     {
         refreshDialogOnFormFocusToolStripMenuItem.Checked = !refreshDialogOnFormFocusToolStripMenuItem.Checked;
-        AppSettings.RefreshArtificialCommitOnApplicationActivated = refreshDialogOnFormFocusToolStripMenuItem.Checked;
+        AppSettings.RefreshArtificialCommitOnApplicationActivated.Value = refreshDialogOnFormFocusToolStripMenuItem.Checked;
     }
 
     private void signOffToolStripMenuItem_Click(object sender, EventArgs e)
@@ -2778,7 +2791,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         UpdateButtonStates();
 
-        if (AppSettings.CommitDialogSelectStagedOnEnterMessage.Value)
+        if (AppSettings.CommitDialogSelectStagedOnEnterMessage)
         {
             SelectStaged();
         }
@@ -2788,7 +2801,7 @@ public sealed partial class FormCommit : GitModuleForm
     {
         if (StageInSuperproject.Visible)
         {
-            AppSettings.StageInSuperprojectAfterCommit = StageInSuperproject.Checked;
+            AppSettings.StageInSuperprojectAfterCommit.Value = StageInSuperproject.Checked;
         }
     }
 
@@ -2815,7 +2828,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void Message_Enter(object sender, EventArgs e)
     {
-        if (AppSettings.CommitDialogSelectStagedOnEnterMessage.Value)
+        if (AppSettings.CommitDialogSelectStagedOnEnterMessage)
         {
             SelectStaged();
         }
@@ -2853,12 +2866,12 @@ public sealed partial class FormCommit : GitModuleForm
     private void Options_DropDownOpening(object sender, EventArgs e)
     {
         refreshDialogOnFormFocusToolStripMenuItem.Checked = AppSettings.RefreshArtificialCommitOnApplicationActivated;
-        tsmiSelectStagedOnEnterMessage.Checked = AppSettings.CommitDialogSelectStagedOnEnterMessage.Value;
+        tsmiSelectStagedOnEnterMessage.Checked = AppSettings.CommitDialogSelectStagedOnEnterMessage;
     }
 
     private void tsmiSelectStagedOnEnterMessage_Click(object sender, EventArgs e)
     {
-        AppSettings.CommitDialogSelectStagedOnEnterMessage.Value = !AppSettings.CommitDialogSelectStagedOnEnterMessage.Value;
+        AppSettings.CommitDialogSelectStagedOnEnterMessage.Value = !AppSettings.CommitDialogSelectStagedOnEnterMessage;
     }
 
     private bool WordWrapCommitMessageLineIfNecessary(int line, int lineLimit)

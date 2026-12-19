@@ -17,8 +17,8 @@ public class ToolStripPushButtonCloneTests
     [SetUp]
     public void Setup()
     {
-        _originalShowAheadBehindData = AppSettings.ShowAheadBehindData;
-        AppSettings.ShowAheadBehindData = true;
+        _originalShowAheadBehindData = AppSettings.ShowAheadBehindData.Value;
+        AppSettings.ShowAheadBehindData.Value = true;
 
         _original = new ToolStripPushButton();
         _original.ResetToDefaultState();
@@ -28,7 +28,7 @@ public class ToolStripPushButtonCloneTests
     public void TearDown()
     {
         _original.Dispose();
-        AppSettings.ShowAheadBehindData = _originalShowAheadBehindData;
+        AppSettings.ShowAheadBehindData.Value = _originalShowAheadBehindData;
     }
 
     private void DisplayAheadBehind(string aheadCount = "9", string behindCount = "")

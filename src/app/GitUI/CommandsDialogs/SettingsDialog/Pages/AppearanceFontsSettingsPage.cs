@@ -45,7 +45,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
         AppSettings.MonospaceFont = _monospaceFont;
         AppSettings.MenuFont = _menuFont;
 
-        AppSettings.ShowEolMarkerAsGlyph = ShowEolMarkerAsGlyph.Checked;
+        AppSettings.ShowEolMarkerAsGlyph.Value = ShowEolMarkerAsGlyph.Checked;
 
         base.PageToSettings();
     }

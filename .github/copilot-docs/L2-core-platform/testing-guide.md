@@ -33,8 +33,13 @@ the large suite consistent and readable.
 - **Isolation:** substitute `IExecutable`/`IProcess` (see [git-command-execution](git-command-execution.md))
   so tests don't spawn real `git`; substitute services registered in the
   [service container](service-container.md).
-- **`TestAccessor`:** classes expose an internal `TestAccessor` to reach private members from
-  tests — do **not** add XML docs to `TestAccessor` types/members.
+- **`TestAccessor`:** Prefer testing through the production API. For direct access to a private
+  member, reuse (or add) the owning type's nested `internal TestAccessor` and forward only the
+  required operation. Use `instance.GetTestAccessor()` for instance members. For static members,
+  call `Type.TestAccessor.Member` without constructing an instance, as in
+  [FormFixHome](../../../src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/FormFixHome.cs) and
+  [its tests](../../../tests/app/UnitTests/GitUI.Tests/CommandsDialogs/SettingsDialog/Pages/FormFixHome.cs).
+  Do not add XML docs to `TestAccessor` types or members.
 - **Snapshots:** use `Verify.NUnit` (`.verified.*` files) for large/structured output.
 
 ```
@@ -43,6 +48,8 @@ dotnet test        # runs the suite (default VS Code "test" task)
 
 ## Hard rules
 
+- **NEVER** declare a production member `internal` or otherwise widen its visibility solely for tests.
+  Before widening visibility, identify the non-test caller that needs it; otherwise keep it `private`.
 - Use NUnit + `NSubstitute` + `AwesomeAssertions`. **NEVER** `ClassicAssert`, **never** Moq.
 - Test names: snake_case suffix, method-under-test name unchanged; no redundant name comment.
 - No `Arrange`/`Act`/`Assert` comments.

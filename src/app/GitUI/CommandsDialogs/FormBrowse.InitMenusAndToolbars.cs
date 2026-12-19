@@ -540,7 +540,7 @@ partial class FormBrowse
         string scriptsXml = _scriptsManager.SerializeIntoXml();
         if (!string.IsNullOrEmpty(scriptsXml))
         {
-            AppSettings.OwnScripts = scriptsXml;
+            AppSettings.OwnScripts.Value = scriptsXml;
         }
 
         AppSettings.SettingsContainer.Save();
@@ -571,7 +571,7 @@ partial class FormBrowse
     // since then supersedes them, so they are only removed in that case.
     private void MigrateLegacyToolbarVisibility()
     {
-        if (!LegacyToolbarVisibility.HasAny(AppSettings.GetBool))
+        if (!LegacyToolbarVisibility.HasAny(AppSettings.SettingsContainer.GetBool))
         {
             return;
         }
@@ -607,7 +607,7 @@ partial class FormBrowse
         List<ToolStripItem> items = toolStrip.Items.Cast<ToolStripItem>().ToList();
         List<LegacyToolbarSlot> slots = LegacyToolbarVisibility.Apply(
             items.Select(item => new LegacyToolbarItem(item.Name, item.Tag as string, item is ToolStripSeparator)).ToList(),
-            AppSettings.GetBool,
+            AppSettings.SettingsContainer.GetBool,
             out bool changed);
 
         int order = 0;
@@ -1258,24 +1258,6 @@ partial class FormBrowse
         return null;
     }
 
-    private void UpdateWorktreeToolStripVisibility()
-    {
-        if (!Module.IsValidGitWorkingDir())
-        {
-            toolStripWorktrees.Visible = false;
-            return;
-        }
-
-        ThreadHelper.FileAndForget(async () =>
-        {
-            IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
-
-            await this.SwitchToMainThreadAsync();
-
-            toolStripWorktrees.Visible = worktrees.Count > 1;
-        });
-    }
-
     // Sets DisplayStyle to ImageAndText or Image on a toolbar item.
     // When enabling text, fills item.Text from ToolTipText if empty so icon-only items
     // (e.g. RefreshButton which has no Text) actually render a visible label.
@@ -1808,7 +1790,7 @@ partial class FormBrowse
         void SetDefaultPullActionMenuItemClick(object? sender, EventArgs eventArgs)
         {
             ToolStripMenuItem clickedMenuItem = (ToolStripMenuItem)sender!;
-            AppSettings.DefaultPullAction = (GitPullAction)clickedMenuItem.Tag!;
+            AppSettings.DefaultPullAction.Value = (GitPullAction)clickedMenuItem.Tag!;
             RefreshDefaultPullAction();
         }
     }
@@ -1919,6 +1901,10 @@ partial class FormBrowse
     ///  Hides "Fetch all" item when there is only one remote,
     ///  since it is redundant with the single-remote "Fetch" command.
     /// </summary>
+    /// <remarks>
+    ///  Lists the remotes with a git command. Therefore it is called when the items are about to be shown,
+    ///  and neither while a repository is loaded, nor on each refresh.
+    /// </remarks>
     private void UpdateFetchAllVisibility()
     {
         bool hasMultipleRemotes = Module.IsValidGitWorkingDir() && Module.GetRemoteNames().Count > 1;
