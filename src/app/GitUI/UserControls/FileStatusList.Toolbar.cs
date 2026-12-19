@@ -2,6 +2,7 @@
 using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Properties;
+using GitUI.UserControls;
 using GitUIPluginInterfaces;
 
 namespace GitUI;
@@ -319,6 +320,27 @@ partial class FileStatusList
                 tsmiToolbar.DropDown.Items.Add(menuItem);
             }
         }
+
+        tsmiEnableTemporaryLabels.Checked = TemporaryLabelsEnabled;
+
+        bool hasSelection = HasSelection;
+        foreach (ToolStripMenuItem item in TemporaryLabelMenuItems)
+        {
+            item.Enabled = TemporaryLabelsEnabled && hasSelection;
+
+            // Show the same colored tag icon in the drop-down menu as in the list.
+            if (item.Tag is int label)
+            {
+                Image labelIcon = TemporaryFileLabels.GetIcon(label);
+                if (!ReferenceEquals(item.Image, labelIcon))
+                {
+                    item.Image = labelIcon;
+                }
+            }
+        }
+
+        tsmiClearTemporaryLabel.Enabled = TemporaryLabelsEnabled && hasSelection;
+        tsmiClearAllTemporaryLabels.Enabled = TemporaryLabelsEnabled && _temporaryLabels.Count > 0;
 
         for (int itemIndex = 0; itemIndex < Toolbar.Items.Count; ++itemIndex)
         {

@@ -245,6 +245,7 @@ YYYY/MM/DD, github id, Full name, email
 2026/11/07, jonmseaman, Jon Seaman, jonmseaman@live.com
 2026/11/16, C-H-F, Christian Fürthauer, git@fuerthauer.net
 2026/11/22, drkravik, Radim Halíř, radim.halir@volny.cz
+2026/11/24, vurumalla92, Venkateshwar Reddy Vurumalla, venkvuru@gmail.com
 2026/11/29, gervalladares, German Valladares, gvalladares07@gmail.com
 2026/12/01, officialasishkumar, Asish Kumar, officialasishkumar(at)gmail.com
 2026/12/12, mlidbom, Magnus Lidbom, magnus.lidbom(at)gmail.com
