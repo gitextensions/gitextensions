@@ -176,7 +176,9 @@ public class FormBrowseTests
 
                 UITest.ProcessUntil(
                     "loading the revisions of the repository switched to",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(otherCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && revisionGrid.GetRevision(otherCommit) is not null
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
@@ -202,7 +204,9 @@ public class FormBrowseTests
 
                 UITest.ProcessUntil(
                     "reloading the revisions",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(newCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && revisionGrid.GetRevision(newCommit) is not null
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
@@ -472,6 +476,69 @@ public class FormBrowseTests
             => arguments is "remote" or "rev-parse --git-common-dir" or "ls-files -z --unmerged"
             || arguments.StartsWith("config list ", StringComparison.Ordinal)
             || arguments.StartsWith("stash list ", StringComparison.Ordinal);
+    }
+
+    [Test]
+    public void Worktrees_dropdown_should_show_worktrees_added_and_removed_outside_the_app()
+    {
+        // Regression test for the review of #13461: the dropdown shows the cached worktree list,
+        // which is renewed only by a revision refresh. A worktree added or removed from a
+        // terminal does not refresh the revisions, so opening the dropdown must refresh the list.
+        _referenceRepository.CreateCommit("Commit1", "Commit1");
+        string repositoryParent = Path.GetDirectoryName(_referenceRepository.Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar))!;
+        string externalWorktree = Path.Combine(repositoryParent, $"external-worktree-{Guid.NewGuid():N}");
+
+        try
+        {
+            RunFormTest(
+                async form =>
+                {
+                    WaitForRevisionsToBeLoaded(form);
+                    await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+
+                    ToolStripSplitButton worktrees = form.GetTestAccessor().ToolStripWorktrees;
+                    worktrees.Visible = true;
+
+                    OpenDropDownAndWaitFor(worktrees, _referenceRepository.Module.WorkingDir, shouldContain: true);
+                    ContainsWorktree(worktrees, externalWorktree).Should().BeFalse();
+                    worktrees.HideDropDown();
+
+                    _referenceRepository.Module.GitExecutable.GetOutput($@"worktree add --detach ""{externalWorktree}"" HEAD");
+                    OpenDropDownAndWaitFor(worktrees, externalWorktree, shouldContain: true);
+                    worktrees.HideDropDown();
+
+                    _referenceRepository.Module.GitExecutable.GetOutput($@"worktree remove --force ""{externalWorktree}""");
+                    OpenDropDownAndWaitFor(worktrees, externalWorktree, shouldContain: false);
+                    worktrees.HideDropDown();
+                });
+        }
+        finally
+        {
+            if (Directory.Exists(externalWorktree))
+            {
+                _referenceRepository.Module.GitExecutable.GetOutput($@"worktree remove --force ""{externalWorktree}""");
+                Directory.Delete(externalWorktree, recursive: true);
+            }
+        }
+
+        return;
+
+        static void OpenDropDownAndWaitFor(ToolStripSplitButton worktrees, string path, bool shouldContain)
+        {
+            worktrees.ShowDropDown();
+            UITest.ProcessUntil(
+                $"the worktrees dropdown {(shouldContain ? "listing" : "no longer listing")} '{path}'",
+                () => worktrees.DropDown.Visible && ContainsWorktree(worktrees, path) == shouldContain,
+                maxMilliseconds: 10_000);
+        }
+
+        static bool ContainsWorktree(ToolStripSplitButton worktrees, string path)
+            => worktrees.DropDownItems
+                .OfType<ToolStripMenuItem>()
+                .Any(item => item.Tag is string itemPath && string.Equals(
+                    Path.GetFullPath(itemPath).TrimEnd(Path.DirectorySeparatorChar),
+                    Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase));
     }
 
     private static void CreateCommitWithSubject(GitModuleTestHelper helper, string subject)

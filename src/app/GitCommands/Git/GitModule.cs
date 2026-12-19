@@ -2276,6 +2276,8 @@ public sealed partial class GitModule : IGitModule
 
     private List<GitWorktree> ParseWorktrees(string output, char separator)
     {
+        // Parse all records first, then check existence in parallel: a single dead UNC path
+        // must not serialize N blocking Directory.Exists probes (see #13059).
         List<GitWorktree> worktrees = [];
 
         string? path = null;
@@ -2337,6 +2339,12 @@ public sealed partial class GitModule : IGitModule
 
         AddWorktree();
 
+        bool[] exists = PathUtil.CheckExistsInParallel(worktrees.Select(worktree => worktree.Path), Directory.Exists);
+        for (int i = 0; i < worktrees.Count; i++)
+        {
+            worktrees[i] = worktrees[i] with { IsDeleted = !exists[i] };
+        }
+
         return worktrees;
 
         void AddWorktree()
@@ -2346,9 +2354,8 @@ public sealed partial class GitModule : IGitModule
                 return;
             }
 
-            string fullPath = GetWindowsPath(path);
-            bool isDeleted = !Directory.Exists(fullPath);
-            worktrees.Add(new GitWorktree(fullPath, headType, sha1, branch, isDeleted)
+            // IsDeleted is set by the parallel existence check once all records are parsed.
+            worktrees.Add(new GitWorktree(GetWindowsPath(path), headType, sha1, branch, IsDeleted: false)
             {
                 IsMain = worktrees.Count == 0,
                 IsLocked = isLocked,
