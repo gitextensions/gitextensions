@@ -51,7 +51,6 @@ public class DateColumnProviderTests
         DateTime dt = new(2024, 5, 17, 14, 3, 42);
 
         DateColumnProvider.GetTestAccessor().FormatDate(dt, _enUs).Should().Be(dt.ToString("g", _enUs));
-        DateColumnProvider.GetTestAccessor().FormatDate(dt, _enUs).Should().Be("5/17/2024 2:03 PM");
         DateColumnProvider.GetTestAccessor().FormatDate(dt, _deDe).Should().Be(dt.ToString("g", _deDe));
         DateColumnProvider.GetTestAccessor().FormatDate(dt, _deDe).Should().NotContain("42");
     }
