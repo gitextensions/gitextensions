@@ -83,37 +83,19 @@ internal sealed class TemporaryFileLabels
         // these saturated colours a lot in light mode and even more on the
         // selection highlight. The markers only need to stay recognisable,
         // so keep the palette as is on a light background and blend towards
-        // white on a selected row / dark background instead.
-        double luminance = RelativeLuminance(backColor);
-        int saturation = Math.Max(backColor.R, Math.Max(backColor.G, backColor.B))
-            - Math.Min(backColor.R, Math.Min(backColor.G, backColor.B));
-        if (saturation > 30 && luminance is > 0.03 and < 0.75)
+        // white on a selected row / dark background instead, using the
+        // Theming helpers for the calculations.
+        HslColor backHsl = new(backColor);
+        if (backHsl.S > 0.25 && backHsl.L is > 0.15 and < 0.75)
         {
             // Selection highlight (or inactive selection): towards white,
             // but only partway — 0.65 washed the colours out (too bright).
-            return BlendTowardsWhite(color, 0.42);
+            return ColorHelper.Lerp(color, Color.White, 0.42f);
         }
 
-        return luminance < 0.1
-            ? BlendTowardsWhite(color, 0.35)
+        return backHsl.L < 0.35
+            ? ColorHelper.Lerp(color, Color.White, 0.35f)
             : color;
-
-        static Color BlendTowardsWhite(Color color, double amount) => Color.FromArgb(
-            color.A,
-            (int)(color.R + ((255 - color.R) * amount)),
-            (int)(color.G + ((255 - color.G) * amount)),
-            (int)(color.B + ((255 - color.B) * amount)));
-
-        static double RelativeLuminance(Color color)
-        {
-            static double Linearize(int channel)
-            {
-                double value = channel / 255.0;
-                return value <= 0.03928 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
-            }
-
-            return (0.2126 * Linearize(color.R)) + (0.7152 * Linearize(color.G)) + (0.0722 * Linearize(color.B));
-        }
     }
 
     /// <summary>
@@ -145,7 +127,14 @@ internal sealed class TemporaryFileLabels
 
         static Bitmap CreateIcon(Color color)
         {
-            Bitmap icon = new(Images.Tag);
+            // Tag.png is indexed; SetPixel does not work on indexed bitmaps,
+            // so draw it into a 32bpp ARGB bitmap first.
+            Bitmap icon = new(Images.Tag.Width, Images.Tag.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Graphics graphics = Graphics.FromImage(icon))
+            {
+                graphics.DrawImage(Images.Tag, 0, 0);
+            }
+
             for (int y = 0; y < icon.Height; y++)
             {
                 for (int x = 0; x < icon.Width; x++)
