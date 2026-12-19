@@ -193,7 +193,7 @@ public sealed class IndexWatcher : IDisposable
                 if (hashAtReset is null && captureCount == 0)
                 {
                     // The capture raced with the rewrite and stored null, so re-capture the now-stable index
-                    CaptureIndexContentHash();
+                    CaptureIndexContentHash(requireUnchangedSinceReset: false);
                     capture = _indexContentHashCapture;
                     hashIsPostChange = true;
                 }
@@ -237,7 +237,7 @@ public sealed class IndexWatcher : IDisposable
             _lastResetUtc = DateTime.UtcNow - _fileTimeGranularity;
             RefreshWatcher();
             IndexChanged = false;
-            CaptureIndexContentHash();
+            CaptureIndexContentHash(requireUnchangedSinceReset: true);
         }
     }
 
@@ -260,7 +260,8 @@ public sealed class IndexWatcher : IDisposable
     /// <summary>
     ///  Reads the <see cref="GetIndexContentHash"/> of the index in the background, if the index is not changed meanwhile.
     /// </summary>
-    private void CaptureIndexContentHash()
+    /// <param name="requireUnchangedSinceReset">Do not capture an index which has been written since <see cref="_lastResetUtc"/>.</param>
+    private void CaptureIndexContentHash(bool requireUnchangedSinceReset)
     {
         _indexContentHashAtReset = null;
         _indexContentHashCapture = null;
@@ -276,6 +277,14 @@ public sealed class IndexWatcher : IDisposable
         // So a change made after the reset but before the hash is read is not taken for the state at the reset, but is still reported.
         IndexFileState? stateAtReset = GetIndexFileState(indexPath);
         if (stateAtReset is null)
+        {
+            return;
+        }
+
+        // A change written after the reset cutoff but before the file system data has been read would be taken for the state at the reset,
+        // and its notification, blocked by _syncRoot meanwhile, would compare equal and be swallowed. The pre-change hash is not available,
+        // so do not capture a baseline then: the notifications are handled by the time check only, i.e. reported conservatively.
+        if (requireUnchangedSinceReset && stateAtReset.Value.LastWriteTimeUtc >= _lastResetUtc)
         {
             return;
         }

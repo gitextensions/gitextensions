@@ -161,6 +161,31 @@ public sealed class IndexWatcherContentTests
         }
     }
 
+    [Test]
+    public void Notification_should_report_a_change_written_after_the_reset_cutoff_but_before_the_baseline_has_been_read()
+    {
+        using GitModuleTestHelper repo = new();
+        repo.CreateRepoFile(FileA, "a");
+        repo.Module.GitExecutable.GetOutput("add a.txt");
+        repo.Module.GitExecutable.GetOutput("commit -m initial");
+        IGitUICommandsSource uiCommandsSource = Substitute.For<IGitUICommandsSource>();
+        uiCommandsSource.UICommands.Module.Returns(repo.Module);
+        using IndexWatcher indexWatcher = new(uiCommandsSource);
+        IndexWatcher.TestAccessor accessor = indexWatcher.GetTestAccessor();
+        string indexPath = Path.Join(repo.Module.WorkingDirGitDir, "index");
+
+        // A concurrent "git add" lands between the reset cutoff and the read of the baseline, so the baseline would contain the change
+        repo.CreateRepoFile("b.txt", "b");
+        repo.Module.GitExecutable.GetOutput("add b.txt");
+        File.SetLastWriteTimeUtc(indexPath, DateTime.UtcNow.AddMinutes(1));
+
+        indexWatcher.Reset();
+
+        // Its notification, delivered after Reset, must not compare equal to a baseline which already contains the change
+        accessor.RaiseIndexChanged();
+        accessor.IsIndexChanged.Should().BeTrue("the change has been made after the reset cutoff");
+    }
+
     private sealed record SelfInducedIndexRewrite(GitModuleTestHelper Repo, string File, IndexWatcher IndexWatcher, IndexWatcher.TestAccessor Accessor);
 
     private static SelfInducedIndexRewrite CreateSelfInducedIndexRewrite()
@@ -175,6 +200,8 @@ public sealed class IndexWatcherContentTests
         IndexWatcher.TestAccessor accessor = indexWatcher.GetTestAccessor();
         string indexPath = Path.Join(repo.Module.WorkingDirGitDir, "index");
 
+        // The index must have been written before the reset cutoff, else no baseline is captured
+        File.SetLastWriteTimeUtc(indexPath, DateTime.UtcNow.AddMinutes(-1));
         indexWatcher.Reset();
         accessor.WaitForIndexContentHashAtReset(TimeSpan.FromSeconds(10)).Should().BeTrue();
 
