@@ -459,6 +459,8 @@ public class CommitMessageManagerTests
     [TestCase("", "", null)]
     [TestCase("", "auto", null)]
     [TestCase("auto", ";", null)]
+    [TestCase("  ", ";", ";")]
+    [TestCase("", "  ", null)]
     public void GetConfiguredCommentString_should_prefer_commentString_and_fall_back_to_commentChar(string commentString, string commentChar, string? expected)
     {
         IGitModule module = Substitute.For<IGitModule>();

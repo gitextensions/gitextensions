@@ -198,12 +198,12 @@ public sealed class CommitMessageManager : ICommitMessageManager
     {
         // GetEffectiveSetting returns an empty string (not null) if the setting is not set
         string commentString = module.GetEffectiveSetting("core.commentstring");
-        if (string.IsNullOrEmpty(commentString))
+        if (string.IsNullOrWhiteSpace(commentString))
         {
             commentString = module.GetEffectiveSetting("core.commentchar");
         }
 
-        return string.IsNullOrEmpty(commentString) || commentString == "auto" ? null : commentString;
+        return string.IsNullOrWhiteSpace(commentString) || commentString == "auto" ? null : commentString;
     }
 
     private static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
