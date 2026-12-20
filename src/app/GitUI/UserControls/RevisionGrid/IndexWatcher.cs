@@ -30,10 +30,20 @@ public sealed class IndexWatcher : IDisposable
         _uICommandsSource.UICommandsChanged += OnUICommandsChanged;
         GitIndexWatcher = new FileSystemWatcher();
         RefsWatcher = new FileSystemWatcher();
+        WorktreesWatcher = new FileSystemWatcher();
+        WorktreesDirectoryWatcher = new FileSystemWatcher();
 
         GitIndexWatcher.Changed += fileSystemWatcher_Changed;
         GitIndexWatcher.Renamed += fileSystemWatcher_Renamed;
         RefsWatcher.Changed += fileSystemWatcher_Changed;
+        WorktreesWatcher.Changed += worktreesWatcher_Changed;
+        WorktreesWatcher.Created += worktreesWatcher_Changed;
+        WorktreesWatcher.Deleted += worktreesWatcher_Changed;
+        WorktreesWatcher.Renamed += worktreesWatcher_Changed;
+        WorktreesWatcher.Error += worktreesWatcher_Error;
+        WorktreesDirectoryWatcher.Created += fileSystemWatcher_Changed;
+        WorktreesDirectoryWatcher.Deleted += fileSystemWatcher_Changed;
+        WorktreesDirectoryWatcher.Renamed += fileSystemWatcher_Changed;
     }
 
     private void OnUICommandsChanged(object? sender, GitUICommandsChangedEventArgs e)
@@ -47,6 +57,9 @@ public sealed class IndexWatcher : IDisposable
         {
             GitIndexWatcher.EnableRaisingEvents = false;
             RefsWatcher.EnableRaisingEvents = false;
+            WorktreesWatcher.EnableRaisingEvents = false;
+            WorktreesDirectoryWatcher.EnableRaisingEvents = false;
+            _worktreesPath = null;
         }
         else
         {
@@ -65,10 +78,31 @@ public sealed class IndexWatcher : IDisposable
                 RefsWatcher.Path = Path.Join(Module.GitCommonDirectory, "refs");
                 RefsWatcher.IncludeSubdirectories = true;
                 RefsWatcher.EnableRaisingEvents = _enabled;
+
+                // "worktrees" is created by the first "git worktree add" and deleted with the last worktree,
+                // so its creation is watched in its parent. Both watchers are started by the IndexChanged setter.
+                // In a linked worktree, the HEAD of the main worktree is watched there too.
+                _worktreesPath = null;
+                WorktreesDirectoryWatcher.EnableRaisingEvents = false;
+                WorktreesDirectoryWatcher.Path = Module.GitCommonDirectory;
+                WorktreesDirectoryWatcher.Filters.Clear();
+                WorktreesDirectoryWatcher.Filters.Add("worktrees");
+                if (_gitDirPath != Module.GitCommonDirectory)
+                {
+                    WorktreesDirectoryWatcher.Filters.Add("HEAD");
+                }
+
+                WorktreesDirectoryWatcher.NotifyFilter = NotifyFilters.DirectoryName | NotifyFilters.FileName;
+                WorktreesDirectoryWatcher.IncludeSubdirectories = false;
+                WorktreesWatcher.EnableRaisingEvents = false;
+                WorktreesWatcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite;
+                WorktreesWatcher.IncludeSubdirectories = true;
+                _worktreesPath = Path.Join(Module.GitCommonDirectory, "worktrees");
             }
             catch
             {
                 _enabled = false;
+                _worktreesPath = null;
             }
         }
     }
@@ -76,7 +110,7 @@ public sealed class IndexWatcher : IDisposable
     private bool _indexChanged;
 
     /// <summary>
-    ///  Gets whether the index or any ref has changed since the last <see cref="Reset"/>.
+    ///  Gets whether the index, any ref or any linked worktree has changed since the last <see cref="Reset"/>.
     /// </summary>
     public bool IndexChanged
     {
@@ -107,17 +141,50 @@ public sealed class IndexWatcher : IDisposable
                 GitIndexWatcher.EnableRaisingEvents = false;
             }
 
+            // Restarted by each Reset() after a change, so that a recreated "worktrees" directory is watched, not the deleted one.
+            string? worktreesPath = _worktreesPath;
+            bool watchWorktrees = !IndexChanged && worktreesPath is not null;
+            try
+            {
+                WorktreesDirectoryWatcher.EnableRaisingEvents = watchWorktrees;
+            }
+            catch
+            {
+                WorktreesDirectoryWatcher.EnableRaisingEvents = false;
+            }
+
+            try
+            {
+                _worktreesExisted = watchWorktrees && Directory.Exists(worktreesPath);
+                if (_worktreesExisted)
+                {
+                    WorktreesWatcher.Path = worktreesPath!;
+                }
+
+                WorktreesWatcher.EnableRaisingEvents = _worktreesExisted;
+            }
+            catch
+            {
+                // E.g. deleted meanwhile, which WorktreesDirectoryWatcher reports
+                WorktreesWatcher.EnableRaisingEvents = false;
+            }
+
             Changed?.Invoke(this, new IndexChangedEventArgs(IndexChanged));
         }
     }
 
     private bool _enabled;
     private string? _gitDirPath;
+    private string? _worktreesPath;
+    private bool _worktreesExisted;
+    private bool _disposed;
     private static readonly TimeSpan _fileTimeGranularity = TimeSpan.FromMilliseconds(20);
     private static readonly DateTime _missingFileTimeUtc = DateTime.FromFileTimeUtc(0);
     private DateTime _lastResetUtc;
     private FileSystemWatcher GitIndexWatcher { get; }
     private FileSystemWatcher RefsWatcher { get; }
+    private FileSystemWatcher WorktreesWatcher { get; }
+    private FileSystemWatcher WorktreesDirectoryWatcher { get; }
 
     private void fileSystemWatcher_Changed(object sender, FileSystemEventArgs e)
     {
@@ -135,7 +202,7 @@ public sealed class IndexWatcher : IDisposable
         // Compare and set atomically with Reset(), else a stale notification can set the state after Reset() cleared it.
         lock (_syncRoot)
         {
-            if (lastWriteTimeUtc < _lastResetUtc)
+            if (_disposed || lastWriteTimeUtc < _lastResetUtc)
             {
                 return;
             }
@@ -153,6 +220,47 @@ public sealed class IndexWatcher : IDisposable
         {
             fileSystemWatcher_Changed(sender, e);
         }
+    }
+
+    private void worktreesWatcher_Changed(object sender, FileSystemEventArgs e)
+    {
+        if (IsWorktreeChange(e.ChangeType, e.Name))
+        {
+            fileSystemWatcher_Changed(sender, e);
+        }
+    }
+
+    private void worktreesWatcher_Error(object sender, ErrorEventArgs e)
+    {
+        // The "worktrees" directory has been deleted or events have been lost.
+        lock (_syncRoot)
+        {
+            if (!_disposed)
+            {
+                IndexChanged = true;
+            }
+        }
+    }
+
+    /// <summary>
+    ///  Gets whether a notification for <paramref name="name"/> (relative to "worktrees") is a change of the list of worktrees
+    ///  or of the HEAD, lock or path of one, not one of the files which change while a worktree is used, like "index" or "logs/HEAD".
+    /// </summary>
+    private static bool IsWorktreeChange(WatcherChangeTypes changeType, string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return false;
+        }
+
+        int separator = name.IndexOfAny(['\\', '/']);
+        if (separator < 0)
+        {
+            // A worktree has been added or removed. "Changed" is raised for its directory whenever any file in it is written.
+            return changeType != WatcherChangeTypes.Changed;
+        }
+
+        return name.AsSpan(separator + 1) is "HEAD" or "locked" or "gitdir";
     }
 
     /// <summary>
@@ -200,6 +308,8 @@ public sealed class IndexWatcher : IDisposable
             ++_generation;
             GitIndexWatcher.EnableRaisingEvents = false;
             RefsWatcher.EnableRaisingEvents = false;
+            WorktreesWatcher.EnableRaisingEvents = false;
+            WorktreesDirectoryWatcher.EnableRaisingEvents = false;
             IndexChanged = false;
         }
     }
@@ -215,7 +325,7 @@ public sealed class IndexWatcher : IDisposable
     }
 
     /// <summary>
-    ///  Marks the index as changed if the index or a ref has been modified since the last <see cref="Reset"/>
+    ///  Marks the index as changed if the index, a ref or a linked worktree has been modified since the last <see cref="Reset"/>
     ///  in a WSL repo, where the <see cref="FileSystemWatcher"/>s may not report changes
     ///  (https://github.com/microsoft/WSL/issues/4581).
     /// </summary>
@@ -228,6 +338,7 @@ public sealed class IndexWatcher : IDisposable
         string gitDirPath;
         DateTime watchedSinceUtc;
         int generation;
+        bool worktreesExisted;
         lock (_syncRoot)
         {
             if (!_enabled || _indexChanged || _gitDirPath is null || !PathUtil.IsWslPath(_gitDirPath))
@@ -238,9 +349,10 @@ public sealed class IndexWatcher : IDisposable
             gitDirPath = _gitDirPath;
             watchedSinceUtc = _watchedSinceUtc;
             generation = _generation;
+            worktreesExisted = _worktreesExisted;
         }
 
-        if (!HasChangedSince(gitDirPath, Module.GitCommonDirectory, watchedSinceUtc))
+        if (!HasChangedSince(gitDirPath, Module.GitCommonDirectory, watchedSinceUtc, worktreesExisted))
         {
             return;
         }
@@ -256,12 +368,13 @@ public sealed class IndexWatcher : IDisposable
         }
     }
 
-    private static bool HasChangedSince(string gitDirPath, string gitCommonDirPath, DateTime sinceUtc)
+    private static bool HasChangedSince(string gitDirPath, string gitCommonDirPath, DateTime sinceUtc, bool worktreesExisted)
     {
         try
         {
             if (File.GetLastWriteTimeUtc(Path.Join(gitDirPath, "index")) > sinceUtc
                 || File.GetLastWriteTimeUtc(Path.Join(gitDirPath, "HEAD")) > sinceUtc
+                || File.GetLastWriteTimeUtc(Path.Join(gitCommonDirPath, "HEAD")) > sinceUtc
                 || File.GetLastWriteTimeUtc(Path.Join(gitCommonDirPath, "packed-refs")) > sinceUtc)
             {
                 return true;
@@ -270,9 +383,26 @@ public sealed class IndexWatcher : IDisposable
             // Git updates a loose ref by renaming "<ref>.lock" over it, which updates the time of the containing directory,
             // so the directories need to be checked only, not the probably many ref files.
             string refsPath = Path.Join(gitCommonDirPath, "refs");
-            return Directory.GetLastWriteTimeUtc(refsPath) > sinceUtc
+            if (Directory.GetLastWriteTimeUtc(refsPath) > sinceUtc
                 || Directory.EnumerateDirectories(refsPath, "*", SearchOption.AllDirectories)
-                    .Any(directory => Directory.GetLastWriteTimeUtc(directory) > sinceUtc);
+                    .Any(directory => Directory.GetLastWriteTimeUtc(directory) > sinceUtc))
+            {
+                return true;
+            }
+
+            // A worktree added or removed updates the time of "worktrees", which is deleted with the last worktree.
+            // The directory of a worktree changes whenever it is used, so check the files only (a deleted "locked" file is not detected).
+            string worktreesPath = Path.Join(gitCommonDirPath, "worktrees");
+            if (!Directory.Exists(worktreesPath))
+            {
+                return worktreesExisted;
+            }
+
+            return Directory.GetLastWriteTimeUtc(worktreesPath) > sinceUtc
+                || Directory.EnumerateDirectories(worktreesPath)
+                    .Any(worktree => File.GetLastWriteTimeUtc(Path.Join(worktree, "HEAD")) > sinceUtc
+                        || File.GetLastWriteTimeUtc(Path.Join(worktree, "locked")) > sinceUtc
+                        || File.GetLastWriteTimeUtc(Path.Join(worktree, "gitdir")) > sinceUtc);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -282,18 +412,32 @@ public sealed class IndexWatcher : IDisposable
 
     public void Dispose()
     {
+        // Under the lock, so that a notification being handled does not use the watchers meanwhile.
         lock (_syncRoot)
         {
             _enabled = false;
-        }
+            _disposed = true;
 
-        GitIndexWatcher.EnableRaisingEvents = false;
-        RefsWatcher.EnableRaisingEvents = false;
-        GitIndexWatcher.Changed -= fileSystemWatcher_Changed;
-        GitIndexWatcher.Renamed -= fileSystemWatcher_Renamed;
-        RefsWatcher.Changed -= fileSystemWatcher_Changed;
-        GitIndexWatcher.Dispose();
-        RefsWatcher.Dispose();
+            GitIndexWatcher.EnableRaisingEvents = false;
+            RefsWatcher.EnableRaisingEvents = false;
+            WorktreesWatcher.EnableRaisingEvents = false;
+            WorktreesDirectoryWatcher.EnableRaisingEvents = false;
+            GitIndexWatcher.Changed -= fileSystemWatcher_Changed;
+            GitIndexWatcher.Renamed -= fileSystemWatcher_Renamed;
+            RefsWatcher.Changed -= fileSystemWatcher_Changed;
+            WorktreesWatcher.Changed -= worktreesWatcher_Changed;
+            WorktreesWatcher.Created -= worktreesWatcher_Changed;
+            WorktreesWatcher.Deleted -= worktreesWatcher_Changed;
+            WorktreesWatcher.Renamed -= worktreesWatcher_Changed;
+            WorktreesWatcher.Error -= worktreesWatcher_Error;
+            WorktreesDirectoryWatcher.Created -= fileSystemWatcher_Changed;
+            WorktreesDirectoryWatcher.Deleted -= fileSystemWatcher_Changed;
+            WorktreesDirectoryWatcher.Renamed -= fileSystemWatcher_Changed;
+            GitIndexWatcher.Dispose();
+            RefsWatcher.Dispose();
+            WorktreesWatcher.Dispose();
+            WorktreesDirectoryWatcher.Dispose();
+        }
     }
 
     internal TestAccessor GetTestAccessor() => new(this);
@@ -302,8 +446,14 @@ public sealed class IndexWatcher : IDisposable
     {
         public DateTime LastResetUtc => indexWatcher._lastResetUtc;
 
-        public static bool HasChangedSince(string gitDirPath, string gitCommonDirPath, DateTime sinceUtc)
-            => IndexWatcher.HasChangedSince(gitDirPath, gitCommonDirPath, sinceUtc);
+        public static bool HasChangedSince(string gitDirPath, string gitCommonDirPath, DateTime sinceUtc, bool worktreesExisted = false)
+            => IndexWatcher.HasChangedSince(gitDirPath, gitCommonDirPath, sinceUtc, worktreesExisted);
+
+        public static bool IsWorktreeChange(WatcherChangeTypes changeType, string? name)
+            => IndexWatcher.IsWorktreeChange(changeType, name);
+
+        public void RaiseWorktreesError()
+            => indexWatcher.worktreesWatcher_Error(indexWatcher, new ErrorEventArgs(new IOException()));
 
         public void RaiseChanged(string fullPath)
             => indexWatcher.fileSystemWatcher_Changed(indexWatcher, new FileSystemEventArgs(WatcherChangeTypes.Changed, Path.GetDirectoryName(fullPath)!, Path.GetFileName(fullPath)));
