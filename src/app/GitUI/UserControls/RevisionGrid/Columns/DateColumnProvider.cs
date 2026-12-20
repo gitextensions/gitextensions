@@ -88,7 +88,7 @@ internal sealed partial class DateColumnProvider : ColumnProvider
             : OmittedSecondsDateColumnFormat;
     }
 
-    [GeneratedRegex(@"[:.]?s{1,2}")]
+    [GeneratedRegex(@"[\p{P}\p{Zs}]?s{1,2}")]
     private static partial Regex SecondsRegex();
 
     public override bool TryGetToolTip(DataGridViewCellMouseEventArgs e, GitRevision revision, [NotNullWhen(returnValue: true)] out string? toolTip)
