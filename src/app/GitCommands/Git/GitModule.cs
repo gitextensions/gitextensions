@@ -529,7 +529,6 @@ public sealed partial class GitModule : IGitModule
 
     public bool HandleConflictSelectSide(string fileName, string side, out string errorMessage)
     {
-        Directory.SetCurrentDirectory(WorkingDir);
         GitArgumentBuilder args = new("checkout-index")
         {
             "-f",
@@ -570,8 +569,6 @@ public sealed partial class GitModule : IGitModule
 
     public bool HandleConflictsSaveSide(string fileName, string saveAsFileName, string side)
     {
-        Directory.SetCurrentDirectory(WorkingDir);
-
         GitArgumentBuilder args = new("checkout-index")
         {
             $"--stage={GetSide(side)}",
@@ -598,7 +595,8 @@ public sealed partial class GitModule : IGitModule
             return false;
         }
 
-        string temporaryFileName = splitResult[0].Trim();
+        // checkout-index --temp writes the file to, and reports it relative to, the working directory
+        string temporaryFileName = Path.Combine(WorkingDir, splitResult[0].Trim());
 
         if (!File.Exists(temporaryFileName))
         {
@@ -676,8 +674,6 @@ public sealed partial class GitModule : IGitModule
 
     public (string? BaseFile, string? LocalFile, string? RemoteFile) CheckoutConflictedFiles(ConflictData unmergedData)
     {
-        Directory.SetCurrentDirectory(WorkingDir);
-
         int processId = Environment.ProcessId;
         string? baseFile = CheckoutPart(1, "BASE", unmergedData.Base.Filename);
         string? localFile = CheckoutPart(2, "LOCAL", unmergedData.Local.Filename);
@@ -687,7 +683,7 @@ public sealed partial class GitModule : IGitModule
 
         string? CheckoutPart(int part, string side, string? unmerged)
         {
-            string fileName = GetConflictPartFileName(unmergedData.Filename, side, processId);
+            string fileName = Path.Combine(WorkingDir, GetConflictPartFileName(unmergedData.Filename, side, processId));
 
             if (unmerged is not null)
             {
@@ -704,7 +700,7 @@ public sealed partial class GitModule : IGitModule
 
                 string tempFile = Path.Combine(WorkingDir, output.SubstringUntil('\t'));
 
-                fileName = FindAvailableFileName(Path.Combine(WorkingDir, fileName));
+                fileName = FindAvailableFileName(fileName);
 
                 try
                 {

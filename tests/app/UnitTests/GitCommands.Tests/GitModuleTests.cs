@@ -53,64 +53,87 @@ public sealed partial class GitModuleTests
     [Test]
     public async Task CheckoutConflictedFiles_should_write_sides_next_to_file_with_extension_kept()
     {
-        string originalDirectory = Directory.GetCurrentDirectory();
         using GitModuleTestHelper helper = new();
         GitModule module = helper.Module;
+        await CreateConflictsAsync(helper);
+
+        string processId = Environment.ProcessId.ToString();
+
+        ConflictData conflict = await module.GetConflictAsync("dir/file.cs");
+        (string? baseFile, string? localFile, string? remoteFile) = module.CheckoutConflictedFiles(conflict);
+
+        string expectedBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}.cs");
+        string expectedLocalFile = Path.Combine(module.WorkingDir, $"dir/file_LOCAL_{processId}.cs");
+        string expectedRemoteFile = Path.Combine(module.WorkingDir, $"dir/file_REMOTE_{processId}.cs");
+        baseFile.Should().Be(expectedBaseFile);
+        localFile.Should().Be(expectedLocalFile);
+        remoteFile.Should().Be(expectedRemoteFile);
+        (await File.ReadAllTextAsync(expectedBaseFile)).Should().Be("base");
+        (await File.ReadAllTextAsync(expectedLocalFile)).Should().Be("ours");
+        (await File.ReadAllTextAsync(expectedRemoteFile)).Should().Be("theirs");
+
+        // the files still exist, so a second checkout must not overwrite them
+        string expectedSecondBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}_1.cs");
+        (string? baseFile2, _, _) = module.CheckoutConflictedFiles(conflict);
+        baseFile2.Should().Be(expectedSecondBaseFile);
+        (await File.ReadAllTextAsync(expectedSecondBaseFile)).Should().Be("base");
+
+        // add/add conflict: no base side
+        ConflictData addAddConflict = await module.GetConflictAsync("new.txt");
+        (string? noBaseFile, string? addedLocalFile, _) = module.CheckoutConflictedFiles(addAddConflict);
+        noBaseFile.Should().BeNull();
+        addedLocalFile.Should().Be(Path.Combine(module.WorkingDir, $"new_LOCAL_{processId}.txt"));
+    }
+
+    [Test]
+    public async Task Conflict_handling_should_not_change_the_current_directory()
+    {
+        // The process current directory pins the repository, which then cannot be deleted (#4225)
+        string currentDirectory = Directory.GetCurrentDirectory();
+        using GitModuleTestHelper helper = new();
+        GitModule module = helper.Module;
+        string saveAs = Path.Combine(helper.TemporaryPath, "file_REMOTE.cs");
         try
         {
-            // base: file.cs exists; both branches change it; both branches add new.txt (no base)
-            helper.CreateRepoFile("dir", "file.cs", "base");
-            Run("add .");
-            Run("commit -m base");
-            string mainBranch = module.GetSelectedBranch();
+            await CreateConflictsAsync(helper);
 
-            Run("checkout -b other");
-            helper.CreateRepoFile("dir", "file.cs", "theirs");
-            helper.CreateRepoFile("new.txt", "theirs");
-            Run("add .");
-            Run("commit -m theirs");
+            module.HandleConflictsSaveSide("dir/file.cs", saveAs, "REMOTE").Should().BeTrue();
+            (await File.ReadAllTextAsync(saveAs)).Should().Be("theirs");
+            module.CheckoutConflictedFiles(await module.GetConflictAsync("dir/file.cs")).LocalFile.Should().NotBeNull();
+            module.HandleConflictSelectSide("dir/file.cs", "LOCAL", out _).Should().BeTrue();
 
-            Run($"checkout {mainBranch}");
-            helper.CreateRepoFile("dir", "file.cs", "ours");
-            helper.CreateRepoFile("new.txt", "ours");
-            Run("add .");
-            Run("commit -m ours");
-
-            await module.GitExecutable.ExecuteAsync("merge other", throwOnErrorExit: false);
-
-            string processId = Environment.ProcessId.ToString();
-
-            ConflictData conflict = await module.GetConflictAsync("dir/file.cs");
-            (string? baseFile, string? localFile, string? remoteFile) = module.CheckoutConflictedFiles(conflict);
-
-            string expectedBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}.cs");
-            string expectedLocalFile = Path.Combine(module.WorkingDir, $"dir/file_LOCAL_{processId}.cs");
-            string expectedRemoteFile = Path.Combine(module.WorkingDir, $"dir/file_REMOTE_{processId}.cs");
-            baseFile.Should().Be(expectedBaseFile);
-            localFile.Should().Be(expectedLocalFile);
-            remoteFile.Should().Be(expectedRemoteFile);
-            (await File.ReadAllTextAsync(expectedBaseFile)).Should().Be("base");
-            (await File.ReadAllTextAsync(expectedLocalFile)).Should().Be("ours");
-            (await File.ReadAllTextAsync(expectedRemoteFile)).Should().Be("theirs");
-
-            // the files still exist, so a second checkout must not overwrite them
-            string expectedSecondBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}_1.cs");
-            (string? baseFile2, _, _) = module.CheckoutConflictedFiles(conflict);
-            baseFile2.Should().Be(expectedSecondBaseFile);
-            (await File.ReadAllTextAsync(expectedSecondBaseFile)).Should().Be("base");
-
-            // add/add conflict: no base side
-            ConflictData addAddConflict = await module.GetConflictAsync("new.txt");
-            (string? noBaseFile, string? addedLocalFile, _) = module.CheckoutConflictedFiles(addAddConflict);
-            noBaseFile.Should().BeNull();
-            addedLocalFile.Should().Be(Path.Combine(module.WorkingDir, $"new_LOCAL_{processId}.txt"));
+            Directory.GetCurrentDirectory().Should().Be(currentDirectory);
         }
         finally
         {
-            Directory.SetCurrentDirectory(originalDirectory);
+            Directory.SetCurrentDirectory(currentDirectory);
         }
+    }
 
-        return;
+    /// <summary>
+    ///  Creates a conflicted merge: dir/file.cs (base/ours/theirs) and new.txt (added on both sides, no base).
+    /// </summary>
+    private static async Task CreateConflictsAsync(GitModuleTestHelper helper)
+    {
+        GitModule module = helper.Module;
+        helper.CreateRepoFile("dir", "file.cs", "base");
+        Run("add .");
+        Run("commit -m base");
+        string mainBranch = module.GetSelectedBranch();
+
+        Run("checkout -b other");
+        helper.CreateRepoFile("dir", "file.cs", "theirs");
+        helper.CreateRepoFile("new.txt", "theirs");
+        Run("add .");
+        Run("commit -m theirs");
+
+        Run($"checkout {mainBranch}");
+        helper.CreateRepoFile("dir", "file.cs", "ours");
+        helper.CreateRepoFile("new.txt", "ours");
+        Run("add .");
+        Run("commit -m ours");
+
+        await module.GitExecutable.ExecuteAsync("merge other", throwOnErrorExit: false);
 
         void Run(string arguments) => module.GitExecutable.GetOutput(arguments);
     }
@@ -784,8 +807,6 @@ public sealed partial class GitModuleTests
     [TestCase("REMOTE", "3")]
     public void HandleConflictSelectSide_should_return_true_and_empty_error_on_success(string side, string stage)
     {
-        // HandleConflictSelectSide's first line is Directory.SetCurrentDirectory(WorkingDir), which
-        // throws for the fixture's default empty WorkingDir - a real directory is needed here.
         GitModule gitModule = GetGitModuleWithExecutable(_executable, path: Path.GetTempPath());
 
         using IDisposable checkoutIndex = _executable.StageOutput($"checkout-index -f --stage={stage} -- \"file.txt\"", "");
