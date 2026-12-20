@@ -82,7 +82,16 @@ public static class PuttyHelpers
         {
             // NOTE we leave the process to dangle here
             IProcess process = pageantExecutable.Start();
-            process.WaitForInputIdle();
+
+            try
+            {
+                process.WaitForInputIdle();
+            }
+            catch (InvalidOperationException)
+            {
+                // The agent exited before it became idle (or has no message loop), so there is nothing to wait for.
+                // Carry on, so that key loading reports the actual problem instead of crashing with a generic error.
+            }
         }
 
         string? sshKeyFile = sshKeyFileLoader();
