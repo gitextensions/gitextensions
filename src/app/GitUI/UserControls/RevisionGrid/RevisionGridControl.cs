@@ -141,6 +141,9 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     private readonly CancellationTokenSequence _customDiffToolsSequence = new();
     private readonly CancellationTokenSequence _refreshRevisionsSequence = new();
 
+    // Cancellation must not race with a background write into the grid owned by the next load.
+    private readonly Lock _revisionLoadLock = new();
+
     /// <summary>
     /// The set of ref names that are ambiguous.
     /// Any refs present in this collection should be displayed using their full name.
@@ -355,7 +358,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     internal void CancelBackgroundTasks()
     {
         _customDiffToolsSequence.CancelCurrent();
-        _refreshRevisionsSequence.CancelCurrent();
+        CancelRefreshRevisions();
         _gridView.CancelBackgroundTasks();
     }
 
@@ -983,14 +986,17 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         // Note: unlike CancelBackgroundTasks() this must not cancel _customDiffToolsSequence,
         // that would leave the custom difftool menu unpopulated.
-        _refreshRevisionsSequence.CancelCurrent();
+        lock (_revisionLoadLock)
+        {
+            _refreshRevisionsSequence.CancelCurrent();
+            _gridView.MarkAsDataLoadingCancelled();
+        }
 
         // Stop the superseded reader from feeding revisions into the grid.
         _revisionSubscription?.Dispose();
         _revisionSubscription = null;
 
         _isRefreshingRevisions = false;
-        _gridView.MarkAsDataLoadingCancelled();
     }
 
     /// <summary>
@@ -1008,10 +1014,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             return;
         }
 
-        if (_isRefreshingRevisions)
-        {
-            CancelRefreshRevisions();
-        }
+        // Grid selection can still be completing after the revision reader has finished.
+        CancelRefreshRevisions();
 
         // The synchronous part below pumps messages (Refresh(), Focus(), FilterChanged, ...) and must not be
         // re-entered. This preserves the re-entrancy protection which the _isRefreshingRevisions latch used to
@@ -1131,36 +1135,39 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
                 ThreadHelper.FileAndForget(() => IndexWatcher.ResetAsync(capturedModule, cancellationToken));
 
-                // If the current checkout (HEAD) is changed, don't get the currently selected rows,
-                // select the new current checkout instead.
-                CurrentCheckout = currentCheckout.Value;
-                if (CurrentCheckout != previousCheckout)
-                {
-                    currentlySelectedObjectIds = CurrentCheckout.IsZero
-                        ? null
-                        : new List<ObjectId> { CurrentCheckout };
-                }
+                ObjectId checkout = currentCheckout.Value;
+                IReadOnlyList<IGitRef> unfilteredRefs = getUnfilteredRefs.Value;
+                IGitRef? selectedHead = headRef.Value;
 
                 // Exclude the 'stash' ref, it is specially handled when stashes are shown
                 refsByObjectId = (showStashes
-                    ? getUnfilteredRefs.Value.Where(r => r.CompleteName != GitRefName.RefsStashPrefix)
-                    : getUnfilteredRefs.Value)
+                    ? unfilteredRefs.Where(r => r.CompleteName != GitRefName.RefsStashPrefix)
+                    : unfilteredRefs)
                     .Where(gitRef => !gitRef.ObjectId.IsZero)
                     .ToLookup(gitRef => gitRef.ObjectId);
-                cancellationToken.ThrowIfCancellationRequested();
-                ResetNavigationHistory();
-                UpdateSelectedRef(capturedModule, getUnfilteredRefs.Value, headRef.Value);
-                _gridView.ToBeSelectedObjectIds = GetToBeSelectedRevisions(CurrentCheckout, currentlySelectedObjectIds)!;
+                WithCurrentLoad(() =>
+                {
+                    // If HEAD changed, select the new checkout instead of the previous selection.
+                    CurrentCheckout = checkout;
+                    if (checkout != previousCheckout)
+                    {
+                        currentlySelectedObjectIds = checkout.IsZero
+                            ? null
+                            : new List<ObjectId> { checkout };
+                    }
 
-                _gridView._revisionGraph.OnlyFirstParent = _filterInfo.ShowOnlyFirstParent;
-                _gridView._revisionGraph.HeadId = CurrentCheckout;
+                    ResetNavigationHistory();
+                    UpdateSelectedRef(capturedModule, unfilteredRefs, selectedHead);
+                    _gridView.ToBeSelectedObjectIds = GetToBeSelectedRevisions(checkout, currentlySelectedObjectIds)!;
+                    _gridView._revisionGraph.OnlyFirstParent = _filterInfo.ShowOnlyFirstParent;
+                    _gridView._revisionGraph.HeadId = checkout;
+                });
 
                 try
                 {
                     FrozenDictionary<string, Color> remoteColors = await getRemoteColors;
 
-                    cancellationToken.ThrowIfCancellationRequested();
-                    _gridView.RemoteColors = remoteColors;
+                    WithCurrentLoad(() => _gridView.RemoteColors = remoteColors);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
@@ -1176,11 +1183,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 // Allow add revisions to the grid
                 semaphoreUpdateGrid.Release();
 
-                _superprojectCurrentCheckout = await GetSuperprojectCheckoutAsync(capturedModule, noLocks: true);
-                if (firstRevisionReceived && _superprojectCurrentCheckout is not null)
+                SuperProjectInfo? superprojectCheckout = await GetSuperprojectCheckoutAsync(capturedModule, noLocks: true);
+                WithCurrentLoad(() => _superprojectCurrentCheckout = superprojectCheckout);
+                if (firstRevisionReceived && superprojectCheckout is not null)
                 {
                     // Revision may be displayed already, explicit refresh needed
                     await this.SwitchToMainThreadAsync(cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
                     _gridView.Invalidate();
                 }
             });
@@ -1272,8 +1281,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 {
                     RevisionReader reader = new(capturedModule);
                     string pathFilter = BuildPathFilter(_filterInfo.PathFilter);
-                    cancellationToken.ThrowIfCancellationRequested();
-                    ParentsAreRewritten = _filterInfo.HasRevisionFilter;
+                    WithCurrentLoad(() => ParentsAreRewritten = _filterInfo.HasRevisionFilter);
 
                     cancellationToken.ThrowIfCancellationRequested();
                     reader.GetLog(
@@ -1292,6 +1300,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         }
         catch
         {
+            CancelRefreshRevisions();
             SetPage(new ErrorControl());
             throw;
         }
@@ -1314,8 +1323,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         string BuildPathFilter(string? path)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            FilePathByObjectId?.Clear();
+            WithCurrentLoad(() => FilePathByObjectId?.Clear());
 
             if (string.IsNullOrWhiteSpace(path))
             {
@@ -1421,7 +1429,11 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             if (!firstRevisionReceived)
             {
                 // Wait for refs,CurrentCheckout and stashes as second step
-                this.InvokeAndForget(() => ShowLoading(showSpinner: false));
+                this.InvokeAndForget(() =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ShowLoading(showSpinner: false);
+                }, cancellationToken: cancellationToken);
                 semaphoreUpdateGrid.Wait(cancellationToken);
                 semaphoreUpdateGrid.Wait(cancellationToken);
                 firstRevisionReceived = true;
@@ -1432,6 +1444,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
             foreach (GitRevision revision in revisions)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (stashesById is not null && stashesById.Count != 0)
                 {
                     if (stashesById.TryGetValue(revision.ObjectId, out GitRevision? gridStash))
@@ -1470,7 +1483,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                     // Insert artificial worktree/index just before HEAD (CurrentCheckout)
                     // If grid is filtered and HEAD not visible, insert in OnRevisionReadCompleted()
                     headIsHandled = true;
-                    _gridView.AddRange(revisionsToDisplay);
+                    AddRevisions(revisionsToDisplay);
                     revisionsToDisplay.Clear();
                     AddArtificialRevisions();
                 }
@@ -1478,7 +1491,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 revisionsToDisplay.Add(revision);
             }
 
-            _gridView.AddRange(revisionsToDisplay);
+            AddRevisions(revisionsToDisplay);
             return;
         }
 
@@ -1528,12 +1541,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             if (headParents is null)
             {
                 // Add as normal commits at current position
-                _gridView.AddRange([workTreeRev, indexRev]);
+                WithCurrentLoad(() => _gridView.AddRange([workTreeRev, indexRev]));
             }
             else
             {
                 // Insert before headParents if they are found, otherwise first.
-                _gridView.Insert(workTreeRev, indexRev, headParents);
+                WithCurrentLoad(() => _gridView.Insert(workTreeRev, indexRev, headParents));
             }
 
             return true;
@@ -1541,21 +1554,19 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         void OnRevisionReaderError(Exception exception)
         {
-            if (cancellationToken.IsCancellationRequested)
+            this.InvokeAndForget(() =>
             {
-                // This load has been cancelled and superseded. Reporting the error would cancel the load which
-                // replaced it and would replace its grid with an ErrorControl.
-                return;
-            }
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
 
-            _refreshRevisionsSequence.CancelCurrent();
+                CancelRefreshRevisions();
+                SetPage(new ErrorControl());
 
-            _gridView.MarkAsDataLoadingComplete(dataLoadId);
-            this.InvokeAndForget(() => SetPage(new ErrorControl()));
-            _isRefreshingRevisions = false;
-
-            // Rethrow the exception on the UI thread
-            ThreadHelper.FileAndForget(() => ExceptionDispatchInfo.Throw(exception));
+                // Rethrow the exception on the UI thread
+                ExceptionDispatchInfo.Throw(exception);
+            });
         }
 
         void OnRevisionReadCompleted()
@@ -1574,10 +1585,10 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                     await semaphoreUpdateGrid.WaitAsync(cancellationToken);
 
                     bool showArtificial = AddArtificialRevisions();
-                    cancellationToken.ThrowIfCancellationRequested();
-                    _gridView.LoadingCompleted(dataLoadId);
+                    WithCurrentLoad(() => _gridView.LoadingCompleted(dataLoadId));
 
                     await this.SwitchToMainThreadAsync(cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
                     if (showArtificial)
                     {
                         // There is a context to show something
@@ -1618,12 +1629,17 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 }
 
                 // All revisions are loaded (but maybe not yet the grid)
-                if (!_gridView.PendingToBeSelected &&
-
-                    // objectIds that were not selected after revisions were loaded
-                    _gridView.ToBeSelectedObjectIds.Count > 0)
+                ObjectId? notSelected = null;
+                WithCurrentLoad(() =>
                 {
-                    ObjectId notSelectedId = _gridView.ToBeSelectedObjectIds[0];
+                    if (!_gridView.PendingToBeSelected && _gridView.ToBeSelectedObjectIds.Count > 0)
+                    {
+                        notSelected = _gridView.ToBeSelectedObjectIds[0];
+                    }
+                });
+
+                if (notSelected is ObjectId notSelectedId)
+                {
                     IReadOnlyList<ObjectId>? parents = null;
 
                     // Try to reuse headParents for parents to the commit to be selected
@@ -1642,13 +1658,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                     }
 
                     // Try to select the first of the parents
-                    _gridView.SetToBeSelectedFromParents(parents);
+                    WithCurrentLoad(() => _gridView.SetToBeSelectedFromParents(parents));
                 }
 
-                cancellationToken.ThrowIfCancellationRequested();
-                _gridView.LoadingCompleted(dataLoadId);
+                WithCurrentLoad(() => _gridView.LoadingCompleted(dataLoadId));
 
                 await this.SwitchToMainThreadAsync(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
 
                 SetPage(_gridView);
 
@@ -1752,6 +1768,25 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 {
                     yield return parentId;
                 }
+            }
+        }
+
+        void AddRevisions(List<GitRevision> revisions)
+        {
+            const int batchSize = 1024;
+            for (int offset = 0; offset < revisions.Count; offset += batchSize)
+            {
+                List<GitRevision> batch = revisions.GetRange(offset, Math.Min(batchSize, revisions.Count - offset));
+                WithCurrentLoad(() => _gridView.AddRange(batch));
+            }
+        }
+
+        void WithCurrentLoad(Action action)
+        {
+            lock (_revisionLoadLock)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                action();
             }
         }
     }

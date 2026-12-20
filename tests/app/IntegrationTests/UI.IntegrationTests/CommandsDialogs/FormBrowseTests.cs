@@ -2,6 +2,7 @@
 using CommonTestUtils;
 using GitCommands;
 using GitCommands.Logging;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -177,8 +178,8 @@ public class FormBrowseTests
                 UITest.ProcessUntil(
                     "loading the revisions of the repository switched to",
                     () => revisionGrid.GetTestAccessor().IsDataLoadComplete
-                        && revisionGrid.GetRevision(otherCommit) is not null
-                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions
+                        && revisionGrid.GetRevision(otherCommit) is not null,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
@@ -205,12 +206,63 @@ public class FormBrowseTests
                 UITest.ProcessUntil(
                     "reloading the revisions",
                     () => revisionGrid.GetTestAccessor().IsDataLoadComplete
-                        && revisionGrid.GetRevision(newCommit) is not null
-                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions,
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions
+                        && revisionGrid.GetRevision(newCommit) is not null,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
+    }
+
+    [Test]
+    public void Refreshing_the_grid_should_discard_a_superseded_ref_load()
+    {
+        RunFormTest(async form =>
+        {
+            WaitForRevisionsToBeLoaded(form);
+
+            RevisionGridControl revisionGrid = form.GetTestAccessor().RevisionGrid;
+            IReadOnlyList<IGitRef> oldRefs = _referenceRepository.Module.GetRefs(RefsFilter.NoFilter);
+            using ManualResetEventSlim refsRequested = new();
+            using ManualResetEventSlim releaseRefs = new();
+
+            try
+            {
+                revisionGrid.PerformRefreshRevisions(_ =>
+                {
+                    refsRequested.Set();
+                    if (!releaseRefs.Wait(AsyncTestHelper.UnexpectedTimeout))
+                    {
+                        throw new TimeoutException("Timed out waiting to release the superseded ref load.");
+                    }
+
+                    return oldRefs;
+                });
+
+                UITest.ProcessUntil("waiting for the first ref load", () => refsRequested.IsSet, maxMilliseconds: 10_000);
+                ObjectId newCommit = ObjectId.Parse(_referenceRepository.CreateCommit("Commit while the previous refresh is blocked"));
+                form.GetTestAccessor().RefreshRevisions();
+
+                UITest.ProcessUntil(
+                    "loading the replacement refresh",
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions
+                        && revisionGrid.GetRevision(newCommit) is not null,
+                    maxMilliseconds: 10_000);
+
+                releaseRefs.Set();
+                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+
+                ((IRevisionGridInfo)revisionGrid).CurrentCheckout.Should().Be(newCommit);
+                revisionGrid.GetRevision(newCommit).Should().NotBeNull();
+                revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
+            }
+            finally
+            {
+                releaseRefs.Set();
+                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+            }
+        });
     }
 
     [TestCase("", "file.txt")]
@@ -576,7 +628,8 @@ public class FormBrowseTests
 
     private static void WaitForRevisionsToBeLoaded(FormBrowse form, [CallerMemberName] string caller = "")
     {
-        UITest.ProcessUntil($"{caller} loading revisions", () => form.GetTestAccessor().RevisionGrid.GetTestAccessor().IsDataLoadComplete, maxMilliseconds: 10_000);
+        RevisionGridControl.TestAccessor grid = form.GetTestAccessor().RevisionGrid.GetTestAccessor();
+        UITest.ProcessUntil($"{caller} loading revisions", () => grid.IsDataLoadComplete && !grid.IsRefreshingRevisions, maxMilliseconds: 10_000);
     }
 
     private static void WaitForCommitMessageContaining(FormBrowse form, string subjectFragment, [CallerMemberName] string caller = "")
