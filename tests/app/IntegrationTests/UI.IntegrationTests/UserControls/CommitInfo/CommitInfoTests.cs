@@ -448,7 +448,11 @@ public class CommitInfoTests
         {
             LastExecutedLinkUri = linkUri;
 
-            _linkFactory.ExecuteLink(linkUri, handleInternalLink, showAll);
+            // Forward only internal links; external (http/https) links would open the user's real browser.
+            if (linkUri?.StartsWith("gitext://", StringComparison.OrdinalIgnoreCase) is true)
+            {
+                _linkFactory.ExecuteLink(linkUri, handleInternalLink, showAll);
+            }
         }
     }
 }
