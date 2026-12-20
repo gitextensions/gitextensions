@@ -1,4 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using GitCommands;
 using GitExtUtils.GitUI;
 using GitUIPluginInterfaces;
@@ -6,7 +8,7 @@ using ResourceManager;
 
 namespace GitUI.UserControls.RevisionGrid.Columns;
 
-internal sealed class DateColumnProvider : ColumnProvider
+internal sealed partial class DateColumnProvider : ColumnProvider
 {
     // Culture-aware general date/time formats: "G" (default) includes seconds, "g" is its seconds-less counterpart.
     // The user opts in to "g" to keep the commit list compact (issue #11812); the full timestamp stays in the cell tooltip.
@@ -69,13 +71,25 @@ internal sealed class DateColumnProvider : ColumnProvider
             return LocalizationHelpers.GetRelativeDateString(DateTime.Now, dt, displayWeeks: false);
         }
 
-        return dt.ToString(GetDateFormat(), formatProvider);
+        return dt.ToString(GetDateFormat(formatProvider), formatProvider);
     }
 
-    private static string GetDateFormat()
+    private static string GetDateFormat(IFormatProvider? formatProvider = null)
     {
-        return AppSettings.OmitSecondsInRevisionGridDate ? OmittedSecondsDateColumnFormat : DefaultDateColumnFormat;
+        if (!AppSettings.OmitSecondsInRevisionGridDate)
+        {
+            return DefaultDateColumnFormat;
+        }
+
+        // A user-customised short time pattern (Region settings) may contain seconds: strip them with their separator.
+        DateTimeFormatInfo format = DateTimeFormatInfo.GetInstance(formatProvider);
+        return format.ShortTimePattern.Contains('s')
+            ? $"{format.ShortDatePattern} {SecondsRegex().Replace(format.ShortTimePattern, "")}"
+            : OmittedSecondsDateColumnFormat;
     }
+
+    [GeneratedRegex(@"[:.]?s{1,2}")]
+    private static partial Regex SecondsRegex();
 
     public override bool TryGetToolTip(DataGridViewCellMouseEventArgs e, GitRevision revision, [NotNullWhen(returnValue: true)] out string? toolTip)
     {
