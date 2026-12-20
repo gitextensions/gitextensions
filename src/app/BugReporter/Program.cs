@@ -78,10 +78,8 @@ internal static class Program
         return Encoding.UTF8.GetString(base64EncodedBytes);
     }
 
-    internal static TestAccessor GetTestAccessor() => new();
-
     internal readonly struct TestAccessor
     {
-        public SerializableException? DecodePayload(string[] commandLineArgs) => Program.DecodePayload(commandLineArgs);
+        internal static SerializableException? DecodePayload(string[] commandLineArgs) => Program.DecodePayload(commandLineArgs);
     }
 }
