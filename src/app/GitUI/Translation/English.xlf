@@ -3587,6 +3587,10 @@ Focus the output history and (when displayed as panel) toggle its visibility usi
         <source>Output history depth (0 to disable):</source>
         <target />
       </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
+        <target />
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormChangeLog" source-language="en">
