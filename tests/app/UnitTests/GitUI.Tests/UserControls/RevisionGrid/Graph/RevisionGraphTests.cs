@@ -187,7 +187,7 @@ public class RevisionGraphTests
     }
 
     [Test]
-    public void ShouldNotInvalidateOrderedNodesWhenAddingRevisionSeenAsParent()
+    public void Add_should_not_invalidate_orderedNodes_when_adding_revision_seen_as_parent()
     {
         /* git-log order (not topo-order), e.g. date order:
          *   a     (parent b, not yet loaded)
@@ -212,18 +212,18 @@ public class RevisionGraphTests
     }
 
     [Test]
-    public async Task ShouldKeepOrderedNodesWhileExtendingThem()
+    public void Add_should_keep_orderedNodes_while_extending_them()
     {
         // While the ordered nodes are rebuilt to include newly loaded revisions, the previously ordered nodes are still valid.
         // Other threads (painting) must be able to keep using them instead of rebuilding them on their own.
         RevisionGraph revisionGraph = new();
         ObjectId parentId = ObjectId.Random();
-        for (int i = 0; i < 500_000; ++i)
+        for (int i = 0; i < 6; ++i)
         {
             ObjectId objectId = parentId;
             parentId = ObjectId.Random();
             revisionGraph.Add(new GitRevision(objectId) { ParentIds = [parentId] });
-            if (i == 250_000)
+            if (i == 2)
             {
                 revisionGraph.GetNodeForRow(revisionGraph.Count - 1); // build the ordered nodes cache with all revisions loaded so far
             }
@@ -231,17 +231,14 @@ public class RevisionGraphTests
 
         RevisionGraph.TestAccessor testAccessor = revisionGraph.GetTestAccessor();
         int previousLength = testAccessor.OrderedNodesCacheLength;
-        previousLength.Should().BeGreaterThan(0);
+        previousLength.Should().Be(3);
 
-        Task rebuild = Task.Run(() => revisionGraph.GetNodeForRow(revisionGraph.Count - 1));
-        int minLength = int.MaxValue;
-        while (!rebuild.IsCompleted)
-        {
-            minLength = Math.Min(minLength, testAccessor.OrderedNodesCacheLength);
-        }
+        List<int> lengthsWhileRebuilding = [];
+        testAccessor.OnRebuildingOrderedNodesCache = () => lengthsWhileRebuilding.Add(testAccessor.OrderedNodesCacheLength);
 
-        await rebuild;
-        minLength.Should().BeGreaterThanOrEqualTo(previousLength);
+        revisionGraph.GetNodeForRow(revisionGraph.Count - 1);
+
+        lengthsWhileRebuilding.Should().Equal(previousLength);
         testAccessor.OrderedNodesCacheLength.Should().Be(revisionGraph.Count);
     }
 

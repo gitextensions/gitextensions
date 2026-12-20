@@ -65,6 +65,11 @@ public class RevisionGraph : IRevisionGraphRowProvider
     private bool _orderedNodesCacheInvalid = true;
 
     /// <summary>
+    /// Test hook, called while <see cref="_orderedNodesCache"/> is being rebuilt.
+    /// </summary>
+    private Action? _onRebuildingOrderedNodesCache;
+
+    /// <summary>
     /// The ordered row cache contains rows with segments stored in lanes.
     /// </summary>
     /// <remarks>This cache is very expensive to build, done only for displayed rows - in a background task.</remarks>
@@ -1000,6 +1005,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     _orderedNodesCacheInvalid = false;
                 }
 
+                _onRebuildingOrderedNodesCache?.Invoke();
+
                 ImmutableArray<RevisionGraphRevision> orderedNodesCache = [.. _revisionByObjectId.Values.OrderBy(n => n.Score)];
                 _orderedNodesCache = orderedNodesCache;
 
@@ -1045,6 +1052,12 @@ public class RevisionGraph : IRevisionGraphRowProvider
     internal readonly struct TestAccessor(RevisionGraph revisionGraph)
     {
         public int OrderedNodesCacheLength => revisionGraph._orderedNodesCache.Length;
+
+        public Action? OnRebuildingOrderedNodesCache
+        {
+            get => revisionGraph._onRebuildingOrderedNodesCache;
+            set => revisionGraph._onRebuildingOrderedNodesCache = value;
+        }
 
         /// <summary>
         /// Validate the topo order in brute force.
