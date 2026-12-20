@@ -7,15 +7,15 @@ namespace GitUI;
 partial class FileStatusList
 {
     private readonly TemporaryFileLabels _temporaryLabels = new();
-    private bool _temporaryLabelsEnabled = AppSettings.TemporaryLabelsEnabled;
+    private readonly bool _temporaryLabelsEnabled = AppSettings.TemporaryLabelsEnabled;
     private ToolStripMenuItem[]? _temporaryLabelMenuItems;
 
     /// <summary>
     ///  Gets whether temporary labels are enabled for this list.
     ///  The state is per list, seeded from
-    ///  <see cref="AppSettings.TemporaryLabelsEnabled"/> (off by default) when
-    ///  the list is created; toggling it updates that setting as the default
-    ///  for new lists, but does not change lists that already exist.
+    ///  <see cref="AppSettings.TemporaryLabelsEnabled"/> (on by default,
+    ///  configurable in Settings) when the list is created; changing the
+    ///  setting does not change lists that already exist.
     ///  The label assignments themselves live only as long as this list
     ///  (for example a <c>FormDiff</c> window).
     ///  Disabling the labels hides them; the assignments are kept, so
@@ -35,11 +35,6 @@ partial class FileStatusList
         tsmiTemporaryLabel8,
         tsmiTemporaryLabel9,
     ];
-
-    private void TemporaryLabelsEnable_Click(object sender, EventArgs e)
-    {
-        SetTemporaryLabelsEnabled(tsmiEnableTemporaryLabels.Checked);
-    }
 
     private void TemporaryLabelMenuItem_Click(object sender, EventArgs e)
     {
@@ -62,18 +57,6 @@ partial class FileStatusList
         }
 
         _temporaryLabels.ClearAll();
-        RefreshTemporaryLabels();
-    }
-
-    private void SetTemporaryLabelsEnabled(bool enabled)
-    {
-        if (TemporaryLabelsEnabled == enabled)
-        {
-            return;
-        }
-
-        _temporaryLabelsEnabled = enabled;
-        AppSettings.TemporaryLabelsEnabled.Value = enabled;
         RefreshTemporaryLabels();
     }
 

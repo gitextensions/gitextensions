@@ -321,7 +321,8 @@ partial class FileStatusList
             }
         }
 
-        tsmiEnableTemporaryLabels.Checked = TemporaryLabelsEnabled;
+        btnLabels.Visible = TemporaryLabelsEnabled;
+        sepLabels.Visible = TemporaryLabelsEnabled;
 
         bool hasSelection = HasSelection;
         foreach (ToolStripMenuItem item in TemporaryLabelMenuItems)

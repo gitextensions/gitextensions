@@ -82,8 +82,6 @@ partial class FileStatusList
         tsmiFindUsingBoth = new ToolStripMenuItem();
         sepLabels = new ToolStripSeparator();
         btnLabels = new ToolStripDropDownButton();
-        tsmiEnableTemporaryLabels = new ToolStripMenuItem();
-        sepTemporaryLabels = new ToolStripSeparator();
         tsmiTemporaryLabel1 = new ToolStripMenuItem();
         tsmiTemporaryLabel2 = new ToolStripMenuItem();
         tsmiTemporaryLabel3 = new ToolStripMenuItem();
@@ -611,24 +609,11 @@ partial class FileStatusList
         // btnLabels
         //
         btnLabels.DisplayStyle = ToolStripItemDisplayStyle.Image;
-        btnLabels.DropDownItems.AddRange(new ToolStripItem[] { tsmiTemporaryLabel1, tsmiTemporaryLabel2, tsmiTemporaryLabel3, tsmiTemporaryLabel4, tsmiTemporaryLabel5, tsmiTemporaryLabel6, tsmiTemporaryLabel7, tsmiTemporaryLabel8, tsmiTemporaryLabel9, sepClearTemporaryLabels, tsmiClearTemporaryLabel, tsmiClearAllTemporaryLabels, sepTemporaryLabels, tsmiEnableTemporaryLabels });
+        btnLabels.DropDownItems.AddRange(new ToolStripItem[] { tsmiTemporaryLabel1, tsmiTemporaryLabel2, tsmiTemporaryLabel3, tsmiTemporaryLabel4, tsmiTemporaryLabel5, tsmiTemporaryLabel6, tsmiTemporaryLabel7, tsmiTemporaryLabel8, tsmiTemporaryLabel9, sepClearTemporaryLabels, tsmiClearTemporaryLabel, tsmiClearAllTemporaryLabels });
         btnLabels.Image = Properties.Images.Tag;
         btnLabels.Name = "btnLabels";
         btnLabels.Size = new Size(29, 22);
         btnLabels.ToolTipText = "Temporary labels for files (hotkeys 1-9, 0 clears)";
-        //
-        // tsmiEnableTemporaryLabels
-        //
-        tsmiEnableTemporaryLabels.CheckOnClick = true;
-        tsmiEnableTemporaryLabels.Name = "tsmiEnableTemporaryLabels";
-        tsmiEnableTemporaryLabels.Size = new Size(180, 22);
-        tsmiEnableTemporaryLabels.Text = "&Enable temporary labels";
-        tsmiEnableTemporaryLabels.Click += TemporaryLabelsEnable_Click;
-        //
-        // sepTemporaryLabels
-        //
-        sepTemporaryLabels.Name = "sepTemporaryLabels";
-        sepTemporaryLabels.Size = new Size(177, 6);
         //
         // tsmiTemporaryLabel1
         //
@@ -1305,8 +1290,6 @@ partial class FileStatusList
     private ToolStripMenuItem tsmiFindUsingBoth;
     private ToolStripSeparator sepLabels;
     private ToolStripDropDownButton btnLabels;
-    private ToolStripMenuItem tsmiEnableTemporaryLabels;
-    private ToolStripSeparator sepTemporaryLabels;
     private ToolStripMenuItem tsmiTemporaryLabel1;
     private ToolStripMenuItem tsmiTemporaryLabel2;
     private ToolStripMenuItem tsmiTemporaryLabel3;
