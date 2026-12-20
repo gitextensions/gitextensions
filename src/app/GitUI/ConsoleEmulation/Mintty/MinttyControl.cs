@@ -12,8 +12,9 @@ internal sealed class MinttyControl : Panel
     private MinttySession? _runningSession;
     private CancellationTokenSource? _sessionCts;
     private HANDLE _jobHandle = NativeMethods.CreateKillOnCloseJob();
+    private readonly MinttyKeyboardHook _keyboardHook;
 
-    public MinttyControl()
+    public MinttyControl(bool interceptTabPress)
     {
         // Make the panel focusable so Focus() works programmatically and
         // OnGotFocus runs whenever WinForms restores focus here (e.g. after
@@ -21,6 +22,67 @@ internal sealed class MinttyControl : Panel
         // to the embedded mintty hwnd — centralising what used to be scattered
         // FocusWindowWithAttachedInput calls at every entry point.
         SetStyle(ControlStyles.Selectable, true);
+
+        _keyboardHook = new MinttyKeyboardHook(
+            () => IsHandleCreated ? (HWND)Handle : HWND.Null,
+            () => _runningSession?.WindowHandle ?? HWND.Null,
+            interceptTabPress);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        _keyboardHook.Install();
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        _keyboardHook.Uninstall();
+        base.OnHandleDestroyed(e);
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == MinttyKeyboardHook.InterceptedKeyMessage && ProcessInterceptedKey(m))
+        {
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+
+    private bool ProcessInterceptedKey(Message interceptedMessage)
+    {
+        // The modifiers are taken from the hook, as the keyboard state of this thread does not reflect them.
+        Keys keyData = (Keys)interceptedMessage.WParam.ToInt32();
+
+        // The hook passes the original key message id (WM_KEYDOWN or WM_SYSKEYDOWN) in LParam of the posted message.
+        int originalMessageId = interceptedMessage.LParam.ToInt32();
+        Message keyMessage = Message.Create(Handle, originalMessageId, (nint)(int)(keyData & Keys.KeyCode), nint.Zero);
+        if (ProcessCmdKey(ref keyMessage, keyData))
+        {
+            return true;
+        }
+
+        if ((keyData & Keys.Alt) == Keys.Alt
+            && (keyData & Keys.Control) == Keys.None
+            && ((keyData & Keys.KeyCode) is (>= Keys.A and <= Keys.Z) or (>= Keys.D0 and <= Keys.D9)))
+        {
+            if (ProcessDialogChar((char)(keyData & Keys.KeyCode)))
+            {
+                if (FindForm() is { IsHandleCreated: true } form)
+                {
+                    Control? activeControl = form.ActiveControl;
+                    form.ActiveControl = null;
+                    NativeMethods.MoveFocusFromForeignThread((HWND)form.Handle);
+                    form.ActiveControl = activeControl;
+                }
+
+                return true;
+            }
+        }
+
+        return ProcessDialogKey(keyData);
     }
 
     internal MinttySession? RunningSession => _runningSession;
@@ -96,13 +158,13 @@ internal sealed class MinttyControl : Panel
         {
             if (c is '\r' or '\n')
             {
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_KEYDOWN, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_CHAR, (nuint)'\r', (nint)0);
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_KEYUP, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_KEYDOWN, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_CHAR, (nuint)'\r', (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_KEYUP, (nuint)VIRTUAL_KEY.VK_RETURN, (nint)0);
             }
             else
             {
-                PInvoke.PostMessage(hwnd, NativeMethods.WM_CHAR, (nuint)c, (nint)0);
+                PInvoke.PostMessage(hwnd, (uint)System.NativeMethods.WM_CHAR, (nuint)c, (nint)0);
             }
         }
     }
@@ -321,6 +383,7 @@ internal sealed class MinttyControl : Panel
     {
         if (disposing)
         {
+            _keyboardHook.Dispose();
             _sessionCts?.Cancel();
             _sessionCts?.Dispose();
             _sessionCts = null;
