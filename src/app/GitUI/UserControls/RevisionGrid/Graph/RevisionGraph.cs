@@ -996,8 +996,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 // for other threads (painting) while rebuilding, instead of forcing them to rebuild it, too.
                 if (_orderedNodesCacheInvalid)
                 {
-                    _orderedNodesCacheInvalid = false;
                     _orderedNodesCache = [];
+                    _orderedNodesCacheInvalid = false;
                 }
 
                 ImmutableArray<RevisionGraphRevision> orderedNodesCache = [.. _revisionByObjectId.Values.OrderBy(n => n.Score)];
