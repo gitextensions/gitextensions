@@ -214,6 +214,57 @@ public sealed class WorktreeListProviderTests
     }
 
     [Test]
+    public async Task WaitForNewestFetchAsync_should_wait_for_a_fetch_queued_while_waiting()
+    {
+        using ManualResetEventSlim firstStarted = new(false);
+        using ManualResetEventSlim firstGate = new(false);
+        using ManualResetEventSlim secondGate = new(false);
+        int callCount = 0;
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetWorktrees().Returns(_ =>
+        {
+            int n = Interlocked.Increment(ref callCount);
+            if (n == 1)
+            {
+                firstStarted.Set();
+            }
+
+            (n == 1 ? firstGate : secondGate).Wait();
+            return new[] { Worktree($"worktree-{n}") };
+        });
+
+        using WorktreeListProvider provider = new(() => module);
+        Task<IReadOnlyList<GitWorktree>> joined = provider.RefreshWorktreesAsync();
+        Task wait = provider.WaitForNewestFetchAsync(joined, CancellationToken.None);
+        Task<IReadOnlyList<GitWorktree>>? queued = null;
+
+        try
+        {
+            await WaitForSignal(firstStarted);
+            queued = provider.StartFetch();
+            firstGate.Set();
+            await joined.WaitAsync(TimeSpan.FromSeconds(5));
+
+            // The delay only bounds how quickly a regression is detected: with the queued fetch
+            // gated, the wait cannot legitimately complete.
+            (await Task.WhenAny(wait, Task.Delay(TimeSpan.FromMilliseconds(500)))).Should().NotBeSameAs(wait);
+
+            secondGate.Set();
+            await wait.WaitAsync(TimeSpan.FromSeconds(5));
+            provider.Worktrees.Should().ContainSingle(w => w.Path == "worktree-2");
+        }
+        finally
+        {
+            firstGate.Set();
+            secondGate.Set();
+            if (queued is not null)
+            {
+                await queued;
+            }
+        }
+    }
+
+    [Test]
     public async Task RefreshWorktreesAsync_should_fetch_again_after_the_previous_fetch_completed()
     {
         // The worktree list changes outside the app (`git worktree add/remove`, a path becoming

@@ -1,6 +1,7 @@
 using System.Threading;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI;
+using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.CommandsDialogs;
 
@@ -113,6 +114,51 @@ internal sealed class WorktreeListProvider : IDisposable
             return _fetchTask is { IsCompleted: false } && ReferenceEquals(_fetchModule, module)
                 ? _fetchTask
                 : StartFetchAsync(module);
+        }
+    }
+
+    /// <summary>
+    ///  Waits for <paramref name="fetch"/> and then for any newer fetch of the same repository
+    ///  started meanwhile, so the caller does not stop at an older list.
+    /// </summary>
+    /// <remarks>
+    ///  Used by the open toolbar dropdown: a refresh while it awaits the joined fetch queues a newer
+    ///  fetch, and that fetch publishes later without notifying the dropdown, so the dropdown waits
+    ///  for the newest fetch before it repopulates. A joined fetch that was superseded while still
+    ///  queued is cancelled; the wait then continues with the fetch that superseded it. The wait
+    ///  ends when the repository changed (the caller then discards the result).
+    /// </remarks>
+    /// <param name="fetch">The fetch returned by <see cref="RefreshWorktreesAsync"/>.</param>
+    /// <param name="cancellationToken">Abandons the wait, e.g. when the dropdown is reopened.</param>
+    public async Task WaitForNewestFetchAsync(Task<IReadOnlyList<GitWorktree>> fetch, CancellationToken cancellationToken)
+    {
+        IGitModule module = _moduleAccessor();
+        while (true)
+        {
+            try
+            {
+                // The fetch runs on the thread pool and does not need the caller's thread to
+                // complete.
+                await fetch.WithCancellation(cancellationToken);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Superseded while still queued; continue with the fetch that superseded it.
+            }
+
+            IGitModule currentModule = _moduleAccessor();
+            Task<IReadOnlyList<GitWorktree>>? newest;
+            lock (_sync)
+            {
+                newest = ReferenceEquals(currentModule, module) && ReferenceEquals(_fetchModule, module) ? _fetchTask : null;
+            }
+
+            if (newest is null || ReferenceEquals(newest, fetch))
+            {
+                return;
+            }
+
+            fetch = newest;
         }
     }
 

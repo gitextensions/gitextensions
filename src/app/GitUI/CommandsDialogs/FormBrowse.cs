@@ -3029,24 +3029,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         this.InvokeAndForget(
             async () =>
             {
-                while (true)
-                {
-                    try
-                    {
-                        // The fetch runs on the thread pool and does not need the UI thread to
-                        // complete; the wait is abandoned when the dropdown is reopened.
+                // Also waits for a fetch queued by a refresh meanwhile, so the open menu does not
+                // stay on the older list; the wait is abandoned when the dropdown is reopened.
+                // The fetch runs on the thread pool and does not need the UI thread to complete.
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-                        await refresh.WithCancellation(cancellationToken);
+                await provider.WaitForNewestFetchAsync(refresh, cancellationToken);
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
-                        break;
-                    }
-                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && ReferenceEquals(Module, module))
-                    {
-                        // The joined fetch was still queued and got superseded by a newer one;
-                        // wait for that one instead.
-                        refresh = provider.RefreshWorktreesAsync();
-                    }
-                }
 
                 await this.SwitchToMainThreadAsync(cancellationToken);
 
