@@ -108,11 +108,16 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
     ///  worktree, so remote branches get a new local tracking branch instead.
     /// </summary>
     private static string? GetCheckoutOption(IGitRef? gitRef)
-        => gitRef is null
-            ? null
-            : gitRef.IsRemote
-                ? $"--track -b {gitRef.LocalName} {gitRef.Name}"
-                : gitRef.Name;
+    {
+        if (gitRef is null)
+        {
+            return null;
+        }
+
+        return gitRef.IsRemote
+            ? $"--track -b {gitRef.LocalName.Quote()} {gitRef.Name.Quote()}"
+            : gitRef.Name.Quote();
+    }
 
     protected override void Dispose(bool disposing)
     {
@@ -267,7 +272,7 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             // LocalName keeps the directory suffix short for remote branches
             // (e.g. origin/feature -> feature) while staying identical for local ones.
             string branchNameNormalized = NormalizeBranchName(rbCheckoutExistingBranch.Checked
-                ? ((IGitRef?)cbxBranches.SelectedItem)?.LocalName ?? string.Empty
+                ? (cbxBranches.SelectedItem as IGitRef)?.LocalName ?? string.Empty
                 : txtNewBranchName.Text);
             txtWorktreeDirectory.Text = $"{_initialDirectoryPath}_{branchNameNormalized}";
         }
