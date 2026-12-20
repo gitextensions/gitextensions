@@ -328,7 +328,7 @@ public sealed partial class GitModule : IGitModule
         string dirPath = dir.EnsureTrailingPathSeparator();
         string path = dirPath + ".git";
 
-        if (Directory.Exists(path) || File.Exists(path))
+        if (File.Exists(path) || (Directory.Exists(path) && File.Exists(Path.Join(path, "HEAD"))))
         {
             return true;
         }
@@ -2083,9 +2083,14 @@ public sealed partial class GitModule : IGitModule
 
     public IReadOnlyList<string> GetRemoteNames()
     {
-        return GitExecutable
-            .Execute("remote")
-            .StandardOutput
+        ExecutionResult result = GitExecutable.Execute("remote", throwOnErrorExit: false);
+        if (!result.ExitedSuccessfully)
+        {
+            Trace.WriteLine($"Failed to get remotes: {result.AllOutput}");
+            return [];
+        }
+
+        return result.StandardOutput
             .LazySplit('\n', StringSplitOptions.RemoveEmptyEntries)
             .ToList();
     }
@@ -2093,10 +2098,13 @@ public sealed partial class GitModule : IGitModule
     public async Task<IReadOnlyList<Remote>> GetRemotesAsync()
     {
         ExecutionResult result = await GitExecutable.ExecuteAsync(new GitArgumentBuilder("remote") { "-v" }, throwOnErrorExit: false);
-        ////TODO: Handle non-empty result.StandardError if not result.ExitedSuccessfully
-        return result.ExitedSuccessfully
-            ? ParseRemotes(result)
-            : [];
+        if (!result.ExitedSuccessfully)
+        {
+            Trace.WriteLine($"Failed to get remotes: {result.AllOutput}");
+            return [];
+        }
+
+        return ParseRemotes(result);
 
         IReadOnlyList<Remote> ParseRemotes(ExecutionResult result)
         {
