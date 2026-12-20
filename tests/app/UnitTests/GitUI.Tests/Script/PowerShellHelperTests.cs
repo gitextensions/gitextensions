@@ -63,6 +63,14 @@ public class PowerShellHelperTests
     }
 
     [Test]
+    public void ReplaceOption_should_split_command_line_value_for_PowerShell()
+    {
+        // as returned by FormFilePrompt for {{UserFiles}}
+        ScriptOptionsParser.ReplaceOption("UserFiles", "{{UserFiles}}", ["\"C:\\a b\\x.txt\" \"C:\\c.txt\""], forPowerShell: true, isCommandLine: true)
+            .Should().Be("'C:\\a b\\x.txt' 'C:\\c.txt'");
+    }
+
+    [Test]
     public void ReplaceOption_should_unescape_escaped_value_for_PowerShell()
     {
         // as returned by ScriptOptionsProvider for {SelectedRelativePaths}

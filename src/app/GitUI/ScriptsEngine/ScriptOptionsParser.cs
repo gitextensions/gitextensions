@@ -503,11 +503,27 @@ public sealed partial class ScriptOptionsParser
         string SelectOneString(IList<string> strings) => SelectOne(strings, uiCommands, owner);
     }
 
-    internal static string ReplaceOption(string option, string arguments, string[] newStrings, bool forPowerShell = false, bool preEscaped = false)
+    internal static string ReplaceOption(string option, string arguments, string[] newStrings, bool forPowerShell = false, bool preEscaped = false, bool isCommandLine = false)
     {
         return arguments
-            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(value => forPowerShell ? (preEscaped ? PowerShellHelper.QuoteForPowerShell(Quote(value)) : PowerShellHelper.QuoteLiteral(value)) : Quote(value))))
+            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(QuoteValue)))
             .Replace(CreateOption(option, quoted: false), string.Join(' ', newStrings));
+
+        string QuoteValue(string value)
+        {
+            if (!forPowerShell)
+            {
+                return Quote(value);
+            }
+
+            // isCommandLine: the value is already a Windows command line (e.g. the quoted file names of FormFilePrompt)
+            if (isCommandLine)
+            {
+                return PowerShellHelper.QuoteForPowerShell(value);
+            }
+
+            return preEscaped ? PowerShellHelper.QuoteForPowerShell(Quote(value)) : PowerShellHelper.QuoteLiteral(value);
+        }
 
         static string Quote(string newString)
         {

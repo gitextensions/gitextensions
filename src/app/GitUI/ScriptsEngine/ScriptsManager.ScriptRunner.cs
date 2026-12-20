@@ -93,7 +93,7 @@ partial class ScriptsManager
                     return (arguments: null, abort: false, cancel: true);
                 }
 
-                arguments = ScriptOptionsParser.ReplaceOption(userFiles, arguments, [prompt.UserInput], forPowerShell);
+                arguments = ScriptOptionsParser.ReplaceOption(userFiles, arguments, [prompt.UserInput], forPowerShell, isCommandLine: true);
             }
 
             return (arguments, abort: false, cancel: false);
