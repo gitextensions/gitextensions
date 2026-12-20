@@ -1254,7 +1254,7 @@ public sealed partial class FormCommit : GitModuleForm
                         () => _commitMessageManager.WriteCommitMessageToFileAsync(Message.Text, CommitMessageType.Normal,
                                                                                   usingCommitTemplate: !string.IsNullOrEmpty(_commitTemplate),
                                                                                   ensureCommitMessageSecondLineEmpty: AppSettings.EnsureCommitMessageSecondLineEmpty,
-                                                                                  commentString: CommitMessageManager.GetConfiguredCommentString(Module)));
+                                                                                  commentString: _commitMessageManager.GetConfiguredCommentString(Module)));
                 }
 
                 bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this);

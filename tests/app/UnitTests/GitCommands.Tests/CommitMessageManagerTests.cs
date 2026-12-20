@@ -417,7 +417,7 @@ public class CommitMessageManagerTests
     public void FormatCommitMessage(
     string commitMessageText, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string expectedMessage)
     {
-        CommitMessageManager.TestAccessor.FormatCommitMessage(commitMessageText, usingCommitTemplate, ensureCommitMessageSecondLineEmpty)
+        _manager.GetTestAccessor().FormatCommitMessage(commitMessageText, usingCommitTemplate, ensureCommitMessageSecondLineEmpty)
             .Should().Be(expectedMessage);
     }
 
@@ -447,10 +447,10 @@ public class CommitMessageManagerTests
 
         string? commentString = commentChar is null && commentStringSetting is null
             ? null
-            : CommitMessageManager.GetConfiguredCommentString(_referenceRepository.Module);
+            : _manager.GetConfiguredCommentString(_referenceRepository.Module);
 
         string nl = Environment.NewLine;
-        CommitMessageManager.TestAccessor.FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
+        _manager.GetTestAccessor().FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
             .Should().Be(expectedKept ? $"subject{nl}{line}{nl}" : $"subject{nl}");
     }
 
@@ -467,7 +467,7 @@ public class CommitMessageManagerTests
         module.GetEffectiveSetting("core.commentstring").Returns(commentString);
         module.GetEffectiveSetting("core.commentchar").Returns(commentChar);
 
-        CommitMessageManager.GetConfiguredCommentString(module).Should().Be(expected);
+        _manager.GetConfiguredCommentString(module).Should().Be(expected);
     }
 
     public class FormatCommitMessageTestData

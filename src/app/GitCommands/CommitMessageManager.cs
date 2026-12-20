@@ -50,6 +50,18 @@ public interface ICommitMessageManager
     Task SetMergeOrCommitMessageAsync(string? message, CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///  Gets the comment prefix configured via "core.commentString" or "core.commentChar".
+    /// </summary>
+    /// <remarks>
+    ///  Both settings are aliases in Git 2.45+ where the last one in the config wins.
+    ///  The effective settings do not tell which one comes last, so "core.commentString" takes precedence.
+    ///  "auto" lets git pick a character which does not occur in the message, which cannot be reproduced here, so it is treated as not set.
+    /// </remarks>
+    /// <param name="module">The module to read the git configuration from.</param>
+    /// <returns>The configured comment prefix; <see langword="null"/> if not set or "auto".</returns>
+    string? GetConfiguredCommentString(IGitModule module);
+
+    /// <summary>
     ///  Writes the provided commit message to .git/COMMITMESSAGE.
     ///  The message is formatted depending whether a commit template is used or whether the 2nd line must be empty.
     /// </summary>
@@ -58,11 +70,11 @@ public interface ICommitMessageManager
     /// <param name="usingCommitTemplate">The indicator whether a commit template is used.</param>
     /// <param name="ensureCommitMessageSecondLineEmpty">The indicator whether empty second line is enforced.</param>
     /// <param name="commentString">
-    ///  The comment prefix configured in git (see <see cref="CommitMessageManager.GetConfiguredCommentString"/>),
+    ///  The comment prefix configured in git (see <see cref="GetConfiguredCommentString"/>),
     ///  or <see langword="null"/> to use the default handling of "#".
     /// </param>
     Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
-                                       bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default, string? commentString = null);
+                                       bool ensureCommitMessageSecondLineEmpty, string? commentString = null, CancellationToken cancellationToken = default);
 }
 
 public sealed class CommitMessageManager : ICommitMessageManager
@@ -175,7 +187,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
     }
 
     public async Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
-                                                    bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default, string? commentString = null)
+                                                    bool ensureCommitMessageSecondLineEmpty, string? commentString = null, CancellationToken cancellationToken = default)
     {
         await TaskScheduler.Default;
 
@@ -185,16 +197,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, _commitEncoding, cancellationToken);
     }
 
-    /// <summary>
-    ///  Gets the comment prefix configured via "core.commentString" or "core.commentChar".
-    /// </summary>
-    /// <remarks>
-    ///  Both settings are aliases in Git 2.45+ where the last one in the config wins.
-    ///  The effective settings do not tell which one comes last, so "core.commentString" takes precedence.
-    ///  "auto" lets git pick a character which does not occur in the message, which cannot be reproduced here, so it is treated as not set.
-    /// </remarks>
-    /// <returns>The configured comment prefix; <see langword="null"/> if not set or "auto".</returns>
-    public static string? GetConfiguredCommentString(IGitModule module)
+    public string? GetConfiguredCommentString(IGitModule module)
     {
         // GetEffectiveSetting returns an empty string (not null) if the setting is not set
         string commentString = module.GetEffectiveSetting("core.commentstring");
@@ -297,9 +300,11 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
     }
 
+    internal TestAccessor GetTestAccessor() => new();
+
     internal readonly struct TestAccessor
     {
-        public static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
+        public string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
             => CommitMessageManager.FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty, commentString);
     }
 }
