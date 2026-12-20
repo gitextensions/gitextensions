@@ -20,7 +20,8 @@ public static class WslCommandBuilder
     private static readonly ConcurrentDictionary<string, (string Shell, string Wrapper)?> _wslShellCache = new(StringComparer.OrdinalIgnoreCase);
 
     // The rc file's own output (banners, ssh-agent pids) must not reach the command's stdout or stderr, so both are redirected away; the exec's output is left untouched.
-    private const string RcOutputRedirect = " 2>/dev/null >/dev/null";
+    // Bourne shell syntax: it is only used by the bash/zsh/ksh/sh/dash wrappers (fish sources nothing, csh/tcsh is not wrapped).
+    private const string BourneRcOutputRedirect = " >/dev/null 2>&1";
 
     // bash is started interactively (to pass the .bashrc guard) with its automatic rc loading suppressed; see GetWslExecPrefix. bash requires long options (--norc) before short ones (-i).
     private const string BashInteractiveArguments = "--norc -i";
@@ -168,7 +169,7 @@ public static class WslCommandBuilder
         return null;
 
         static string SourceAndExec(string sourceCommand, string configFile)
-            => $"[ -r {configFile} ] && {sourceCommand} {configFile}{RcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
+            => $"[ -r {configFile} ] && {sourceCommand} {configFile}{BourneRcOutputRedirect}; exec \\\"$0\\\" \\\"$@\\\"";
     }
 
     internal readonly struct TestAccessor

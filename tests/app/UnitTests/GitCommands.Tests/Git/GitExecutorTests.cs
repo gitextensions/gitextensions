@@ -52,7 +52,7 @@ public class GitExecutorTests
         // shells stay non-interactive, so -i is optional here. fish already reads config.fish on
         // every start, so its wrapper is just `exec $argv` with nothing sourced explicitly.
         WslCommandBuilder.TestAccessor.GetWslExecPrefix("Ubuntu", "/home/user/repo", probedShell).Should()
-            .MatchRegex(@"--exec\s+\S+(?:\s+--norc\s+-i)?\s+-c\s+""(?:\[ -r \S+ \] && (?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+|exec \$argv)""$");
+            .MatchRegex(@"--exec\s+\S+(?:\s+--norc\s+-i)?\s+-c\s+""(?:\[ -r \S+ \] && (?:source|\.)\s+\S+ >/dev/null 2>&1; exec .+|exec \$argv)""$");
     }
 
     // A failed probe (e.g. no getent in a minimal distro) must not assume a shell that may not be installed.
@@ -87,10 +87,10 @@ public class GitExecutorTests
         result.Value.ConfigFile.Should().Be(expectedConfigFile);
     }
 
-    [TestCase("/bin/bash", "[ -r ~/.bashrc ] && source ~/.bashrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/usr/bin/zsh", "[ -r ~/.zshrc ] && source ~/.zshrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/bin/sh", "[ -r ~/.profile ] && . ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
-    [TestCase("/bin/dash", "[ -r ~/.profile ] && . ~/.profile 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/bash", "[ -r ~/.bashrc ] && source ~/.bashrc >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/zsh", "[ -r ~/.zshrc ] && source ~/.zshrc >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/sh", "[ -r ~/.profile ] && . ~/.profile >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/dash", "[ -r ~/.profile ] && . ~/.profile >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
     [TestCase("/usr/bin/fish", "exec $argv")]
     public void GetConfigFileAndWrapper_generates_shell_specific_wrapper(string shell, string expectedWrapper)
     {
