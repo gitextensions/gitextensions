@@ -12,7 +12,7 @@ public class WslCommandBuilderExecutionTests
 {
     private const string CommandOutput = "COMMAND-OUTPUT";
 
-    private string _home = null!;
+    private string _home;
 
     [SetUp]
     public void SetUp()
@@ -39,7 +39,7 @@ public class WslCommandBuilderExecutionTests
     {
         string bash = FindShell("bash");
 
-        File.WriteAllText(Path.Combine(_home, ".bashrc"), NoisyRcContent, new UTF8Encoding(false));
+        await File.WriteAllTextAsync(Path.Combine(_home, ".bashrc"), NoisyRcContent, new UTF8Encoding(false));
 
         (int exitCode, string stdout, string stderr) = await RunWrapper(
             bash,
@@ -57,7 +57,7 @@ public class WslCommandBuilderExecutionTests
     {
         string sh = FindShell("dash", "sh");
 
-        File.WriteAllText(Path.Combine(_home, ".profile"), NoisyRcContent, new UTF8Encoding(false));
+        await File.WriteAllTextAsync(Path.Combine(_home, ".profile"), NoisyRcContent, new UTF8Encoding(false));
 
         (int exitCode, string stdout, string stderr) = await RunWrapper(
             sh,
@@ -144,34 +144,18 @@ public class WslCommandBuilderExecutionTests
     // Looks the shell up in the Git for Windows installation (bin and usr\bin) and in the usual POSIX locations.
     private static string FindShell(params string[] names)
     {
-        List<string> directories = [];
-        foreach (string? programFiles in new[] { Environment.GetEnvironmentVariable("ProgramFiles"), Environment.GetEnvironmentVariable("ProgramW6432") })
-        {
-            if (!string.IsNullOrEmpty(programFiles))
-            {
-                directories.Add(Path.Combine(programFiles, "Git", "usr", "bin"));
-                directories.Add(Path.Combine(programFiles, "Git", "bin"));
-            }
-        }
+        string[] directories =
+        [
+            .. new[] { Environment.GetEnvironmentVariable("ProgramFiles") ?? "", Environment.GetEnvironmentVariable("ProgramW6432") ?? "" }
+                .Where(static programFiles => programFiles.Length > 0)
+                .SelectMany(static programFiles => new[] { Path.Combine(programFiles, "Git", "usr", "bin"), Path.Combine(programFiles, "Git", "bin") }),
+            "/bin",
+            "/usr/bin"
+        ];
 
-        directories.Add("/bin");
-        directories.Add("/usr/bin");
-
-        foreach (string name in names)
-        {
-            foreach (string directory in directories)
-            {
-                foreach (string candidate in new[] { Path.Combine(directory, name + ".exe"), Path.Combine(directory, name) })
-                {
-                    if (File.Exists(candidate))
-                    {
-                        return candidate;
-                    }
-                }
-            }
-        }
-
-        Assert.Ignore($"No {string.Join("/", names)} shell found; skipping the execution test.");
-        return null!;
+        return names
+            .SelectMany(name => directories.SelectMany(directory => new[] { Path.Combine(directory, name + ".exe"), Path.Combine(directory, name) }))
+            .FirstOrDefault(File.Exists)
+            ?? throw new IgnoreException($"No {string.Join("/", names)} shell found; skipping the execution test.");
     }
 }

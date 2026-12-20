@@ -78,7 +78,7 @@ public class GitExecutorTests
         var result = WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell);
 
         result.Should().NotBeNull();
-        result!.Value.ConfigFile.Should().Be(expectedConfigFile);
+        result.Value.ConfigFile.Should().Be(expectedConfigFile);
     }
 
     [TestCase("/bin/bash", "[ -r ~/.bashrc ] && source ~/.bashrc 2>/dev/null >/dev/null; exec \\\"$0\\\" \\\"$@\\\"")]
@@ -91,7 +91,7 @@ public class GitExecutorTests
         var result = WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell);
 
         result.Should().NotBeNull();
-        result!.Value.Wrapper.Should().Be(expectedWrapper);
+        result.Value.Wrapper.Should().Be(expectedWrapper);
     }
 
     [TestCase("tcsh")]

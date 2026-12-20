@@ -66,9 +66,9 @@ public static class WslCommandBuilder
     }
 
     private static (string Shell, string? Wrapper) GetWslShellAndWrapper(string distro)
-        => _wslShellCache.GetOrAdd(distro, _ =>
+        => _wslShellCache.GetOrAdd(distro, static distroName =>
         {
-            string shell = ProbeDefaultShell(distro);
+            string shell = ProbeDefaultShell(distroName);
             return (shell, GetConfigFileAndWrapper(shell)?.Wrapper);
         });
 
@@ -110,10 +110,9 @@ public static class WslCommandBuilder
         // away so that rc-file output (banners, ssh-agent pids) cannot corrupt the command's
         // output; the exec's own output is left untouched.
         //
-        // The shell is non-interactive, so an rc file that returns early in non-interactive shells
-        // (e.g. the stock Ubuntu ~/.bashrc, guarded by `case $- in *i*) ;; *) return;; esac`) skips
-        // everything below its guard. Setup that must be honoured here (e.g. an ssh-agent) has to be
-        // placed above that guard.
+        // bash runs the wrapper interactively (see GetWslExecPrefix), so the stock Ubuntu ~/.bashrc guard
+        // (`case $- in *i*) ;; *) return;; esac`) passes. The other shells are non-interactive, so an rc
+        // file of theirs that returns early in non-interactive shells skips everything below its guard.
         //
         // The optional rc file is only sourced when it is readable: a non-interactive POSIX shell (sh/dash)
         // terminates when `.` cannot find its file, which would skip the exec that follows.
