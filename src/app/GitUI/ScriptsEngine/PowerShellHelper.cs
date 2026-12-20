@@ -39,7 +39,7 @@ public static class PowerShellHelper
     ///  Encloses <paramref name="value"/> in single quotes and doubles the contained single quotes
     ///  (including the typographic ones, which PowerShell treats as single quotes, too).
     /// </summary>
-    private static string QuoteLiteral(string value)
+    internal static string QuoteLiteral(string value)
     {
         StringBuilder literal = new(value.Length + 2);
         literal.Append('\'');
@@ -72,49 +72,15 @@ public static class PowerShellHelper
             char c = commandLine[index];
             if (c == '\\')
             {
-                int backslashes = 0;
-                while (index < commandLine.Length && commandLine[index] == '\\')
-                {
-                    ++backslashes;
-                    ++index;
-                }
-
+                index = AppendBackslashes(commandLine, index, current);
                 hasArgument = true;
-                if (index < commandLine.Length && commandLine[index] == '"')
-                {
-                    // 2n backslashes + quote: n backslashes, the quote is processed as delimiter (next iteration)
-                    // 2n+1 backslashes + quote: n backslashes and a literal quote
-                    current.Append('\\', backslashes / 2);
-                    if (backslashes % 2 == 1)
-                    {
-                        current.Append('"');
-                        ++index;
-                    }
-                }
-                else
-                {
-                    current.Append('\\', backslashes);
-                }
-
-                continue;
             }
-
-            if (c == '"')
+            else if (c == '"')
             {
+                index = ProcessQuote(commandLine, index, current, ref inQuotes);
                 hasArgument = true;
-                if (inQuotes && index + 1 < commandLine.Length && commandLine[index + 1] == '"')
-                {
-                    current.Append('"');
-                    index += 2;
-                    continue;
-                }
-
-                inQuotes = !inQuotes;
-                ++index;
-                continue;
             }
-
-            if (!inQuotes && (c is ' ' or '\t'))
+            else if (!inQuotes && (c is ' ' or '\t'))
             {
                 if (hasArgument)
                 {
@@ -124,12 +90,13 @@ public static class PowerShellHelper
                 }
 
                 ++index;
-                continue;
             }
-
-            current.Append(c);
-            hasArgument = true;
-            ++index;
+            else
+            {
+                current.Append(c);
+                hasArgument = true;
+                ++index;
+            }
         }
 
         if (hasArgument)
@@ -138,5 +105,50 @@ public static class PowerShellHelper
         }
 
         return arguments;
+    }
+
+    /// <summary>
+    ///  Consumes a run of backslashes starting at <paramref name="index"/> and returns the index after it.
+    ///  Backslashes are literal unless followed by a quote: 2n backslashes + quote yield n backslashes and the quote is left to be
+    ///  processed as delimiter; 2n+1 backslashes + quote yield n backslashes and a literal quote.
+    /// </summary>
+    private static int AppendBackslashes(string commandLine, int index, StringBuilder current)
+    {
+        int backslashes = 0;
+        while (index < commandLine.Length && commandLine[index] == '\\')
+        {
+            ++backslashes;
+            ++index;
+        }
+
+        if (index >= commandLine.Length || commandLine[index] != '"')
+        {
+            current.Append('\\', backslashes);
+            return index;
+        }
+
+        current.Append('\\', backslashes / 2);
+        if (backslashes % 2 == 1)
+        {
+            current.Append('"');
+            ++index;
+        }
+
+        return index;
+    }
+
+    /// <summary>
+    ///  Processes the quote at <paramref name="index"/>: a doubled quote inside quotes is a literal quote, otherwise it toggles quoting.
+    /// </summary>
+    private static int ProcessQuote(string commandLine, int index, StringBuilder current, ref bool inQuotes)
+    {
+        if (inQuotes && index + 1 < commandLine.Length && commandLine[index + 1] == '"')
+        {
+            current.Append('"');
+            return index + 2;
+        }
+
+        inQuotes = !inQuotes;
+        return index + 1;
     }
 }

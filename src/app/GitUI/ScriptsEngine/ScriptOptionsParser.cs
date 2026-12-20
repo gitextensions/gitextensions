@@ -483,6 +483,8 @@ public sealed partial class ScriptOptionsParser
                 break;
         }
 
+        // Values from the options provider (e.g. SelectedRelativePaths) are escaped for the command line already; built-in options are raw.
+        bool preEscaped = newString is null;
         if (newString is not null)
         {
             newStrings = [newString];
@@ -492,7 +494,7 @@ public sealed partial class ScriptOptionsParser
             return arguments;
         }
 
-        return ReplaceOption(option, arguments, [.. newStrings], forPowerShell);
+        return ReplaceOption(option, arguments, [.. newStrings], forPowerShell, preEscaped);
 
         static string? EscapeLinefeeds(string? multiLine) => multiLine?.Replace("\n", "\\n");
 
@@ -501,10 +503,10 @@ public sealed partial class ScriptOptionsParser
         string SelectOneString(IList<string> strings) => SelectOne(strings, uiCommands, owner);
     }
 
-    internal static string ReplaceOption(string option, string arguments, string[] newStrings, bool forPowerShell = false)
+    internal static string ReplaceOption(string option, string arguments, string[] newStrings, bool forPowerShell = false, bool preEscaped = false)
     {
         return arguments
-            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(value => forPowerShell ? PowerShellHelper.QuoteForPowerShell(Quote(value)) : Quote(value))))
+            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(value => forPowerShell ? (preEscaped ? PowerShellHelper.QuoteForPowerShell(Quote(value)) : PowerShellHelper.QuoteLiteral(value)) : Quote(value))))
             .Replace(CreateOption(option, quoted: false), string.Join(' ', newStrings));
 
         static string Quote(string newString)

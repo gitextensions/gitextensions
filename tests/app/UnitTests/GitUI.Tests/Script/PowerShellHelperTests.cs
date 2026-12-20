@@ -15,6 +15,7 @@ public class PowerShellHelperTests
     [
         "dir with spaces\\file.txt",
         "a\"b",
+        "a\\\"b",
         "it's",
         "it’s",
         "$env:PATH",
@@ -55,10 +56,17 @@ public class PowerShellHelperTests
     }
 
     [Test]
+    public void ReplaceOption_should_keep_backslash_of_raw_value_for_PowerShell()
+    {
+        // built-in options such as sSubject supply raw values, which must not be decoded
+        ScriptOptionsParser.ReplaceOption("sSubject", "{{sSubject}}", ["a\\\"b"], forPowerShell: true).Should().Be("'a\\\"b'");
+    }
+
+    [Test]
     public void ReplaceOption_should_unescape_escaped_value_for_PowerShell()
     {
         // as returned by ScriptOptionsProvider for {SelectedRelativePaths}
-        ScriptOptionsParser.ReplaceOption("SelectedRelativePaths", "{{SelectedRelativePaths}}", ["a\\\"b", "c\\\\\\\"d"], forPowerShell: true)
+        ScriptOptionsParser.ReplaceOption("SelectedRelativePaths", "{{SelectedRelativePaths}}", ["a\\\"b", "c\\\\\\\"d"], forPowerShell: true, preEscaped: true)
             .Should().Be("'a\"b' 'c\\\"d'");
     }
 
@@ -117,13 +125,24 @@ public class PowerShellHelperTests
             RedirectStandardError = true,
             StandardOutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
-        using Process process = Process.Start(startInfo)!;
-        Task<string> standardError = process.StandardError.ReadToEndAsync();
-        string standardOutput = await process.StandardOutput.ReadToEndAsync();
-        process.WaitForExit(milliseconds: 60_000).Should().BeTrue();
+        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("powershell.exe did not start.");
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
+        Task<string> standardOutputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        Task<string> standardErrorTask = process.StandardError.ReadToEndAsync(timeout.Token);
+        try
+        {
+            await Task.WhenAll(standardOutputTask, standardErrorTask, process.WaitForExitAsync(timeout.Token));
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException("powershell.exe did not finish within 60 seconds.");
+        }
+
+        string standardOutput = await standardOutputTask;
 
         // With redirected output, powershell.exe may serialize progress records as CLIXML to stderr; only error records matter
-        string errors = await standardError;
+        string errors = await standardErrorTask;
         errors.Should().NotContain("S=\"Error\"");
         process.ExitCode.Should().Be(0, errors);
 
