@@ -16,16 +16,14 @@ namespace GitCommands.Git;
 public static class WslCommandBuilder
 {
     // The default shell (and its rc file) is a stable per-distro property, so it is probed once and cached.
-    private static readonly ConcurrentDictionary<string, (string Shell, string? Wrapper)> _wslShellCache = new(StringComparer.OrdinalIgnoreCase);
+    // null: the shell could not be probed or has no supported wrapper, so git is exec'ed directly.
+    private static readonly ConcurrentDictionary<string, (string Shell, string Wrapper)?> _wslShellCache = new(StringComparer.OrdinalIgnoreCase);
 
     // The rc file's own output (banners, ssh-agent pids) must not reach the command's stdout or stderr, so both are redirected away; the exec's output is left untouched.
     private const string RcOutputRedirect = " 2>/dev/null >/dev/null";
 
     // bash is started interactively (to pass the .bashrc guard) with its automatic rc loading suppressed; see GetWslExecPrefix. bash requires long options (--norc) before short ones (-i).
     private const string BashInteractiveArguments = "--norc -i";
-
-    // The fallback shell when the probe is not possible (e.g. no WSL on the host).
-    private const string DefaultShell = "bash";
 
     /// <summary>
     ///  Builds the <c>wsl.exe</c> prefix for running a command in the given distro, or an empty
@@ -49,13 +47,20 @@ public static class WslCommandBuilder
         // bash is started interactively (`-i`): its stock ~/.bashrc returns early for non-interactive shells (`case $- in *i*)`), so
         // without `-i` the user's shell-level setup (e.g. an ssh-agent) would be skipped. The other supported shells have no such
         // guard, so they stay non-interactive (their rc files are sourced explicitly by the wrapper, with output redirected away).
-        // For shells without a supported wrapper (e.g. csh/tcsh) the rc file is not sourced and the command is exec'ed directly.
-        (string shell, string? wrapper) = GetWslShellAndWrapper(distro);
+        // For shells without a supported wrapper (e.g. csh/tcsh), or when the shell cannot be probed, the rc file is not
+        // sourced and the command is exec'ed directly (the behaviour before rc sourcing was added).
+        return BuildExecPrefix(distro, workingDir, GetWslShellAndWrapper(distro));
+    }
+
+    private static string BuildExecPrefix(string distro, string workingDir, (string Shell, string Wrapper)? shellAndWrapper)
+    {
         string prefix = $"-d {distro} --cd {workingDir.RemoveTrailingPathSeparator().Quote()} --exec";
-        if (wrapper is null)
+        if (shellAndWrapper is not { } resolved)
         {
             return prefix;
         }
+
+        (string shell, string wrapper) = resolved;
 
         // Only bash needs `-i` to pass its .bashrc interactive guard; the other supported shells stay non-interactive.
         // An interactive bash reads ~/.bashrc by itself before running `-c`, outside the output redirect and a second time in
@@ -65,16 +70,16 @@ public static class WslCommandBuilder
         return $"{prefix} {shell}{interactive} -c \"{wrapper}\"";
     }
 
-    private static (string Shell, string? Wrapper) GetWslShellAndWrapper(string distro)
-        => _wslShellCache.GetOrAdd(distro, static distroName =>
-        {
-            string shell = ProbeDefaultShell(distroName);
-            return (shell, GetConfigFileAndWrapper(shell)?.Wrapper);
-        });
+    private static (string Shell, string Wrapper)? GetWslShellAndWrapper(string distro)
+        => _wslShellCache.GetOrAdd(distro, static distroName => ResolveWrapper(ProbeDefaultShell(distroName)));
 
-    // Resolves the distro's default login shell (field 7 of the user's /etc/passwd entry). Falls back to bash when the
-    // probe is not possible (e.g. no WSL on the host) so the command line degrades to the previous behaviour.
-    private static string ProbeDefaultShell(string distro)
+    private static (string Shell, string Wrapper)? ResolveWrapper(string? shell)
+        => shell is not null && GetConfigFileAndWrapper(shell) is { } configFileAndWrapper ? (shell, configFileAndWrapper.Wrapper) : null;
+
+    // Resolves the distro's default login shell (field 7 of the user's /etc/passwd entry). Returns null when the probe
+    // fails (e.g. no getent in a minimal distro, or no WSL on the host): assuming a shell such as bash could make every
+    // command fail on a distro that does not have it, so the caller then exec's the command directly as before.
+    private static string? ProbeDefaultShell(string distro)
     {
         try
         {
@@ -86,11 +91,11 @@ public static class WslCommandBuilder
             // wsl.exe writes its diagnostics (e.g. "no distribution with the supplied name") to stdout, sometimes in UTF-16,
             // and may still exit 0. The output is only trusted when it looks like a single shell name or path: no whitespace
             // and no null bytes (a UTF-16 diagnostic decoded as UTF-8 leaves a null byte after every character).
-            return exitCode == 0 && IsValidShellName(shell) ? shell : DefaultShell;
+            return exitCode == 0 && IsValidShellName(shell) ? shell : null;
         }
         catch
         {
-            return DefaultShell;
+            return null;
         }
     }
 
@@ -172,5 +177,8 @@ public static class WslCommandBuilder
 
         internal static (string ConfigFile, string Wrapper)? GetConfigFileAndWrapper(string shell)
             => WslCommandBuilder.GetConfigFileAndWrapper(shell);
+
+        internal static string GetWslExecPrefix(string distro, string workingDir, string? probedShell)
+            => BuildExecPrefix(distro, workingDir, ResolveWrapper(probedShell));
     }
 }

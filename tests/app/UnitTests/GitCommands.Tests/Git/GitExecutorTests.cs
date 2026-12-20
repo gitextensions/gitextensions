@@ -37,11 +37,11 @@ public class GitExecutorTests
             .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+(?:\S+(?:\s+--norc\s+-i)?\s+-c\s+.+\s+)?git\s*$");
     }
 
-    [Test]
-    public void GitExecutable_for_wsl_working_dir_sources_rc_file_before_running_git()
+    [TestCase("/bin/bash")]
+    [TestCase("/usr/bin/zsh")]
+    [TestCase("/usr/bin/fish")]
+    public void GetWslExecPrefix_sources_rc_file_before_running_git(string probedShell)
     {
-        GitExecutor executor = new(new GitDirectoryResolver(), @"\\wsl$\Ubuntu\home\user\repo\");
-
         // The prefix must source the user's rc file (with its output redirected away) so that
         // shell-level config (e.g. an auto-launched ssh-agent) is available to the git process,
         // and must pass the git command and its arguments as separate argv entries ($0 and $@,
@@ -51,9 +51,15 @@ public class GitExecutorTests
         // passed and the user's shell-level setup (e.g. an ssh-agent) runs; the other supported
         // shells stay non-interactive, so -i is optional here. fish already reads config.fish on
         // every start, so its wrapper is just `exec $argv` with nothing sourced explicitly.
-        executor.GitExecutable.PrefixArguments.Should()
-            .MatchRegex(@"--exec\s+\S+(?:\s+--norc\s+-i)?\s+-c\s+""(?:\[ -r \S+ \] && (?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+|exec \$argv)""\s+git\s*$");
+        WslCommandBuilder.TestAccessor.GetWslExecPrefix("Ubuntu", "/home/user/repo", probedShell).Should()
+            .MatchRegex(@"--exec\s+\S+(?:\s+--norc\s+-i)?\s+-c\s+""(?:\[ -r \S+ \] && (?:source|\.)\s+\S+ 2>/dev/null >/dev/null; exec .+|exec \$argv)""$");
     }
+
+    // A failed probe (e.g. no getent in a minimal distro) must not assume a shell that may not be installed.
+    [TestCase(null)]
+    [TestCase("tcsh")]
+    public void GetWslExecPrefix_without_a_supported_shell_execs_git_directly(string? probedShell)
+        => WslCommandBuilder.TestAccessor.GetWslExecPrefix("Ubuntu", "/home/user/repo", probedShell).Should().Be(@"-d Ubuntu --cd ""/home/user/repo"" --exec");
 
     [Test]
     public void GitExecutable_for_non_wsl_working_dir_has_no_wsl_prefix()
