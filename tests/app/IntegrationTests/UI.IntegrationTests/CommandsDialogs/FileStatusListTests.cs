@@ -521,23 +521,22 @@ public class FileStatusListTests
         MultiSelectTreeView treeView = _fileStatusList.GetTestAccessor().FileStatusListView;
         GitRevision firstRev = new(ObjectId.Random());
         GitRevision secondRev = new(ObjectId.Random());
-        GitItemStatus Item(string name, GitItemStatusFlags flags) => new(name) { IsNew = flags == GitItemStatusFlags.New, IsChanged = flags == GitItemStatusFlags.Changed };
         DiffListSortType original = DiffListSortService.Instance.DiffListSorting;
         try
         {
             DiffListSortService.Instance.DiffListSorting = sortType;
 
             // a single group, the group node is omitted
-            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", GitItemStatusFlags.New), Item("b/2.txt", GitItemStatusFlags.New)]);
+            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", isNew: true), Item("b/2.txt", isNew: true)]);
             GetFolder("b").Collapse();
 
             // a second group, the group node of the first group is shown
-            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", GitItemStatusFlags.New), Item("b/2.txt", GitItemStatusFlags.New), Item("c/3.cs", GitItemStatusFlags.Changed)]);
+            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", isNew: true), Item("b/2.txt", isNew: true), Item("c/3.cs", isNew: false)]);
             GetFolder("b").IsExpanded.Should().BeFalse();
             GetFolder("a").IsExpanded.Should().BeTrue();
 
             // and back to a single group
-            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", GitItemStatusFlags.New), Item("b/2.txt", GitItemStatusFlags.New)]);
+            _fileStatusList.SetDiffs(firstRev, secondRev, [Item("a/1.txt", isNew: true), Item("b/2.txt", isNew: true)]);
             GetFolder("b").IsExpanded.Should().BeFalse();
         }
         finally
@@ -548,12 +547,8 @@ public class FileStatusListTests
         return;
 
         TreeNode GetFolder(string path) => treeView.Items().Single(node => node.Tag is RelativePath folder && folder.Value == path);
-    }
 
-    private enum GitItemStatusFlags
-    {
-        New,
-        Changed
+        static GitItemStatus Item(string name, bool isNew) => new(name) { IsNew = isNew, IsChanged = !isNew };
     }
 
     private static void CheckStoreFilter(Color expectedColor, string expectedRegex, FileStatusList.TestAccessor accessor)
