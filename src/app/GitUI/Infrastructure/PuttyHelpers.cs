@@ -7,20 +7,29 @@ namespace GitUI.Infrastructure;
 
 public static class PuttyHelpers
 {
+    // An empty working directory makes the child process inherit GE's current directory, which is the last opened
+    // repository (GitModule calls Directory.SetCurrentDirectory) and may be on a removable drive (#11834).
+    // The system directory always exists and is on the fixed system drive.
+    private static string AgentWorkingDirectory => Environment.SystemDirectory;
+
     /// <summary>
-    ///  Starts PuTTY agent for the specified working directory.
+    ///  Starts PuTTY agent.
     /// </summary>
-    /// <param name="workingDirectory">The working directory.</param>
+    /// <remarks>
+    ///  The agent is a long-running process, so it is started with an explicit system working
+    ///  directory: neither pinning a repository directory nor inheriting GE's current directory
+    ///  (e.g. on a removable drive) may keep the drive locked for the agent's lifetime (#11834).
+    /// </remarks>
     /// <exception cref="UserExternalOperationException">PuTTY executable cannot be found.</exception>
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
-    public static void StartPageant(string workingDirectory)
+    public static void StartPageant()
     {
         // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
         ThreadHelper.ThrowIfNotOnUIThread();
 
         ThrowIfFileNotFound(AppSettings.Pageant, $"'{AppSettings.Pageant}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
 
-        new Executable(AppSettings.Pageant, workingDirectory).Start();
+        new Executable(AppSettings.Pageant, AgentWorkingDirectory).Start();
     }
 
     /// <summary>
@@ -65,7 +74,7 @@ public static class PuttyHelpers
 
         ThrowIfFileNotFound(AppSettings.Pageant, $"'{AppSettings.Pageant}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
 
-        Executable pageantExecutable = new(AppSettings.Pageant);
+        Executable pageantExecutable = new(AppSettings.Pageant, AgentWorkingDirectory);
 
         // ensure pageant is loaded, so we can wait for loading a key in the next command
         // otherwise we'll stuck there waiting until pageant exits
@@ -73,7 +82,16 @@ public static class PuttyHelpers
         {
             // NOTE we leave the process to dangle here
             IProcess process = pageantExecutable.Start();
-            process.WaitForInputIdle();
+
+            try
+            {
+                process.WaitForInputIdle();
+            }
+            catch (InvalidOperationException)
+            {
+                // The agent exited before it became idle (or has no message loop), so there is nothing to wait for.
+                // Carry on, so that key loading reports the actual problem instead of crashing with a generic error.
+            }
         }
 
         string? sshKeyFile = sshKeyFileLoader();
