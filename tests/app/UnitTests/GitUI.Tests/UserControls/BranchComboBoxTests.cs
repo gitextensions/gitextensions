@@ -7,6 +7,10 @@ namespace GitUITests.UserControls;
 [TestFixture]
 public class BranchComboBoxTests
 {
+    private const string Numeric = "13435";
+    private const string HeadRef = "refs/heads/" + Numeric;
+    private const string TagRef = "refs/tags/" + Numeric;
+
     private static IGitRef CreateRef(string name, string completeName, bool isHead = false, bool isTag = false, bool isRemote = false)
     {
         IGitRef gitRef = Substitute.For<IGitRef>();
@@ -21,34 +25,34 @@ public class BranchComboBoxTests
     [Test]
     public void QualifyNumericRefNames_should_return_complete_name_for_numeric_tag()
     {
-        IGitRef[] refs = [CreateRef("master", "refs/heads/master", isHead: true), CreateRef("13435", "refs/tags/13435", isTag: true)];
+        IGitRef[] refs = [CreateRef("master", "refs/heads/master", isHead: true), CreateRef(Numeric, TagRef, isTag: true)];
 
-        BranchComboBox.QualifyNumericRefNames("13435", refs).Should().Be("refs/tags/13435");
-        BranchComboBox.QualifyNumericRefNames(" 13435 ", refs).Should().Be("refs/tags/13435");
+        BranchComboBox.QualifyNumericRefNames(Numeric, refs).Should().Be(TagRef);
+        BranchComboBox.QualifyNumericRefNames(" " + Numeric + " ", refs).Should().Be(TagRef);
     }
 
     [Test]
     public void QualifyNumericRefNames_should_qualify_numeric_local_branch()
     {
-        IGitRef[] refs = [CreateRef("13435", "refs/heads/13435", isHead: true)];
+        IGitRef[] refs = [CreateRef(Numeric, HeadRef, isHead: true)];
 
-        BranchComboBox.QualifyNumericRefNames("13435", refs).Should().Be("refs/heads/13435");
+        BranchComboBox.QualifyNumericRefNames(Numeric, refs).Should().Be(HeadRef);
     }
 
     [Test]
     public void QualifyNumericRefNames_should_prefer_local_branch_over_same_named_tag()
     {
-        IGitRef[] refs = [CreateRef("13435", "refs/tags/13435", isTag: true), CreateRef("13435", "refs/heads/13435", isHead: true)];
+        IGitRef[] refs = [CreateRef(Numeric, TagRef, isTag: true), CreateRef(Numeric, HeadRef, isHead: true)];
 
-        BranchComboBox.QualifyNumericRefNames("13435", refs).Should().Be("refs/heads/13435");
+        BranchComboBox.QualifyNumericRefNames(Numeric, refs).Should().Be(HeadRef);
     }
 
     [Test]
     public void QualifyNumericRefNames_should_qualify_each_token_of_multi_selection()
     {
-        IGitRef[] refs = [CreateRef("13435", "refs/heads/13435", isHead: true), CreateRef("other", "refs/heads/other", isHead: true), CreateRef("20240", "refs/tags/20240", isTag: true)];
+        IGitRef[] refs = [CreateRef(Numeric, HeadRef, isHead: true), CreateRef("other", "refs/heads/other", isHead: true), CreateRef("20240", "refs/tags/20240", isTag: true)];
 
-        BranchComboBox.QualifyNumericRefNames("13435 other 20240", refs).Should().Be("refs/heads/13435 other refs/tags/20240");
+        BranchComboBox.QualifyNumericRefNames(Numeric + " other 20240", refs).Should().Be(HeadRef + " other refs/tags/20240");
     }
 
     [Test]
@@ -61,7 +65,7 @@ public class BranchComboBoxTests
 
     [TestCase("master")]
     [TestCase("v1.0")]
-    [TestCase("origin/13435")]
+    [TestCase("origin/" + Numeric)]
     [TestCase("")]
     public void QualifyNumericRefNames_should_not_touch_non_numeric_text(string text)
     {
@@ -73,7 +77,7 @@ public class BranchComboBoxTests
     [Test]
     public void QualifyNumericRefNames_should_keep_unknown_numeric_text()
     {
-        BranchComboBox.QualifyNumericRefNames("13435", []).Should().Be("13435");
-        BranchComboBox.QualifyNumericRefNames("13435", null).Should().Be("13435");
+        BranchComboBox.QualifyNumericRefNames(Numeric, []).Should().Be(Numeric);
+        BranchComboBox.QualifyNumericRefNames(Numeric, null).Should().Be(Numeric);
     }
 }

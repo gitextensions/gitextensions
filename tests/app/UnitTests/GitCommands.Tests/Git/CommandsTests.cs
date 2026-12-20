@@ -453,18 +453,13 @@ public partial class CommandsTests
         Commands.Rebase(rebaseOptions).Arguments.Should().Be(expected);
     }
 
-    [Test]
-    public void MergeBranch_should_qualify_numeric_branch_name()
+    // FormMergeBranch qualifies known numeric refs; anything else, e.g. an all-digit short commit id, must reach git unchanged
+    [TestCase("8339420")]
+    [TestCase("refs/heads/13435")]
+    [TestCase("origin/13435")]
+    public void MergeBranch_should_not_rewrite_the_merged_name(string name)
     {
-        Commands.MergeBranch("13435", false, false, false, "", false, null, PathUtil.ToPosixPath, null).Arguments.Should().Be("merge --no-ff --no-edit refs/heads/13435");
-    }
-
-    [Test]
-    public void MergeBranch_should_not_qualify_non_branch_names()
-    {
-        Commands.MergeBranch("branch", false, false, false, "", false, null, PathUtil.ToPosixPath, null).Arguments.Should().Be("merge --no-ff --no-edit branch");
-        Commands.MergeBranch("origin/13435", false, false, false, "", false, null, PathUtil.ToPosixPath, null).Arguments.Should().Be("merge --no-ff --no-edit origin/13435");
-        Commands.MergeBranch("4e0f0fe3f6add43557913c354de02560b8faec32", false, false, false, "", false, null, PathUtil.ToPosixPath, null).Arguments.Should().Be("merge --no-ff --no-edit 4e0f0fe3f6add43557913c354de02560b8faec32");
+        Commands.MergeBranch(name, false, false, false, "", false, null, PathUtil.ToPosixPath, null).Arguments.Should().Be($"merge --no-ff --no-edit {name}");
     }
 
     [Test]

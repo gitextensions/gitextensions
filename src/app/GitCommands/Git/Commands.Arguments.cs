@@ -455,7 +455,7 @@ public static partial class Commands
             { !string.IsNullOrWhiteSpace(mergeCommitFilePath), $"-F {getPathForGitExecution(mergeCommitFilePath).Quote()}" },
             { log is not null && log.Value > 0, $"--log={log}" },
             "--no-edit", // suppress editor prompt and accept auto-generated message
-            GitRefName.GetFullBranchNameIfNumeric(branch)
+            branch
         };
     }
 
