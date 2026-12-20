@@ -62,7 +62,7 @@ public interface ICommitMessageManager
     ///  or <see langword="null"/> to use the default handling of "#".
     /// </param>
     Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
-                                       bool ensureCommitMessageSecondLineEmpty, string? commentString = null, CancellationToken cancellationToken = default);
+                                       bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default, string? commentString = null);
 }
 
 public sealed class CommitMessageManager : ICommitMessageManager
@@ -175,7 +175,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
     }
 
     public async Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
-                                                    bool ensureCommitMessageSecondLineEmpty, string? commentString = null, CancellationToken cancellationToken = default)
+                                                    bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default, string? commentString = null)
     {
         await TaskScheduler.Default;
 
