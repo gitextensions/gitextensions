@@ -34,12 +34,15 @@ background reader + cancellation + incremental graph building.
 
 - Loading respects **suspend/resume** guards from the browse window to batch updates.
 - Filtering (by path, branch, text) restarts the read with a fresh cancellation token.
+- Grid row selection and the `RevisionsLoaded` event finish independently; tests waiting for a fully
+  settled refresh must wait for both.
 - Two **artificial** rows (WorkTree, Index) are inserted above real commits.
 
 ## Hard rules
 
 - Cancel the previous load before starting a new one (use the `CancellationTokenSequence`); don't leak background reads.
-- Marshal to the UI thread before touching the grid ([threading-model](../L1-conceptual/threading-model.md)).
+- Background graph updates must synchronize with cancellation so a superseded load cannot update the new graph.
+- Marshal WinForms control updates to the UI thread ([threading-model](../L1-conceptual/threading-model.md)).
 - Keep git-output parsing in `RevisionReader`, not in the control.
 
 **Next:** [diff-blame-flow](diff-blame-flow.md) or [file-history-flow](file-history-flow.md).
