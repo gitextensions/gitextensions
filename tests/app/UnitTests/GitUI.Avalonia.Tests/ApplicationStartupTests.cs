@@ -181,8 +181,10 @@ public sealed class ApplicationStartupTests
             accessor.ApplicationExecutablePath = avaloniaPath;
 
             AppSettings.GetGitExtensionsFullPath().Should().Be(avaloniaPath);
-            GitExtensions.Platform.Host.ApplicationProcess.ScriptExecutable.Should()
+            GitExtensions.Platform.Host.ApplicationProcess.ForScript.Executable.Should()
                 .Be(OperatingSystem.IsWindows() ? avaloniaPath : Environment.ProcessPath);
+            GitExtensions.Platform.Host.ApplicationProcess.Current.WithArguments("browse").Command.Should().Be(Environment.ProcessPath);
+            GitExtensions.Platform.Host.ApplicationProcess.CreateStartInfo("--bugreport", "payload").FileName.Should().Be(Environment.ProcessPath);
         }
         finally
         {

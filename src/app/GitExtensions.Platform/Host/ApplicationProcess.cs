@@ -44,11 +44,14 @@ internal readonly record struct ApplicationLaunch(string Executable, string? Ent
 
 internal static class ApplicationProcess
 {
-    internal static string? ScriptExecutable
-        => OperatingSystem.IsWindows() ? AppSettings.GetGitExtensionsFullPath() : Environment.ProcessPath;
-
     internal static ApplicationLaunch Current
-        => ApplicationLaunch.Describe(ScriptExecutable ?? GetExecutable(), Assembly.GetEntryAssembly()?.Location);
+        => ApplicationLaunch.Describe(GetExecutable(), Assembly.GetEntryAssembly()?.Location);
+
+    // Only Windows script aliases use the configured application path.
+    internal static ApplicationLaunch ForScript
+        => OperatingSystem.IsWindows()
+            ? ApplicationLaunch.Describe(AppSettings.GetGitExtensionsFullPath(), Assembly.GetEntryAssembly()?.Location)
+            : Current;
 
     internal static ProcessStartInfo CreateStartInfo(params string[] arguments)
         => Current.CreateStartInfo(arguments);
