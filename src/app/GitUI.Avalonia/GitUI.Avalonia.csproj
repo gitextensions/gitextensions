@@ -68,6 +68,7 @@
     <Compile Include="..\GitUI\AutoCompletion\IAutoCompleteProvider.cs" Link="AutoCompletion\IAutoCompleteProvider.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\FormClone.RemoteActionResult.cs" Link="CommandsDialogs\FormClone.RemoteActionResult.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\FormFileHistoryController.cs" Link="CommandsDialogs\FormFileHistoryController.cs" />
+    <Compile Include="..\GitUI\CommandsDialogs\WorktreeListProvider.cs" Link="CommandsDialogs\WorktreeListProvider.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\BrowseDialog\ReleaseVersion.cs" Link="CommandsDialogs\BrowseDialog\ReleaseVersion.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\BrowseDialog\ReleaseType.cs" Link="CommandsDialogs\BrowseDialog\ReleaseType.cs" />
     <Compile Include="..\GitUI\CommandsDialogs\BrowseDialog\GitStatusMonitorState.cs" Link="CommandsDialogs\BrowseDialog\GitStatusMonitorState.cs" />
