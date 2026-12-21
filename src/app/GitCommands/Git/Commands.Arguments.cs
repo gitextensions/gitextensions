@@ -1,4 +1,4 @@
-﻿using GitCommands.Config;
+using GitCommands.Config;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -178,7 +178,19 @@ public static partial class Commands
     /// <para><c>False</c>: --no-single-branch.</para>
     /// <para><c>NULL</c>: don't pass any such param to git.</para>
     /// </param>
-    public static ArgumentString Clone(string fromPath, string toPath, Func<string?, string?> getPathForGitExecution, bool central = false, bool initSubmodules = false, string? branch = "", int? depth = null, bool? isSingleBranch = null)
+    /// <param name="filter">The partial clone object filter mode to pass via <c>--filter</c>.</param>
+    /// <param name="alsoFilterSubmodules">Whether to apply <paramref name="filter"/> to initialized submodules via <c>--also-filter-submodules</c>.</param>
+    public static ArgumentString Clone(
+        string fromPath,
+        string toPath,
+        Func<string?, string?> getPathForGitExecution,
+        bool central = false,
+        bool initSubmodules = false,
+        string? branch = "",
+        int? depth = null,
+        bool? isSingleBranch = null,
+        PartialCloneFilter filter = PartialCloneFilter.None,
+        bool alsoFilterSubmodules = false)
     {
         fromPath = fromPath.Trim();
         if (PathUtil.IsLocalFile(fromPath))
@@ -198,6 +210,8 @@ public static partial class Commands
             "-v",
             { central, "--bare" },
             { initSubmodules, "--recurse-submodules" },
+            filter,
+            { initSubmodules && filter != PartialCloneFilter.None && alsoFilterSubmodules, "--also-filter-submodules" },
             { depth is not null, $"--depth {depth}" },
             { isSingleBranch == true, "--single-branch" },
             { isSingleBranch == false, "--no-single-branch" },

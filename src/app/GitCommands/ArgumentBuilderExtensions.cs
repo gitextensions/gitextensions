@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
@@ -113,6 +113,27 @@ public static class ArgumentBuilderExtensions
                 ForcePushOptions.ForceWithLease => "--force-with-lease",
                 ForcePushOptions.DoNotForce => null,
                 _ => throw new InvalidEnumArgumentException(nameof(option), (int)option, typeof(ForcePushOptions))
+            };
+        }
+    }
+
+    /// <summary>
+    ///  Adds the git argument syntax for members of the <see cref="PartialCloneFilter"/> enum.
+    /// </summary>
+    /// <param name="builder">The <see cref="ArgumentBuilder"/> to add arguments to.</param>
+    /// <param name="filter">The partial clone filter to add to the builder.</param>
+    public static void Add(this ArgumentBuilder builder, PartialCloneFilter filter)
+    {
+        builder.Add(GetArgument());
+
+        string? GetArgument()
+        {
+            return filter switch
+            {
+                PartialCloneFilter.None => null,
+                PartialCloneFilter.Blobless => "--filter=blob:none",
+                PartialCloneFilter.Treeless => "--filter=tree:0",
+                _ => throw new InvalidEnumArgumentException(nameof(filter), (int)filter, typeof(PartialCloneFilter))
             };
         }
     }
