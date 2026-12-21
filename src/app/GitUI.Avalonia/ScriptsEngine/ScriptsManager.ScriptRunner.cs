@@ -226,7 +226,7 @@ partial class ScriptsManager
 
             if (IsGitExtensionsCommand(originalCommand))
             {
-                (command, argument) = ApplicationProcess.Current.WithArguments(argument);
+                (command, argument) = ApplicationProcess.ForScript.WithArguments(argument);
             }
 
             if (script.IsPowerShell)
