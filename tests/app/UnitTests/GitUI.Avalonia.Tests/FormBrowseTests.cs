@@ -5475,7 +5475,9 @@ public sealed class FormBrowseTests
 
         try
         {
-            File.SetLastWriteTimeUtc(Path.Combine(module.WorkingDirGitDir, "index"), DateTime.UtcNow.AddSeconds(1));
+            // IndexWatcher ignores index rewrites with unchanged entries, so stage a new file to change them.
+            File.WriteAllText(Path.Combine(_workingDirectory, "staged.txt"), "staged");
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "staged.txt" });
             FileSystemEventArgs notification = new(WatcherChangeTypes.Changed, module.WorkingDirGitDir, "index");
             _ = Task.Run(() => DeliverIndexChange(fileWatcher, notification));
             changed.Wait(TimeSpan.FromSeconds(5)).Should().BeTrue();
