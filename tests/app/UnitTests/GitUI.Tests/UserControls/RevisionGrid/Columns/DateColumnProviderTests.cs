@@ -60,6 +60,9 @@ public class DateColumnProviderTests
     [TestCase("HH.mm.ss", "17.05.2024 14.03")]
     [TestCase("HH-mm-ss", "17.05.2024 14-03")]
     [TestCase("HH - mm - ss", "17.05.2024 14 - 03")]
+    [TestCase("HH:mm 's'", "17.05.2024 14:03 s")]
+    [TestCase("HH:mm:ss 'Uhr'", "17.05.2024 14:03 Uhr")]
+    [TestCase(@"HH:mm \s", "17.05.2024 14:03 s")]
     public void FormatDate_should_strip_seconds_from_customised_short_time_pattern(string shortTimePattern, string expected)
     {
         AppSettings.OmitSecondsInRevisionGridDate.Value = true;

@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using System.Text.RegularExpressions;
+using System.Text;
 using GitCommands;
 using GitExtUtils.GitUI;
 using GitUIPluginInterfaces;
@@ -8,10 +8,10 @@ using ResourceManager;
 
 namespace GitUI.UserControls.RevisionGrid.Columns;
 
-internal sealed partial class DateColumnProvider : ColumnProvider
+internal sealed class DateColumnProvider : ColumnProvider
 {
     // Culture-aware general date/time formats: "G" (default) includes seconds, "g" is its seconds-less counterpart.
-    // The user opts in to "g" to keep the commit list compact (issue #11812); the full timestamp stays in the cell tooltip.
+    // The user opts in to "g" to keep the commit list compact (issue #11812).
     private const string DefaultDateColumnFormat = "G";
     private const string OmittedSecondsDateColumnFormat = "g";
 
@@ -83,13 +83,59 @@ internal sealed partial class DateColumnProvider : ColumnProvider
 
         // A user-customised short time pattern (Region settings) may contain seconds: strip them with their separator.
         DateTimeFormatInfo format = DateTimeFormatInfo.GetInstance(formatProvider);
-        return format.ShortTimePattern.Contains('s')
-            ? $"{format.ShortDatePattern} {SecondsRegex().Replace(format.ShortTimePattern, "")}"
-            : OmittedSecondsDateColumnFormat;
+        string timePattern = RemoveSeconds(format.ShortTimePattern);
+        return timePattern == format.ShortTimePattern
+            ? OmittedSecondsDateColumnFormat
+            : $"{format.ShortDatePattern} {timePattern}";
     }
 
-    [GeneratedRegex(@"[\p{P}\p{Zs}]*s{1,2}")]
-    private static partial Regex SecondsRegex();
+    /// <summary>
+    ///  Removes an unquoted <c>s</c>/<c>ss</c> specifier and the separator right before it.
+    ///  Quoted ('...' or "...") and backslash-escaped literals are kept verbatim.
+    /// </summary>
+    private static string RemoveSeconds(string pattern)
+    {
+        StringBuilder result = new(pattern.Length);
+
+        for (int i = 0; i < pattern.Length; i++)
+        {
+            char c = pattern[i];
+
+            if (c is '\'' or '"')
+            {
+                int end = pattern.IndexOf(c, i + 1);
+                end = end < 0 ? pattern.Length - 1 : end;
+                result.Append(pattern, i, end - i + 1);
+                i = end;
+            }
+            else if (c == '\\' && i + 1 < pattern.Length)
+            {
+                result.Append(c).Append(pattern[++i]);
+            }
+            else if (c == 's')
+            {
+                while (i + 1 < pattern.Length && pattern[i + 1] == 's')
+                {
+                    i++;
+                }
+
+                int length = result.Length;
+                while (length > 0 && (char.IsPunctuation(result[length - 1]) || char.IsWhiteSpace(result[length - 1]))
+                    && result[length - 1] is not ('\'' or '"'))
+                {
+                    length--;
+                }
+
+                result.Length = length;
+            }
+            else
+            {
+                result.Append(c);
+            }
+        }
+
+        return result.ToString();
+    }
 
     public override bool TryGetToolTip(DataGridViewCellMouseEventArgs e, GitRevision revision, [NotNullWhen(returnValue: true)] out string? toolTip)
     {
