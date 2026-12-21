@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace GitCommands.Git;
 
@@ -13,7 +14,7 @@ namespace GitCommands.Git;
 ///  (<c>FormProcess</c>), so that every command launched through WSL sources the user's shell
 ///  configuration (e.g. an auto-launched ssh-agent) before running git.
 /// </remarks>
-public static class WslCommandBuilder
+public static partial class WslCommandBuilder
 {
     // The default shell (and its rc file) is a stable per-distro property, so it is probed once and cached.
     // null: the shell could not be probed or has no supported wrapper, so git is exec'ed directly.
@@ -25,6 +26,12 @@ public static class WslCommandBuilder
 
     // bash is started interactively (to pass the .bashrc guard) with its automatic rc loading suppressed; see GetWslExecPrefix. bash requires long options (--norc) before short ones (-i).
     private const string BashInteractiveArguments = "--norc -i";
+
+    // Matches the rc wrapper that BuildExecPrefix inserts after `--exec`: the shell, bash's interactive arguments and the
+    // double-quoted `-c` script. The script must end like one of the wrappers ($@ or $argv), so that an unwrapped
+    // `--exec git -c "name=value"` is never matched.
+    [GeneratedRegex(@"(?<= --exec) \S+(?: " + BashInteractiveArguments + @")? -c ""(?:[^""\\]|\\.)*(?:\\""\$@\\""|\$argv)""")]
+    private static partial Regex RcWrapperRegex { get; }
 
     /// <summary>
     ///  Builds the <c>wsl.exe</c> prefix for running a command in the given distro, or an empty
@@ -52,6 +59,18 @@ public static class WslCommandBuilder
         // sourced and the command is exec'ed directly (the behaviour before rc sourcing was added).
         return BuildExecPrefix(distro, workingDir, GetWslShellAndWrapper(distro));
     }
+
+    /// <summary>
+    ///  Removes the rc wrapper added by <see cref="GetWslExecPrefix"/> from a logged command line, leaving
+    ///  <c>wsl ... --exec git ...</c>.
+    /// </summary>
+    /// <remarks>
+    ///  The wrapper script is quoted for <c>CreateProcess</c> and contains <c>$0</c>, <c>$@</c> and <c>\"</c>, which
+    ///  shells such as pwsh and (Cygwin) bash re-interpret when the line is pasted, so the command breaks there.
+    /// </remarks>
+    /// <param name="commandLine">The command line as logged.</param>
+    internal static string RemoveRcWrapper(string commandLine)
+        => RcWrapperRegex.Replace(commandLine, "", count: 1);
 
     private static string BuildExecPrefix(string distro, string workingDir, (string Shell, string Wrapper)? shellAndWrapper)
     {
