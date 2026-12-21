@@ -10,7 +10,6 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Desktop;
 using GitExtensions.Platform.Host;
 using GitExtensions.Platform.Terminal;
@@ -112,7 +111,7 @@ public sealed class GitUICommands : IGitUICommands
 
     public void StartBatchFileProcessDialog(string batchFile)
     {
-        BatchScript.Run(batchFile, (process, arguments) =>
+        BatchScript.Run(batchFile, script =>
         {
             IWin32Window? owner = null;
             if (AvaloniaApplication.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -121,14 +120,7 @@ public sealed class GitUICommands : IGitUICommands
                     ?? desktop.MainWindow as IWin32Window;
             }
 
-            FormProcess.ShowDialog(
-                owner,
-                this,
-                arguments,
-                Module.WorkingDir,
-                input: null,
-                useDialogSettings: true,
-                process: process);
+            FormProcess.ShowScript(owner, this, script, Module.WorkingDir);
         });
     }
 
@@ -1873,15 +1865,9 @@ public sealed class GitUICommands : IGitUICommands
     {
         GitConfigSettings globalSettings = new(new Executable(AppSettings.GitCommand), GitSettingLevel.Global);
         string? coreEditor = globalSettings.GetValue("core.editor");
-        StringComparison comparison = FileSystemPath.Comparison;
 
         // The shared install directory can belong to WinForms. Match the portable command that configured this editor.
-        string currentCommand = CommandsDialogs.SettingsDialog.EditorHelper.GetBuiltInEditorCommand();
-        string? appHostCommand = AppPlatform.IsFlatpak
-            ? null
-            : CommandsDialogs.SettingsDialog.EditorHelper.FormatBuiltInEditorCommand(processPath: null, entryAssembly: null);
-        if (coreEditor is not null && (string.Equals(coreEditor, currentCommand, comparison)
-            || string.Equals(coreEditor, appHostCommand, comparison)))
+        if (BuiltInEditor.Owns(coreEditor))
         {
             globalSettings.SetValue("core.editor", value: null);
             globalSettings.Save();

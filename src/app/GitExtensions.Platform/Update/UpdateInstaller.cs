@@ -5,6 +5,8 @@ namespace GitExtensions.Platform.Update;
 
 internal static class UpdateInstaller
 {
+    internal static Version? DesktopRuntimePrerequisite(Version? version) => AppPlatform.IsWindows ? version : null;
+
     // The release feed supplies the Windows MSI. Other installations use the existing release link.
     internal static bool CanInstallUpdate(bool isPortable) => CanInstallUpdate(OperatingSystem.IsWindows(), isPortable);
 

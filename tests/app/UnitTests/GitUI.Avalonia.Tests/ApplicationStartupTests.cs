@@ -153,6 +153,22 @@ public sealed class ApplicationStartupTests
         Path.EndsInDirectorySeparator(resolved!).Should().BeTrue();
     }
 
+    [TestCase("dotnet", true)]
+    [TestCase("dotnet.exe", true)]
+    [TestCase("GitExtensions.Avalonia", false)]
+    public void Application_launch_should_preserve_the_raw_browse_arguments_and_managed_entry(string name, bool managed)
+    {
+        string executable = Path.Combine("host directory", name);
+        string entry = Path.Combine("application directory", "GitExtensions.Avalonia.dll");
+        const string raw = "browse -commit=a123,b456 \"some directory\"";
+        GitExtensions.Platform.Host.ApplicationLaunch launch = GitExtensions.Platform.Host.ApplicationLaunch.Describe(executable, entry);
+        launch.WithArguments(raw).Command.Should().Be(executable);
+        launch.WithArguments(raw).Arguments.Should().Be(managed ? $"\"{entry}\" {raw}" : raw);
+        launch.WithArguments("").Arguments.Should().Be(managed ? $"\"{entry}\"" : "");
+        launch.CreateStartInfo(["openrepo", "some directory"]).ArgumentList.Should()
+            .Equal(managed ? new[] { entry, "openrepo", "some directory" } : ["openrepo", "some directory"]);
+    }
+
     [Test]
     public void GetGitExtensionsFullPath_should_accept_the_Avalonia_entry_point()
     {

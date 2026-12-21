@@ -687,8 +687,6 @@ public sealed class ConsoleAndOutputTests
     public async Task StartShell_should_apply_the_Flatpak_shell_setting_and_fall_back_when_denied(bool useHost, bool denied)
     {
         bool isActuallyConfined = AppPlatform.IsFlatpak;
-        Func<bool> wasFlatpak = FlatpakShellSettings.TestAccessor.IsFlatpak;
-        FlatpakShellSettings.TestAccessor.IsFlatpak = static () => true;
         AppSettings.ConEmuTerminal.Value = "bash";
         AppSettings.ConsoleEmulatorName.Value = "ConEmu";
         FlatpakShellSettings.UseHostShell.Value.Should().BeFalse();
@@ -718,6 +716,11 @@ public sealed class ConsoleAndOutputTests
         Process? child = null;
         try
         {
+            if (!isActuallyConfined)
+            {
+                FlatpakShellSettings.TestAccessor.Available = true;
+            }
+
             using ServiceContainer services = CreateServiceContainer();
             ConsoleStyleSettingsPage settings = new(services);
             settings.LoadSettings();
@@ -758,16 +761,10 @@ public sealed class ConsoleAndOutputTests
         }
         finally
         {
-            try
-            {
-                host.Close();
-                shell.Dispose();
-                await WaitForShellExitAsync(child);
-            }
-            finally
-            {
-                FlatpakShellSettings.TestAccessor.IsFlatpak = wasFlatpak;
-            }
+            FlatpakShellSettings.TestAccessor.Available = null;
+            host.Close();
+            shell.Dispose();
+            await WaitForShellExitAsync(child);
         }
     }
 

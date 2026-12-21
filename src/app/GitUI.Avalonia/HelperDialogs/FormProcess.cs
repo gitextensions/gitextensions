@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform.Terminal;
 using GitExtensions.Shims.WinForms;
 using GitExtUtils;
 using GitUI.ConsoleEmulation;
@@ -74,6 +75,19 @@ public class FormProcess : FormStatus
     public FormProcess(IGitUICommands commands, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process = null)
         : this(commands, consoleEmulatorsRegistry: commands.GetRequiredService<IConsoleEmulatorsRegistry>(), arguments, workingDirectory, input, useDialogSettings, process)
     {
+    }
+
+    // Keep the selected script route through both the PTY and the redirected console.
+    internal static bool ShowScript(IWin32Window? owner, IGitUICommands commands, ScriptLaunch script, string workingDirectory)
+    {
+        using FormProcess dialog = new(commands, script.Arguments, workingDirectory, null, true, script.Command);
+        if (dialog.ConsoleCommandRunner is EmbeddedConsoleCommandRunner terminal)
+        {
+            terminal.IsScript = true;
+        }
+
+        dialog.ShowDialog(owner);
+        return !dialog.ErrorOccurred();
     }
 
     // Note that "DialogResult FormProcess.ShowDialog(owner)" may exit when the process (command) finishes,

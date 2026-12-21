@@ -469,7 +469,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     {
         StringBuilder sb = new();
         sb.Append("#!/bin/sh\nset -e\n");
-        sb.Append("gitexe=").Append(QuoteForPosixShell(AppSettings.GitCommand)).Append('\n');
+        sb.Append("gitexe=").Append(QuoteForPosixShell(BatchScript.GitCommand)).Append('\n');
 
         foreach (GitObject gitObject in gitObjects.Where(item => item.Delete))
         {

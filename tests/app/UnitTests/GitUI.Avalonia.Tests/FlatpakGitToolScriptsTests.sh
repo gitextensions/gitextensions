@@ -60,6 +60,16 @@ printf 'before\n' > file.txt
 "$git" commit -qm base
 printf 'after\n' > file.txt
 case "$scenario" in
+child-69)
+    status=0
+    "$GITEXTENSIONS_HOST_TOOL" --report-start /bin/sh -c 'exit 69' 2>"$root/disposition" || status=$?
+    [[ $status = 69 && $(cat "$root/disposition") = gitextensions-host-tool:started ]]
+    status=0
+    GITEXTENSIONS_TEST_DENIED=1 "$GITEXTENSIONS_HOST_TOOL" --report-start /bin/true 2>"$root/disposition" || status=$?
+    [[ $status = 69 ]]
+    ! grep -q 'gitextensions-host-tool:started' "$root/disposition" || exit 1
+    exit 0
+    ;;
 diff-command)
     command="'${root}/tool' \"\$LOCAL\" \"\$REMOTE\""
     "$git" config difftool.owned.cmd "$command"

@@ -522,6 +522,7 @@ public sealed class FormEditorTests
 
     [AvaloniaTest]
     [TestCase("avalonia", true)]
+    [TestCase("near-match", false)]
     [TestCase("winforms", false)]
     [TestCase("custom", false)]
     public void GitUICommands_should_uninstall_only_its_own_configured_editor(string editorKind, bool remove)
@@ -539,6 +540,7 @@ public sealed class FormEditorTests
             string editor = editorKind switch
             {
                 "avalonia" => EditorHelper.GetBuiltInEditorCommand(),
+                "near-match" => EditorHelper.GetBuiltInEditorCommand() + " --other",
                 "winforms" => $"\"{appDirectory}GitExtensions.exe\" fileeditor",
                 _ => $"\"{appDirectory}editor\" --wait",
             };

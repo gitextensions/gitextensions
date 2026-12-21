@@ -10,7 +10,7 @@ using GitUI.Compat;
 
 namespace GitExtensions.Compat;
 
-internal sealed class GitCredentialPromptApplication(string prompt) : Application
+internal sealed class GitCredentialPromptApplication(string prompt, Action<string>? consent = null) : Application
 {
     public const string Command = "--git-askpass";
 
@@ -25,22 +25,23 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            desktop.MainWindow = CreatePrompt(prompt, response => WriteResponse(Console.OpenStandardOutput(), response), desktop.Shutdown);
+            desktop.MainWindow = CreatePrompt(prompt, consent ?? (response => WriteResponse(Console.OpenStandardOutput(), response)),
+                desktop.Shutdown, storageConsent: consent is not null);
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    internal static Window CreatePrompt(string prompt, Action<string> writeResponse, Action<int> shutdown)
+    internal static Window CreatePrompt(string prompt, Action<string> writeResponse, Action<int> shutdown, bool storageConsent = false)
     {
-        bool isConfirmation = prompt.Contains("(yes/no", StringComparison.OrdinalIgnoreCase);
+        bool isConfirmation = storageConsent || prompt.Contains("(yes/no", StringComparison.OrdinalIgnoreCase);
         TextBox txtResponse = new()
         {
             Name = nameof(txtResponse),
             PasswordChar = IsUsernamePrompt(prompt) ? default : '\u25cf',
         };
-        Button btnOK = new() { Content = isConfirmation ? TranslatedStrings.Yes : TranslatedStrings.OK, IsDefault = true, MinWidth = 75 };
-        Button btnCancel = new() { Content = isConfirmation ? TranslatedStrings.No : TranslatedStrings.Cancel, IsCancel = !isConfirmation, MinWidth = 75 };
+        Button btnOK = new() { Content = isConfirmation ? TranslatedStrings.Yes : TranslatedStrings.OK, IsDefault = !storageConsent, MinWidth = 75 };
+        Button btnCancel = new() { Content = isConfirmation ? TranslatedStrings.No : TranslatedStrings.Cancel, IsDefault = storageConsent, IsCancel = !isConfirmation || storageConsent, MinWidth = 75 };
         StackPanel panel = new()
         {
             Margin = new Thickness(16),
@@ -76,7 +77,7 @@ internal sealed class GitCredentialPromptApplication(string prompt) : Applicatio
         {
             if (isConfirmation)
             {
-                btnOK.Focus();
+                (storageConsent ? btnCancel : btnOK).Focus();
             }
             else
             {

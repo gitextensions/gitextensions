@@ -209,10 +209,6 @@ internal sealed class WindowPositionManager : IWindowPositionManager
     internal static bool SupportsProgrammaticPositioning
         => LinuxDesktopBackend.SupportsProgrammaticPositioning;
 
-    // parity-scaffolding: Makes the platform decision deterministic in the cross-platform base-layer tests.
-    internal static bool SupportsProgrammaticPositioningFor(bool isLinux, string? waylandDisplay)
-        => LinuxDesktopBackend.SupportsProgrammaticPositioningFor(isLinux, waylandDisplay);
-
     internal static int GetDeviceDpi(Window form)
         => (int)Math.Round(96 * form.RenderScaling);
 

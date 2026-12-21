@@ -1762,6 +1762,7 @@ public sealed class SettingsDialogTests
 
             accessor.ShowRelativeDate.IsChecked = false;
             accessor.ShowRepositoryBranch.IsChecked = true;
+            accessor.ShowVisualStudioBranch.IsChecked = false;
             accessor.EnableAutoScale.IsChecked = true;
             accessor.TruncatePathMethod.SelectedIndex = 3;
             accessor.ShowAvatarInCommitGraph.IsChecked = false;
@@ -1773,6 +1774,7 @@ public sealed class SettingsDialogTests
 
             AppSettings.RelativeDate.Value.Should().BeFalse();
             AppSettings.ShowRepoCurrentBranch.Value.Should().BeTrue();
+            AppSettings.ShowCurrentBranchInVisualStudio.Should().Be(!OperatingSystem.IsWindows());
             AppSettings.EnableAutoScale.Value.Should().BeTrue();
             AppSettings.TruncatePathMethod.Value.Should().Be(TruncatePathMethod.FileNameOnly);
             AppSettings.ShowAuthorAvatarColumn.Value.Should().BeFalse();

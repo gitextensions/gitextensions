@@ -5,7 +5,7 @@ using GitCommands;
 using GitCommands.Utils;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using GitUI.Avatars;
 using GitUI.Compat;
 using ResourceManager;
@@ -152,7 +152,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
 
     private void ConfigurePlatformControls()
     {
-        chkShowCurrentBranchInVisualStudio.IsVisible = AppPlatform.IsWindows;
+        chkShowCurrentBranchInVisualStudio.IsVisible = VisualStudioDiscovery.Supported;
     }
 
     private void PopulateLanguages()
@@ -195,7 +195,13 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
     {
         AppSettings.RelativeDate.Value = chkShowRelativeDate.IsChecked == true;
         AppSettings.ShowRepoCurrentBranch.Value = chkShowRepoCurrentBranch.IsChecked == true;
-        AppSettings.ShowCurrentBranchInVisualStudio = chkShowCurrentBranchInVisualStudio.IsChecked == true;
+
+        // Unsupported desktops must preserve the Windows preference.
+        if (VisualStudioDiscovery.Supported)
+        {
+            AppSettings.ShowCurrentBranchInVisualStudio = chkShowCurrentBranchInVisualStudio.IsChecked == true;
+        }
+
         AppSettings.EnableAutoScale.Value = chkEnableAutoScale.IsChecked == true;
         AppSettings.TruncatePathMethod.Value = truncatePathMethod.SelectedIndex switch
         {

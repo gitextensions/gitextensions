@@ -143,7 +143,9 @@ if test -n "${GITEXTENSIONS_CREDENTIAL_APP_ID:-}" && {
     ! git config --get-regexp "^credential\\..*helper$" 2>/dev/null | grep -q "^[^ ]* ."
 }; then
     # The installed application runs again, inside its sandbox, as the credential helper.
-    set -- -c credential.helper= -c "credential.helper=!flatpak run --command=GitExtensions.Avalonia $GITEXTENSIONS_CREDENTIAL_APP_ID --git-credential" "$@"
+    helper=--git-credential-fallback
+    if test "${GITEXTENSIONS_CREDENTIAL_STORE:-}" = builtin; then helper=--git-credential; fi
+    set -- -c credential.helper= -c "credential.helper=!flatpak run --command=GitExtensions.Avalonia --env=GITEXTENSIONS_KEYRING_MAY_UNLOCK=${GITEXTENSIONS_KEYRING_MAY_UNLOCK:-1} $GITEXTENSIONS_CREDENTIAL_APP_ID $helper" "$@"
 fi
 unset GITEXTENSIONS_CREDENTIAL_STORE
 exec git "$@"

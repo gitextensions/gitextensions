@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform.Terminal;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.Embedded;
@@ -45,7 +46,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
             cboConsoleEmulator.Items.Add(emulator);
         }
 
-        if (FlatpakShellSettings.IsFlatpak)
+        if (FlatpakShellSettings.Available)
         {
             // The host shell is a Flatpak-only option. Insert it after the original Console settings.
             using EmbeddedConsoleMessages messages = EmbeddedConsoleMessages.GetTranslated();

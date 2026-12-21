@@ -9,8 +9,10 @@ internal static class GitInstallation
     internal static string? GetWindowsInstallDirectory()
         => OperatingSystem.IsWindows() ? AppSettings.GetInstallDir() : null;
 
-    internal static bool IsPortableWindows()
-        => OperatingSystem.IsWindows() && AppSettings.IsPortable();
+    internal static bool UsesWindowsTools => AppPlatform.IsWindows;
+
+    internal static bool CanRegisterInstallation
+        => UsesWindowsTools && !AppSettings.IsPortable();
 
     internal static IEnumerable<string> GetCommandLocations(
         string? possibleNewPath, Func<string?, IEnumerable<string>> getWindowsCommandLocations)

@@ -77,14 +77,15 @@ bundled and host Git:
   to unlock it. Host Git reaches the same keyring through the installed application.
   **Forget saved credentials** removes entries written by Git Extensions.
 
-The built-in storage also answers when host helpers are selected and unavailable. If the
-keyring cannot be opened, Git asks again the next time it needs the credential. Cancelling
-the Git Extensions prompt ends the operation.
+If no host helper is available, Git Extensions can still read or forget existing sandbox entries.
+Saving a new or changed credential there requires your approval. Declining leaves the current
+operation free to finish without saving. Background operations cannot approve a write. A
+configured helper that returns an empty answer never triggers this fallback.
 
 Without the host-command permission (`flatpak override --user
 --no-talk-name=org.freedesktop.Flatpak <app-id>`), Settings disables the host Git and host
-helper choices and shows the command that grants it again; bundled Git and the built-in
-storage are used.
+helper choices and shows the command that grants it again. Bundled Git runs with the same
+consent rule unless you explicitly selected built-in storage.
 
 The Flatpak gate runs the installed application's credential smoke after startup and
 retains the results under its credentials evidence directory. To run just the
@@ -94,7 +95,10 @@ credential smoke in a private Wayland session:
 bash eng/avalonia/flatpak/https-credentials-smoke.sh /tmp/gitextensions-flatpak-credentials
 ```
 
-The smoke uses OpenSSL, Xvfb and xdotool. It clones from a disposable HTTPS loopback server with bundled
+The packaged tests exercise direct, process-window and detached user scripts with the host
+shell setting off and on. Generated cleanup scripts always use bundled Git inside Flatpak.
+The credential smoke checks refusal, approval and a configured helper with no matching entry.
+It uses OpenSSL, Xvfb and xdotool. It clones from a disposable HTTPS loopback server with bundled
 Git and with host Git: through a host-only helper, through the built-in storage when the host has
 no helper and when it is selected, by fetching in a fresh Git invocation, again after forgetting, and with the prompt cancelled. It also checks that removing the host-command permission uses bundled Git and that credentials
 are requested again when the Secret portal is unavailable. It checks that legacy store files are

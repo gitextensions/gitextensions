@@ -13,8 +13,9 @@ public static class PowerShellHelper
             + " -ExecutionPolicy Unrestricted -Command \"" + command + " " + argument + "\"";
         EnvironmentConfiguration.SetEnvironmentVariables();
 
-        IExecutable executable = new Executable(executableName, workingDir);
-        _ = executable.Start(arguments, createWindow: !runInBackground);
+        ScriptLaunch launch = ScriptLaunch.User(executableName, arguments);
+        IExecutable executable = new Executable(launch.Command, workingDir);
+        _ = executable.Start(launch.Arguments, createWindow: !runInBackground);
     }
 
     internal static string GetExecutableName()

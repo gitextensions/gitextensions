@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text.RegularExpressions;
 using Avalonia;
 using Avalonia.Controls;
@@ -7,6 +6,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI.HelperDialogs;
 
@@ -224,17 +224,9 @@ partial class ScriptsManager
 
             string command = ExpandCommandVariables(OverrideCommandWhenNecessary(originalCommand), module);
 
-            // A DLL launch uses dotnet as the executable and needs the entry assembly before the script arguments.
-            if (IsGitExtensionsCommand(originalCommand)
-                && string.Equals(Path.GetFileNameWithoutExtension(command), "dotnet", StringComparison.OrdinalIgnoreCase))
+            if (IsGitExtensionsCommand(originalCommand))
             {
-                string? entry = Assembly.GetEntryAssembly()?.Location;
-                if (string.IsNullOrEmpty(entry))
-                {
-                    throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
-                }
-
-                argument = string.IsNullOrEmpty(argument) ? entry.Quote() : $"{entry.Quote()} {argument}";
+                (command, argument) = ApplicationProcess.Current.WithArguments(argument);
             }
 
             if (script.IsPowerShell)
@@ -281,7 +273,8 @@ partial class ScriptsManager
                 command = command.Replace(NavigateToPrefix, string.Empty);
                 if (!string.IsNullOrEmpty(command))
                 {
-                    ExecutionResult result = new Executable(command, module.WorkingDir).Execute(argument);
+                    ScriptLaunch direct = ScriptLaunch.User(command, argument);
+                    ExecutionResult result = new Executable(direct.Command, module.WorkingDir).Execute(direct.Arguments);
                     string? revisionRef = result.StandardOutput.Split('\n').FirstOrDefault();
                     if (revisionRef is not null && IsCurrent())
                     {
@@ -292,9 +285,13 @@ partial class ScriptsManager
                 return true;
             }
 
+            // The application alias starts this installation, including inside Flatpak.
+            ScriptLaunch launch = IsGitExtensionsCommand(originalCommand)
+                ? new(command, argument ?? string.Empty)
+                : ScriptLaunch.User(command, argument);
             if (!script.RunInBackground)
             {
-                bool success = FormProcess.ShowDialog(owner, uiCommands, argument, module.WorkingDir, null, true, process: command);
+                bool success = FormProcess.ShowScript(owner, uiCommands, launch, module.WorkingDir);
                 if (!success)
                 {
                     return false;
@@ -313,7 +310,7 @@ partial class ScriptsManager
                 // It is totally valid to have a command without an argument, e.g.:
                 //    Command  : myscript.cmd
                 //    Arguments: <blank>
-                new Executable(command, module.WorkingDir).Start(argument ?? string.Empty);
+                new Executable(launch.Command, module.WorkingDir).Start(launch.Arguments);
             }
 
             return true;
@@ -346,14 +343,7 @@ partial class ScriptsManager
             if (originalCommand.Equals("git", StringComparison.CurrentCultureIgnoreCase)
                 || originalCommand.Equals("{git}", StringComparison.CurrentCultureIgnoreCase))
             {
-                return AppSettings.GitCommand;
-            }
-
-            if (IsGitExtensionsCommand(originalCommand))
-            {
-                // The shared executable-path guard expects a Windows application name.
-                return ApplicationProcess.ScriptExecutable
-                    ?? throw new ExternalOperationException(originalCommand, string.Empty, AppContext.BaseDirectory);
+                return FlatpakShellSettings.HostEnabled ? "git" : AppSettings.GitCommand;
             }
 
             // Prefix should be {plugin:pluginname},{plugin=pluginname}

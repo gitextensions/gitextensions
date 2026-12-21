@@ -1,5 +1,4 @@
 using GitCommands;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Host;
 using GitUI.Compat;
 
@@ -9,30 +8,7 @@ public static class EditorHelper
 {
     public static string[] GetEditors()
     {
-        if (!AppPlatform.IsWindows)
-        {
-            return
-            [
-                GetBuiltInEditorCommand(),
-                "vi",
-                "vim",
-                "nano",
-                GetVsCode(),
-                GetZed(),
-                GetSublimeText(),
-            ];
-        }
-
-        return
-        [
-            GetBuiltInEditorCommand(),
-            "vi",
-            "notepad",
-            GetNotepadPlusPlus(),
-            GetSublimeText(),
-            GetVsCode(),
-            GetZed(),
-        ];
+        return BuiltInEditor.GetEditors(GetNotepadPlusPlus, GetVsCode, GetZed, GetSublimeText);
     }
 
     internal static string GetBuiltInEditorCommand()

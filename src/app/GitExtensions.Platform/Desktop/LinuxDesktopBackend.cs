@@ -9,11 +9,10 @@ namespace GitExtensions.Platform.Desktop;
 /// </summary>
 internal static partial class LinuxDesktopBackend
 {
-    internal static bool SupportsProgrammaticPositioning
-        => SupportsProgrammaticPositioningFor(OperatingSystem.IsLinux(), Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"));
+    // Set once by the desktop builder. Headless and non-Linux lifetimes do not select a Linux backend.
+    internal static Backend? Selected { get; set; }
 
-    internal static bool SupportsProgrammaticPositioningFor(bool isLinux, string? waylandDisplay)
-        => !isLinux || string.IsNullOrWhiteSpace(waylandDisplay);
+    internal static bool SupportsProgrammaticPositioning => Selected is null or Backend.X11;
 
     internal enum Backend
     {

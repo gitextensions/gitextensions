@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using GitCommands;
 using GitExtensions.Extensibility;
-using GitExtensions.Platform;
+using GitExtensions.Platform.Ssh;
 using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI.CommandsDialogs.BrowseDialog;
@@ -36,7 +36,7 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         startAuthenticationAgentToolStripMenuItem.Click += StartAuthenticationAgentToolStripMenuItemClick;
         generateOrImportKeyToolStripMenuItem.Click += GenerateOrImportKeyToolStripMenuItemClick;
 
-        if (!AppPlatform.IsWindows)
+        if (!PuttyTools.Available)
         {
             toolStripSeparator6.IsVisible = false;
             PuTTYToolStripMenuItem.IsVisible = false;
@@ -151,10 +151,6 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         try
         {
             UICommands.GetRequiredService<ITerminalLauncher>().Launch(UICommands.Module.WorkingDir);
-        }
-        catch (PlatformNotSupportedException exception) when (AppPlatform.IsFlatpak)
-        {
-            MessageBoxes.FailedToRunShell(OwnerForm, "Git bash", exception);
         }
         catch (Exception exception)
         {

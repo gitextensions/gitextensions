@@ -10,6 +10,8 @@ public sealed class CredentialService(ICredentialStore store, TimeProvider? cloc
     /// </summary>
     public const string Command = "--git-credential";
 
+    internal const string FallbackCommand = "--git-credential-fallback";
+
     /// <summary>
     ///  Runs one request and returns the helper exit code.
     /// </summary>
@@ -30,6 +32,11 @@ public sealed class CredentialService(ICredentialStore store, TimeProvider? cloc
             return 0;
         }
 
+        return Run(action, request, output, mayUnlock);
+    }
+
+    internal int Run(string action, GitCredential request, TextWriter output, bool mayUnlock)
+    {
         DateTimeOffset now = (clock ?? TimeProvider.System).GetUtcNow();
         switch (action)
         {

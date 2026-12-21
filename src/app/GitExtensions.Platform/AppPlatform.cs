@@ -44,7 +44,7 @@ public static class AppPlatform
         Func<bool>? isLinux,
         IXdgDesktopPortal portal,
         Func<string, OsShellLaunchKind, Task<bool>> launchThroughFramework)
-        => (isLinux?.Invoke() ?? IsLinux) ? portal : new NativeDesktopIntegration(launchThroughFramework);
+        => (isLinux?.Invoke() ?? NativeDesktopIntegration.OpensFilesByDescriptor) ? portal : new NativeDesktopIntegration(launchThroughFramework);
 
     /// <summary>
     ///  Whether Windows is at least the requested version.

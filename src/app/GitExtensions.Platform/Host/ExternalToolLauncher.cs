@@ -69,11 +69,27 @@ public sealed class ExternalToolLauncher
         };
     }
 
-    internal IExecutable CreateExecutable(string command, string workingDirectory, ref string arguments)
+    internal async Task<ExecutionResult> ExecuteAsync(string command, string workingDirectory, string arguments)
     {
+        const string started = "gitextensions-host-tool:started";
         (string executable, string translatedArguments) = PrepareLaunch(command, arguments);
-        arguments = translatedArguments;
-        return _createExecutable(executable, workingDirectory);
+        bool host = _isFlatpak();
+        IExecutable tool = _createExecutable(executable, workingDirectory);
+        string request = host ? "--report-start " + translatedArguments : translatedArguments;
+        ExecutionResult result = await tool.ExecuteAsync(request, throwOnErrorExit: false).ConfigureAwait(false);
+        if (!host)
+        {
+            return result;
+        }
+
+        // The host reports startup before invoking the child. Subsequent exit codes belong to the child.
+        using StringReader error = new(result.StandardError);
+        if (await error.ReadLineAsync().ConfigureAwait(false) != started)
+        {
+            throw new PlatformNotSupportedException(result.AllOutput);
+        }
+
+        return new ExecutionResult(tool, translatedArguments, result.StandardOutput, await error.ReadToEndAsync().ConfigureAwait(false), result.ExitCode);
     }
 
     public string ShareDirectory(string path)

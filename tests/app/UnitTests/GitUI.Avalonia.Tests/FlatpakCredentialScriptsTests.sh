@@ -44,7 +44,8 @@ fi
 # Record the wrapper protocol and use the real Linux helper when it is available.
 cat > "$root/package/bin/GitExtensions.Avalonia" <<SH
 #!/bin/bash
-[[ \${1:-} = --git-credential ]] || exit 2
+[[ \${1:-} = --git-credential || \${1:-} = --git-credential-fallback ]] || exit 2
+printf '%s\n' "\$1" >> "$root/role.log"
 request=\$(cat)
 printf '%s\n%s\n--\n' "\$2" "\$request" >> "$root/store.log"
 if [[ -n \${GITEXTENSIONS_REAL_HELPER:-} ]]; then
@@ -168,7 +169,8 @@ host-git-builtin|host-git-no-helper|host-git-helper|host-git-no-env-leak)
     export GITEXTENSIONS_HOST_GIT_SELECTED=1
     fill
     tr '\0' '\n' < "$root/host.log" > "$root/host.txt"
-    helper='credential.helper=!flatpak run --command=GitExtensions.Avalonia org.example.Test --git-credential'
+    helper='credential.helper=!flatpak run --command=GitExtensions.Avalonia --env=GITEXTENSIONS_KEYRING_MAY_UNLOCK=1 org.example.Test --git-credential'
+    if [[ $scenario == host-git-no-helper ]]; then helper+=-fallback; fi
     if [[ $scenario = host-git-helper || $scenario = host-git-no-env-leak ]]; then
         if [[ $scenario = host-git-no-env-leak ]]; then
             tr '\0' '\n' < "$root/spawn.log" > "$root/spawn.txt"
@@ -191,6 +193,10 @@ host-git-builtin|host-git-no-helper|host-git-helper|host-git-no-env-leak)
 *) exit 2;;
 esac
 if [[ -e $root/store.log ]]; then
+    case "$scenario" in
+        bundled-builtin|host-git-builtin) grep -Fx -- --git-credential "$root/role.log";;
+        *) grep -Fx -- --git-credential-fallback "$root/role.log";;
+    esac
     # The built-in storage keys credentials by host, so no request carries the repository path.
     ! grep '^path=' "$root/store.log"
 fi

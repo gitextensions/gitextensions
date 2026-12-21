@@ -20,7 +20,6 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Host;
 using GitExtensions.Platform.Terminal;
 using GitExtUtils;
@@ -1779,10 +1778,6 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         try
         {
             UICommands.GetRequiredService<ITerminalLauncher>().Launch(Module.WorkingDir);
-        }
-        catch (PlatformNotSupportedException exception) when (AppPlatform.IsFlatpak)
-        {
-            MessageBoxes.FailedToRunShell(this, "Git bash", exception);
         }
         catch (Exception exception)
         {

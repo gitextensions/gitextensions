@@ -21,6 +21,7 @@ using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Platform;
 using GitExtensions.Platform.Desktop;
+using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -29,6 +30,7 @@ using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.Embedded;
 using GitUI.ConsoleEmulation.PlainText;
 using GitUI.HelperDialogs;
+using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using Iciclecreek.Terminal;
 using Microsoft.VisualStudio.Threading;
@@ -75,6 +77,82 @@ public sealed class ProcessDialogTests
 
     private GitUICommands CreateCommands(string workingDir)
         => new(_serviceContainer, new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), workingDir));
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public async Task Flatpak_script_routes_should_respect_origin_and_the_shell_setting(bool useHost, bool embedded)
+    {
+        using AppSettingsTestScope settings = new();
+        FlatpakShellSettings.UseHostShell.Value = useHost;
+        AppSettings.UseConsoleEmulatorForCommands.Value = embedded;
+        AppSettings.ConsoleEmulatorName.Value = "ConEmu";
+        AppSettings.CloseProcessDialog.Value = true;
+        if (File.Exists("/.flatpak-info"))
+        {
+            AppPlatform.IsFlatpak.Should().BeTrue();
+        }
+
+        if (!AppPlatform.IsFlatpak)
+        {
+            FlatpakShellSettings.HostEnabled.Should().BeFalse();
+            using IDisposable simulated = AppPlatform.GetTestAccessor().Replace(isFlatpak: true);
+            ScriptLaunch.User("/bin/sh", "same.sh").Command.Should().Be(useHost ? "/app/bin/gitextensions-host-tool" : "/bin/sh");
+            ScriptLaunch.Generated("/bin/sh", "same.sh").Command.Should().Be("/bin/sh");
+            BatchScript.GitCommand.Should().Be("/app/bin/git");
+            return;
+        }
+
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("ge-script-");
+        string? previous = Environment.GetEnvironmentVariable("GITEXTENSIONS_HOST_GIT_SELECTED");
+        try
+        {
+            string root = directory.FullName;
+            GitUICommands actual = CreateCommands(root);
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(actual.Module);
+            commands.BrowseRepo.Returns(Substitute.For<IBrowseRepo>());
+            commands.GetService(typeof(IConsoleEmulatorsRegistry)).Returns(_serviceContainer.GetRequiredService<IConsoleEmulatorsRegistry>());
+            using InitializedTestForm owner = new();
+            owner.Show();
+            const string probe = "if test -f /.flatpak-info; then echo sandbox; else echo host; fi";
+            string expected = useHost ? "host" : "sandbox";
+            await File.WriteAllTextAsync(Path.Join(root, "same script.sh"), probe + " | tee \"$1\"");
+            foreach (string route in new[] { "direct", "window", "detached" })
+            {
+                ScriptInfo script = new()
+                {
+                    Name = route,
+                    Command = route == "direct" ? "navigateTo:/bin/sh" : "/bin/sh",
+                    Arguments = $"\"same script.sh\" {route}",
+                    RunInBackground = route == "detached",
+                };
+                ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
+                string result = Path.Join(root, route);
+                await WaitForCommandDialogAsync(() => File.Exists(result) && new FileInfo(result).Length > 0);
+                File.ReadAllText(result).Trim().Should().Be(expected);
+            }
+
+            commands.BrowseRepo!.Received().GoToRef(expected, true);
+            foreach (string selection in new[] { "0", "1" })
+            {
+                Environment.SetEnvironmentVariable("GITEXTENSIONS_HOST_GIT_SELECTED", selection);
+                actual.StartBatchFileProcessDialog($"{probe} > generated{selection}\necho $GITEXTENSIONS_HOST_GIT_SELECTED >> generated{selection}\n{BatchScript.GitCommand} --version >> generated{selection}\n");
+                File.ReadAllLines(Path.Join(root, "generated" + selection)).Should().ContainInOrder("sandbox", "0");
+                File.ReadAllText(Path.Join(root, "generated" + selection)).Should().Contain("git version");
+            }
+
+            owner.Close();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("GITEXTENSIONS_HOST_GIT_SELECTED", previous);
+            TestDirectory.Delete(directory.FullName);
+        }
+    }
 
     [AvaloniaTest]
     public void PasswordInput_should_construct()

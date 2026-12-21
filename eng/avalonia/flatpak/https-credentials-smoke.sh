@@ -42,8 +42,9 @@ git -C "$fixture/seed" -c user.name=Fixture -c user.email=fixture@example.invali
 git clone -q --bare "$fixture/seed" "$fixture/repos/private.git"
 git -C "$fixture/seed" rev-parse HEAD >"$evidence/expected-head.txt"
 git config --file "$fixture/host.gitconfig" credential.helper ge-smoke-host
+git config --file "$fixture/miss.gitconfig" credential.helper '!cat >/dev/null'
 touch "$fixture/empty.gitconfig"
-(cd "$fixture" && sha256sum host.gitconfig empty.gitconfig >"$evidence/config-before.sha256")
+(cd "$fixture" && sha256sum host.gitconfig empty.gitconfig miss.gitconfig >"$evidence/config-before.sha256")
 
 cat >"$helper_dir/git-credential-ge-smoke-host" <<'EOF'
 #!/bin/bash
@@ -161,6 +162,11 @@ clone_with_prompt()
     accept fixture-user
     password_prompt=$(wait_for_prompt "$username_prompt")
     accept "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN"
+    if [[ $2 == host && $3 != miss ]]; then
+        wait_for_prompt "$password_prompt" >/dev/null
+        # No has initial focus. Only an explicit move to Yes authorizes a write.
+        if [[ $4 == *-decline ]]; then xdotool key Return; else xdotool key shift+Tab Return; fi
+    fi
     wait "$cloning"
     cloning=
 }
@@ -263,11 +269,18 @@ for mode in bundled host; do
     clone_repo "$mode" host host "$mode-helper"
     [[ $(portal_requests) == "$opened" ]]
 
-    # No host helper: the built-in storage takes the prompted credentials and answers next time.
+    # A refusal leaves the next clone needing both credentials and fresh consent.
+    clone_with_prompt "$mode" host empty "$mode-decline"
     clone_with_prompt "$mode" host empty "$mode-fallback"
     [[ -s "$store_file" ]]
     if grep -qF -- "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN" "$store_file"; then exit 1; fi
     clone_repo "$mode" host empty "$mode-fallback-stored"
+
+    # A configured helper miss must still prompt despite the valid sandbox credential.
+    opened=$(portal_requests)
+    clone_with_prompt "$mode" host miss "$mode-configured-miss"
+    [[ $(portal_requests) == "$opened" ]]
+    printf '%s consent-declined=passed consent-granted=passed configured-miss=passed\n' "$mode" | tee -a "$evidence/results.txt"
 
     # Forget erases only the built-in storage: the next built-in clone prompts again.
     forget

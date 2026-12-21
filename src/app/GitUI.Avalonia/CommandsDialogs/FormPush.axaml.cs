@@ -17,7 +17,6 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Translations;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Ssh;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
@@ -971,7 +970,7 @@ public sealed partial class FormPush : GitModuleForm
 
     private void EnableLoadSshButton()
     {
-        LoadSSHKey.IsVisible = AppPlatform.IsWindows
+        LoadSSHKey.IsVisible = PuttyTools.Available
             && !string.IsNullOrWhiteSpace(_selectedRemote?.PuttySshKey);
     }
 

@@ -61,6 +61,18 @@ internal static class Program
             return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)), args) ?? 1;
         }
 
+        if (args is [CredentialService.FallbackCommand, string fallbackAction])
+        {
+            return CredentialHelperApplication.Run(fallbackAction, () =>
+            {
+                bool accepted = false;
+                int? status = StartDesktop(() => CreateAvaloniaAppBuilder(() =>
+                    new GitCredentialPromptApplication("The host credential helper is unavailable. Save this credential in the built-in sandbox keyring?",
+                        answer => accepted = answer == "yes")), args);
+                return status == 0 && accepted;
+            });
+        }
+
         if (args is [CredentialService.Command, string credentialAction])
         {
             return GitStartupEnvironment.RunCredentialHelper(credentialAction);
@@ -121,6 +133,7 @@ internal static class Program
         if (AppPlatform.IsLinux)
         {
             (LinuxDesktopBackend.Backend backend, string? diagnostic) = LinuxDesktopBackend.Select();
+            LinuxDesktopBackend.Selected = backend;
             if (backend == LinuxDesktopBackend.Backend.Unavailable)
             {
                 throw new DesktopUnavailableException(diagnostic!);

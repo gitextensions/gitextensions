@@ -1,6 +1,7 @@
 using GitCommands;
 using GitExtensions.Extensibility;
-using GitExtensions.Shims.WinForms;
+using GitExtensions.Platform.Host;
+using GitExtensions.Platform.Terminal;
 
 namespace GitUI.Compat;
 
@@ -13,6 +14,10 @@ internal static class GitExtensionsProcess
     internal static Func<string, string, IProcess>? StartForTesting { get; set; }
 
     internal static IProcess Start(string arguments, string workingDirectory)
-        => StartForTesting is { } start ? start(arguments, workingDirectory)
-            : new Executable(Application.ExecutablePath, workingDirectory).Start(arguments);
+    {
+        // The child recovers the original SSH_ASKPASS from the inherited application marker.
+        ScriptLaunch launch = ApplicationProcess.Current.WithArguments(arguments);
+        return StartForTesting is { } start ? start(launch.Arguments, workingDirectory)
+            : new Executable(launch.Command, workingDirectory).Start(launch.Arguments);
+    }
 }
