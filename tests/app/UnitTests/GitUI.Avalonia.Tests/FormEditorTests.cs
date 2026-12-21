@@ -522,6 +522,7 @@ public sealed class FormEditorTests
 
     [AvaloniaTest]
     [TestCase("avalonia", true)]
+    [TestCase("local-apphost", true)]
     [TestCase("near-match", false)]
     [TestCase("winforms", false)]
     [TestCase("custom", false)]
@@ -540,10 +541,16 @@ public sealed class FormEditorTests
             string editor = editorKind switch
             {
                 "avalonia" => EditorHelper.GetBuiltInEditorCommand(),
+                "local-apphost" => EditorHelper.FormatBuiltInEditorCommand(null, null),
                 "near-match" => EditorHelper.GetBuiltInEditorCommand() + " --other",
                 "winforms" => $"\"{appDirectory}GitExtensions.exe\" fileeditor",
                 _ => $"\"{appDirectory}editor\" --wait",
             };
+            if (editorKind == "local-apphost")
+            {
+                remove = !GitExtensions.Platform.AppPlatform.IsFlatpak;
+            }
+
             GitConfigSettings settings = new(git, GitSettingLevel.Global);
             settings.SetValue("core.editor", editor);
             settings.Save();

@@ -22145,19 +22145,15 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-16",
-          "commit": "cd4031960cbd38cd25a283ae56763569df68051f",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
             "eng/avalonia/parity-evidence/gates/20261214-155746-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261214-155746-exit/windows-smoke/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261214-155746-exit/linux-runtime/x11/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261214-155746-exit/linux-runtime/wayland/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261214-155746-exit/flatpak-smoke/flatpak/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/windows-smoke/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/linux-runtime/x11/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/linux-runtime/wayland/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/flatpak-smoke/flatpak/smoke.json"
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
@@ -22166,7 +22162,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from the Linux suite and the Windows, X11, Wayland and Flatpak runtime smokes. Windows and WSL headless build gates do not prove Windows, Wayland, X11, Flatpak, and macOS runtime parity."
+          "note": "Saved and reloaded the host shell option on the actual page. Verified the sandbox PTY, host PTY and denied-host fallback. Installed Flatpak witness: StartShell_should_apply_the_Flatpak_shell_setting."
         }
       }
     },
@@ -35290,18 +35286,23 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261229/platform-routes.json",
-            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
-            "linux"
+            "linux",
+            "flatpak"
           ],
           "findingCount": 0,
-          "note": "Reviewed 9 new or previously unresolved platform sites alongside 21 prior witnesses. The route record separates direct tests, metadata, OS guards, confined behavior and intercepted process requests."
+          "note": "Checked removal of the exact packaged editor and preservation of local apphost, near-match, original and custom commands. The script routes also exercised generated maintenance commands. Installed Flatpak witness: GitUICommands_should_uninstall_only_its_own_configured_editor."
         }
       }
     },
@@ -35993,25 +35994,16 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-16",
-          "commit": "cd4031960cbd38cd25a283ae56763569df68051f",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
-            "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "eng/avalonia/parity-evidence/gates/20261213-223432-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261213-223432-exit/windows-smoke/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261213-223432-exit/linux-runtime/x11/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261213-223432-exit/linux-runtime/wayland/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261213-223432-exit/flatpak-smoke/flatpak/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261214-042548-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261214-042548-exit/windows-smoke/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261214-042548-exit/linux-runtime/x11/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261214-042548-exit/linux-runtime/wayland/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261214-042548-exit/flatpak-smoke/flatpak/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/windows-smoke/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/linux-runtime/x11/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/linux-runtime/wayland/smoke.json",
-            "eng/avalonia/parity-evidence/gates/20261216-034735-exit/flatpak-smoke/flatpak/smoke.json"
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
@@ -36020,7 +36012,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from the Linux suite and the Windows, X11, Wayland and Flatpak runtime smokes. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The process dialog preserved script origin in both console modes and both host-shell settings. Installed Flatpak witness: Flatpak_script_routes_should_respect_origin."
         }
       }
     },
@@ -44719,17 +44711,22 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
-            "linux"
+            "linux",
+            "flatpak"
           ],
           "findingCount": 0,
-          "note": "1 of 1 platform sites covered. 0 require confined execution. Site witnesses identify tests by system and index. Guard evaluation is required on both desktops and a guarded body only on its target OS."
+          "note": "Verified launch and arguments with a recording pwsh substitute and the packaged proxy using a test host transport. The shell scripts separately exercised the real host service. Installed Flatpak witness: PowerShell_script_should_use_the_selected_transport."
         }
       }
     },
@@ -45149,10 +45146,14 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
@@ -45160,7 +45161,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "2 of 2 platform sites covered. 1 require confined execution. Site witnesses identify tests by system and index. Guard evaluation is required on both desktops and a guarded body only on its target OS."
+          "note": "Direct navigation, process dialog and detached scripts reported their actual execution environment with host shell off and on. Installed Flatpak witness: Flatpak_script_routes_should_respect_origin."
         }
       }
     },
@@ -66043,10 +66044,14 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
@@ -66054,7 +66059,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "3 of 3 platform sites covered. 1 require confined execution. Site witnesses identify tests by system and index. Guard evaluation is required on both desktops and a guarded body only on its target OS."
+          "note": "The POSIX generator selected /app/bin/git. Separate harmless batch probes ran Git locally with host Git and host shell independently enabled and disabled. Installed Flatpak witness: Find_large_files_form_should_generate_native_history_rewrite_scripts."
         }
       }
     },
@@ -73271,18 +73276,23 @@
         },
         "platform": {
           "status": "verified",
-          "verifiedOn": "2026-12-17",
-          "commit": "da2791f89230b4f105237241af28be581141d26c",
+          "verifiedOn": "2026-12-21",
+          "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261229/platform-routes.json",
-            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261221-110537-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270102/report.md"
           ],
           "platforms": [
             "windows",
-            "linux"
+            "linux",
+            "flatpak"
           ],
           "findingCount": 0,
-          "note": "Reviewed 9 new or previously unresolved platform sites alongside 11 prior witnesses. The route record separates direct tests, metadata, OS guards, confined behavior and intercepted process requests."
+          "note": "Verified that a configured host path missing in the sandbox survives without a reset prompt, including with an affirmative dialog stub. Installed Flatpak witness: Gource_plugin_should_reject_invalid_repository."
         }
       }
     },
