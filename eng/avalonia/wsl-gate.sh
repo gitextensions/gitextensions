@@ -260,7 +260,10 @@ run_flatpak_routes()
         Git_tools_folder_input_should Filtered_HEAD_should_place_art
     )
     if [[ ${3:-} == smoke ]]; then selectors=(); fi
-    selectors+=(Flatpak_script_routes_should StartShell_should_apply_the_Flatpak_shell_setting Find_large_files_form_should_generate_native_history_rewrite_scripts)
+    selectors+=(FormProcess_should_honor_the_Flatpak_terminal_setting
+        PowerShell_script_should_use_the_selected_transport GitUICommands_should_uninstall_only_its_own_configured_editor
+        Gource_plugin_should_reject_invalid_repository_and_reset_missing_settings_only_when_confirmed
+        Flatpak_script_routes_should StartShell_should_apply_the_Flatpak_shell_setting Find_large_files_form_should_generate_native_history_rewrite_scripts)
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
     filter=${filter%|}
@@ -276,6 +279,7 @@ run_flatpak_routes()
     flatpak run --user --command=sh --cwd="$mirror_root" \
         --env=DOTNET_GENERATE_ASPNET_CERTIFICATE=false --env=DOTNET_NOLOGO=1 \
         --env=GITEXTENSIONS_DEBUG_FAIL_FAST=1 --env=DOTNET_CLI_HOME="$scratch" --env=TMPDIR="$scratch/tmp" \
+        --env=GITEXTENSIONS_FLATPAK_PTY_TEST_ROOT="$scratch/tmp" \
         --env=NUGET_PACKAGES="$HOME/.nuget/packages" --env=DOTNET_CLI_TELEMETRY_OPTOUT=1 \
         "$app_id" -ec '
         test -f /.flatpak-info

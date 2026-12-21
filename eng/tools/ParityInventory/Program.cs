@@ -7,6 +7,14 @@ internal static class Program
     {
         try
         {
+            if (args is ["placement", "--output", string output])
+            {
+                IReadOnlyList<PlatformPlacement> rows = PlatformPlacement.Inspect();
+                File.WriteAllText(output, InventoryJson.Serialize(rows));
+                Console.WriteLine($"Reported {rows.Count} platform sites. Placement does not affect findings or credit.");
+                return 0;
+            }
+
             if (args.FirstOrDefault()?.Equals("ledger", StringComparison.OrdinalIgnoreCase) == true)
             {
                 ParityLedger ledger = LedgerRunner.Run(LedgerOptions.Parse(args));

@@ -14,6 +14,19 @@ dotnet run --project eng/tools/ParityInventory -- compare `
   --output eng/avalonia/parity-evidence/P0.4/functional-findings.json
 ```
 
+For an independent platform review, run this from the repository root.
+
+```powershell
+dotnet run --project eng/tools/ParityInventory -- placement --output artifacts/platform-placement.json
+```
+
+Each row identifies a guard or a service consumer, its source location and the route
+to review. Check conditional operands separately. A hit on the containing line can miss
+the operand entirely. The source-only analysis follows direct boolean predicates and
+selected launch, credential and display APIs. It excludes linked originals and does
+not attempt to infer every transitive call. Consumers can be correctly placed and
+still need a test. The report never changes sweep findings, gate results or ledger credit.
+
 The report schema version is `9` (aggregate sweep schema `7`). It contains:
 
 - Designer assignments from `InitializeComponent` and assignments from the matching twin source

@@ -223,6 +223,10 @@ function Assert-ConfinedRoutes([string]$AppId) {
     Assert-Tests $result 0 0
     $cases = ([xml](Get-Content -LiteralPath (Join-Path $routes 'flatpak.trx') -Raw)).TestRun.Results.UnitTestResult
     $required = @{
+        FormProcess_should_honor_the_Flatpak_terminal_setting = 2
+        PowerShell_script_should_use_the_selected_transport = 2
+        GitUICommands_should_uninstall_only_its_own_configured_editor = 5
+        Gource_plugin_should_reject_invalid_repository_and_reset_missing_settings_only_when_confirmed = 1
         Flatpak_script_routes_should = 4
         StartShell_should_apply_the_Flatpak_shell_setting = 3
         Find_large_files_form_should_generate_native_history_rewrite_scripts = 1

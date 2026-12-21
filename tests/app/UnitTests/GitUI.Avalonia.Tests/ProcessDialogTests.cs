@@ -155,6 +155,50 @@ public sealed class ProcessDialogTests
     }
 
     [AvaloniaTest]
+    [Platform("Linux")]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task PowerShell_script_should_use_the_selected_transport(bool useHost)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        using AppSettingsTestScope settings = new();
+        FlatpakShellSettings.UseHostShell.Value = useHost;
+        string root = Directory.CreateTempSubdirectory("ge-pwsh-").FullName;
+        string[] variables = ["PATH", "GITEXTENSIONS_FLATPAK_SPAWN", "HOME", "DISPLAY", "SSH_ASKPASS", "SSH_ASKPASS_REQUIRE"];
+        Dictionary<string, string?> previous = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        try
+        {
+            // Exercise the packaged proxy without requiring PowerShell to be installed on either side.
+            string spawn = Path.Join(root, "spawn");
+            string pwsh = Path.Join(root, "pwsh");
+            await File.WriteAllTextAsync(spawn, "#!/bin/sh\nwhile test \"${1#--}\" != \"$1\"; do shift; done\nexport GE_SCRIPT_TEST=host\nexec \"$@\"\n");
+            await File.WriteAllTextAsync(pwsh, "#!/bin/sh\nprintf '%s\\n' \"${GE_SCRIPT_TEST:-local}\" \"$@\" > tmp && mv tmp result\n");
+            File.SetUnixFileMode(spawn, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            File.SetUnixFileMode(pwsh, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+            Environment.SetEnvironmentVariable("PATH", root + Path.PathSeparator + previous["PATH"]);
+            Environment.SetEnvironmentVariable("GITEXTENSIONS_FLATPAK_SPAWN", spawn);
+            PowerShellHelper.RunPowerShell("Write-Output", "two words", root, runInBackground: true);
+            string result = Path.Join(root, "result");
+            await WaitForCommandDialogAsync(() => File.Exists(result));
+            File.ReadAllLines(result).Should().Equal(AppPlatform.IsFlatpak && useHost ? "host" : "local",
+                "-ExecutionPolicy", "Unrestricted", "-Command", "Write-Output two words");
+        }
+        finally
+        {
+            foreach ((string key, string? value) in previous)
+            {
+                Environment.SetEnvironmentVariable(key, value);
+            }
+
+            TestDirectory.Delete(root);
+        }
+    }
+
+    [AvaloniaTest]
     public void PasswordInput_should_construct()
     {
         PasswordInput control = new();
