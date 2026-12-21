@@ -25,6 +25,7 @@ public class CommitMessageManagerTests
     private readonly string _mergeMessagePath;
     private readonly bool _rememberAmendCommitState;
 
+    private IGitModule _module = null!;
     private FileBase _file = null!;
     private DirectoryBase _directory = null!;
     private IFileSystem _fileSystem = null!;
@@ -65,7 +66,11 @@ public class CommitMessageManagerTests
         _fileSystem.Directory.Returns(_directory);
         _fileSystem.Path.Returns(path);
 
-        _manager = new CommitMessageManager(_owner, _workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage: null);
+        _module = Substitute.For<IGitModule>();
+        _module.WorkingDirGitDir.Returns(_workingDirGitDir);
+        _module.CommitEncoding.Returns(_encoding);
+
+        _manager = new CommitMessageManager(_owner, _module, _fileSystem, overriddenCommitMessage: null);
     }
 
     [TearDown]
@@ -78,13 +83,14 @@ public class CommitMessageManagerTests
 
     public void SetupExtra(string overriddenCommitMessage)
     {
-        _manager = new CommitMessageManager(_owner, _workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage);
+        _manager = new CommitMessageManager(_owner, _module, _fileSystem, overriddenCommitMessage);
     }
 
     [TestCase(null)]
     public void Constructor_should_throw(string? workingDirGitDir)
     {
-        ((Action)(() => new CommitMessageManager(_owner, workingDirGitDir!, _encoding))).Should().Throw<ArgumentNullException>();
+        _module.WorkingDirGitDir.Returns(workingDirGitDir!);
+        ((Action)(() => new CommitMessageManager(_owner, _module))).Should().Throw<ArgumentNullException>();
     }
 
     [TestCase("")]
@@ -92,7 +98,8 @@ public class CommitMessageManagerTests
     [TestCase("::")]
     public void Constructor_should_not_throw(string? workingDirGitDir)
     {
-        new CommitMessageManager(_owner, workingDirGitDir!, _encoding).Should().NotBeNull();
+        _module.WorkingDirGitDir.Returns(workingDirGitDir!);
+        new CommitMessageManager(_owner, _module).Should().NotBeNull();
     }
 
     [Test]
@@ -205,7 +212,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_COMMITMESSAGE()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_owner, _referenceRepository.Module, overriddenCommitMessage: null);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -224,7 +231,7 @@ public class CommitMessageManagerTests
         GitModule module = _referenceRepository.Module;
         module.SetSetting("i18n.commitencoding", encodingName);
         module.CommitEncoding.Preamble.Length.Should().Be(0);
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding);
+        CommitMessageManager manager = new(_owner, _referenceRepository.Module);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -238,7 +245,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_MERGE_MSG()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_owner, _referenceRepository.Module, overriddenCommitMessage: null);
 
         File.Exists(manager.MergeMessagePath).Should().BeFalse();
 
@@ -447,7 +454,7 @@ public class CommitMessageManagerTests
 
         string? commentString = commentChar is null && commentStringSetting is null
             ? null
-            : _manager.GetConfiguredCommentString(_referenceRepository.Module);
+            : new CommitMessageManager(_owner, _referenceRepository.Module, _fileSystem).GetConfiguredCommentString();
 
         string nl = Environment.NewLine;
         _manager.GetTestAccessor().FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
@@ -463,11 +470,10 @@ public class CommitMessageManagerTests
     [TestCase("", "  ", null)]
     public void GetConfiguredCommentString_should_prefer_commentString_and_fall_back_to_commentChar(string commentString, string commentChar, string? expected)
     {
-        IGitModule module = Substitute.For<IGitModule>();
-        module.GetEffectiveSetting("core.commentstring").Returns(commentString);
-        module.GetEffectiveSetting("core.commentchar").Returns(commentChar);
+        _module.GetEffectiveSetting("core.commentstring").Returns(commentString);
+        _module.GetEffectiveSetting("core.commentchar").Returns(commentChar);
 
-        _manager.GetConfiguredCommentString(module).Should().Be(expected);
+        _manager.GetConfiguredCommentString().Should().Be(expected);
     }
 
     public class FormatCommitMessageTestData

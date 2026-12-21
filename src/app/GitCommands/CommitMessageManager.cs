@@ -57,9 +57,8 @@ public interface ICommitMessageManager
     ///  The effective settings do not tell which one comes last, so "core.commentString" takes precedence.
     ///  "auto" lets git pick a character which does not occur in the message, which cannot be reproduced here, so it is treated as not set.
     /// </remarks>
-    /// <param name="module">The module to read the git configuration from.</param>
     /// <returns>The configured comment prefix; <see langword="null"/> if not set or "auto".</returns>
-    string? GetConfiguredCommentString(IGitModule module);
+    string? GetConfiguredCommentString();
 
     /// <summary>
     ///  Writes the provided commit message to .git/COMMITMESSAGE.
@@ -97,22 +96,27 @@ public sealed class CommitMessageManager : ICommitMessageManager
     //  explicitly say your project uses a legacy encoding. The way to say
     //  this is to have i18n.commitencoding in .git/config file, like this:...
     private readonly Encoding _commitEncoding;
+    private readonly IGitModule _module;
 
     private string? _overriddenCommitMessage;
 
-    public CommitMessageManager(Control owner, string workingDirGitDir, Encoding commitEncoding, string? overriddenCommitMessage = null)
-        : this(owner, workingDirGitDir, commitEncoding, new FileSystem(), overriddenCommitMessage)
+    public CommitMessageManager(Control owner, IGitModule module, string? overriddenCommitMessage = null)
+        : this(owner, module, new FileSystem(), overriddenCommitMessage)
     {
     }
 
-    internal CommitMessageManager(Control owner, string workingDirGitDir, Encoding commitEncoding, IFileSystem fileSystem, string? overriddenCommitMessage = null)
+    internal CommitMessageManager(Control owner, IGitModule module, IFileSystem fileSystem, string? overriddenCommitMessage = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(module);
+
+        string workingDirGitDir = module.WorkingDirGitDir;
         ArgumentNullException.ThrowIfNull(workingDirGitDir);
 
         _owner = owner;
+        _module = module;
         _fileSystem = fileSystem;
-        _commitEncoding = commitEncoding;
+        _commitEncoding = module.CommitEncoding;
         _amendSaveStatePath = GetFilePath(workingDirGitDir, "GitExtensions.amend");
         CommitMessagePath = GetFilePath(workingDirGitDir, "COMMITMESSAGE");
         MergeMessagePath = GetFilePath(workingDirGitDir, "MERGE_MSG");
@@ -197,13 +201,13 @@ public sealed class CommitMessageManager : ICommitMessageManager
         await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, _commitEncoding, cancellationToken);
     }
 
-    public string? GetConfiguredCommentString(IGitModule module)
+    public string? GetConfiguredCommentString()
     {
         // GetEffectiveSetting returns an empty string (not null) if the setting is not set
-        string commentString = module.GetEffectiveSetting("core.commentstring");
+        string commentString = _module.GetEffectiveSetting("core.commentstring");
         if (string.IsNullOrWhiteSpace(commentString))
         {
-            commentString = module.GetEffectiveSetting("core.commentchar");
+            commentString = _module.GetEffectiveSetting("core.commentchar");
         }
 
         return string.IsNullOrWhiteSpace(commentString) || commentString == "auto" ? null : commentString;
