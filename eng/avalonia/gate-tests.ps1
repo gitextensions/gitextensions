@@ -221,7 +221,16 @@ function Assert-ConfinedRoutes([string]$AppId) {
     }
     $result = Read-Trx (Join-Path $routes 'flatpak.trx') 0
     Assert-Tests $result 0 0
-    if (!$result.passed) { throw 'No Flatpak route passed' }
+    $cases = ([xml](Get-Content -LiteralPath (Join-Path $routes 'flatpak.trx') -Raw)).TestRun.Results.UnitTestResult
+    $required = @{
+        Flatpak_script_routes_should = 4
+        StartShell_should_apply_the_Flatpak_shell_setting = 3
+        Find_large_files_form_should_generate_native_history_rewrite_scripts = 1
+    }
+    foreach ($prefix in $required.Keys) {
+        $passed = @($cases | Where-Object { $_.testName.StartsWith($prefix) -and $_.outcome -eq 'Passed' })
+        if ($passed.Count -lt $required[$prefix]) { throw "Missing packaged Flatpak route for $prefix" }
+    }
     return $result
 }
 

@@ -50,7 +50,8 @@ public sealed class ResolveConflictsTests
     [TestCase(true, false)]
     [TestCase(false, true)]
     [TestCase(false, false, 69)]
-    public async Task OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(bool closeDuringMerge, bool closeDuringBinaryWarning, int exitCode = 0)
+    [TestCase(false, false, 69, false)]
+    public async Task OpenMergetool_should_forward_the_real_conflict_files_and_stage_the_host_result(bool closeDuringMerge, bool closeDuringBinaryWarning, int exitCode = 0, bool started = true)
     {
         string root = Path.Combine(Path.GetTempPath(), "GitExtensions.HostMerge-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -109,7 +110,8 @@ public sealed class ResolveConflictsTests
                             launches++;
                             IProcess process = Substitute.For<IProcess>();
                             process.StandardOutput.Returns(new StreamReader(new MemoryStream()));
-                            process.StandardError.Returns(string.Empty);
+                            call.Arg<ArgumentString>().ToString().Should().StartWith("--report-start ");
+                            process.StandardError.Returns(started ? "gitextensions-host-tool:started\n" : "Unavailable");
                             process.WaitForExitAsync().Returns(toolExit.Task);
                             process.WaitForExitAsync(Arg.Any<CancellationToken>()).Returns(toolExit.Task);
                             return process;
@@ -166,7 +168,7 @@ public sealed class ResolveConflictsTests
                 if (exitCode == 69)
                 {
                     module.GitExecutable.GetOutput("ls-files -u").Should().NotBeEmpty();
-                    _messageBoxes.Messages.Should().HaveCount(GitExtensions.Platform.AppPlatform.IsFlatpak ? 1 : 0);
+                    _messageBoxes.Messages.Should().HaveCount(started ? 0 : 1);
                     return;
                 }
 

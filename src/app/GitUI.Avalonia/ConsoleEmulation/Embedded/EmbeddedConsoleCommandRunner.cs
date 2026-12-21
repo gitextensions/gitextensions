@@ -173,12 +173,13 @@ internal sealed partial class EmbeddedConsoleCommandRunner : IConsoleCommandRunn
         }
     }
 
+    // A script already has a destination, independent of the interpreter name and console renderer.
+    internal bool IsScript { get; set; }
+
     private async Task<IPtyConnection> SpawnAsync(PtyOptions options)
     {
         // The Git executable and the bundled Git launcher keep their existing selection and host-Git fallback.
-        if (FlatpakShellSettings.IsFlatpak && FlatpakShellSettings.UseHostShell.Value
-            && !options.App.StartsWith("/app/", StringComparison.Ordinal)
-            && options.App != AppSettings.GitCommand && options.App != "git")
+        if (!IsScript && FlatpakShellSettings.ForwardConsoleCommand(options.App))
         {
             try
             {

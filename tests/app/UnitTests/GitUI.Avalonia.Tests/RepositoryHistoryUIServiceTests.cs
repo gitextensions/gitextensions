@@ -31,6 +31,31 @@ public sealed class RepositoryHistoryUIServiceTests
     private IInvalidRepositoryRemover _invalidRepositoryRemover = null!;
     private RepositoryHistoryUIService _service = null!;
 
+    [Test]
+    public void LaunchBrowse_should_preserve_working_directory_and_selection_after_the_entry_prefix()
+    {
+        ObjectId selected = ObjectId.Parse(new string('a', 40));
+        ObjectId first = ObjectId.Parse(new string('b', 40));
+        string directory = TestContext.CurrentContext.WorkDirectory;
+        Func<string, string, IProcess>? previous = GitExtensionsProcess.StartForTesting;
+        List<(string Arguments, string Directory)> starts = [];
+        try
+        {
+            GitExtensionsProcess.StartForTesting = (arguments, workDir) =>
+            {
+                starts.Add((arguments, workDir));
+                return Substitute.For<IProcess>();
+            };
+            GitUICommands.LaunchBrowse(directory, selected, first);
+            string prefix = ApplicationProcess.Current.EntryAssembly is { } entry ? entry.Quote() + " " : string.Empty;
+            starts.Should().Equal(($"{prefix}browse -commit={selected},{first}", directory));
+        }
+        finally
+        {
+            GitExtensionsProcess.StartForTesting = previous;
+        }
+    }
+
     [SetUp]
     public void Setup()
     {

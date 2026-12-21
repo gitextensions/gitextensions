@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 
 namespace GitExtensions.Compat;
 
@@ -70,14 +71,15 @@ internal sealed class WaylandConformanceProbe
         string? waylandReportPath,
         string? waylandDisplay,
         string? x11ReportPath,
-        string? x11Display)
+        string? x11Display,
+        LinuxDesktopBackend.Backend? selected)
     {
-        if (IsSupportedRequest(waylandReportPath, isLinux, waylandDisplay))
+        if (selected == LinuxDesktopBackend.Backend.Wayland && IsSupportedRequest(waylandReportPath, isLinux, waylandDisplay))
         {
             return "wayland";
         }
 
-        return IsSupportedRequest(x11ReportPath, isLinux, x11Display) ? "x11" : null;
+        return selected == LinuxDesktopBackend.Backend.X11 && IsSupportedRequest(x11ReportPath, isLinux, x11Display) ? "x11" : null;
     }
 
     internal static void StartIfRequested(IClassicDesktopStyleApplicationLifetime desktop)
@@ -91,7 +93,8 @@ internal sealed class WaylandConformanceProbe
             waylandReportPath,
             waylandDisplay,
             x11ReportPath,
-            x11Display);
+            x11Display,
+            LinuxDesktopBackend.Selected);
         if (backend is null || desktop.MainWindow is not { } mainWindow)
         {
             return;
@@ -321,6 +324,7 @@ internal sealed class WaylandConformanceProbe
             {
                 schemaVersion = 1,
                 backend = _backend,
+                requestedWaylandDisplay = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY"),
                 display = _display,
                 waylandDisplay = _backend == "wayland" ? _display : null,
                 x11Display = _backend == "x11" ? _display : null,

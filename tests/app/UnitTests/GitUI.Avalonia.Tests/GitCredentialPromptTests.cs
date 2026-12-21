@@ -16,6 +16,34 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class GitCredentialPromptTests
 {
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Storage_consent_should_require_an_explicit_yes(bool accept)
+    {
+        List<string> answers = [];
+        Window window = GitCredentialPromptApplication.CreatePrompt("Save in the sandbox keyring?", answers.Add, _ => { }, storageConsent: true);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            window.GetVisualDescendants().OfType<TextBox>().Should().BeEmpty();
+            Button[] buttons = window.GetVisualDescendants().OfType<Button>().Where(button => button.Content is string).ToArray();
+            buttons.Single(button => button.IsDefault).Content.Should().Be(TranslatedStrings.No);
+            if (accept)
+            {
+                buttons.Single(button => Equals(button.Content, TranslatedStrings.Yes)).Focus();
+            }
+
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            answers.Should().Equal(accept ? "yes" : "no");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [Test]
     public Task Askpass_should_follow_platform_theme_changes()
         => DedicatedHeadlessTestSession.RunAsync(() =>

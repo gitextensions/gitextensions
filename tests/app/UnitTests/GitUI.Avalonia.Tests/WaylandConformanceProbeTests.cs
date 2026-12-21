@@ -1,3 +1,5 @@
+using GitExtensions.Platform.Desktop;
+
 namespace GitExtensionsTests;
 
 [TestFixture]
@@ -46,7 +48,8 @@ public sealed class WaylandConformanceProbeTests
                 waylandReportPath,
                 waylandDisplay,
                 x11ReportPath,
-                x11Display)
+                x11Display,
+                waylandDisplay is null ? LinuxDesktopBackend.Backend.X11 : LinuxDesktopBackend.Backend.Wayland)
             .Should().Be(expected);
     }
 }

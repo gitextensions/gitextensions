@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtensions.Platform;
 using GitExtensions.Platform.Terminal;
 using GitExtUtils;
 using GitUI.Compat;
@@ -237,16 +236,16 @@ partial class FormBrowse
         MenuFlyout menu = (MenuFlyout)userShell.Flyout!;
         menu.Items.Clear();
 
-        if (!AppPlatform.IsWindows)
+        if (ShellCatalog.SystemTerminalLabel is { } label)
         {
             // A Unix desktop launches its configured graphical terminal through the platform
             // launcher. Individual shell executables are not themselves terminal windows.
-            MenuItem terminal = new() { Header = "System terminal" };
+            MenuItem terminal = new() { Header = label };
             terminal.Click += userShell_Click;
             menu.Items.Add(terminal);
             userShell.IsVisible = !_hasRuntimeCommands
                 || UICommands.GetService(typeof(ITerminalLauncher)) is ITerminalLauncher;
-            ToolTip.SetTip(userShell, "System terminal");
+            ToolTip.SetTip(userShell, label);
             return;
         }
 

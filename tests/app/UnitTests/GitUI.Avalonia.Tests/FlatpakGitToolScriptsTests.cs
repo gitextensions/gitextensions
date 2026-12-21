@@ -19,6 +19,7 @@ public sealed class FlatpakGitToolScriptsTests
     [TestCase("editor")]
     [TestCase("sequence-editor")]
     [TestCase("denied")]
+    [TestCase("child-69")]
     [AvaloniaTest]
     public async Task Packaged_scripts_should_translate_actual_Git_tool_launches_without_changing_configuration(string scenario)
     {

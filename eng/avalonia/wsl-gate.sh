@@ -259,6 +259,8 @@ run_flatpak_routes()
         Missing_git_find_action_should StartPushDialog_should_pull Selected_line_patch_failures_should
         Git_tools_folder_input_should Filtered_HEAD_should_place_art
     )
+    if [[ ${3:-} == smoke ]]; then selectors=(); fi
+    selectors+=(Flatpak_script_routes_should StartShell_should_apply_the_Flatpak_shell_setting Find_large_files_form_should_generate_native_history_rewrite_scripts)
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
     filter=${filter%|}
@@ -307,6 +309,8 @@ run_flatpak_smoke()
         eng/avalonia/flatpak/https-credentials-smoke.sh "$evidence_root/flatpak/credentials"
     if [[ "${GE_COLLECT_PLATFORM_COVERAGE:-0}" == 1 ]]; then
         run_flatpak_routes "$installed_app" "$evidence_root/flatpak/routes"
+    else
+        run_flatpak_routes "$installed_app" "$evidence_root/flatpak/routes" smoke
     fi
 }
 

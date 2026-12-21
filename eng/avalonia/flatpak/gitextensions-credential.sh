@@ -28,7 +28,7 @@ printf "%s\n" "$1"
 exec git credential "$2"
 ' gitextensions-credential "$marker" "$operation" 2>/dev/null)
 status=$?
-if [[ $response == "$marker"* ]]; then
+if [[ $response == "$marker" || $response == "$marker"$'\n'* ]]; then
     response=${response#"$marker"}
     response=${response#$'\n'}
     if [[ -n $response ]]; then printf '%s\n' "$response"; fi
@@ -37,4 +37,4 @@ fi
 
 # Without host Git, a host helper or the host-command service, the built-in storage answers. It
 # keys credentials by host, as it does when selected, so drop the path this bridge asks Git for.
-printf '%s\n' "$request" | grep -v '^path=' | exec "$prefix/bin/GitExtensions.Avalonia" --git-credential "$1"
+printf '%s\n' "$request" | grep -v '^path=' | exec "$prefix/bin/GitExtensions.Avalonia" --git-credential-fallback "$1"

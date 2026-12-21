@@ -12,6 +12,7 @@ using Avalonia.Input.Raw;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using GitExtensions.Platform.Desktop;
 using GitExtensions.Plugins.GitImpact;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
@@ -364,15 +365,27 @@ public sealed class WindowAndDialogBaseTests
             .Should().Be(new Point(expectedX, expectedY));
     }
 
-    [Test]
-    public void Wayland_should_use_compositor_positioning_while_other_desktops_restore_coordinates()
+    [TestCase("wayland-0", null, true, "wayland", false)]
+    [TestCase("wayland-0", "Probe failed", true, "x11", true)]
+    [TestCase(null, null, true, "x11", true)]
+    [TestCase("wayland-0", "Probe failed", false, null, false)]
+    [NonParallelizable]
+    public void Selection_should_drive_window_positioning_and_conformance(string? display, string? failure, bool x11, string? report, bool canPosition)
     {
-        WindowPositionManager.SupportsProgrammaticPositioningFor(isLinux: true, waylandDisplay: "wayland-0")
-            .Should().BeFalse();
-        WindowPositionManager.SupportsProgrammaticPositioningFor(isLinux: true, waylandDisplay: null)
-            .Should().BeTrue();
-        WindowPositionManager.SupportsProgrammaticPositioningFor(isLinux: false, waylandDisplay: "wayland-0")
-            .Should().BeTrue();
+        LinuxDesktopBackend.Backend? previous = LinuxDesktopBackend.Selected;
+        try
+        {
+            LinuxDesktopBackend.Selected = LinuxDesktopBackend.Select(display, ":0", _ => failure, _ => x11).Backend;
+            WindowPositionManager.SupportsProgrammaticPositioning.Should().Be(canPosition);
+            GitExtensions.Compat.WaylandConformanceProbe.SelectBackend(true, "wayland.json", display, "x11.json", ":0", LinuxDesktopBackend.Selected)
+                .Should().Be(report);
+            LinuxDesktopBackend.Selected = null;
+            WindowPositionManager.SupportsProgrammaticPositioning.Should().BeTrue();
+        }
+        finally
+        {
+            LinuxDesktopBackend.Selected = previous;
+        }
     }
 
     [Test]

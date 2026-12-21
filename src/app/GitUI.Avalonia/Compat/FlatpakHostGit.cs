@@ -176,9 +176,9 @@ internal sealed class HostGitMessages : ITranslate
     private readonly TranslationString _systemKeyring = new("Built-in storage (system keyring)");
     private readonly TranslationString _gitCredentialHelpers = new("Git's own credential helpers");
     private readonly TranslationString _libSecretMissing = new("The system keyring library (libsecret) is not installed; credentials are not saved.");
-    private readonly TranslationString _credentialsNote = new("Host Git and host credential helpers run outside the sandbox. The host helpers and the built-in storage keep separate credentials; switching copies nothing.");
-    private readonly TranslationString _noHostCredentialHelper = new("No credential helper is configured on the host. The built-in credential storage is used instead.");
-    private readonly TranslationString _hostCredentialsUnavailable = new("Host credential helpers cannot be reached. The built-in credential storage is used instead.");
+    private readonly TranslationString _credentialsNote = new("Host Git and host credential helpers run outside the sandbox. If no host helper is available, Git Extensions can read existing sandbox credentials and asks before saving new ones.");
+    private readonly TranslationString _noHostCredentialHelper = new("No credential helper is configured on the host. Git Extensions asks before saving in the sandbox keyring.");
+    private readonly TranslationString _hostCredentialsUnavailable = new("Host credential helpers cannot be reached. Git Extensions asks before saving in the sandbox keyring.");
     private readonly TranslationString _keyringUnavailable = new("The keyring is unavailable. Credentials are not saved.");
     private readonly TranslationString _forgetCredentials = new("Forget saved credentials");
     private readonly TranslationString _forgetCredentialsQuestion = new("Erase every credential saved in the built-in storage? Credentials kept by host helpers are not affected.");

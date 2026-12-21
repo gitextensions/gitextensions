@@ -1,12 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
-using Avalonia.LogicalTree;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
-using GitExtensions.Platform;
-using GitExtensions.Platform.Credentials;
+using GitExtensions.Platform.Git;
 using GitExtensions.Platform.Host;
 using GitExtensions.Platform.Terminal;
 using GitUI.Compat;
@@ -83,7 +80,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
     protected override void PageToSettings()
     {
         AppSettings.GitCommandValue = GitPath.Text ?? string.Empty;
-        if (AppPlatform.IsWindows)
+        if (GitInstallation.UsesWindowsTools)
         {
             AppSettings.LinuxToolsDir = LinuxToolsDir.Text ?? string.Empty;
         }
@@ -104,19 +101,9 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
 
     private void ConfigurePlatformControls()
     {
-        _credentials = FlatpakHostGit.Attach(this, GitPath);
-        if (_credentials is null && AppPlatform.IsLinux && !Design.IsDesignMode && GitPath.Parent is Grid pathsGrid)
-        {
-            using HostGitMessages messages = HostGitMessages.GetTranslated();
-            int tabIndex = pathsGrid.GetLogicalDescendants().OfType<Control>().Where(control => control.Focusable)
-                .Select(KeyboardNavigation.GetTabIndex).DefaultIfEmpty(0).Max();
-            _credentials = new CredentialOptions(this, pathsGrid, messages, tabIndex, messages.GitCredentialHelpers,
-                messages.SystemKeyring, note: null, CredentialStorageSettings.UseBuiltInStorage,
-                builtIn => CredentialStorageSettings.GetSystemStatusAsync(builtIn, messages.CredentialStatus),
-                CredentialStorageSettings.ForgetBuiltInCredentialsAsync);
-        }
+        _credentials = CredentialOptions.Attach(this, GitPath);
 
-        if (AppPlatform.IsWindows)
+        if (GitInstallation.UsesWindowsTools)
         {
             return;
         }
@@ -181,7 +168,7 @@ public sealed partial class GitSettingsPage : SettingsPageWithHeader
 
     private void LinuxToolsDir_TextChanged(object? sender, EventArgs e)
     {
-        if (!IsLoadingSettings && AppPlatform.IsWindows)
+        if (!IsLoadingSettings && GitInstallation.UsesWindowsTools)
         {
             // If user pastes text or types in the box be sure to validate and save in the settings.
             CheckSettingsLogic.SolveLinuxToolsDir(LinuxToolsDir.Text?.Trim());

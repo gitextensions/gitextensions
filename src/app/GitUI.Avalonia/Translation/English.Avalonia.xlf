@@ -47,15 +47,15 @@
         <target />
       </trans-unit>
       <trans-unit id="_credentialsNote.Text">
-        <source>Host Git and host credential helpers run outside the sandbox. The host helpers and the built-in storage keep separate credentials; switching copies nothing.</source>
+        <source>Host Git and host credential helpers run outside the sandbox. If no host helper is available, Git Extensions can read existing sandbox credentials and asks before saving new ones.</source>
         <target />
       </trans-unit>
       <trans-unit id="_noHostCredentialHelper.Text">
-        <source>No credential helper is configured on the host. The built-in credential storage is used instead.</source>
+        <source>No credential helper is configured on the host. Git Extensions asks before saving in the sandbox keyring.</source>
         <target />
       </trans-unit>
       <trans-unit id="_hostCredentialsUnavailable.Text">
-        <source>Host credential helpers cannot be reached. The built-in credential storage is used instead.</source>
+        <source>Host credential helpers cannot be reached. Git Extensions asks before saving in the sandbox keyring.</source>
         <target />
       </trans-unit>
       <trans-unit id="_keyringUnavailable.Text">

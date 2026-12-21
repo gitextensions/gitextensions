@@ -11,6 +11,7 @@ using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
+using GitExtensions.Platform;
 using GitExtUtils;
 using Point = Avalonia.Point;
 using Size = Avalonia.Size;
@@ -45,6 +46,9 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
     private bool _usesNativeContentsHeightMeasurement;
     private bool _usesNativeWidthMeasurement;
     private bool _alignLabelColumn;
+
+    // Unix fallback fonts need one measured tab stop for both formatting and layout.
+    internal static bool MeasureHeaderLabels => !AppPlatform.IsWindows;
 
     /// <summary>Initializes the XHTML renderer with source-shaped clipboard semantics.</summary>
     public XhtmlTextBlock()

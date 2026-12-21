@@ -1,4 +1,4 @@
-using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 
 namespace GitUI.UserManual;
 
@@ -13,9 +13,7 @@ public static class UserManual
     {
         // or local singlehtml help / TODO: put manual to GitExt setup
         // return new SingleHtmlUserManual(anchorName);
-        return AppPlatform.IsLinux
-            ? new StandardHtmlUserManual(subFolder, anchorName)
-            : For(subFolder, anchorName, SingleHtmlUserManual.Location, useLinuxPortal: false);
+        return For(subFolder, anchorName, SingleHtmlUserManual.Location, NativeDesktopIntegration.OpensFilesByDescriptor);
     }
 
     internal static IProvideUserManual For(string subFolder, string anchorName, string location, bool useLinuxPortal)

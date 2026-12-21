@@ -5,6 +5,8 @@ namespace GitExtensions.Platform.Desktop;
 
 internal static class WindowsShellRegistration
 {
+    internal static bool Supported => AppPlatform.IsWindows;
+
     internal static bool IsRegistered(Action reportAccessError)
     {
         if (!OperatingSystem.IsWindows())

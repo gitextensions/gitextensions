@@ -5,6 +5,38 @@ namespace GitExtensions.Platform.Host;
 
 internal static class BuiltInEditor
 {
+    internal static string[] GetEditors(Func<string> notepadPlusPlus, Func<string> vsCode, Func<string> zed, Func<string> sublimeText)
+    {
+        if (!AppPlatform.IsWindows)
+        {
+            return
+            [
+                GetBuiltInEditorCommand(),
+                "vi",
+                "vim",
+                "nano",
+                vsCode(),
+                zed(),
+                sublimeText(),
+            ];
+        }
+
+        return
+        [
+            GetBuiltInEditorCommand(),
+            "vi",
+            "notepad",
+            notepadPlusPlus(),
+            sublimeText(),
+            vsCode(),
+            zed(),
+        ];
+    }
+
+    internal static bool Owns(string? command)
+        => command is not null && (string.Equals(command, GetBuiltInEditorCommand(), FileSystemPath.Comparison)
+            || (!AppPlatform.IsFlatpak && string.Equals(command, FormatBuiltInEditorCommand(null, null), FileSystemPath.Comparison)));
+
     internal static string GetBuiltInEditorCommand()
     {
         if (AppPlatform.IsFlatpak)
@@ -23,8 +55,8 @@ internal static class BuiltInEditor
         if (processPath is not null && Path.GetFileName(entryAssembly) == application + ".dll")
         {
             string host = QuoteEditorPath(processPath);
-            return string.Equals(Path.GetFileNameWithoutExtension(processPath), "dotnet", StringComparison.OrdinalIgnoreCase)
-                ? $"{host} {QuoteEditorPath(entryAssembly!)} fileeditor"
+            return ApplicationLaunch.Describe(processPath, entryAssembly).EntryAssembly is { } entry
+                ? $"{host} {QuoteEditorPath(entry)} fileeditor"
                 : $"{host} fileeditor";
         }
 

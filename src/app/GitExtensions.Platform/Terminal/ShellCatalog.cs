@@ -8,6 +8,8 @@ namespace GitExtensions.Platform.Terminal;
 /// </summary>
 public static class ShellCatalog
 {
+    internal static string? SystemTerminalLabel => AppPlatform.IsWindows ? null : "System terminal";
+
     internal static (string Name, string? Path, string? CommandLine) LocateBash(string gitBashExe, string bashExe, string posixShellExe)
     {
         string gitBashExecutable = AppPlatform.IsWindows ? gitBashExe : "bash";

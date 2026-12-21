@@ -2,8 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.LogicalTree;
 using Avalonia.Media;
 using GitCommands.Settings;
+using GitExtensions.Platform;
+using GitExtensions.Platform.Credentials;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -113,6 +116,23 @@ internal sealed class CredentialOptions
         Grid.SetColumnSpan(control, 3);
         grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
         grid.Children.Add(control);
+    }
+
+    internal static CredentialOptions? Attach(Control owner, TextBox command)
+    {
+        CredentialOptions? credentials = FlatpakHostGit.Attach(owner, command);
+        if (credentials is null && AppPlatform.IsLinux && !Design.IsDesignMode && command.Parent is Grid pathsGrid)
+        {
+            using HostGitMessages messages = HostGitMessages.GetTranslated();
+            int tabIndex = pathsGrid.GetLogicalDescendants().OfType<Control>().Where(control => control.Focusable)
+                .Select(KeyboardNavigation.GetTabIndex).DefaultIfEmpty(0).Max();
+            credentials = new CredentialOptions(owner, pathsGrid, messages, tabIndex, messages.GitCredentialHelpers,
+                messages.SystemKeyring, note: null, CredentialStorageSettings.UseBuiltInStorage,
+                builtIn => CredentialStorageSettings.GetSystemStatusAsync(builtIn, messages.CredentialStatus),
+                CredentialStorageSettings.ForgetBuiltInCredentialsAsync);
+        }
+
+        return credentials;
     }
 
     internal void SettingsToPage()

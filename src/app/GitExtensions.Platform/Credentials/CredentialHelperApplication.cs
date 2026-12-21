@@ -17,6 +17,9 @@ public static class CredentialHelperApplication
     ///  Performs one action on the main thread of the Linux helper process.
     /// </summary>
     public static int Run(string action)
+        => Run(action, confirmFallback: null);
+
+    internal static int Run(string action, Func<bool>? confirmFallback)
     {
         if (!OperatingSystem.IsLinux())
         {
@@ -30,6 +33,33 @@ public static class CredentialHelperApplication
 
         try
         {
+            bool mayUnlock = Environment.GetEnvironmentVariable(GitProcessEnvironment.MayUnlockKeyring) != "0";
+            GitCredential? pending = null;
+            if (confirmFallback is not null && action == "store")
+            {
+                pending = GitCredentialProtocol.Read(Console.In);
+                if (!mayUnlock || pending is not { CanLookUp: true, CanStore: true } || !AppPlatform.IsFlatpak)
+                {
+                    return 0;
+                }
+
+                // Git approves again after a successful read. Avoid rewriting an unchanged entry
+                // and release the transaction lock before waiting for the user.
+                using (AcquireFileLock())
+                using (LibSecretCredentialStore existing = new())
+                {
+                    if (existing.Get(pending, mayUnlock).Contains(pending))
+                    {
+                        return 0;
+                    }
+                }
+
+                if (!confirmFallback())
+                {
+                    return 0;
+                }
+            }
+
             using FileStream? exclusive = AppPlatform.IsFlatpak || Environment.GetEnvironmentVariable("SECRET_BACKEND") == "file"
                 ? AcquireFileLock()
                 : null;
@@ -40,9 +70,10 @@ public static class CredentialHelperApplication
             }
 
             using LibSecretCredentialStore store = new();
-            bool mayUnlock = Environment.GetEnvironmentVariable(GitProcessEnvironment.MayUnlockKeyring) != "0";
             CredentialService service = new(store);
-            return service.Run(action, Console.In, Console.Out, mayUnlock);
+            return pending is null
+                ? service.Run(action, Console.In, Console.Out, mayUnlock)
+                : service.Run(action, pending, Console.Out, mayUnlock);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -67,15 +98,8 @@ public static class CredentialHelperApplication
             return (int)CredentialStoreStatus.KeyringUnavailable;
         }
 
-        ProcessStartInfo request = new(executable);
-        if (string.Equals(Path.GetFileNameWithoutExtension(executable), "dotnet", StringComparison.OrdinalIgnoreCase))
-        {
-            request.ArgumentList.Add(Assembly.GetEntryAssembly()?.Location
-                ?? throw new InvalidOperationException("The application entry assembly could not be located."));
-        }
-
-        request.ArgumentList.Add(CredentialService.Command);
-        request.ArgumentList.Add(action);
+        ProcessStartInfo request = ApplicationLaunch.Describe(executable, Assembly.GetEntryAssembly()?.Location)
+            .CreateStartInfo([CredentialService.Command, action]);
         HostQueryResult result = await HostProcess.QueryAsync(request, CancellationToken.None).ConfigureAwait(false);
         return result.ExitCode;
     }

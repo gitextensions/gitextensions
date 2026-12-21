@@ -1,6 +1,5 @@
 using System.Text;
 using GitCommands;
-using GitExtensions.Extensibility;
 
 namespace GitExtensions.Platform.Terminal;
 
@@ -14,7 +13,12 @@ public static class BatchScript
     /// </summary>
     public static bool UsesWindowsSyntax => OperatingSystem.IsWindows();
 
-    internal static void Run(string commands, Action<string, ArgumentString> run)
+    /// <summary>
+    ///  Git used by application-generated maintenance scripts.
+    /// </summary>
+    public static string GitCommand => AppPlatform.IsFlatpak ? "/app/bin/git" : AppSettings.GitCommand;
+
+    internal static void Run(string commands, Action<ScriptLaunch> run)
     {
         string extension = UsesWindowsSyntax ? ".cmd" : ".sh";
         string tempFile = Path.Join(Path.GetTempPath(), $"GitExtensions-{Guid.NewGuid():N}{extension}");
@@ -41,12 +45,18 @@ public static class BatchScript
                     writer.WriteLine("@prompt $G");
                 }
 
+                // The packaged Git wrapper otherwise forwards even an absolute /app/bin/git to host Git.
+                if (AppPlatform.IsFlatpak)
+                {
+                    writer.WriteLine("export GITEXTENSIONS_HOST_GIT_SELECTED=0");
+                }
+
                 writer.Write(commands);
             }
 
             string process = UsesWindowsSyntax ? ShellCatalog.GetCommandPrompt() : "/bin/sh";
-            ArgumentString arguments = UsesWindowsSyntax ? $"/D /C {tempFile.Quote()}" : tempFile.Quote();
-            run(process, arguments);
+            string arguments = UsesWindowsSyntax ? $"/D /C {tempFile.Quote()}" : tempFile.Quote();
+            run(ScriptLaunch.Generated(process, arguments));
         }
         finally
         {

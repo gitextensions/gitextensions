@@ -9,7 +9,7 @@ internal sealed class EmbeddedConsoleMessages : ITranslate
     private readonly TranslationString _name = new("Embedded terminal");
     private readonly TranslationString _unavailable = new("A pseudoterminal is not available. Using the plain-text console.");
 
-    private readonly TranslationString _useHostShell = new("Use the host shell in the Console tab");
+    private readonly TranslationString _useHostShell = new("Use the host shell for Console and user scripts");
     private readonly TranslationString _hostUnavailable = new("The host shell is unavailable. Using the Flatpak shell.");
 
     internal string Name => _name.Text;

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using System.Text;
 using GitCommands;
 using GitExtensions.Extensibility;
@@ -12,11 +13,14 @@ namespace GitExtensions.Platform.Ssh;
 /// </summary>
 internal static class PuttyTools
 {
-    internal static bool IsPlink => OperatingSystem.IsWindows() && GitSshHelpers.IsPlink;
+    [SupportedOSPlatformGuard("windows")]
+    internal static bool Available => AppPlatform.IsWindows;
+
+    internal static bool IsPlink => Available && GitSshHelpers.IsPlink;
 
     internal static void StartUtility(Func<string> getValidatedExecutable, string workingDirectory)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!Available)
         {
             return;
         }
@@ -26,7 +30,7 @@ internal static class PuttyTools
 
     internal static PuttyAgentMode GetAgentMode(Action validateContext)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!Available)
         {
             return PuttyAgentMode.Unavailable;
         }
@@ -37,7 +41,7 @@ internal static class PuttyTools
 
     internal static IEnumerable<string> GetInstallDirectories(Action reportAccessError)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!Available)
         {
             yield break;
         }

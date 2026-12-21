@@ -51,10 +51,10 @@ public class CheckSettingsLogic
             AppContext.BaseDirectory,
             GitInstallation.GetWindowsInstallDirectory,
             AppSettings.SetInstallDir,
-            portableWindows: GitInstallation.IsPortableWindows());
+            canRegister: GitInstallation.CanRegisterInstallation);
 
     internal static bool SolveGitExtensionsDir(
-        string appDirectory, Func<string?> getInstallDirectory, Action<string> setInstallDirectory, bool portableWindows)
+        string appDirectory, Func<string?> getInstallDirectory, Action<string> setInstallDirectory, bool canRegister)
     {
         string directory = Path.TrimEndingDirectorySeparator(appDirectory);
         if (!Directory.Exists(directory))
@@ -63,7 +63,7 @@ public class CheckSettingsLogic
         }
 
         // The Windows install setting is shared with the side-by-side WinForms app.
-        if (!portableWindows && !IsExistingWinFormsInstallDirectory(getInstallDirectory()))
+        if (canRegister && !IsExistingWinFormsInstallDirectory(getInstallDirectory()))
         {
             setInstallDirectory(directory);
         }
