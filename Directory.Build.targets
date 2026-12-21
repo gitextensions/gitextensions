@@ -1,6 +1,12 @@
 <Project>
   <Import Project="eng\Tests.targets" />
 
+  <!-- Avalonia.BuildServices 12 runs AvaloniaStats only when Avalonia.props has populated
+       this property. Skip the task itself, even on machines with a signed-in licence. -->
+  <PropertyGroup Condition="'$(UsedAvaloniaProducts)' != ''">
+    <UsedAvaloniaProducts />
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(EnableStyleCopAnalyzers)' != 'false'">
     <PackageReference Include="StyleCop.Analyzers" PrivateAssets="all" />
   </ItemGroup>

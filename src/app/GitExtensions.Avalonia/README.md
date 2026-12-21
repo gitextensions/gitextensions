@@ -492,6 +492,14 @@ routes. Strict snap confinement is outside the current build targets.
 
 ## Notes for contributors
 
+The repository disables Avalonia build telemetry for Visual Studio, command-line, CI and
+packaging builds. `Directory.Build.targets` clears `UsedAvaloniaProducts` after Avalonia's
+props load so that Avalonia.BuildServices skips the `AvaloniaStats` target. After updating
+Avalonia, check a detailed build log for the skipped target. Signing into Avalonia's
+Community tools on the same machine makes Avalonia ignore the environment opt-out
+(`AVALONIA_TELEMETRY_OPTOUT=1`). The repository setting skips the task before it can make
+that decision. The application's own telemetry setting is separate.
+
 - Changes must not break the Windows Forms application; both user interfaces are built and
   shipped side by side.
 - New dialogs are scaffolded from their Windows Forms layout:
