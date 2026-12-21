@@ -7,8 +7,8 @@ namespace GitUI.Infrastructure;
 
 public static class PuttyHelpers
 {
-    // An empty working directory makes the child process inherit GE's current directory, which is the last opened
-    // repository (GitModule calls Directory.SetCurrentDirectory) and may be on a removable drive (#11834).
+    // An empty working directory makes the child process inherit GE's current directory, which may be a
+    // repository (e.g. GE was started from it) and may be on a removable drive (#11834).
     // The system directory always exists and is on the fixed system drive.
     private static string AgentWorkingDirectory => Environment.SystemDirectory;
 
