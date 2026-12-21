@@ -7,6 +7,10 @@ namespace GitUI.LeftPanel;
 
 internal abstract class Tree : NodeBase, IDisposable
 {
+    // Long enough for the revision grid to be painted first, short enough not to wait for the revision details,
+    // the diff and the file list, which can keep the UI thread from being idle for seconds after a refresh.
+    private static readonly TimeSpan _maxWaitForIdle = TimeSpan.FromMilliseconds(300);
+
     private readonly IGitUICommandsSource _uiCommandsSource;
     private readonly ExclusiveTaskRunner _reloadTaskRunner = ThreadHelper.CreateExclusiveTaskRunner();
     private bool _firstReloadNodesSinceModuleChanged = true;
@@ -113,7 +117,8 @@ internal abstract class Tree : NodeBase, IDisposable
 
                 // The nodes are added to the tree view in one go, which can take seconds for thousands of refs.
                 // Posted messages, like the continuation of this task, are handled before painting, so wait for
-                // the UI thread to be idle to let the rest of the window (e.g. the revision grid) be painted first.
+                // the UI thread to be idle (for a short while at most) to let the rest of the window
+                // (e.g. the revision grid) be painted first.
                 await WaitForIdleAsync(cancellationToken);
 
                 // Check again after switch to main thread
@@ -165,7 +170,8 @@ internal abstract class Tree : NodeBase, IDisposable
     }
 
     /// <summary>
-    ///  Completes when the UI thread has no more messages to handle, i.e. after the pending painting is done.
+    ///  Completes when the UI thread has no more messages to handle, i.e. after the pending painting is done,
+    ///  or after <see cref="_maxWaitForIdle"/> at most.
     /// </summary>
     /// <param name="cancellationToken">The token to cancel waiting.</param>
     private static async Task WaitForIdleAsync(CancellationToken cancellationToken)
@@ -183,7 +189,8 @@ internal abstract class Tree : NodeBase, IDisposable
         {
             using (cancellationToken.Register(() => idle.TrySetCanceled(cancellationToken)))
             {
-                await idle.Task;
+                await Task.WhenAny(idle.Task, Task.Delay(_maxWaitForIdle, cancellationToken));
+                cancellationToken.ThrowIfCancellationRequested();
             }
         }
         finally
