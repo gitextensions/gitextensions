@@ -84,42 +84,27 @@ public sealed class CommitMessageManager : ICommitMessageManager
     private static string CannotSaveAmendState => "Cannot save amend state";
     private static string CannotAccessFile => "Exception: \"{0}\" when accessing {1}";
 
-    private readonly string _amendSaveStatePath;
-
     private readonly IFileSystem _fileSystem;
     private readonly Control _owner;
 
-    // Commit messages are UTF-8 by default unless otherwise in the config file.
-    // The git manual states:
-    //  git commit and git commit-tree issues a warning if the commit log message
-    //  given to it does not look like a valid UTF-8 string, unless you
-    //  explicitly say your project uses a legacy encoding. The way to say
-    //  this is to have i18n.commitencoding in .git/config file, like this:...
-    private readonly Encoding _commitEncoding;
-    private readonly IGitModule _module;
+    // The module (and everything derived from it) is resolved on each use, as the repository may change.
+    private readonly Func<IGitModule> _getModule;
 
     private string? _overriddenCommitMessage;
 
-    public CommitMessageManager(Control owner, IGitModule module, string? overriddenCommitMessage = null)
-        : this(owner, module, new FileSystem(), overriddenCommitMessage)
+    public CommitMessageManager(Control owner, Func<IGitModule> getModule, string? overriddenCommitMessage = null)
+        : this(owner, getModule, new FileSystem(), overriddenCommitMessage)
     {
     }
 
-    internal CommitMessageManager(Control owner, IGitModule module, IFileSystem fileSystem, string? overriddenCommitMessage = null)
+    internal CommitMessageManager(Control owner, Func<IGitModule> getModule, IFileSystem fileSystem, string? overriddenCommitMessage = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(module);
-
-        string workingDirGitDir = module.WorkingDirGitDir;
-        ArgumentNullException.ThrowIfNull(workingDirGitDir);
+        ArgumentNullException.ThrowIfNull(getModule);
 
         _owner = owner;
-        _module = module;
+        _getModule = getModule;
         _fileSystem = fileSystem;
-        _commitEncoding = module.CommitEncoding;
-        _amendSaveStatePath = GetFilePath(workingDirGitDir, "GitExtensions.amend");
-        CommitMessagePath = GetFilePath(workingDirGitDir, "COMMITMESSAGE");
-        MergeMessagePath = GetFilePath(workingDirGitDir, "MERGE_MSG");
         _overriddenCommitMessage = overriddenCommitMessage;
     }
 
@@ -129,7 +114,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         if (AppSettings.RememberAmendCommitState)
         {
-            string amendStateRawValue = await ReadFileAsync(_amendSaveStatePath, CannotReadAmendState, cancellationToken: cancellationToken);
+            string amendStateRawValue = await ReadFileAsync(AmendSaveStatePath, CannotReadAmendState, cancellationToken: cancellationToken);
             _ = bool.TryParse(amendStateRawValue, out amendState);
         }
 
@@ -142,21 +127,31 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         if (AppSettings.RememberAmendCommitState && amendState)
         {
-            await WriteFileAsync(_amendSaveStatePath, CannotSaveAmendState, true.ToString(), cancellationToken: cancellationToken);
+            await WriteFileAsync(AmendSaveStatePath, CannotSaveAmendState, true.ToString(), cancellationToken: cancellationToken);
             return;
         }
 
-        if (_fileSystem.File.Exists(_amendSaveStatePath))
+        if (_fileSystem.File.Exists(AmendSaveStatePath))
         {
-            _fileSystem.File.Delete(_amendSaveStatePath);
+            _fileSystem.File.Delete(AmendSaveStatePath);
         }
     }
 
-    public string CommitMessagePath { get; }
+    public string CommitMessagePath => GetFilePath("COMMITMESSAGE");
 
     public bool IsMergeCommit => _fileSystem.File.Exists(MergeMessagePath);
 
-    public string MergeMessagePath { get; }
+    public string MergeMessagePath => GetFilePath("MERGE_MSG");
+
+    private string AmendSaveStatePath => GetFilePath("GitExtensions.amend");
+
+    // Commit messages are UTF-8 by default unless otherwise in the config file.
+    // The git manual states:
+    //  git commit and git commit-tree issues a warning if the commit log message
+    //  given to it does not look like a valid UTF-8 string, unless you
+    //  explicitly say your project uses a legacy encoding. The way to say
+    //  this is to have i18n.commitencoding in .git/config file, like this:...
+    private Encoding CommitEncoding => _getModule().CommitEncoding;
 
     public async Task<string> GetMergeOrCommitMessageAsync(CancellationToken cancellationToken = default)
     {
@@ -165,7 +160,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
             return _overriddenCommitMessage;
         }
 
-        return await ReadFileAsync(GetMergeOrCommitMessagePath(), CannotReadCommitMessage, _commitEncoding, cancellationToken);
+        return await ReadFileAsync(GetMergeOrCommitMessagePath(), CannotReadCommitMessage, CommitEncoding, cancellationToken);
     }
 
     public async Task ResetCommitMessageAsync()
@@ -174,7 +169,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         _overriddenCommitMessage = null;
         _fileSystem.File.Delete(CommitMessagePath);
-        _fileSystem.File.Delete(_amendSaveStatePath);
+        _fileSystem.File.Delete(AmendSaveStatePath);
     }
 
     public async Task SetMergeOrCommitMessageAsync(string? message, CancellationToken cancellationToken = default)
@@ -186,7 +181,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         // do not remember commit message when they have been specified by the command line
         if (content != _overriddenCommitMessage)
         {
-            await WriteFileAsync(GetMergeOrCommitMessagePath(), CannotSaveCommitMessage, content, _commitEncoding, cancellationToken);
+            await WriteFileAsync(GetMergeOrCommitMessagePath(), CannotSaveCommitMessage, content, CommitEncoding, cancellationToken);
         }
     }
 
@@ -198,16 +193,17 @@ public sealed class CommitMessageManager : ICommitMessageManager
         string formattedCommitMessage = FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty, commentString);
 
         string path = messageType == CommitMessageType.Normal ? CommitMessagePath : MergeMessagePath;
-        await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, _commitEncoding, cancellationToken);
+        await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, CommitEncoding, cancellationToken);
     }
 
     public string? GetConfiguredCommentString()
     {
         // GetEffectiveSetting returns an empty string (not null) if the setting is not set
-        string commentString = _module.GetEffectiveSetting("core.commentstring");
+        IGitModule module = _getModule();
+        string commentString = module.GetEffectiveSetting("core.commentstring");
         if (string.IsNullOrWhiteSpace(commentString))
         {
-            commentString = _module.GetEffectiveSetting("core.commentchar");
+            commentString = module.GetEffectiveSetting("core.commentchar");
         }
 
         return string.IsNullOrWhiteSpace(commentString) || commentString == "auto" ? null : commentString;
@@ -256,7 +252,13 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
     }
 
-    private string GetFilePath(string workingDirGitDir, string fileName) => _fileSystem.Path.Join(workingDirGitDir, fileName);
+    private string GetFilePath(string fileName)
+    {
+        string workingDirGitDir = _getModule().WorkingDirGitDir;
+        ArgumentNullException.ThrowIfNull(workingDirGitDir);
+
+        return _fileSystem.Path.Join(workingDirGitDir, fileName);
+    }
 
     private string GetMergeOrCommitMessagePath() => IsMergeCommit ? MergeMessagePath : CommitMessagePath;
 

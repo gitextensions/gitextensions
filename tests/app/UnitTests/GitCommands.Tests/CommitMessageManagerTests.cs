@@ -70,7 +70,7 @@ public class CommitMessageManagerTests
         _module.WorkingDirGitDir.Returns(_workingDirGitDir);
         _module.CommitEncoding.Returns(_encoding);
 
-        _manager = new CommitMessageManager(_owner, _module, _fileSystem, overriddenCommitMessage: null);
+        _manager = new CommitMessageManager(_owner, () => _module, _fileSystem, overriddenCommitMessage: null);
     }
 
     [TearDown]
@@ -83,23 +83,42 @@ public class CommitMessageManagerTests
 
     public void SetupExtra(string overriddenCommitMessage)
     {
-        _manager = new CommitMessageManager(_owner, _module, _fileSystem, overriddenCommitMessage);
+        _manager = new CommitMessageManager(_owner, () => _module, _fileSystem, overriddenCommitMessage);
     }
 
-    [TestCase(null)]
-    public void Constructor_should_throw(string? workingDirGitDir)
+    [Test]
+    public void Constructor_should_throw_if_getModule_is_null()
     {
-        _module.WorkingDirGitDir.Returns(workingDirGitDir!);
-        ((Action)(() => new CommitMessageManager(_owner, _module))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => new CommitMessageManager(_owner, null!))).Should().Throw<ArgumentNullException>();
     }
 
-    [TestCase("")]
-    [TestCase(" ")]
-    [TestCase("::")]
-    public void Constructor_should_not_throw(string? workingDirGitDir)
+    [Test]
+    public void Paths_should_throw_if_WorkingDirGitDir_is_null()
     {
-        _module.WorkingDirGitDir.Returns(workingDirGitDir!);
-        new CommitMessageManager(_owner, _module).Should().NotBeNull();
+        _module.WorkingDirGitDir.Returns((string)null!);
+        ((Action)(() => _ = _manager.CommitMessagePath)).Should().Throw<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task Manager_should_follow_module_switch()
+    {
+        string otherGitDir = @"c:\dev\other\.git";
+        Encoding otherEncoding = Encoding.Unicode;
+        IGitModule other = Substitute.For<IGitModule>();
+        other.WorkingDirGitDir.Returns(otherGitDir);
+        other.CommitEncoding.Returns(otherEncoding);
+        string otherPath = Path.Combine(otherGitDir, "COMMITMESSAGE");
+        _file.Exists(otherPath).Returns(true);
+        _file.ReadAllTextAsync(otherPath, otherEncoding, cancellationToken: default).Returns("other message");
+
+        IGitModule current = _module;
+        CommitMessageManager manager = new(_owner, () => current, _fileSystem);
+        manager.CommitMessagePath.Should().Be(_commitMessagePath);
+
+        current = other;
+
+        manager.CommitMessagePath.Should().Be(otherPath);
+        (await manager.GetMergeOrCommitMessageAsync()).Should().Be("other message");
     }
 
     [Test]
@@ -212,7 +231,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_COMMITMESSAGE()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_owner, () => _referenceRepository.Module, overriddenCommitMessage: null);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -231,7 +250,7 @@ public class CommitMessageManagerTests
         GitModule module = _referenceRepository.Module;
         module.SetSetting("i18n.commitencoding", encodingName);
         module.CommitEncoding.Preamble.Length.Should().Be(0);
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module);
+        CommitMessageManager manager = new(_owner, () => _referenceRepository.Module);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -245,7 +264,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_MERGE_MSG()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_owner, () => _referenceRepository.Module, overriddenCommitMessage: null);
 
         File.Exists(manager.MergeMessagePath).Should().BeFalse();
 
@@ -454,7 +473,7 @@ public class CommitMessageManagerTests
 
         string? commentString = commentChar is null && commentStringSetting is null
             ? null
-            : new CommitMessageManager(_owner, _referenceRepository.Module, _fileSystem).GetConfiguredCommentString();
+            : new CommitMessageManager(_owner, () => _referenceRepository.Module, _fileSystem).GetConfiguredCommentString();
 
         string nl = Environment.NewLine;
         _manager.GetTestAccessor().FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
