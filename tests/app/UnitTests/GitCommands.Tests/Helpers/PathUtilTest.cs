@@ -20,6 +20,10 @@ public class PathUtilTest
     [TestCase('~', false)]
     [TestCase('^', false)]
     [TestCase(':', false)]
+    [TestCase('"', false)]
+    [TestCase('<', false)]
+    [TestCase('>', false)]
+    [TestCase('|', false)]
     [TestCase('\0', false)]
     [TestCase('\t', false)]
     [TestCase('\n', false)]
@@ -481,6 +485,71 @@ public class PathUtilTest
         shellPath.Should().BeNull();
     }
 
+    [TestCase("", "git-bash.exe")]
+    [TestCase("bin", "sh.exe")]
+    [TestCase("usr/bin", "bash.exe")]
+    public void TryFindShellInGitDir_should_find_a_shell_shipped_with_git(string subDirectory, string shell)
+    {
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string shellDir = Path.Combine(gitDir, subDirectory.Replace('/', Path.DirectorySeparatorChar));
+
+        try
+        {
+            Directory.CreateDirectory(shellDir);
+            string expected = Path.Combine(shellDir, shell);
+            File.WriteAllText(expected, "");
+
+            PathUtil.TryFindShellInGitDir(gitDir, shell, out string? shellPath).Should().BeTrue();
+            shellPath.Should().Be(expected);
+        }
+        finally
+        {
+            if (Directory.Exists(gitDir))
+            {
+                Directory.Delete(gitDir, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public void TryFindShellInGitDir_should_prefer_usr_bin_over_bin_for_the_same_shell_name()
+    {
+        // "bin\bash.exe" is a thin compatibility wrapper around the real MSYS2 bash shipped in
+        // "usr\bin\bash.exe"; running mintty against the wrapper breaks its detection of when an
+        // interactive git command has finished. Regression test for #13312.
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string binDir = Path.Combine(gitDir, "bin");
+        string usrBinDir = Path.Combine(gitDir, "usr", "bin");
+
+        try
+        {
+            Directory.CreateDirectory(binDir);
+            Directory.CreateDirectory(usrBinDir);
+            File.WriteAllText(Path.Combine(binDir, "bash.exe"), "");
+            string expected = Path.Combine(usrBinDir, "bash.exe");
+            File.WriteAllText(expected, "");
+
+            PathUtil.TryFindShellInGitDir(gitDir, "bash.exe", out string? shellPath).Should().BeTrue();
+            shellPath.Should().Be(expected);
+        }
+        finally
+        {
+            if (Directory.Exists(gitDir))
+            {
+                Directory.Delete(gitDir, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public void TryFindShellInGitDir_should_not_find_a_shell_which_is_not_there()
+    {
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+        PathUtil.TryFindShellInGitDir(gitDir, "sh.exe", out string? shellPath).Should().BeFalse();
+        shellPath.Should().BeNull();
+    }
+
     [TestCase(@"C:\Users\Acker Liu\Git\bash.exe", @"""C:\Users\Acker Liu\Git\bash.exe""")]
     [TestCase(@"C:\Program Files\Git\bash.exe", @"""C:\Program Files\Git\bash.exe""")]
     [TestCase(@"C:\NoSpaces\bash.exe", @"""C:\NoSpaces\bash.exe""")]
@@ -523,5 +592,78 @@ public class PathUtilTest
     public void CanBeGitURL(string? url, bool expected)
     {
         PathUtil.CanBeGitURL(url).Should().Be(expected);
+    }
+
+    private const string ExistingPath = "exists";
+
+    [Test]
+    public void CheckExistsInParallel_should_check_paths_concurrently()
+    {
+        // A check that blocks while "in flight"; if the checks ran serially, only one would
+        // ever be in flight at a time, so the observed concurrency would never exceed 1.
+        int inFlight = 0;
+        int maxInFlight = 0;
+
+        Func<string, bool> check = path =>
+        {
+            int current = Interlocked.Increment(ref inFlight);
+            int observed = Volatile.Read(ref maxInFlight);
+            while (current > observed && Interlocked.CompareExchange(ref maxInFlight, current, observed) != observed)
+            {
+                observed = Volatile.Read(ref maxInFlight);
+            }
+
+            Thread.Sleep(100);
+            Interlocked.Decrement(ref inFlight);
+            return true;
+        };
+
+        string[] paths = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+        bool[] result = PathUtil.CheckExistsInParallel(paths, check);
+
+        result.Should().HaveCount(paths.Length);
+        result.Count(b => b).Should().Be(paths.Length);
+        maxInFlight.Should().BeGreaterThanOrEqualTo(2);
+    }
+
+    [Test]
+    public void CheckExistsInParallel_should_return_empty_for_no_paths()
+    {
+        bool[] result = PathUtil.CheckExistsInParallel([], path => true);
+
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public void CheckExistsInParallel_should_return_results_in_input_order()
+    {
+        Func<string, bool> check = path => path != "missing";
+
+        string[] paths = [ExistingPath, "missing", ExistingPath];
+
+        bool[] result = PathUtil.CheckExistsInParallel(paths, check);
+
+        result.Should().Equal(true, false, true);
+    }
+
+    [Test]
+    public void CheckExistsInParallel_should_treat_a_throwing_check_as_not_existing()
+    {
+        Func<string, bool> check = path =>
+        {
+            if (path == "throws")
+            {
+                throw new InvalidOperationException();
+            }
+
+            return true;
+        };
+
+        string[] paths = [ExistingPath, "throws", ExistingPath];
+
+        bool[] result = PathUtil.CheckExistsInParallel(paths, check);
+
+        result.Should().Equal(true, false, true);
     }
 }

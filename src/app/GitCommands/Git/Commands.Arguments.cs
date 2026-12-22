@@ -8,6 +8,26 @@ namespace GitCommands.Git;
 
 public static partial class Commands
 {
+    public static ArgumentBuilder AddOptionalRefsFilters(this ArgumentBuilder args)
+    {
+        if (!AppSettings.ShowGitNotes)
+        {
+            args.Add($"--exclude={GitRefName.RefsNotesPrefix}");
+        }
+
+        if (!AppSettings.ShowStashes)
+        {
+            args.Add($"--exclude={GitRefName.RefsStashPrefix}");
+        }
+
+        if (!AppSettings.ShowSessionRefs)
+        {
+            args.Add(AppSettings.SessionRefsFilters);
+        }
+
+        return args;
+    }
+
     public static ArgumentString Abort()
     {
         return new GitArgumentBuilder("am")
@@ -158,7 +178,19 @@ public static partial class Commands
     /// <para><c>False</c>: --no-single-branch.</para>
     /// <para><c>NULL</c>: don't pass any such param to git.</para>
     /// </param>
-    public static ArgumentString Clone(string fromPath, string toPath, Func<string?, string?> getPathForGitExecution, bool central = false, bool initSubmodules = false, string? branch = "", int? depth = null, bool? isSingleBranch = null)
+    /// <param name="filter">The partial clone object filter mode to pass via <c>--filter</c>.</param>
+    /// <param name="alsoFilterSubmodules">Whether to apply <paramref name="filter"/> to initialized submodules via <c>--also-filter-submodules</c>.</param>
+    public static ArgumentString Clone(
+        string fromPath,
+        string toPath,
+        Func<string?, string?> getPathForGitExecution,
+        bool central = false,
+        bool initSubmodules = false,
+        string? branch = "",
+        int? depth = null,
+        bool? isSingleBranch = null,
+        PartialCloneFilter filter = PartialCloneFilter.None,
+        bool alsoFilterSubmodules = false)
     {
         fromPath = fromPath.Trim();
         if (PathUtil.IsLocalFile(fromPath))
@@ -178,6 +210,8 @@ public static partial class Commands
             "-v",
             { central, "--bare" },
             { initSubmodules, "--recurse-submodules" },
+            filter,
+            { initSubmodules && filter != PartialCloneFilter.None && alsoFilterSubmodules, "--also-filter-submodules" },
             { depth is not null, $"--depth {depth}" },
             { isSingleBranch == true, "--single-branch" },
             { isSingleBranch == false, "--no-single-branch" },
@@ -290,6 +324,51 @@ public static partial class Commands
             };
     }
 
+    /// <summary>
+    ///  Gets the diff arguments for the items between two revisions.
+    /// </summary>
+    /// <remarks>
+    ///  An initial commit (no parent) uses diff-tree --root, to avoid <see cref="RevisionDiffProvider"/> interpreting null as the worktree and generating -R.
+    /// </remarks>
+    /// <param name="first">The first revision, or null for an initial commit.</param>
+    /// <param name="second">The second revision.</param>
+    /// <param name="items">The tracked items to diff.</param>
+    /// <param name="contextLines">The number of context lines for the diff.</param>
+    public static ArgumentString GetDiffs(GitRevision? first, GitRevision second, IReadOnlyList<GitItemStatus> items, int contextLines)
+    {
+        GitArgumentBuilder args;
+        if (first is null && !second.IsArtificial)
+        {
+            args = new GitArgumentBuilder("diff-tree")
+            {
+                "--root",
+                "-p",
+                "--no-color",
+                second.Guid,
+                "--"
+            };
+        }
+        else
+        {
+            args = new GitArgumentBuilder("diff")
+            {
+                "--no-ext-diff",
+                "--no-color",
+                $"--unified={contextLines}",
+                new RevisionDiffProvider().Get(first?.Guid, second.Guid),
+                "--"
+            };
+        }
+
+        foreach (GitItemStatus item in items)
+        {
+            args.Add(item.Name.QuoteNE());
+            args.Add(item.OldName.QuoteNE());
+        }
+
+        return args;
+    }
+
     public static ArgumentString GetRefs(RefsFilter getRef, bool noLocks, GitRefsSortBy sortBy, GitRefsSortOrder sortOrder, int count = 0)
     {
         bool hasTags = (getRef == RefsFilter.NoFilter) || (getRef & RefsFilter.Tags) != 0;
@@ -302,8 +381,7 @@ public static partial class Commands
             { count > 0, $"--count={count}" },
             GitRefsPattern(getRef)
         };
-
-        return cmd;
+        return cmd.AddOptionalRefsFilters();
 
         static ArgumentString SortCriteria(bool needTags, GitRefsSortBy sortBy, GitRefsSortOrder sortOrder)
         {
@@ -379,7 +457,9 @@ public static partial class Commands
     {
         return new GitArgumentBuilder("merge")
         {
-            { !allowFastForward, "--no-ff" },
+            // Always explicit: the dialog offers the choice, so merge.ff from the configuration
+            // must not decide it
+            { allowFastForward, "--ff", "--no-ff" },
             { !string.IsNullOrEmpty(strategy), $"--strategy={strategy}" },
             { squash, "--squash" },
             { noCommit, "--no-commit" },
@@ -515,18 +595,16 @@ public static partial class Commands
         {
             builder.Add("--committer-date-is-author-date");
         }
-        else
-        {
-            if (rebaseOptions.Interactive)
-            {
-                builder.Add("-i");
-                builder.Add(rebaseOptions.AutoSquash ? "--autosquash" : "--no-autosquash");
-            }
 
-            if (rebaseOptions.PreserveMerges)
-            {
-                builder.Add(rebaseOptions.SupportRebaseMerges ? "--rebase-merges" : "--preserve-merges");
-            }
+        if (rebaseOptions.Interactive)
+        {
+            builder.Add("-i");
+            builder.Add(rebaseOptions.AutoSquash ? "--autosquash" : "--no-autosquash");
+        }
+
+        if (rebaseOptions.PreserveMerges)
+        {
+            builder.Add(rebaseOptions.SupportRebaseMerges ? "--rebase-merges" : "--preserve-merges");
         }
 
         if (rebaseOptions.UpdateRefs.HasValue)

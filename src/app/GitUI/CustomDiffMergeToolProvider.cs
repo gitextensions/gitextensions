@@ -49,8 +49,8 @@ public class CustomDiffMergeToolProvider
         {
             // get the tools, possibly with a delay as requesting requires considerable time
             // cache is shared
-            List<string> tools = [.. await (isDiff ? CustomDiffMergeToolCache.DiffToolCache : CustomDiffMergeToolCache.MergeToolCache)
-                .GetToolsAsync(module, delay, cancellationToken)];
+            IReadOnlyCollection<string> tools = await (isDiff ? CustomDiffMergeToolCache.DiffToolCache : CustomDiffMergeToolCache.MergeToolCache)
+                .GetToolsAsync(module, delay, cancellationToken);
 
             if (tools.Count <= 1)
             {
@@ -97,7 +97,7 @@ public class CustomDiffMergeToolProvider
                         // Disables the dropdown in the current form only
                         // RevDiff will not be affected from other forms, requires a restart
                         // To overcome this limitation other forms would require a reference to RevDiff
-                        AppSettings.ShowAvailableDiffTools = false;
+                        AppSettings.ShowAvailableDiffTools.Value = false;
                         InitMenus(menus);
                     };
                     menu.MenuItem.DropDown.Items.Add(disableItem);

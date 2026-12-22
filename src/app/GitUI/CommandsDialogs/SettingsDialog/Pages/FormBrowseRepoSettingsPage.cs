@@ -1,4 +1,4 @@
-using GitCommands;
+﻿using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtUtils;
 using GitUI.Hotkey;
@@ -57,9 +57,10 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         AppSettings.ShowGpgInformation.Value = chkShowGpgInformation.Checked;
         AppSettings.ShowFindInCommitFilesGitGrep.Value = chkShowFindInCommitFilesGitGrep.Checked;
         AppSettings.ShowRevisionGridTooltips.Value = chkShowRevisionGridTooltip.Checked;
+        AppSettings.SessionRefsFilters.Value = txtSessionRefsFilters.Text;
 
         int outputHistoryDepth = (int)_NO_TRANSLATE_OutputHistoryDepth.Value;
-        bool changed = AppSettings.ShowOutputHistoryAsTab.Value != chkShowOutputHistoryAsTab.Checked || AppSettings.OutputHistoryDepth.Value != outputHistoryDepth;
+        bool changed = AppSettings.ShowOutputHistoryAsTab != chkShowOutputHistoryAsTab.Checked || AppSettings.OutputHistoryDepth != outputHistoryDepth;
         if (changed)
         {
             AppSettings.ShowOutputHistoryAsTab.Value = chkShowOutputHistoryAsTab.Checked;
@@ -74,20 +75,21 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
 
     protected override void SettingsToPage()
     {
-        chkShowConsoleTab.Checked = AppSettings.ShowConEmuTab.Value;
-        chkUseBrowseForFileHistory.Checked = AppSettings.UseBrowseForFileHistory.Value;
-        chkUseDiffViewerForBlame.Checked = AppSettings.UseDiffViewerForBlame.Value;
-        chkShowGpgInformation.Checked = AppSettings.ShowGpgInformation.Value;
-        chkShowFindInCommitFilesGitGrep.Checked = AppSettings.ShowFindInCommitFilesGitGrep.Value;
-        chkShowRevisionGridTooltip.Checked = AppSettings.ShowRevisionGridTooltips.Value;
-        chkShowOutputHistoryAsTab.Checked = AppSettings.ShowOutputHistoryAsTab.Value;
-        _NO_TRANSLATE_OutputHistoryDepth.Value = Math.Clamp(AppSettings.OutputHistoryDepth.Value, _NO_TRANSLATE_OutputHistoryDepth.Minimum, _NO_TRANSLATE_OutputHistoryDepth.Maximum);
+        chkShowConsoleTab.Checked = AppSettings.ShowConEmuTab;
+        chkUseBrowseForFileHistory.Checked = AppSettings.UseBrowseForFileHistory;
+        chkUseDiffViewerForBlame.Checked = AppSettings.UseDiffViewerForBlame;
+        chkShowGpgInformation.Checked = AppSettings.ShowGpgInformation;
+        chkShowFindInCommitFilesGitGrep.Checked = AppSettings.ShowFindInCommitFilesGitGrep;
+        chkShowRevisionGridTooltip.Checked = AppSettings.ShowRevisionGridTooltips;
+        txtSessionRefsFilters.Text = AppSettings.SessionRefsFilters;
+        chkShowOutputHistoryAsTab.Checked = AppSettings.ShowOutputHistoryAsTab;
+        _NO_TRANSLATE_OutputHistoryDepth.Value = Math.Clamp(AppSettings.OutputHistoryDepth, _NO_TRANSLATE_OutputHistoryDepth.Minimum, _NO_TRANSLATE_OutputHistoryDepth.Maximum);
 
         foreach (IShellDescriptor shell in _shellProvider.GetShells())
         {
             cboTerminal.Items.Add(shell);
 
-            if (string.Equals(shell.Name, AppSettings.ConEmuTerminal.Value, StringComparison.InvariantCultureIgnoreCase))
+            if (string.Equals(shell.Name, AppSettings.ConEmuTerminal, StringComparison.InvariantCultureIgnoreCase))
             {
                 cboTerminal.SelectedItem = shell;
             }

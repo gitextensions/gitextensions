@@ -1646,6 +1646,10 @@ Por favor, certifique-se que o Git para Windows está instalado ou configure cor
         <target>Adicionar mensagens de log</target>
         
       </trans-unit>
+      <trans-unit id="btnAiDiffPromptDefault.Text">
+        <source>Overwrite with default prompt</source>
+        
+      </trans-unit>
       <trans-unit id="chkMergeGraphLanesHavingCommonParent.Text">
         <source>Merge graph lanes having common parent</source>
         <target>Mesclar pistas do gráfico que têm um pai em comum</target>
@@ -1669,6 +1673,18 @@ Por favor, certifique-se que o Git para Windows está instalado ou configure cor
       <trans-unit id="gbRevisionGraph.Text">
         <source>&amp;Revision graph</source>
         <target>&amp;Revisão Grafia</target>
+        
+      </trans-unit>
+      <trans-unit id="gbxAiDiffPrompt.Text">
+        <source>AI prompt for diff</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptPrefix.Text">
+        <source>Prompt prefix:</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptSuffix.Text">
+        <source>Prompt suffix:</source>
         
       </trans-unit>
       <trans-unit id="mergeWindowGroup.Text">
@@ -1815,6 +1831,10 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
         <target>Posição da régua vertical</target>
         
       </trans-unit>
+      <trans-unit id="label2.Text">
+        <source>Max file size for diff view [MB]</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="EditNetSpell" source-language="en" target-language="pt-BR">
@@ -1915,6 +1935,18 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
       <trans-unit id="NoFiles.Text">
         <source>No changes</source>
         <target>Sem alterações</target>
+        
+      </trans-unit>
+      <trans-unit id="_aiCaption.Text">
+        <source>AI prompt</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiNoChanges.Text">
+        <source>No changes found for the selected files.</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiPromptCopied.Text">
+        <source>AI prompt with {0} chars copied to clipboard.</source>
         
       </trans-unit>
       <trans-unit id="_assumeUnchangedToolTip.Text">
@@ -2131,6 +2163,10 @@ Adequado para alguns arquivos de configuração modificados localmente.</target>
       <trans-unit id="tsmiCommitSubmoduleChanges.Text">
         <source>&amp;Commit submodule changes</source>
         <target>Fazer &amp;commit das alterações do submódulo</target>
+        
+      </trans-unit>
+      <trans-unit id="tsmiCopyAiPromptToClipboard.Text">
+        <source>Copy AI prompt with selected diffs to clipboard (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="tsmiCopyPaths.Text">
@@ -2557,6 +2593,10 @@ Adequado para alguns arquivos de configuração modificados localmente.</target>
         <target>&amp;Substituir...</target>
         
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target>Restaurar linhas selecionadas</target>
@@ -2612,6 +2652,10 @@ Adequado para alguns arquivos de configuração modificados localmente.</target>
         <target>Mostrar realce de sinta&amp;xe</target>
         
       </trans-unit>
+      <trans-unit id="stageHunkToolStripMenuItem.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
         <source>Stage selected line(s)</source>
         <target>Stage linhas selecionadas(s)</target>
@@ -2620,6 +2664,10 @@ Adequado para alguns arquivos de configuração modificados localmente.</target>
       <trans-unit id="treatAllFilesAsTextToolStripMenuItem.Text">
         <source>&amp;Treat all files as text</source>
         <target>&amp;Tratar todos os arquivos como texto</target>
+        
+      </trans-unit>
+      <trans-unit id="unstageHunkToolStripMenuItem.Text">
+        <source>Unstage hunk</source>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4412,6 +4460,10 @@ Dê foco ao histórico de saída e (quando exibido como painel) alterne sua visi
         <target>Profundidade do histórico de saída (0 para desativar):</target>
         
       </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormChangeLog" source-language="en" target-language="pt-BR">
@@ -4837,6 +4889,10 @@ Tem certeza?</target>
         <target>Na&amp;vegar</target>
         
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target>(padrão: HEAD remoto)</target>
@@ -4879,6 +4935,24 @@ Tem certeza?</target>
 {0}</target>
         
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository &quot;{0}&quot; now?</source>
@@ -4917,14 +4991,26 @@ Linha de comando real (se desmarcado): --depth 1 --no-single-branch</target>
         <target>Inicializar todos os submódulos</target>
         
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target>&amp;Destino:</target>
         
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
         <target>Tipo de repositório</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5303,6 +5389,10 @@ Você pode remover o modelo:
       <trans-unit id="_untrackedRemote.Text">
         <source>(untracked)</source>
         <target>(não rastreado)</target>
+        
+      </trans-unit>
+      <trans-unit id="_wordWrapCommitMessageBody.Text">
+        <source>&amp;Word wrap (except subject line)</source>
         
       </trans-unit>
       <trans-unit id="branchNameLabel.Text">
@@ -6967,6 +7057,10 @@ o comando &quot;git help shortlog&quot;</target>
         <target>&amp;Prune worktrees removidos</target>
         
       </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormMergeBranch" source-language="en" target-language="pt-BR">
@@ -7771,6 +7865,10 @@ Deseja fazer isso agora?</target>
         <target>p&amp;ara</target>
         
       </trans-unit>
+      <trans-unit id="lblBranchFilter.Text">
+        <source>F&amp;ilter branches:</source>
+        
+      </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
         <source>Select all</source>
         <target>Selecionar tudo</target>
@@ -8437,18 +8535,6 @@ Um remoto inativo é completamente invisível para o git.</target>
         <target>Ativo</target>
         
       </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviour.Text">
-        <source>You have added a new remote repository.
-Do you want to automatically configure the default push and pull behavior for this remote?</source>
-        <target>Você adicionou um novo repositório remoto.
-Deseja configurar automaticamente o comportamento padrão de push e pull para este remoto?</target>
-        
-      </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviourCaption.Text">
-        <source>New remote</source>
-        <target>Novo remoto</target>
-        
-      </trans-unit>
       <trans-unit id="_questionDeleteRemote.Text">
         <source>Are you sure you want to delete this remote?</source>
         <target>Tem certeza que quer apagar este remoto?</target>
@@ -8932,6 +9018,10 @@ O conflito de merge foi resolvido?</target>
         <target>Falha ao escolher arquivo base.</target>
         
       </trans-unit>
+      <trans-unit id="_chooseFileFailedDetailFormat.Text">
+        <source>File: {0}</source>
+        
+      </trans-unit>
       <trans-unit id="_chooseLocalButtonText.Text">
         <source>Choose local</source>
         <target>Escolher local</target>
@@ -8997,6 +9087,14 @@ O conflito de merge foi resolvido?</target>
         <target>apagado</target>
         
       </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonDescription.Text">
+        <source>Opens the difftool. This dialog stays open, so solve conflict afterwards.</source>
+        
+      </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonText.Text">
+        <source>Diff base with modified</source>
+        
+      </trans-unit>
       <trans-unit id="_errorStartingMergetool.Text">
         <source>Error starting mergetool: {0}</source>
         <target>Erro ao iniciar mergetool: {0}</target>
@@ -9054,6 +9152,10 @@ Choose to delete the file or keep the modified version.</source>
 O arquivo foi removido localmente ({1}), mas modificado remotamente ({2}).
 
 Escolha remover o arquivo ou manter a versão modificada.</target>
+        
+      </trans-unit>
+      <trans-unit id="_fileDeletedLocallyAndRemotely.Text">
+        <source>The file has been deleted both locally ({0}) and remotely ({1}).</source>
         
       </trans-unit>
       <trans-unit id="_fileIsBinary.Text">
@@ -9861,6 +9963,10 @@ nós de referência.
 </target>
         
       </trans-unit>
+      <trans-unit id="_lostObjectUnreadable.Text">
+        <source>Object could not be read. It may be corrupted or no longer available.</source>
+        
+      </trans-unit>
       <trans-unit id="_removeDanglingObjectsCaption.Text">
         <source>Remove</source>
         <target>Remover</target>
@@ -10199,44 +10305,52 @@ Menu de contexto para operações adicionais</target>
         <target>Avançado</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxFetchPrune.Text">
+      <trans-unit id="lblCoreFsMonitor.Text">
+        <source>Run a file system monitor daemon per working directory</source>
+        
+      </trans-unit>
+      <trans-unit id="lblCoreUntrackedCache.Text">
+        <source>Cache the untracked files in the index</source>
+        
+      </trans-unit>
+      <trans-unit id="lblFetchPrune.Text">
         <source>Prune remote branches during fetch</source>
-        <target>Fazer prune das branches remotas durante o fetch</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxPullRebase.Text">
-        <source>Rebase local branch when pulling (instead of merge)</source>
-        <target>Fazer rebase da branch local ao fazer pull (em vez de merge)</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReAutoUpdate.Text">
-        <source>Automatically apply recorded resolution of conflicted merges</source>
-        <target>Aplicar automaticamente a resolução registrada de merges em conflito</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReEnabled.Text">
-        <source>Reuse recorded resolution of conflicted merges</source>
-        <target>Reutilizar a resolução registrada de merges em conflito</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutosquash.Text">
-        <source>Automatically squash commits when doing an interactive rebase</source>
-        <target>Fazer squash automaticamente dos commits ao fazer um rebase interativo</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutostash.Text">
-        <source>Automatically stash before doing a rebase</source>
-        <target>Fazer stash automaticamente antes de fazer um rebase</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxUpdateRefs.Text">
-        <source>Rebase also dependent branches</source>
-        <target>Também fazer rebase das branches dependentes</target>
-        
-      </trans-unit>
-      <trans-unit id="checkboxMergeAutoStash.Text">
+      <trans-unit id="lblMergeAutoStash.Text">
         <source>Automatically stash before doing a merge</source>
-        <target>Fazer stash automaticamente antes de fazer um merge</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPullFF.Text">
+        <source>Fast-forward behavior when pulling</source>
+        
+      </trans-unit>
+      <trans-unit id="lblPullRebase.Text">
+        <source>Rebase local branch when pulling (instead of merge)</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReAutoUpdate.Text">
+        <source>Automatically apply recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReEnabled.Text">
+        <source>Reuse recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutosquash.Text">
+        <source>Automatically squash commits when doing an interactive rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutostash.Text">
+        <source>Automatically stash before doing a rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblStatusShowUntrackedFiles.Text">
+        <source>Show untracked files</source>
+        
+      </trans-unit>
+      <trans-unit id="lblUpdateRefs.Text">
+        <source>Rebase also dependent branches</source>
         
       </trans-unit>
     </body>
@@ -11493,6 +11607,22 @@ Restaure o filtro em Exibir &gt; Mostrar todas as branches.</target>
         <target>Redefinir o submódulo selecionado</target>
         
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target>Mostrar &amp;na pasta</target>
@@ -11628,8 +11758,7 @@ Restaure o filtro em Exibir &gt; Mostrar todas as branches.</target>
         
       </trans-unit>
       <trans-unit id="txtCommitGpgInfo.Text">
-        <source>Commit is not signed</source>
-        <target>O commit não está assinado</target>
+        <source>Loading data...</source>
         
       </trans-unit>
     </body>
@@ -11781,9 +11910,8 @@ Restaure o filtro em Exibir &gt; Mostrar todas as branches.</target>
         <target>Mostrar &amp;branches remotos</target>
         
       </trans-unit>
-      <trans-unit id="ShowSessionCheckpoints.Text">
-        <source>Show session checkpoints</source>
-        <target>Mostrar pontos de verificação da sessão</target>
+      <trans-unit id="ShowSessionRefs.Text">
+        <source>Show agentic sessions (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="ShowStashes.Text">
@@ -12068,6 +12196,10 @@ Restaure o filtro em Exibir &gt; Mostrar todas as branches.</target>
       <trans-unit id="editCommitToolStripMenuItem.Text">
         <source>&amp;Edit commit</source>
         <target>&amp;Editar commit</target>
+        
+      </trans-unit>
+      <trans-unit id="editCommitWithFixupToolStripMenuItem.Text">
+        <source>E&amp;dit commit by creating a fixup commit and squash-rebase...</source>
         
       </trans-unit>
       <trans-unit id="fixupCommitToolStripMenuItem.Text">
@@ -12838,6 +12970,10 @@ Quando o OpenSSH é usado, são exibidas caixas de diálogo de linha de comando!
         <target>Autostash</target>
         
       </trans-unit>
+      <trans-unit id="_bisectText.Text">
+        <source>Bisect</source>
+        
+      </trans-unit>
       <trans-unit id="_bodyNotLoaded.Text">
         <source>
 
@@ -12847,6 +12983,10 @@ Select this commit to populate the full message.</source>
 
 O texto completo da mensagem não está presente em commits mais antigos.
 Selecione este commit para carregar a mensagem completa.</target>
+        
+      </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -13004,6 +13144,12 @@ Selecione este commit para carregar a mensagem completa.</target>
         <target>{0:Remover arquivo|Remover arquivos}</target>
         
       </trans-unit>
+      <trans-unit id="_deleteMainWorktreeRefused.Text">
+        <source>{0} is the main worktree of the repository.
+
+Deleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.</source>
+        
+      </trans-unit>
       <trans-unit id="_deleteWorktreeCaption.Text">
         <source>Delete worktree</source>
         <target>Remover worktree</target>
@@ -13052,6 +13198,10 @@ Selecione este commit para carregar a mensagem completa.</target>
       <trans-unit id="_disableMenuItem.Text">
         <source>Disable this dropdown</source>
         <target>Desabilitar este dropdown</target>
+        
+      </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13451,6 +13601,14 @@ Remoto: {1}</target>
         <target>Restaurar alterações</target>
         
       </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
+        
+      </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
         <source>Reset selected line(s)</source>
         <target>Restaurar linhas selecionadas</target>
@@ -13618,6 +13776,10 @@ todos os primeiros selecionados com o último commit selecionado.
         <target>&amp;Ordem de classificação</target>
         
       </trans-unit>
+      <trans-unit id="_stageHunk.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
         <source>Stage selected line(s)</source>
         <target>Stage linhas selecionadas(s)</target>
@@ -13683,6 +13845,10 @@ Sim, eu permito a telemetria!</target>
         <target>Partes de diff foram omitidas.</target>
         
       </trans-unit>
+      <trans-unit id="_unstageHunk.Text">
+        <source>Unstage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Unstage linhas selecionadas(s)</target>
@@ -13726,6 +13892,18 @@ Sim, eu permito a telemetria!</target>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
         <target>O diretório do worktree não existe: {0}</target>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
         
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

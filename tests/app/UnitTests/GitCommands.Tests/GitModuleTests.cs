@@ -31,6 +31,113 @@ public sealed partial class GitModuleTests
         _executable.Verify();
     }
 
+    [TestCase("file.cs", "LOCAL", 1234, "file_LOCAL_1234.cs")]
+    [TestCase("dir/sub.dir/file.min.js", "BASE", 1, "dir/sub.dir/file.min_BASE_1.js")]
+    [TestCase("dir.d/README", "REMOTE", 42, "dir.d/README_REMOTE_42")]
+    [TestCase(".gitignore", "LOCAL", 7, "_LOCAL_7.gitignore")]
+    public void GetConflictPartFileName_should_use_git_mergetool_scheme(string fileName, string side, int processId, string expected)
+    {
+        GitModule.TestAccessor.GetConflictPartFileName(fileName, side, processId).Should().Be(expected);
+    }
+
+    [Test]
+    public void GetAvailableFileName_should_insert_index_before_extension()
+    {
+        HashSet<string> existing = ["file_LOCAL_1234.cs", "file_LOCAL_1234_1.cs"];
+
+        GitModule.TestAccessor.GetAvailableFileName("file_LOCAL_1234.cs", existing.Contains).Should().Be("file_LOCAL_1234_2.cs");
+        GitModule.TestAccessor.GetAvailableFileName("other_LOCAL_1234.cs", existing.Contains).Should().Be("other_LOCAL_1234.cs");
+        GitModule.TestAccessor.GetAvailableFileName("README_LOCAL_1234", _ => true).Should().Be("README_LOCAL_1234_49");
+    }
+
+    [Test]
+    public async Task CheckoutConflictedFiles_should_write_sides_next_to_file_with_extension_kept()
+    {
+        using GitModuleTestHelper helper = new();
+        GitModule module = helper.Module;
+        await CreateConflictsAsync(helper);
+
+        string processId = Environment.ProcessId.ToString();
+
+        ConflictData conflict = await module.GetConflictAsync("dir/file.cs");
+        (string? baseFile, string? localFile, string? remoteFile) = module.CheckoutConflictedFiles(conflict);
+
+        string expectedBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}.cs");
+        string expectedLocalFile = Path.Combine(module.WorkingDir, $"dir/file_LOCAL_{processId}.cs");
+        string expectedRemoteFile = Path.Combine(module.WorkingDir, $"dir/file_REMOTE_{processId}.cs");
+        baseFile.Should().Be(expectedBaseFile);
+        localFile.Should().Be(expectedLocalFile);
+        remoteFile.Should().Be(expectedRemoteFile);
+        (await File.ReadAllTextAsync(expectedBaseFile)).Should().Be("base");
+        (await File.ReadAllTextAsync(expectedLocalFile)).Should().Be("ours");
+        (await File.ReadAllTextAsync(expectedRemoteFile)).Should().Be("theirs");
+
+        // the files still exist, so a second checkout must not overwrite them
+        string expectedSecondBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}_1.cs");
+        (string? baseFile2, _, _) = module.CheckoutConflictedFiles(conflict);
+        baseFile2.Should().Be(expectedSecondBaseFile);
+        (await File.ReadAllTextAsync(expectedSecondBaseFile)).Should().Be("base");
+
+        // add/add conflict: no base side
+        ConflictData addAddConflict = await module.GetConflictAsync("new.txt");
+        (string? noBaseFile, string? addedLocalFile, _) = module.CheckoutConflictedFiles(addAddConflict);
+        noBaseFile.Should().BeNull();
+        addedLocalFile.Should().Be(Path.Combine(module.WorkingDir, $"new_LOCAL_{processId}.txt"));
+    }
+
+    [Test]
+    public async Task Conflict_handling_should_not_change_the_current_directory()
+    {
+        // The process current directory pins the repository, which then cannot be deleted (#4225)
+        string currentDirectory = Directory.GetCurrentDirectory();
+        using GitModuleTestHelper helper = new();
+        GitModule module = helper.Module;
+        string saveAs = Path.Combine(helper.TemporaryPath, "file_REMOTE.cs");
+        try
+        {
+            await CreateConflictsAsync(helper);
+
+            module.HandleConflictsSaveSide("dir/file.cs", saveAs, "REMOTE").Should().BeTrue();
+            (await File.ReadAllTextAsync(saveAs)).Should().Be("theirs");
+            module.CheckoutConflictedFiles(await module.GetConflictAsync("dir/file.cs")).LocalFile.Should().NotBeNull();
+            module.HandleConflictSelectSide("dir/file.cs", "LOCAL", out _).Should().BeTrue();
+
+            Directory.GetCurrentDirectory().Should().Be(currentDirectory);
+        }
+        finally
+        {
+            Directory.SetCurrentDirectory(currentDirectory);
+        }
+    }
+
+    /// <summary>
+    ///  Creates a conflicted merge: dir/file.cs (base/ours/theirs) and new.txt (added on both sides, no base).
+    /// </summary>
+    private static async Task CreateConflictsAsync(GitModuleTestHelper helper)
+    {
+        GitModule module = helper.Module;
+        helper.CreateRepoFile("dir", "file.cs", "base");
+        Run("add .");
+        Run("commit -m base");
+        string mainBranch = module.GetSelectedBranch();
+
+        Run("checkout -b other");
+        helper.CreateRepoFile("dir", "file.cs", "theirs");
+        helper.CreateRepoFile("new.txt", "theirs");
+        Run("add .");
+        Run("commit -m theirs");
+
+        Run($"checkout {mainBranch}");
+        helper.CreateRepoFile("dir", "file.cs", "ours");
+        helper.CreateRepoFile("new.txt", "ours");
+        Run("add .");
+        Run("commit -m ours");
+
+        await module.GitExecutable.ExecuteAsync("merge other", throwOnErrorExit: false);
+
+        void Run(string arguments) => module.GitExecutable.GetOutput(arguments);
+    }
+
     [Test]
     public void ParseGitBlame()
     {
@@ -67,6 +174,21 @@ public sealed partial class GitModuleTests
     public void UnescapeOctalCodePoints_handles_octal_codes(string? input, string? expected)
     {
         GitModule.UnescapeOctalCodePoints(input).Should().Be(expected);
+    }
+
+    [TestCase(null, false)]
+    [TestCase("", false)]
+    [TestCase("git fetch --all", false)]
+    [TestCase("\"C:\\Program Files\\Git\\cmd\\git.exe\" -c log.showsignature=false status", false)]
+    [TestCase("git log -- fsmonitor--daemon", false)]
+    [TestCase("git log -- fsmonitor--daemon.c", false)]
+    [TestCase("git fsmonitor--daemon.c", false)]
+    [TestCase("git fsmonitor--daemon", true)]
+    [TestCase("git fsmonitor--daemon run --detach --ipc-threads=8", true)]
+    [TestCase("\"C:\\Program Files\\Git\\mingw64\\bin\\git.exe\" fsmonitor--daemon run --detach --ipc-threads=8", true)]
+    public void IsGitFsMonitorDaemon_should_return_expected(string? commandLine, bool expected)
+    {
+        GitModule.IsGitFsMonitorDaemon(commandLine).Should().Be(expected);
     }
 
     [Test]
@@ -409,6 +531,26 @@ public sealed partial class GitModuleTests
     }
 
     [Test]
+    public void GetSubmodulesInfo_should_not_throw_but_return_listed_submodules_if_gitmodules_entry_lacks_path()
+    {
+        using GitModuleTestHelper parentHelper = new("parent");
+        using GitModuleTestHelper validSubmoduleHelper = new("valid");
+        using GitModuleTestHelper brokenSubmoduleHelper = new("broken");
+
+        // "a" sorts before "sub", so `git submodule status` lists it before failing.
+        parentHelper.AddSubmodule(validSubmoduleHelper, "a");
+        parentHelper.AddSubmodule(brokenSubmoduleHelper, "sub");
+
+        // Drop the "path" key of "sub", so .gitmodules no longer maps the gitlink recorded in the index.
+        // `git submodule status` then fails with "no submodule mapping found in .gitmodules for path 'sub'".
+        string gitmodulesPath = Path.Combine(parentHelper.Module.WorkingDir, ".gitmodules");
+        File.WriteAllLines(gitmodulesPath, File.ReadAllLines(gitmodulesPath).Where(line => line.Trim() != "path = sub"));
+        File.ReadAllText(gitmodulesPath).Should().Contain("path = a").And.NotContain("path = sub");
+
+        parentHelper.Module.GetSubmodulesInfo().Select(info => info?.LocalPath).Should().Equal(["a"]);
+    }
+
+    [Test]
     public async Task GetSuperprojectCurrentCheckout()
     {
         // Create super and sub repo
@@ -430,6 +572,29 @@ public sealed partial class GitModuleTests
         (char code, ObjectId commitId) = await moduleSub.GetSuperprojectCurrentCheckoutAsync();
         code.Should().Be(' ');
         commitId.ToString().Should().Be(commitRef);
+    }
+
+    [Test]
+    public void StopTrackingFile_should_stage_removal_of_submodule_without_gitmodules_entry()
+    {
+        using GitModuleTestHelper moduleTestHelperSuper = new("super repo"),
+                                                   moduleTestHelperSub = new("sub repo");
+        const string submodulePath = "sub";
+        moduleTestHelperSuper.AddSubmodule(moduleTestHelperSub, submodulePath);
+        GitModule module = moduleTestHelperSuper.Module;
+        module.GitExecutable.GetOutput("rm .gitmodules");
+        module.GitExecutable.GetOutput(@"commit -m ""Remove .gitmodules""");
+
+        // The populated gitlink is clean for git-status, so no list in the UI shows it as changed
+        module.GetAllChangedFiles().Should().BeEmpty();
+
+        module.StopTrackingFile(submodulePath).Should().BeTrue();
+
+        GitItemStatus removed = module.GetAllChangedFiles().Single(item => item.Staged == StagedStatus.Index);
+        removed.Name.Should().Be(submodulePath);
+        removed.IsDeleted.Should().BeTrue();
+        removed.IsSubmodule.Should().BeTrue();
+        Directory.Exists(Path.Combine(module.WorkingDir, submodulePath)).Should().BeTrue("only the index entry is removed");
     }
 
     [TestCase(false, @"stash list")]
@@ -618,6 +783,85 @@ public sealed partial class GitModuleTests
                 },
                 true);
         }
+    }
+
+    [TestCase(0)]
+    [TestCase(5)] // git exits with 5 when the setting does not exist at the given level
+    public void SetGitSetting_unsetting_globally_invalidates_the_cached_effective_settings(int exitCode)
+    {
+        using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+        GitVersion.ResetVersion();
+
+        using IDisposable configListBeforeUnset = _executable.StageOutput("config list --includes --null", "http.proxy\nhttp://proxy:8080\0");
+        _gitModule.GetEffectiveSetting("http.proxy").Should().Be("http://proxy:8080");
+
+        using IDisposable unset = _executable.StageOutput("config unset --global -- \"http.proxy\"", "", exitCode);
+        using IDisposable configListAfterUnset = _executable.StageOutput("config list --includes --null", "");
+        _gitModule.SetGitSetting(GitSettingLevel.Global, "http.proxy", value: null);
+
+        _gitModule.GetEffectiveSetting("http.proxy").Should().BeEmpty();
+    }
+
+    [TestCase("BASE", "1")]
+    [TestCase("LOCAL", "2")]
+    [TestCase("REMOTE", "3")]
+    public void HandleConflictSelectSide_should_return_true_and_empty_error_on_success(string side, string stage)
+    {
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, path: Path.GetTempPath());
+
+        using IDisposable checkoutIndex = _executable.StageOutput($"checkout-index -f --stage={stage} -- \"file.txt\"", "");
+        using IDisposable add = _executable.StageOutput("add -- \"file.txt\"", "");
+
+        gitModule.HandleConflictSelectSide("file.txt", side, out string errorMessage).Should().BeTrue();
+        errorMessage.Should().BeEmpty();
+    }
+
+    [Test]
+    public void HandleConflictSelectSide_should_return_false_and_the_git_error_when_checkout_index_fails()
+    {
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, path: Path.GetTempPath());
+
+        using IDisposable checkoutIndex = _executable.StageOutput(
+            "checkout-index -f --stage=2 -- \"file.txt\"", "", exitCode: 1, error: "file.txt: is not in the cache");
+
+        gitModule.HandleConflictSelectSide("file.txt", "LOCAL", out string errorMessage).Should().BeFalse();
+        errorMessage.Should().Contain("file.txt: is not in the cache");
+    }
+
+    [Test]
+    public void HandleConflictSelectSide_should_return_false_and_the_git_error_when_add_fails()
+    {
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, path: Path.GetTempPath());
+
+        using IDisposable checkoutIndex = _executable.StageOutput("checkout-index -f --stage=3 -- \"file.txt\"", "");
+        using IDisposable add = _executable.StageOutput(
+            "add -- \"file.txt\"", "", exitCode: 128, error: "fatal: pathspec 'file.txt' did not match any files");
+
+        gitModule.HandleConflictSelectSide("file.txt", "REMOTE", out string errorMessage).Should().BeFalse();
+        errorMessage.Should().Contain("fatal: pathspec 'file.txt' did not match any files");
+    }
+
+    [Test]
+    public void HandleConflictSelectSide_should_return_false_and_the_output_when_checkout_index_writes_to_stdout()
+    {
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, path: Path.GetTempPath());
+
+        using IDisposable checkoutIndex = _executable.StageOutput("checkout-index -f --stage=1 -- \"file.txt\"", "unexpected checkout-index output");
+
+        gitModule.HandleConflictSelectSide("file.txt", "BASE", out string errorMessage).Should().BeFalse();
+        errorMessage.Should().Contain("unexpected checkout-index output");
+    }
+
+    [Test]
+    public void HandleConflictSelectSide_should_return_false_and_the_output_when_add_writes_to_stdout()
+    {
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, path: Path.GetTempPath());
+
+        using IDisposable checkoutIndex = _executable.StageOutput("checkout-index -f --stage=2 -- \"file.txt\"", "");
+        using IDisposable add = _executable.StageOutput("add -- \"file.txt\"", "unexpected add output");
+
+        gitModule.HandleConflictSelectSide("file.txt", "LOCAL", out string errorMessage).Should().BeFalse();
+        errorMessage.Should().Contain("unexpected add output");
     }
 
     /// <summary>

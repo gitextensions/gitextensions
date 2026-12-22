@@ -8,6 +8,9 @@ using GitUIPluginInterfaces;
 namespace GitCommandsTests_Git;
 public partial class CommandsTests
 {
+    private const string FirstSha = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    private const string SecondSha = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
     [Test]
     public void AbortMergeCmd()
     {
@@ -111,6 +114,45 @@ public partial class CommandsTests
         Commands.Clone("from", "to", PathUtil.ToPosixPath, branch: null).Arguments.Should().Be("clone -v --progress --no-checkout \"from\" \"to\"");
     }
 
+    [TestCase(false, false, PartialCloneFilter.None, false, "clone -v --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.None, true, "clone -v --recurse-submodules --progress \"from\" \"to\"")]
+    [TestCase(false, false, PartialCloneFilter.Blobless, false, "clone -v --filter=blob:none --progress \"from\" \"to\"")]
+    [TestCase(false, false, PartialCloneFilter.Blobless, true, "clone -v --filter=blob:none --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.Blobless, false, "clone -v --recurse-submodules --filter=blob:none --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.Blobless, true, "clone -v --recurse-submodules --filter=blob:none --also-filter-submodules --progress \"from\" \"to\"")]
+    [TestCase(false, false, PartialCloneFilter.Treeless, false, "clone -v --filter=tree:0 --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.Treeless, true, "clone -v --recurse-submodules --filter=tree:0 --also-filter-submodules --progress \"from\" \"to\"")]
+    [TestCase(true, false, PartialCloneFilter.Blobless, false, "clone -v --bare --filter=blob:none --progress \"from\" \"to\"")]
+    public void Clone_should_include_partial_clone_filter_arguments(
+        bool central,
+        bool initSubmodules,
+        PartialCloneFilter filter,
+        bool alsoFilterSubmodules,
+        string expected)
+    {
+        Commands.Clone(
+            "from",
+            "to",
+            PathUtil.ToPosixPath,
+            central: central,
+            initSubmodules: initSubmodules,
+            filter: filter,
+            alsoFilterSubmodules: alsoFilterSubmodules).Arguments.Should().Be(expected);
+    }
+
+    [Test]
+    public void Clone_should_combine_depth_and_partial_clone_filter()
+    {
+        Commands.Clone(
+            "from",
+            "to",
+            PathUtil.ToPosixPath,
+            depth: 1,
+            isSingleBranch: false,
+            filter: PartialCloneFilter.Blobless).Arguments
+            .Should().Be("clone -v --filter=blob:none --depth 1 --no-single-branch --progress \"from\" \"to\"");
+    }
+
     [Test]
     public void CommitCmd()
     {
@@ -196,6 +238,56 @@ public partial class CommandsTests
             extraDiffArguments, noLocks).ToString().Should().Be(expected);
     }
 
+    [Test]
+    public void GetDiffs_should_use_diff_tree_root_for_initial_commit()
+    {
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        Commands.GetDiffs(first: null, second, [new GitItemStatus("file.txt")], contextLines: 3).Arguments
+            .Should().Be($"diff-tree --root -p --no-color {SecondSha} -- \"file.txt\"");
+    }
+
+    [Test]
+    public void GetDiffs_should_use_diff_between_two_revisions()
+    {
+        GitRevision first = new(ObjectId.Parse(FirstSha));
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        const string expectedConfig = "-c color.ui=never -c diff.submodule=short -c diff.noprefix=false -c diff.mnemonicprefix=false -c diff.ignoresubmodules=none -c core.safecrlf=false";
+        Commands.GetDiffs(first, second, [new GitItemStatus("file.txt")], contextLines: 5).Arguments
+            .Should().Be($"{expectedConfig} diff --no-ext-diff --no-color --unified=5 \"{FirstSha}\" \"{SecondSha}\" -- \"file.txt\"");
+    }
+
+    [Test]
+    public void GetDiffs_should_include_old_name_when_renamed()
+    {
+        GitRevision first = new(ObjectId.Parse(FirstSha));
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        Commands.GetDiffs(first, second, [new GitItemStatus("new.txt") { OldName = "old.txt" }], contextLines: 3).Arguments
+            .Should().EndWith($" diff --no-ext-diff --no-color --unified=3 \"{FirstSha}\" \"{SecondSha}\" -- \"new.txt\" \"old.txt\"");
+    }
+
+    [Test]
+    public void GetDiffs_should_not_use_root_when_second_is_artificial()
+    {
+        GitRevision second = new(ObjectId.IndexId);
+
+        Commands.GetDiffs(first: null, second, [new GitItemStatus("file.txt")], contextLines: 3).Arguments
+            .Should().Contain(" diff --no-ext-diff")
+            .And.NotContain("--root");
+    }
+
+    [Test]
+    public void GetDiffs_should_add_all_items()
+    {
+        GitRevision first = new(ObjectId.Parse(FirstSha));
+        GitRevision second = new(ObjectId.Parse(SecondSha));
+
+        Commands.GetDiffs(first, second, [new GitItemStatus("a.txt"), new GitItemStatus("b.txt")], contextLines: 3).Arguments
+            .Should().EndWith("-- \"a.txt\" \"b.txt\"");
+    }
+
     private static IEnumerable<TestCaseData> GetRefsTestData
     {
         get
@@ -223,23 +315,25 @@ public partial class CommandsTests
                         sortConditionRef = $@" --sort=""{order}*{derefSortKey}""";
                     }
 
+                    const string exclusions = " --exclude=refs/notes/commits --exclude=refs/agents/** --exclude=refs/sessions/** --exclude=refs/*/checkpoints/** --exclude=refs/copilot/** --exclude=refs/jj/keep/**";
+
                     yield return new TestCaseData(RefsFilter.Tags | RefsFilter.Heads | RefsFilter.Remotes, /* noLocks */ false, sortBy, sortOrder, 0,
-                        /* expected */ $@"for-each-ref{sortConditionRef}{sortCondition}{format} refs/heads/ refs/remotes/ refs/tags/");
+                        /* expected */ $@"for-each-ref{sortConditionRef}{sortCondition}{format} refs/heads/ refs/remotes/ refs/tags/{exclusions}");
                     yield return new TestCaseData(RefsFilter.Tags, /* noLocks */ false, sortBy, sortOrder, 0,
-                        /* expected */ $@"for-each-ref{sortConditionRef}{sortCondition}{format} refs/tags/");
+                        /* expected */ $@"for-each-ref{sortConditionRef}{sortCondition}{format} refs/tags/{exclusions}");
                     yield return new TestCaseData(RefsFilter.Heads, /* noLocks */ false, sortBy, sortOrder, 0,
-                        /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} refs/heads/");
+                        /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} refs/heads/{exclusions}");
                     yield return new TestCaseData(RefsFilter.Heads, /* noLocks */ false, sortBy, sortOrder, 100,
-                        /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} --count=100 refs/heads/");
+                        /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} --count=100 refs/heads/{exclusions}");
                     yield return new TestCaseData(RefsFilter.Heads, /* noLocks */ true, sortBy, sortOrder, 0,
-                        /* expected */ $@"--no-optional-locks for-each-ref{sortCondition}{formatNoTag} refs/heads/");
+                        /* expected */ $@"--no-optional-locks for-each-ref{sortCondition}{formatNoTag} refs/heads/{exclusions}");
                     yield return new TestCaseData(RefsFilter.Remotes, /* noLocks */ false, sortBy, sortOrder, 0,
-                        /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} refs/remotes/");
+                        /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} refs/remotes/{exclusions}");
 
                     yield return new TestCaseData(RefsFilter.NoFilter, /* noLocks */ true, sortBy, sortOrder, 0,
-                        /* expected */ $@"--no-optional-locks for-each-ref{sortConditionRef}{sortCondition}{format}");
+                        /* expected */ $@"--no-optional-locks for-each-ref{sortConditionRef}{sortCondition}{format}{exclusions}");
                     yield return new TestCaseData(RefsFilter.Tags | RefsFilter.Heads | RefsFilter.Remotes | RefsFilter.NoFilter, /* noLocks */ true, sortBy, sortOrder, 0,
-                        /* expected */ $@"--no-optional-locks for-each-ref{sortConditionRef}{sortCondition}{format} refs/heads/ refs/remotes/ refs/tags/");
+                        /* expected */ $@"--no-optional-locks for-each-ref{sortConditionRef}{sortCondition}{format} refs/heads/ refs/remotes/ refs/tags/{exclusions}");
                 }
             }
         }
@@ -253,7 +347,10 @@ public partial class CommandsTests
 
     // Don't care about permutations because the args aren't correlated
     [TestCase(false, false, false, null, false, null, null, "merge --no-ff --no-edit branch")]
-    [TestCase(true, true, true, null, true, null, null, "merge --squash --no-commit --allow-unrelated-histories --no-edit branch")]
+    [TestCase(true, true, true, null, true, null, null, "merge --ff --squash --no-commit --allow-unrelated-histories --no-edit branch")]
+
+    // Fast forward is requested explicitly, so that merge.ff=false does not override the choice
+    [TestCase(true, false, false, null, false, null, null, "merge --ff --no-edit branch")]
 
     // mergeCommitFilePath parameter
     [TestCase(false, true, false, null, false, "", null, "merge --no-ff --squash --no-edit branch")]
@@ -264,9 +361,9 @@ public partial class CommandsTests
     [TestCase(false, true, false, null, false, "D:\\myrepo\\.git\\file", null, "merge --no-ff --squash -F \"D:/myrepo/.git/file\" --no-edit branch")]
 
     // log parameter
-    [TestCase(true, true, false, null, false, null, -1, "merge --squash --no-edit branch")]
-    [TestCase(true, true, false, null, false, null, 0, "merge --squash --no-edit branch")]
-    [TestCase(true, true, false, null, false, null, 5, "merge --squash --log=5 --no-edit branch")]
+    [TestCase(true, true, false, null, false, null, -1, "merge --ff --squash --no-edit branch")]
+    [TestCase(true, true, false, null, false, null, 0, "merge --ff --squash --no-edit branch")]
+    [TestCase(true, true, false, null, false, null, 5, "merge --ff --squash --log=5 --no-edit branch")]
     public void MergeBranchCmd(bool allowFastForward, bool squash, bool noCommit, string? strategy, bool allowUnrelatedHistories, string? mergeCommitFilePath, int? log, string expected)
     {
         Commands.MergeBranch("branch", allowFastForward, squash, noCommit, strategy!, allowUnrelatedHistories, mergeCommitFilePath, PathUtil.ToPosixPath, log).Arguments.Should().Be(expected);
@@ -351,8 +448,12 @@ public partial class CommandsTests
     [TestCase(false, false, false, false, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date \"branch\"")]
     [TestCase(false, false, false, true, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date --autostash \"branch\"")]
     [TestCase(false, false, false, true, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date --autostash \"branch\"")]
-    [TestCase(true, true, true, true, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date --autostash \"branch\"")]
-    [TestCase(true, true, true, true, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date --autostash \"branch\"")]
+    [TestCase(true, false, false, false, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date -i --no-autosquash \"branch\"")]
+    [TestCase(true, false, true, false, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date -i --autosquash \"branch\"")]
+    [TestCase(false, true, false, false, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date --rebase-merges \"branch\"")]
+    [TestCase(false, true, false, false, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date --rebase-merges \"branch\"")]
+    [TestCase(true, true, true, true, true, false, true, null, "-c rebase.autosquash=false rebase --ignore-date -i --autosquash --rebase-merges --autostash \"branch\"")]
+    [TestCase(true, true, true, true, false, true, true, null, "-c rebase.autosquash=false rebase --committer-date-is-author-date -i --autosquash --rebase-merges --autostash \"branch\"")]
     [TestCase(true, true, true, true, false, false, true, null, "-c rebase.autosquash=false rebase -i --autosquash --rebase-merges --autostash \"branch\"")]
     [TestCase(false, false, false, false, false, false, true, false, "-c rebase.autosquash=false rebase --no-update-refs \"branch\"")]
     [TestCase(false, false, false, false, false, false, true, true, "-c rebase.autosquash=false rebase --update-refs \"branch\"")]
@@ -376,6 +477,7 @@ public partial class CommandsTests
 
     [TestCase(false, false, false, false, false, false, null, "from", "onto", "-c rebase.autosquash=false rebase --onto onto \"from\" \"branch\"")]
     [TestCase(false, false, false, false, true, false, null, "from", "onto", "-c rebase.autosquash=false rebase --ignore-date --onto onto \"from\" \"branch\"")]
+    [TestCase(true, false, true, false, false, true, null, "from", "onto", "-c rebase.autosquash=false rebase --committer-date-is-author-date -i --autosquash --onto onto \"from\" \"branch\"")]
     public void RebaseCmd_specific_range(bool interactive, bool preserveMerges, bool autoSquash, bool autoStash, bool ignoreDate, bool committerDateIsAuthorDate, bool? updateRefs, string? from, string? onto, string expected)
     {
         Commands.RebaseOptions rebaseOptions = new()

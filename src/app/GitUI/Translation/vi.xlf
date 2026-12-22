@@ -1650,6 +1650,10 @@ Vui lòng đảm bảo đã cài đặt Git for Windows hoặc tự đặt lện
         <target>Thêm tin nhắn log</target>
         
       </trans-unit>
+      <trans-unit id="btnAiDiffPromptDefault.Text">
+        <source>Overwrite with default prompt</source>
+        
+      </trans-unit>
       <trans-unit id="chkMergeGraphLanesHavingCommonParent.Text">
         <source>Merge graph lanes having common parent</source>
         <target>Hợp nhất các làn đồ thị có chung cha</target>
@@ -1673,6 +1677,18 @@ Vui lòng đảm bảo đã cài đặt Git for Windows hoặc tự đặt lện
       <trans-unit id="gbRevisionGraph.Text">
         <source>&amp;Revision graph</source>
         <target>&amp;Đồ thị bản sửa đổi</target>
+        
+      </trans-unit>
+      <trans-unit id="gbxAiDiffPrompt.Text">
+        <source>AI prompt for diff</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptPrefix.Text">
+        <source>Prompt prefix:</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptSuffix.Text">
+        <source>Prompt suffix:</source>
         
       </trans-unit>
       <trans-unit id="mergeWindowGroup.Text">
@@ -1820,6 +1836,10 @@ Công cụ diff chính vẫn có thể được chọn bằng cách bấm vào m
         <target>Vị trí thước dọc [ký tự]</target>
         
       </trans-unit>
+      <trans-unit id="label2.Text">
+        <source>Max file size for diff view [MB]</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="EditNetSpell" source-language="en" target-language="vi">
@@ -1920,6 +1940,18 @@ Công cụ diff chính vẫn có thể được chọn bằng cách bấm vào m
       <trans-unit id="NoFiles.Text">
         <source>No changes</source>
         <target>Không có thay đổi</target>
+        
+      </trans-unit>
+      <trans-unit id="_aiCaption.Text">
+        <source>AI prompt</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiNoChanges.Text">
+        <source>No changes found for the selected files.</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiPromptCopied.Text">
+        <source>AI prompt with {0} chars copied to clipboard.</source>
         
       </trans-unit>
       <trans-unit id="_assumeUnchangedToolTip.Text">
@@ -2136,6 +2168,10 @@ Phù hợp cho một số tệp cấu hình đã sửa cục bộ.</target>
       <trans-unit id="tsmiCommitSubmoduleChanges.Text">
         <source>&amp;Commit submodule changes</source>
         <target>&amp;Cam kết thay đổi submodule</target>
+        
+      </trans-unit>
+      <trans-unit id="tsmiCopyAiPromptToClipboard.Text">
+        <source>Copy AI prompt with selected diffs to clipboard (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="tsmiCopyPaths.Text">
@@ -2562,6 +2598,10 @@ Phù hợp cho một số tệp cấu hình đã sửa cục bộ.</target>
         <target>&amp;Thay thế...</target>
         
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target>Đặt lại (các) dòng đã chọn</target>
@@ -2617,6 +2657,10 @@ Phù hợp cho một số tệp cấu hình đã sửa cục bộ.</target>
         <target>&amp;Hiển thị tô sáng cú pháp</target>
         
       </trans-unit>
+      <trans-unit id="stageHunkToolStripMenuItem.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
         <source>Stage selected line(s)</source>
         <target>Stage (các) dòng đã chọn</target>
@@ -2625,6 +2669,10 @@ Phù hợp cho một số tệp cấu hình đã sửa cục bộ.</target>
       <trans-unit id="treatAllFilesAsTextToolStripMenuItem.Text">
         <source>&amp;Treat all files as text</source>
         <target>&amp;Coi tất cả tệp là văn bản</target>
+        
+      </trans-unit>
+      <trans-unit id="unstageHunkToolStripMenuItem.Text">
+        <source>Unstage hunk</source>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4417,6 +4465,10 @@ Focus vào lịch sử đầu ra và (khi hiển thị dạng panel) chuyển đ
         <target>Độ sâu lịch sử đầu ra (0 để tắt):</target>
         
       </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormChangeLog" source-language="en" target-language="vi">
@@ -4842,6 +4894,10 @@ Bạn có chắc chắn không?</target>
         <target>&amp;Duyệt</target>
         
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target>(mặc định: remote HEAD)</target>
@@ -4884,6 +4940,24 @@ Bạn có chắc chắn không?</target>
 {0}</target>
         
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository &quot;{0}&quot; now?</source>
@@ -4922,14 +4996,26 @@ Dòng lệnh thực tế (nếu bỏ chọn): --depth 1 --no-single-branch</targ
         <target>Khởi tạo tất cả submodule</target>
         
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target>&amp;Đích:</target>
         
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
         <target>Loại kho lưu trữ</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5308,6 +5394,10 @@ Bạn có thể hủy đặt mẫu:
       <trans-unit id="_untrackedRemote.Text">
         <source>(untracked)</source>
         <target>(chưa theo dõi)</target>
+        
+      </trans-unit>
+      <trans-unit id="_wordWrapCommitMessageBody.Text">
+        <source>&amp;Word wrap (except subject line)</source>
         
       </trans-unit>
       <trans-unit id="branchNameLabel.Text">
@@ -6973,6 +7063,10 @@ lệnh &quot;git help shortlog&quot;</target>
         <target>&amp;Cắt tỉa worktree đã xóa</target>
         
       </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormMergeBranch" source-language="en" target-language="vi">
@@ -7777,6 +7871,10 @@ Bạn có muốn thực hiện ngay bây giờ không?</target>
         <target>&amp;tới</target>
         
       </trans-unit>
+      <trans-unit id="lblBranchFilter.Text">
+        <source>F&amp;ilter branches:</source>
+        
+      </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
         <source>Select all</source>
         <target>Chọn tất cả</target>
@@ -8443,18 +8541,6 @@ Remote không hoạt động sẽ hoàn toàn vô hình đối với git.</targe
         <target>Đang hoạt động</target>
         
       </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviour.Text">
-        <source>You have added a new remote repository.
-Do you want to automatically configure the default push and pull behavior for this remote?</source>
-        <target>Bạn đã thêm kho lưu trữ từ xa mới.
-Bạn có muốn tự động cấu hình hành vi đẩy và kéo mặc định cho remote này không?</target>
-        
-      </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviourCaption.Text">
-        <source>New remote</source>
-        <target>Remote mới</target>
-        
-      </trans-unit>
       <trans-unit id="_questionDeleteRemote.Text">
         <source>Are you sure you want to delete this remote?</source>
         <target>Bạn có chắc chắn muốn xóa remote này không?</target>
@@ -8938,6 +9024,10 @@ Xung đột hợp nhất đã được giải quyết chưa?</target>
         <target>Chọn tệp base thất bại.</target>
         
       </trans-unit>
+      <trans-unit id="_chooseFileFailedDetailFormat.Text">
+        <source>File: {0}</source>
+        
+      </trans-unit>
       <trans-unit id="_chooseLocalButtonText.Text">
         <source>Choose local</source>
         <target>Chọn cục bộ</target>
@@ -9003,6 +9093,14 @@ Xung đột hợp nhất đã được giải quyết chưa?</target>
         <target>đã xóa</target>
         
       </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonDescription.Text">
+        <source>Opens the difftool. This dialog stays open, so solve conflict afterwards.</source>
+        
+      </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonText.Text">
+        <source>Diff base with modified</source>
+        
+      </trans-unit>
       <trans-unit id="_errorStartingMergetool.Text">
         <source>Error starting mergetool: {0}</source>
         <target>Lỗi khi khởi động công cụ hợp nhất: {0}</target>
@@ -9060,6 +9158,10 @@ Choose to delete the file or keep the modified version.</source>
 Tệp đã bị xóa ở cục bộ ({1}) nhưng sửa đổi từ xa ({2}).
 
 Chọn xóa tệp hoặc giữ phiên bản đã sửa đổi.</target>
+        
+      </trans-unit>
+      <trans-unit id="_fileDeletedLocallyAndRemotely.Text">
+        <source>The file has been deleted both locally ({0}) and remotely ({1}).</source>
         
       </trans-unit>
       <trans-unit id="_fileIsBinary.Text">
@@ -9866,6 +9968,10 @@ nodes.
 </target>
         
       </trans-unit>
+      <trans-unit id="_lostObjectUnreadable.Text">
+        <source>Object could not be read. It may be corrupted or no longer available.</source>
+        
+      </trans-unit>
       <trans-unit id="_removeDanglingObjectsCaption.Text">
         <source>Remove</source>
         <target>Xóa</target>
@@ -10204,44 +10310,52 @@ Menu ngữ cảnh cho các thao tác khác</target>
         <target>Nâng cao</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxFetchPrune.Text">
+      <trans-unit id="lblCoreFsMonitor.Text">
+        <source>Run a file system monitor daemon per working directory</source>
+        
+      </trans-unit>
+      <trans-unit id="lblCoreUntrackedCache.Text">
+        <source>Cache the untracked files in the index</source>
+        
+      </trans-unit>
+      <trans-unit id="lblFetchPrune.Text">
         <source>Prune remote branches during fetch</source>
-        <target>Cắt tỉa nhánh từ xa khi tìm nạp</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxPullRebase.Text">
-        <source>Rebase local branch when pulling (instead of merge)</source>
-        <target>Rebase nhánh cục bộ khi kéo (thay vì hợp nhất)</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReAutoUpdate.Text">
-        <source>Automatically apply recorded resolution of conflicted merges</source>
-        <target>Tự động áp dụng cách giải quyết đã ghi lại cho hợp nhất xung đột</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReEnabled.Text">
-        <source>Reuse recorded resolution of conflicted merges</source>
-        <target>Tái sử dụng cách giải quyết đã ghi lại cho hợp nhất xung đột</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutosquash.Text">
-        <source>Automatically squash commits when doing an interactive rebase</source>
-        <target>Tự động squash cam kết khi thực hiện rebase tương tác</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutostash.Text">
-        <source>Automatically stash before doing a rebase</source>
-        <target>Tự động stash trước khi thực hiện rebase</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxUpdateRefs.Text">
-        <source>Rebase also dependent branches</source>
-        <target>Cũng rebase các nhánh phụ thuộc</target>
-        
-      </trans-unit>
-      <trans-unit id="checkboxMergeAutoStash.Text">
+      <trans-unit id="lblMergeAutoStash.Text">
         <source>Automatically stash before doing a merge</source>
-        <target>Tự động stash trước khi thực hiện hợp nhất</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPullFF.Text">
+        <source>Fast-forward behavior when pulling</source>
+        
+      </trans-unit>
+      <trans-unit id="lblPullRebase.Text">
+        <source>Rebase local branch when pulling (instead of merge)</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReAutoUpdate.Text">
+        <source>Automatically apply recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReEnabled.Text">
+        <source>Reuse recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutosquash.Text">
+        <source>Automatically squash commits when doing an interactive rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutostash.Text">
+        <source>Automatically stash before doing a rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblStatusShowUntrackedFiles.Text">
+        <source>Show untracked files</source>
+        
+      </trans-unit>
+      <trans-unit id="lblUpdateRefs.Text">
+        <source>Rebase also dependent branches</source>
         
       </trans-unit>
     </body>
@@ -11498,6 +11612,22 @@ Giữ CTRL trong khi bấm để chọn/bỏ chọn nhiều mục, và giữ th�
         <target>Đặt lại submodule đã chọn</target>
         
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target>&amp;Hiển thị trong thư mục</target>
@@ -11633,8 +11763,7 @@ Giữ CTRL trong khi bấm để chọn/bỏ chọn nhiều mục, và giữ th�
         
       </trans-unit>
       <trans-unit id="txtCommitGpgInfo.Text">
-        <source>Commit is not signed</source>
-        <target>Cam kết chưa được ký</target>
+        <source>Loading data...</source>
         
       </trans-unit>
     </body>
@@ -11786,9 +11915,8 @@ Giữ CTRL trong khi bấm để chọn/bỏ chọn nhiều mục, và giữ th�
         <target>Hiển thị &amp;nhánh từ xa</target>
         
       </trans-unit>
-      <trans-unit id="ShowSessionCheckpoints.Text">
-        <source>Show session checkpoints</source>
-        <target>Hiển thị checkpoint phiên</target>
+      <trans-unit id="ShowSessionRefs.Text">
+        <source>Show agentic sessions (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="ShowStashes.Text">
@@ -12073,6 +12201,10 @@ Giữ CTRL trong khi bấm để chọn/bỏ chọn nhiều mục, và giữ th�
       <trans-unit id="editCommitToolStripMenuItem.Text">
         <source>&amp;Edit commit</source>
         <target>&amp;Chỉnh sửa cam kết</target>
+        
+      </trans-unit>
+      <trans-unit id="editCommitWithFixupToolStripMenuItem.Text">
+        <source>E&amp;dit commit by creating a fixup commit and squash-rebase...</source>
         
       </trans-unit>
       <trans-unit id="fixupCommitToolStripMenuItem.Text">
@@ -12843,6 +12975,10 @@ Khi dùng OpenSSH, hộp thoại dòng lệnh sẽ hiện ra!
         <target>Autostash</target>
         
       </trans-unit>
+      <trans-unit id="_bisectText.Text">
+        <source>Bisect</source>
+        
+      </trans-unit>
       <trans-unit id="_bodyNotLoaded.Text">
         <source>
 
@@ -12852,6 +12988,10 @@ Select this commit to populate the full message.</source>
 
 Văn bản tin nhắn đầy đủ không có trong các cam kết cũ hơn.
 Chọn cam kết này để tải tin nhắn đầy đủ.</target>
+        
+      </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -13009,6 +13149,12 @@ Chọn cam kết này để tải tin nhắn đầy đủ.</target>
         <target>{0:Xóa tệp|Xóa tệp}</target>
         
       </trans-unit>
+      <trans-unit id="_deleteMainWorktreeRefused.Text">
+        <source>{0} is the main worktree of the repository.
+
+Deleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.</source>
+        
+      </trans-unit>
       <trans-unit id="_deleteWorktreeCaption.Text">
         <source>Delete worktree</source>
         <target>Xóa worktree</target>
@@ -13057,6 +13203,10 @@ Chọn cam kết này để tải tin nhắn đầy đủ.</target>
       <trans-unit id="_disableMenuItem.Text">
         <source>Disable this dropdown</source>
         <target>Tắt danh sách thả xuống này</target>
+        
+      </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13456,6 +13606,14 @@ Remote: {1}</target>
         <target>Đặt lại thay đổi</target>
         
       </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
+        
+      </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
         <source>Reset selected line(s)</source>
         <target>Đặt lại (các) dòng đã chọn</target>
@@ -13623,6 +13781,10 @@ cam kết được chọn cuối cùng.</target>
         <target>&amp;Thứ tự sắp xếp</target>
         
       </trans-unit>
+      <trans-unit id="_stageHunk.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
         <source>Stage selected line(s)</source>
         <target>Stage (các) dòng đã chọn</target>
@@ -13688,6 +13850,10 @@ Có, tôi cho phép telemetry!</target>
         <target>Các hunk diff không đáng chú ý sẽ bị bỏ qua.</target>
         
       </trans-unit>
+      <trans-unit id="_unstageHunk.Text">
+        <source>Unstage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Unstage (các) dòng đã chọn</target>
@@ -13731,6 +13897,18 @@ Có, tôi cho phép telemetry!</target>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
         <target>Thư mục worktree không tồn tại: {0}</target>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
         
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

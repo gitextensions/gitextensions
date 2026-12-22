@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using GitCommands;
-using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.ConsoleEmulation;
@@ -43,7 +42,7 @@ public partial class FormStatus : GitExtensionsDialog
         pnlOutput.Controls.Add(ConsoleCommandRunner.Control);
         ConsoleCommandRunner.Control.Dock = DockStyle.Fill;
 
-        ShowPassword.Checked = AppSettings.ShowProcessDialogPasswordInput.Value;
+        ShowPassword.Checked = AppSettings.ShowProcessDialogPasswordInput;
 
         if (_useDialogSettings)
         {
@@ -117,7 +116,6 @@ public partial class FormStatus : GitExtensionsDialog
     public static void ShowErrorDialog(IWin32Window owner, IGitUICommands commands, string text, params string[] output)
     {
         using FormStatus form = new(commands, consoleEmulatorsRegistry: PlainTextConsoleEmulatorsRegistry.Instance, useDialogSettings: true);
-        form.Text = text;
         if (output?.Length > 0)
         {
             IPlainTextConsoleCommandRunner commandRunner = (IPlainTextConsoleCommandRunner)form.ConsoleCommandRunner;
@@ -136,7 +134,7 @@ public partial class FormStatus : GitExtensionsDialog
         form.StartPosition = FormStartPosition.CenterParent;
 
         // We know that an operation (whatever it may have been) has failed, so set the error state.
-        form.Done(isSuccess: false);
+        form.Done(isSuccess: false, text);
 
         form.ShowDialog(owner);
     }
@@ -159,7 +157,7 @@ public partial class FormStatus : GitExtensionsDialog
         }
     }
 
-    private protected void Done(bool isSuccess)
+    private protected void Done(bool isSuccess, string? text = null)
     {
         try
         {
@@ -190,7 +188,10 @@ public partial class FormStatus : GitExtensionsDialog
             if (isSuccess && (_useDialogSettings && AppSettings.CloseProcessDialog))
             {
                 Close();
+                return;
             }
+
+            Text = text ?? (isSuccess ? TranslatedStrings.Done : TranslatedStrings.Error);
         }
         catch (ConEmu.WinForms.GuiMacroExecutor.GuiMacroException guiMacroException)
         {
@@ -231,11 +232,7 @@ public partial class FormStatus : GitExtensionsDialog
             TaskbarProgress.SetProgress(TaskbarProgressBarState.Normal, progressValue, 100);
         }
 
-        // Show last progress message in the title, unless it's showing in the control body already
-        if (ConsoleCommandRunner is IPlainTextConsoleCommandRunner)
-        {
-            Text = text;
-        }
+        Text = text;
     }
 
     private void Start()
@@ -273,7 +270,7 @@ public partial class FormStatus : GitExtensionsDialog
 
     private void KeepDialogOpen_CheckedChanged(object sender, EventArgs e)
     {
-        AppSettings.CloseProcessDialog = !KeepDialogOpen.Checked;
+        AppSettings.CloseProcessDialog.Value = !KeepDialogOpen.Checked;
 
         // Maintain the invariant: if changing to "don't keep" and conditions are such that the dialog would have closed in dont-keep mode, then close it
         // Not checking for UseDialogSettings because checkbox is only visible with True

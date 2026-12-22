@@ -215,7 +215,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
 
                         await this.SwitchToMainThreadAsync();
                         operation.LogProcessEnd(exitCode);
-                        WriteOutputText("Done");
+                        WriteOutputText(TranslatedStrings.Done);
                         _process.Dispose();
                         _process = null;
                         await _input!.DisposeAsync();

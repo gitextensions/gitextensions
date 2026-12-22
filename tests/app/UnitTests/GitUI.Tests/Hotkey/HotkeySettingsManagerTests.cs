@@ -90,11 +90,11 @@ public class HotkeySettingsManagerTests
             _settingsManager.SaveSettings(CreateHotkeySettings(2));
 
             // Verify as a string, as the xml verifier ignores line breaks.
-            await Verifier.Verify(AppSettings.SerializedHotkeys);
+            await Verifier.Verify(AppSettings.SerializedHotkeys.Value);
         }
         finally
         {
-            AppSettings.SerializedHotkeys = originalHotkeys!;
+            AppSettings.SerializedHotkeys.Value = originalHotkeys;
         }
     }
 

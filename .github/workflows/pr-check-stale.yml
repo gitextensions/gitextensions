@@ -2,9 +2,9 @@ name: Stale Checks
 
 # Stale handling for issues and pull requests awaiting author feedback.
 #
-# Only items that already carry the ":mailbox_with_no_mail: needs: author feedback"
+# Only items that already carry the "status: needs author feedback"
 # label are considered. After 30 days of inactivity they are marked with
-# ":zzz: status: no recent activity" and a comment is posted; after a further
+# "status: no recent activity" and a comment is posted; after a further
 # 7 days they are closed. Closed pull requests are additionally labelled
 # "status: abandoned" (issues are simply closed).
 on:
@@ -31,15 +31,15 @@ jobs:
       - uses: actions/stale@eb5cf3af3ac0a1aa4c9c45633dd1ae542a27a899 # v10.3.0
         with:
           # Only act on items awaiting author feedback.
-          only-labels: ":mailbox_with_no_mail: needs: author feedback"
+          only-labels: "status: needs author feedback"
 
           # 30 days inactivity -> stale, then 7 more days -> closed.
           days-before-stale: 30
           days-before-close: 7
 
           # Label applied when an item becomes stale.
-          stale-issue-label: ":zzz: status: no recent activity"
-          stale-pr-label: ":zzz: status: no recent activity"
+          stale-issue-label: "status: no recent activity"
+          stale-pr-label: "status: no recent activity"
 
           # Comment posted when an item becomes stale.
           stale-issue-message: >-

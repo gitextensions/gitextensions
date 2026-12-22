@@ -7,16 +7,31 @@ namespace GitUI;
 
 internal sealed class RevisionGridToolTipProvider
 {
-    private readonly ToolTip _toolTip = new();
+    /// <summary>
+    ///  Lane info and commit bodies are long, so they must stay readable much longer than the default 5 seconds.
+    /// </summary>
+    private const int _autoPopDelayMilliseconds = short.MaxValue;
+
+    private readonly ToolTip _toolTip = new() { AutoPopDelay = _autoPopDelayMilliseconds };
     private readonly Dictionary<Point, bool> _isTruncatedByCellPos = [];
     private readonly RevisionDataGridView _gridView;
     private int _previousRowIndex = -1;
     private int _previousColumnIndex = -1;
     private IGitRef? _previousHighlight = null;
 
+    /// <summary>
+    ///  Whether the tooltip is displayed. <see cref="ToolTip.Active"/> cannot tell because it only enables the tooltip.
+    /// </summary>
+    private bool _isShown;
+
     public RevisionGridToolTipProvider(RevisionDataGridView gridView)
     {
         _gridView = gridView;
+
+        _toolTip.Popup += (_, _) => _isShown = true;
+
+        // Also covers Windows hiding the tooltip on its own, e.g. on MouseDown, MouseLeave or after AutoPopDelay
+        _gridView.ToolTipHiding += (_, _) => _isShown = false;
     }
 
     public bool ShowRevisionGridTooltips { get; set; }
@@ -24,13 +39,13 @@ internal sealed class RevisionGridToolTipProvider
     /// <summary>
     /// Hides the tooltip.
     /// </summary>
-    /// <returns>Returns <cref>true</cref> if the tooltip was active.</returns>
+    /// <returns><see langword="true"/> if the tooltip was shown.</returns>
     public bool Hide()
     {
-        bool wasActive = _toolTip.Active;
+        bool wasShown = _isShown;
+        _isShown = false;
         _toolTip.Active = false;
-        _toolTip.AutoPopDelay = 32767;
-        return wasActive;
+        return wasShown;
     }
 
     public void OnCellMouseMove(DataGridViewCellMouseEventArgs e, RefLabelHitInfo? hitInfo)
@@ -53,6 +68,7 @@ internal sealed class RevisionGridToolTipProvider
         if (!ShowRevisionGridTooltips)
         {
             _toolTip.SetToolTip(_gridView, null);
+            _isShown = false;
             return;
         }
 
@@ -80,7 +96,12 @@ internal sealed class RevisionGridToolTipProvider
             string newText = GetToolTipText(revision, highlightRef);
             if (_toolTip.GetToolTip(_gridView) != newText)
             {
+                // Do not deactivate the tooltip to force it to be shown again: deactivating resets its
+                // state, so the new text would only appear once the initial delay elapsed - and as the
+                // graph column builds its text for every hovered pixel, that delay would restart with
+                // nearly every mouse move. Windows updates the text of a displayed tooltip in place.
                 _toolTip.SetToolTip(_gridView, newText);
+                _isShown &= newText.Length > 0;
             }
 
             if (!_toolTip.Active)
@@ -120,10 +141,27 @@ internal sealed class RevisionGridToolTipProvider
     public void Clear()
     {
         _isTruncatedByCellPos.Clear();
+
+        // A row index no longer identifies the same revision, so the memorized cell must not
+        // suppress the update of the tooltip for the cell the pointer is resting on.
+        _previousRowIndex = -1;
+        _previousColumnIndex = -1;
+        _previousHighlight = null;
     }
 
     public void SetTruncation(int columnIndex, int rowIndex, bool truncated)
     {
         _isTruncatedByCellPos[new Point(columnIndex, rowIndex)] = truncated;
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(RevisionGridToolTipProvider provider)
+    {
+        public ToolTip ToolTip => provider._toolTip;
+        public bool IsShown => provider._isShown;
+        public RevisionDataGridView GridView => provider._gridView;
+        public int PreviousRowIndex => provider._previousRowIndex;
+        public string? GetToolTipText() => provider._toolTip.GetToolTip(provider._gridView);
     }
 }

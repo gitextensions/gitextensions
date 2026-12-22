@@ -129,24 +129,6 @@ partial class FormBrowse
         }
     }
 
-    private void UpdateWorktreeToolStripVisibility()
-    {
-        if (!Module.IsValidGitWorkingDir())
-        {
-            toolStripWorktrees.Visible = false;
-            return;
-        }
-
-        ThreadHelper.FileAndForget(async () =>
-        {
-            IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
-
-            await this.SwitchToMainThreadAsync();
-
-            toolStripWorktrees.Visible = worktrees.Count > 1;
-        });
-    }
-
     private void UpdateTooltipWithShortcut(ToolStripItem button, Command command)
         => UpdateTooltipWithShortcut(button, GetShortcutKeys(command));
 
@@ -222,7 +204,7 @@ partial class FormBrowse
         void SetDefaultPullActionMenuItemClick(object? sender, EventArgs eventArgs)
         {
             ToolStripMenuItem clickedMenuItem = (ToolStripMenuItem)sender!;
-            AppSettings.DefaultPullAction = (GitPullAction)clickedMenuItem.Tag!;
+            AppSettings.DefaultPullAction.Value = (GitPullAction)clickedMenuItem.Tag!;
             RefreshDefaultPullAction();
         }
     }
@@ -329,6 +311,10 @@ partial class FormBrowse
     ///  Hides "Fetch all" item when there is only one remote,
     ///  since it is redundant with the single-remote "Fetch" command.
     /// </summary>
+    /// <remarks>
+    ///  Lists the remotes with a git command. Therefore it is called when the items are about to be shown,
+    ///  and neither while a repository is loaded, nor on each refresh.
+    /// </remarks>
     private void UpdateFetchAllVisibility()
     {
         bool hasMultipleRemotes = Module.IsValidGitWorkingDir() && Module.GetRemoteNames().Count > 1;

@@ -28,7 +28,7 @@ public sealed class CommitTemplateItem
     public static void SaveToSettings(CommitTemplateItem[]? items)
     {
         string strVal = SerializeCommitTemplates(items);
-        AppSettings.CommitTemplates = strVal;
+        AppSettings.CommitTemplates.Value = strVal;
     }
 
     public static CommitTemplateItem[]? LoadFromSettings()
