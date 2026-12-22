@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
@@ -21,9 +22,10 @@ using PhoneticRuleCollection = List<PhoneticRule>;
 /// The WordDictionary class contains all the logic for managing the word list.
 /// </summary>
 [ToolboxBitmap(typeof(WordDictionary), "Dictionary.bmp")]
-public partial class WordDictionary : Component
+public sealed partial class WordDictionary : Component
 {
     private string _dictionaryFile = Thread.CurrentThread.CurrentCulture.Name + ".dic";
+    private int _maxStripLength = -1;
     private Container _components;
 
     [GeneratedRegex(@"[^\s]+")]
@@ -294,6 +296,126 @@ public partial class WordDictionary : Component
     }
 
     /// <summary>
+    ///     Allocation free version of <see cref="Contains(string)"/> used to probe candidate words
+    /// </summary>
+    /// <param name="word">The word to search for</param>
+    /// <returns>Returns true if word is found</returns>
+    /// <remarks>
+    ///     Unlike <see cref="Contains(string)"/> this does not update <see cref="PossibleBaseWords"/>
+    /// </remarks>
+#nullable enable
+    internal bool ContainsWord(ReadOnlySpan<char> word)
+    {
+        Dictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> userWords = UserWords.GetAlternateLookup<ReadOnlySpan<char>>();
+        Dictionary<string, Word>.AlternateLookup<ReadOnlySpan<char>> baseWords = BaseWords.GetAlternateLookup<ReadOnlySpan<char>>();
+
+        // Step 1 Search UserWords
+        if (userWords.ContainsKey(word))
+        {
+            return true;
+        }
+
+        // Step 2 Search BaseWords
+        if (baseWords.ContainsKey(word))
+        {
+            return true;
+        }
+
+        EnsureAffixLimits();
+
+        // every candidate is a word with an affix removed and some strip chars added
+        int maxLength = word.Length + _maxStripLength;
+        int scratchLength = maxLength + maxLength + _maxStripLength;
+        Span<char> scratch = scratchLength <= 256 ? stackalloc char[256] : new char[scratchLength];
+
+        // a prefix is removed from a candidate with its suffix removed, so both are needed at the same time
+        Span<char> suffixScratch = scratch[..maxLength];
+        Span<char> prefixScratch = scratch[maxLength..];
+
+        // Step 3 Remove suffix, Search BaseWords
+        foreach (AffixRule rule in SuffixRules.Values)
+        {
+            foreach (AffixEntry entry in rule.AffixEntries)
+            {
+                int length = AffixUtility.RemoveSuffix(word, entry, suffixScratch);
+                if (length < 0)
+                {
+                    continue;
+                }
+
+                ReadOnlySpan<char> tempWord = suffixScratch[..length];
+                if (HasAffixKey(baseWords, tempWord, rule.Name[0]))
+                {
+                    return true; // word found
+                }
+
+                // check if it is a word after prefix is removed, instead of keeping the word with the suffix removed
+                if (rule.AllowCombine && HasPrefixedBaseWord(baseWords, tempWord, prefixScratch))
+                {
+                    return true; // word found
+                }
+            }
+        }
+
+        // Step 4 Remove Prefix, Search BaseWords
+        return HasPrefixedBaseWord(baseWords, word, prefixScratch);
+    }
+
+    private static bool HasAffixKey(Dictionary<string, Word>.AlternateLookup<ReadOnlySpan<char>> baseWords, ReadOnlySpan<char> word, char affixKey)
+    {
+        // make sure base word has this affix key
+        return baseWords.TryGetValue(word, out Word? baseWord) && baseWord.AffixKeys.Contains(affixKey);
+    }
+
+    private bool HasPrefixedBaseWord(
+        Dictionary<string, Word>.AlternateLookup<ReadOnlySpan<char>> baseWords,
+        ReadOnlySpan<char> word,
+        Span<char> scratch)
+    {
+        foreach (AffixRule rule in PrefixRules.Values)
+        {
+            foreach (AffixEntry entry in rule.AffixEntries)
+            {
+                int length = AffixUtility.RemovePrefix(word, entry, scratch);
+                if (length >= 0 && HasAffixKey(baseWords, scratch[..length], rule.Name[0]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void EnsureAffixLimits()
+    {
+        if (_maxStripLength >= 0)
+        {
+            return;
+        }
+
+        int maxStripLength = 0;
+        foreach (AffixRule rule in PrefixRules.Values)
+        {
+            foreach (AffixEntry entry in rule.AffixEntries)
+            {
+                maxStripLength = Math.Max(maxStripLength, entry.StripCharacters.Length);
+            }
+        }
+
+        foreach (AffixRule rule in SuffixRules.Values)
+        {
+            foreach (AffixEntry entry in rule.AffixEntries)
+            {
+                maxStripLength = Math.Max(maxStripLength, entry.StripCharacters.Length);
+            }
+        }
+
+        _maxStripLength = maxStripLength;
+    }
+#nullable restore
+
+    /// <summary>
     ///     Expands an affix compressed base word
     /// </summary>
     /// <param name="word" type="NetSpell.SpellChecker.Dictionary.Word">
@@ -366,6 +488,7 @@ public partial class WordDictionary : Component
     public void Initialize()
     {
         // clean up data first
+        _maxStripLength = -1;
         BaseWords.Clear();
         ReplaceCharacters.Clear();
         PrefixRules.Clear();
@@ -542,13 +665,13 @@ public partial class WordDictionary : Component
     /// </returns>
     public string PhoneticCode(string word)
     {
-        string tempWord = word.ToUpper();
+        ReadOnlySpan<char> tempWord = word.ToUpper();
         StringBuilder code = new();
 
         while (tempWord.Length > 0)
         {
-            // save previous word
-            string prevWord = tempWord;
+            // save previous length
+            int prevLength = tempWord.Length;
             foreach (PhoneticRule rule in PhoneticRules)
             {
                 bool beginning = tempWord.Length == word.Length;
@@ -579,7 +702,7 @@ public partial class WordDictionary : Component
                     {
                         if (rule.ReplaceMode)
                         {
-                            tempWord = rule.ReplaceString + tempWord[(rule.ConditionCount - rule.ConsumeCount)..];
+                            tempWord = string.Concat(rule.ReplaceString, tempWord[(rule.ConditionCount - rule.ConsumeCount)..]);
                         }
                         else
                         {
@@ -597,7 +720,7 @@ public partial class WordDictionary : Component
             }
 
             // if no match consume one char
-            if (prevWord.Length == tempWord.Length)
+            if (prevLength == tempWord.Length)
             {
                 tempWord = tempWord[1..];
             }
