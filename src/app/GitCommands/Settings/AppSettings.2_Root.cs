@@ -401,4 +401,8 @@ public static partial class AppSettings
 
     // Currently not configurable in UI (Set manually in settings file)
     public static BooleanSetting WslGitEnabled { get; } = new(RootSettingsPath, nameof(WslGitEnabled), defaultValue: true);
+
+    // Currently not configurable in UI (Set manually in settings file)
+    // Sources the user's shell rc file (e.g. ~/.bashrc) before each WSL git command, at a cost of some ms per command.
+    public static BooleanSetting WslSourceShellRc { get; } = new(RootSettingsPath, nameof(WslSourceShellRc), defaultValue: false);
 }

@@ -16,6 +16,9 @@ public class GitExecutorTests
     // with a non-zero exit and zero output, which GitExtensions then rendered as "no commits".
     // Passing `--exec` makes wsl.exe invoke git directly, without a shell in between, matching
     // how the equivalent native Windows git invocation already behaves.
+    //
+    // Sourcing the shell rc file is opt-in (AppSettings.WslSourceShellRc, default off): by default
+    // the command line is unchanged and the distro's shell is not even probed.
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\", "Ubuntu")]
     [TestCase(@"\\wsl.localhost\Ubuntu-20.04\home\user\repo\", "Ubuntu-20.04")]
     public void GitExecutable_for_wsl_working_dir_uses_exec_to_bypass_the_distro_shell(string workingDir, string expectedDistro)
@@ -23,9 +26,33 @@ public class GitExecutorTests
         GitExecutor executor = new(new GitDirectoryResolver(), workingDir);
 
         executor.WslDistro.Should().Be(expectedDistro);
-        executor.GitExecutable.PrefixArguments.Should().Contain("--exec")
-            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+git\s*$");
+        executor.GitExecutable.PrefixArguments.Should().Be($@"-d {expectedDistro} --cd ""{executor.WorkingDir.TrimEnd('\\')}"" --exec git ");
+        WslCommandBuilder.TestAccessor.IsShellProbed(expectedDistro).Should().BeFalse();
     }
+
+    [TestCase("/bin/bash")]
+    [TestCase("/usr/bin/zsh")]
+    [TestCase("/usr/bin/fish")]
+    public void GetWslExecPrefix_sources_rc_file_before_running_git(string probedShell)
+    {
+        // The prefix must source the user's rc file (with its output redirected away) so that
+        // shell-level config (e.g. an auto-launched ssh-agent) is available to the git process,
+        // and must pass the git command and its arguments as separate argv entries ($0 and $@,
+        // or $argv for fish) to avoid re-parsing/glob expansion. The quotes around $0 and $@
+        // are escaped (\") so that Windows' command-line parser passes them to the shell as
+        // literal quotes. bash is run interactively (--norc -i: its automatic rc read is suppressed so the rc file runs once, redirected) so its .bashrc's interactive guard is
+        // passed and the user's shell-level setup (e.g. an ssh-agent) runs; the other supported
+        // shells stay non-interactive, so -i is optional here. fish already reads config.fish on
+        // every start, so its wrapper is just `exec $argv` with nothing sourced explicitly.
+        WslCommandBuilder.TestAccessor.GetWslExecPrefix("Ubuntu", "/home/user/repo", probedShell).Should()
+            .MatchRegex(@"--exec\s+\S+(?:\s+--norc\s+-i)?\s+-c\s+""(?:\[ -r \S+ \] && (?:source|\.)\s+\S+ >/dev/null 2>&1; exec .+|exec \$argv)""$");
+    }
+
+    // A failed probe (e.g. no getent in a minimal distro) must not assume a shell that may not be installed.
+    [TestCase(null)]
+    [TestCase("tcsh")]
+    public void GetWslExecPrefix_without_a_supported_shell_execs_git_directly(string? probedShell)
+        => WslCommandBuilder.TestAccessor.GetWslExecPrefix("Ubuntu", "/home/user/repo", probedShell).Should().Be(@"-d Ubuntu --cd ""/home/user/repo"" --exec");
 
     [Test]
     public void GitExecutable_for_non_wsl_working_dir_has_no_wsl_prefix()
@@ -36,4 +63,39 @@ public class GitExecutorTests
         executor.GitExecutable.PrefixArguments.Should().BeEmpty();
         executor.GitExecutable.Should().BeSameAs(executor.GitWindowsExecutable);
     }
+
+    [TestCase("/bin/bash", "~/.bashrc")]
+    [TestCase("bash", "~/.bashrc")]
+    [TestCase("/usr/bin/zsh", "~/.zshrc")]
+    [TestCase("ksh", "~/.kshrc")]
+    [TestCase("ksh93", "~/.kshrc")]
+    [TestCase("/bin/sh", "~/.profile")]
+    [TestCase("/bin/dash", "~/.profile")]
+    [TestCase("/usr/bin/fish", "~/.config/fish/config.fish")]
+    public void GetConfigFileAndWrapper_maps_shell_to_rc_file(string shell, string expectedConfigFile)
+    {
+        var result = WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell);
+
+        result.Should().NotBeNull();
+        result.Value.ConfigFile.Should().Be(expectedConfigFile);
+    }
+
+    [TestCase("/bin/bash", "[ -r ~/.bashrc ] && source ~/.bashrc >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/zsh", "[ -r ~/.zshrc ] && source ~/.zshrc >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/sh", "[ -r ~/.profile ] && . ~/.profile >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/bin/dash", "[ -r ~/.profile ] && . ~/.profile >/dev/null 2>&1; exec \\\"$0\\\" \\\"$@\\\"")]
+    [TestCase("/usr/bin/fish", "exec $argv")]
+    public void GetConfigFileAndWrapper_generates_shell_specific_wrapper(string shell, string expectedWrapper)
+    {
+        var result = WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell);
+
+        result.Should().NotBeNull();
+        result.Value.Wrapper.Should().Be(expectedWrapper);
+    }
+
+    [TestCase("tcsh")]
+    [TestCase("/bin/csh")]
+    [TestCase("/usr/bin/nologin")]
+    public void GetConfigFileAndWrapper_returns_null_for_unsupported_shells(string shell)
+        => WslCommandBuilder.TestAccessor.GetConfigFileAndWrapper(shell).Should().BeNull();
 }
