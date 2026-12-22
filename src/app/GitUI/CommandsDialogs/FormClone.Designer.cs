@@ -1,4 +1,4 @@
-namespace GitUI.CommandsDialogs;
+﻿namespace GitUI.CommandsDialogs;
 
 partial class FormClone
 {

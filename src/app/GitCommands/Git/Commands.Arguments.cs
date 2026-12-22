@@ -1,4 +1,4 @@
-using GitCommands.Config;
+﻿using GitCommands.Config;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;

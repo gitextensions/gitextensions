@@ -1,4 +1,4 @@
-using GitCommands;
+﻿using GitCommands;
 using GitCommands.Config;
 using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
@@ -65,6 +65,8 @@ public partial class FormClone : GitExtensionsDialog
         => _NO_TRANSLATE_cbxPartialCloneFilter.SelectedItem is PartialCloneFilterItem item
             ? item.Filter
             : PartialCloneFilter.None;
+
+    private bool AlsoFilterSubmodules => chkAlsoFilterSubmodules.Enabled && chkAlsoFilterSubmodules.Checked;
 
     protected override void OnRuntimeLoad(EventArgs e)
     {
@@ -286,7 +288,7 @@ public partial class FormClone : GitExtensionsDialog
                 depth,
                 isSingleBranch,
                 SelectedPartialCloneFilter,
-                chkAlsoFilterSubmodules.Enabled && chkAlsoFilterSubmodules.Checked);
+                AlsoFilterSubmodules);
             using (FormRemoteProcess fromProcess = new(destUICommands, cloneCmd))
             {
                 string sourceRepo = PathUtil.IsLocalFile(_NO_TRANSLATE_From.Text)

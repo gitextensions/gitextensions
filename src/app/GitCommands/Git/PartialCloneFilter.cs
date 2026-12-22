@@ -1,4 +1,4 @@
-namespace GitCommands.Git;
+﻿namespace GitCommands.Git;
 
 /// <summary>
 ///  Object filter modes for Git partial clones (<c>--filter=&lt;filter-spec&gt;</c>).
