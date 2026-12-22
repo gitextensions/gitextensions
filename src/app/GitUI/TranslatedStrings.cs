@@ -6,6 +6,7 @@ namespace GitUI;
 
 internal sealed class TranslatedStrings : Translate
 {
+    private readonly TranslationString _done = new("Done");
     private readonly TranslationString _error = new("Error");
     private readonly TranslationString _warning = new("Warning");
     private readonly TranslationString _yes = new("Yes");
@@ -104,8 +105,12 @@ the last selected commit.");
 
     private readonly TranslationString _stageSelectedLines = new("Stage selected line(s)");
     private readonly TranslationString _unstageSelectedLines = new("Unstage selected line(s)");
+    private readonly TranslationString _stageHunk = new("Stage hunk");
+    private readonly TranslationString _unstageHunk = new("Unstage hunk");
     private readonly TranslationString _resetSelectedLines = new("Reset selected line(s)");
     private readonly TranslationString _resetSelectedLinesConfirmation = new("Are you sure you want to reset the changes to the selected lines?");
+    private readonly TranslationString _resetHunk = new("Reset hunk");
+    private readonly TranslationString _resetHunkConfirmation = new("Are you sure you want to reset the changes in the hunk?");
     private readonly TranslationString _resetChangesCaption = new("Reset changes");
 
     private readonly TranslationString _rotInactive = new("[ Inactive ]");
@@ -155,6 +160,10 @@ the last selected commit.");
     private readonly TranslationString _pruneWorktrees = new("Prune worktrees");
     private readonly TranslationString _manageWorktrees = new("Manage worktrees...");
     private readonly TranslationString _worktreeDirectoryNotFound = new("Worktree directory does not exist: {0}");
+    private readonly TranslationString _worktreeLocked = new("Locked");
+    private readonly TranslationString _worktreeLockedWithReason = new("Locked: {0}");
+    private readonly TranslationString _worktreePrunable = new("Prunable: {0}");
+    private readonly TranslationString _branchCheckedOutInWorktree = new("Checked out in worktree {0}");
 
     private readonly TranslationString _nonexistingGitRevision = new("Git revision does not exist");
     private readonly TranslationString _ignoringReference = new("\"{0}\" is not a Git revision and will be ignored.");
@@ -213,6 +222,7 @@ Copy error details to clipboard?");
         }
     }
 
+    public static string Done => _instance.Value._done.Text;
     public static string Error => _instance.Value._error.Text;
     public static string Warning => _instance.Value._warning.Text;
     public static string Yes => _instance.Value._yes.Text;
@@ -313,8 +323,12 @@ Copy error details to clipboard?");
 
     public static string StageSelectedLines => _instance.Value._stageSelectedLines.Text;
     public static string UnstageSelectedLines => _instance.Value._unstageSelectedLines.Text;
+    public static string StageHunk => _instance.Value._stageHunk.Text;
+    public static string UnstageHunk => _instance.Value._unstageHunk.Text;
     public static string ResetSelectedLines => _instance.Value._resetSelectedLines.Text;
     public static string ResetSelectedLinesConfirmation => _instance.Value._resetSelectedLinesConfirmation.Text;
+    public static string ResetHunk => _instance.Value._resetHunk.Text;
+    public static string ResetHunkConfirmation => _instance.Value._resetHunkConfirmation.Text;
     public static string ResetChangesCaption => _instance.Value._resetChangesCaption.Text;
 
     public static string Inactive => _instance.Value._rotInactive.Text;
@@ -382,6 +396,10 @@ Copy error details to clipboard?");
     public static string PruneWorktrees => _instance.Value._pruneWorktrees.Text;
     public static string ManageWorktrees => _instance.Value._manageWorktrees.Text;
     public static string WorktreeDirectoryNotFound => _instance.Value._worktreeDirectoryNotFound.Text;
+    public static string WorktreeLocked => _instance.Value._worktreeLocked.Text;
+    public static string WorktreeLockedWithReason => _instance.Value._worktreeLockedWithReason.Text;
+    public static string WorktreePrunable => _instance.Value._worktreePrunable.Text;
+    public static string BranchCheckedOutInWorktree => _instance.Value._branchCheckedOutInWorktree.Text;
     public static string NonexistingGitRevision => _instance.Value._nonexistingGitRevision.Text;
     public static string IgnoringReference => _instance.Value._ignoringReference.Text;
 

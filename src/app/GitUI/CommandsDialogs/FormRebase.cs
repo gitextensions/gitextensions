@@ -239,9 +239,6 @@ public partial class FormRebase : GitExtensionsDialog
     {
         chkCommitterDateIsAuthorDate.Enabled = !chkIgnoreDate.Checked;
         chkIgnoreDate.Enabled = !chkCommitterDateIsAuthorDate.Checked;
-        chkInteractive.Enabled = !chkIgnoreDate.Checked && !chkCommitterDateIsAuthorDate.Checked;
-        chkPreserveMerges.Enabled = !chkIgnoreDate.Checked && !chkCommitterDateIsAuthorDate.Checked;
-        chkAutosquash.Enabled = chkInteractive.Checked && !chkIgnoreDate.Checked && !chkCommitterDateIsAuthorDate.Checked;
     }
 
     private void AddFilesClick(object sender, EventArgs e)
@@ -337,7 +334,7 @@ public partial class FormRebase : GitExtensionsDialog
                 return;
             }
 
-            AppSettings.RebaseAutoStash = chkStash.Checked;
+            AppSettings.RebaseAutoStash.Value = chkStash.Checked;
 
             Skipped.Clear();
 
@@ -421,7 +418,7 @@ public partial class FormRebase : GitExtensionsDialog
 
         try
         {
-            AppSettings.ShowStashes = false;
+            AppSettings.ShowStashes.Value = false;
             ObjectId firstParent = UICommands.Module.RevParse("HEAD~");
             string preSelectedCommit = !string.IsNullOrWhiteSpace(txtFrom.Text) ? txtFrom.Text : firstParent.IsZero ? string.Empty : firstParent.ToString();
 
@@ -450,7 +447,7 @@ public partial class FormRebase : GitExtensionsDialog
         }
         finally
         {
-            AppSettings.ShowStashes = previousValueShowStashes;
+            AppSettings.ShowStashes.Value = previousValueShowStashes;
             AppSettings.BranchFilterEnabled.Value = previousValueBranchFilterEnabled;
             AppSettings.ShowCurrentBranchOnly.Value = previousValueShowCurrentBranchOnly;
             AppSettings.ShowReflogReferences.Value = previousValueShowReflogReferences;

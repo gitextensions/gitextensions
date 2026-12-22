@@ -33,6 +33,8 @@ partial class FormManageWorktree
         TableLayoutPanel tableLayoutPanel1;
         buttonOpenSelectedWorktree = new Button();
         buttonDeleteSelectedWorktree = new Button();
+        lblWorktreeFilter = new Label();
+        txtWorktreeFilter = new TextBox();
         Worktrees = new DataGridView();
         Path = new DataGridViewTextBoxColumn();
         Type = new DataGridViewTextBoxColumn();
@@ -108,19 +110,40 @@ partial class FormManageWorktree
         // 
         // tableLayoutPanel1
         // 
-        tableLayoutPanel1.ColumnCount = 1;
-        tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle());
-        tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 20F));
-        tableLayoutPanel1.Controls.Add(Worktrees, 0, 0);
-        tableLayoutPanel1.Controls.Add(flowLayoutPanel1, 0, 1);
+        tableLayoutPanel1.ColumnCount = 2;
+        tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        tableLayoutPanel1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        tableLayoutPanel1.Controls.Add(lblWorktreeFilter, 0, 0);
+        tableLayoutPanel1.Controls.Add(txtWorktreeFilter, 1, 0);
+        tableLayoutPanel1.Controls.Add(Worktrees, 0, 1);
+        tableLayoutPanel1.Controls.Add(flowLayoutPanel1, 0, 2);
+        tableLayoutPanel1.SetColumnSpan(Worktrees, 2);
+        tableLayoutPanel1.SetColumnSpan(flowLayoutPanel1, 2);
         tableLayoutPanel1.Dock = DockStyle.Fill;
         tableLayoutPanel1.Location = new Point(9, 9);
         tableLayoutPanel1.Name = "tableLayoutPanel1";
-        tableLayoutPanel1.RowCount = 2;
+        tableLayoutPanel1.RowCount = 3;
+        tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         tableLayoutPanel1.RowStyles.Add(new RowStyle());
         tableLayoutPanel1.Size = new Size(679, 302);
         tableLayoutPanel1.TabIndex = 1;
+        // 
+        // lblWorktreeFilter
+        // 
+        lblWorktreeFilter.AutoSize = true;
+        lblWorktreeFilter.Dock = DockStyle.Left;
+        lblWorktreeFilter.Name = "lblWorktreeFilter";
+        lblWorktreeFilter.TabIndex = 0;
+        lblWorktreeFilter.Text = "F&ilter worktrees:";
+        lblWorktreeFilter.TextAlign = ContentAlignment.MiddleLeft;
+        // 
+        // txtWorktreeFilter
+        // 
+        txtWorktreeFilter.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        txtWorktreeFilter.Margin = new Padding(3, 3, 0, 5);
+        txtWorktreeFilter.Name = "txtWorktreeFilter";
+        txtWorktreeFilter.TabIndex = 1;
         // 
         // Worktrees
         // 
@@ -128,21 +151,30 @@ partial class FormManageWorktree
         Worktrees.AllowUserToDeleteRows = false;
         Worktrees.AllowUserToResizeRows = false;
         Worktrees.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-        Worktrees.BackgroundColor = SystemColors.ControlLight;
-        Worktrees.BorderStyle = BorderStyle.Fixed3D;
+        Worktrees.AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders;
+        Worktrees.CellBorderStyle = DataGridViewCellBorderStyle.Single;
+        Worktrees.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        Worktrees.ColumnHeadersDefaultCellStyle.Padding = new Padding(3, 2, 3, 2);
+        Worktrees.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
         Worktrees.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
         Worktrees.Columns.AddRange(new DataGridViewColumn[] {
         Path,
         Type,
         Branch,
         Sha1});
+        Worktrees.DefaultCellStyle.Padding = new Padding(3, 0, 3, 0);
         Worktrees.Dock = DockStyle.Fill;
-        Worktrees.Location = new Point(3, 3);
+        Worktrees.EnableHeadersVisualStyles = false;
+        Worktrees.GridColor = SystemColors.ControlDark;
+        Worktrees.Location = new Point(0, 28);
+        Worktrees.Margin = new Padding(0);
         Worktrees.MultiSelect = false;
         Worktrees.Name = "Worktrees";
         Worktrees.ReadOnly = true;
+        Worktrees.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         Worktrees.RowHeadersVisible = false;
         Worktrees.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
+        Worktrees.ShowCellToolTips = false;
         Worktrees.Size = new Size(674, 265);
         Worktrees.TabIndex = 2;
         Worktrees.SelectionChanged += Worktrees_SelectionChanged;
@@ -241,6 +273,8 @@ partial class FormManageWorktree
     }
 
     #endregion
+    private Label lblWorktreeFilter;
+    private TextBox txtWorktreeFilter;
     private DataGridView Worktrees;
     private Button buttonPruneWorktrees;
     private Button buttonDeleteSelectedWorktree;

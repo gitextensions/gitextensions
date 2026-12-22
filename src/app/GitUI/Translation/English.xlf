@@ -2088,6 +2088,10 @@ Suitable for some config files modified locally.</source>
         <source>&amp;Replace...</source>
         <target />
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        <target />
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target />
@@ -2132,12 +2136,20 @@ Suitable for some config files modified locally.</source>
         <source>Show synta&amp;x highlighting</source>
         <target />
       </trans-unit>
+      <trans-unit id="stageHunkToolStripMenuItem.Text">
+        <source>Stage hunk</source>
+        <target />
+      </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
         <source>Stage selected line(s)</source>
         <target />
       </trans-unit>
       <trans-unit id="treatAllFilesAsTextToolStripMenuItem.Text">
         <source>&amp;Treat all files as text</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="unstageHunkToolStripMenuItem.Text">
+        <source>Unstage hunk</source>
         <target />
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -3575,6 +3587,10 @@ Focus the output history and (when displayed as panel) toggle its visibility usi
         <source>Output history depth (0 to disable):</source>
         <target />
       </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
+        <target />
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormChangeLog" source-language="en">
@@ -3919,6 +3935,10 @@ Are you sure?</source>
         <source>B&amp;rowse</source>
         <target />
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target />
@@ -3952,6 +3972,24 @@ Are you sure?</source>
 {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository "{0}" now?</source>
@@ -3980,12 +4018,24 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
         <source>Initialize all submodules</source>
         <target />
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        <target />
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target />
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        <target />
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         <target />
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5579,6 +5629,10 @@ command "git help shortlog"</source>
         <source>&amp;Prune deleted worktrees</source>
         <target />
       </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
+        <target />
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormMergeBranch" source-language="en">
@@ -6214,6 +6268,10 @@ Would you like to do it now?</source>
       </trans-unit>
       <trans-unit id="labelTo.Text">
         <source>&amp;to</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="lblBranchFilter.Text">
+        <source>F&amp;ilter branches:</source>
         <target />
       </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
@@ -9197,6 +9255,22 @@ Reset the filter via View &gt; Show all branches.</source>
         <source>Reset selected submodule</source>
         <target />
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        <target />
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target />
@@ -10258,6 +10332,10 @@ Full message text is not present in older commits.
 Select this commit to populate the full message.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_branchText.Text">
         <source>Branch</source>
         <target />
@@ -10426,6 +10504,10 @@ Deleting it would delete the repository itself, with all of its branches and sta
       </trans-unit>
       <trans-unit id="_disableMenuItem.Text">
         <source>Disable this dropdown</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
         <target />
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -10739,6 +10821,14 @@ Remote: {1}</source>
         <source>Reset changes</source>
         <target />
       </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
         <source>Reset selected line(s)</source>
         <target />
@@ -10866,6 +10956,10 @@ the last selected commit.</source>
         <source>&amp;Sort order</source>
         <target />
       </trans-unit>
+      <trans-unit id="_stageHunk.Text">
+        <source>Stage hunk</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
         <source>Stage selected line(s)</source>
         <target />
@@ -10915,6 +11009,10 @@ Yes, I allow telemetry!</source>
         <source>Uninteresting diff hunks are omitted.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_unstageHunk.Text">
+        <source>Unstage hunk</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target />
@@ -10949,6 +11047,18 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

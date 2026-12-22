@@ -220,6 +220,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly FormBrowseDiagnosticsReporter _formBrowseDiagnosticsReporter;
     private BuildReportTabPageExtension? _buildReportTabPageExtension;
     private readonly IShellProvider _shellProvider;
+
+    private readonly Lazy<WorktreeListProvider> _workTreeListProvider;
+
+    // Supersedes the wait for the worktree refresh requested by a previous dropdown opening.
+    private readonly CancellationTokenSequence _worktreesDropDownSequence = new();
+
     private IConsoleShellRunner? _terminal;
     private Dashboard? _dashboard;
     private bool _isFileHistoryMode;
@@ -250,6 +256,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     internal FormBrowse(IGitUICommands commands, BrowseArguments args, SettingsSource settingsSource)
         : base(commands)
     {
+        _workTreeListProvider = new(() => new WorktreeListProvider(() => Module));
         _commitDataManager = new CommitDataManager(() => Module);
         _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGrid.Invalidate(invalidateChildren: true);
 
@@ -463,6 +470,15 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             _gitStatusMonitor?.Dispose();
             _windowsJumpListManager?.Dispose();
             _gpgInfoSequence.Dispose();
+            _worktreesDropDownSequence.Dispose();
+
+            // _workTreeListProvider is only assigned in the constructor, so it can be null when
+            // the form is created without the constructor running to completion (e.g. the
+            // translation tooling instantiates translatable forms via reflection).
+            if (_workTreeListProvider is not null && _workTreeListProvider.IsValueCreated)
+            {
+                _workTreeListProvider.Value.Dispose();
+            }
         }
 
         base.Dispose(disposing);
@@ -470,7 +486,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnApplicationActivated()
     {
-        if (AppSettings.RefreshArtificialCommitOnApplicationActivated)
+        // The mintty console integration in FormStatus/FormProcess moves the focus to the external mintty process and back to GE. Do not react on this.
+        if (AppSettings.RefreshArtificialCommitOnApplicationActivated && !Application.OpenForms.OfType<FormProcess>().Any())
         {
             if (CommitInfoTabControl.SelectedTab == DiffTabPage)
             {
@@ -715,6 +732,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         _aheadBehindDataProvider?.ResetCache();
+
         bool isDashboard = string.IsNullOrEmpty(Module.WorkingDir) || (_dashboard?.Visible ?? false);
         if (isDashboard)
         {
@@ -726,6 +744,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             return;
         }
+
+        // Start a fresh worktree fetch off the UI thread (independent of the left panel being
+        // visible), so a dead UNC path never blocks the UI. The left-panel tree consumes the
+        // same fetch when the revision grid raises RevisionsLoading (see #13059).
+        _workTreeListProvider.Value.StartFetch();
 
         // Pre-warm the ahead/behind cache in the background so the revision grid can pick it up synchronously. GetData checks the AppSetting itself.
         ThreadHelper.FileAndForget(() => _ = _aheadBehindDataProvider?.GetData());
@@ -982,11 +1005,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             toolStripButtonPull.Enabled = validBrowseDir;
             toolStripButtonPush.Enabled = validBrowseDir;
             toolStripButtonPush.ResetBeforeUpdate();
-
-            if (validBrowseDir)
-            {
-                UpdateFetchAllVisibility();
-            }
 
             dashboardToolStripMenuItem.Visible = isDashboard;
             pluginsToolStripMenuItem.Visible = validBrowseDir;
@@ -1335,7 +1353,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RefreshLeftPanel(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, bool forceRefresh)
     {
-        repoObjectsTree.RefreshRevisionsLoading(getRefs, getStashRevs, forceRefresh);
+        repoObjectsTree.RefreshRevisionsLoading(getRefs, getStashRevs, _workTreeListProvider.Value.GetWorktreesAsync(), forceRefresh);
     }
 
     private void CheckoutToolStripMenuItemClick(object sender, EventArgs e)
@@ -1734,6 +1752,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         e.GitModule.ResetRemoteColors();
 
         UICommands = UICommands.WithGitModule(e.GitModule);
+
+        // Invalidate the cached worktree list and the in-flight fetch chain when the
+        // repository changes so the previous repository's entries don't linger in the dropdown
+        // while the new repository's fetch is pending (or indefinitely if it fails) and the
+        // new repository's fetch runs immediately (see #13059). The previous value is
+        // retained only for refreshes of the same repository.
+        if (!string.Equals(originalWorkingDir, Module.WorkingDir, StringComparison.Ordinal))
+        {
+            _workTreeListProvider.Value.Reset();
+        }
+
         RevisionGrid.OnRepositoryChanged();
         if (Module.IsValidGitWorkingDir())
         {
@@ -1741,7 +1770,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             try
             {
                 string path = Module.WorkingDir;
-                AppSettings.RecentWorkingDir = path;
+                AppSettings.RecentWorkingDir.Value = path;
 
                 HideDashboard();
 
@@ -2827,7 +2856,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         AppSettings.ShowSplitViewLayout.Value = !AppSettings.ShowSplitViewLayout;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.Value.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
 
         RefreshSplitViewLayout();
     }
@@ -2877,7 +2906,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         AppSettings.CommitInfoPosition.Value = position;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.Value.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.CommitInfoPosition), AppSettings.CommitInfoPosition.ToString() } });
 
         LayoutRevisionInfo();
         RefreshLayoutToggleButtonStates();
@@ -2887,7 +2916,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         RightSplitContainer.Panel2Collapsed = !AppSettings.ShowSplitViewLayout;
         DiagnosticsClient.TrackEvent("Layout change",
-            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.Value.ToString() } });
+            new Dictionary<string, string> { { nameof(AppSettings.ShowSplitViewLayout), AppSettings.ShowSplitViewLayout.ToString() } });
 
         RefreshLayoutToggleButtonStates();
     }
@@ -2985,11 +3014,49 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void toolStripWorktrees_DropDownOpening(object sender, EventArgs e)
     {
+        // Show the last completed worktree fetch right away instead of running
+        // `git worktree list` (and its existence probes) on the UI thread, then update the open
+        // menu from a background refresh. External worktree changes (e.g. `git worktree add` in
+        // a terminal) do not trigger a revision refresh, so the cached list alone can be stale.
+        // The refresh joins a fetch already in flight, so repeated openings never start
+        // concurrent probes behind a slow (e.g. disconnected UNC) path.
+        WorktreeListProvider provider = _workTreeListProvider.Value;
+        IReadOnlyList<GitWorktree> shownWorktrees = provider.Worktrees;
+        PopulateWorktreesDropDown(shownWorktrees);
+
+        IGitModule module = Module;
+        CancellationToken cancellationToken = _worktreesDropDownSequence.Next();
+        Task<IReadOnlyList<GitWorktree>> refresh = provider.RefreshWorktreesAsync();
+        this.InvokeAndForget(
+            async () =>
+            {
+                // Also waits for a fetch queued by a refresh meanwhile, so the open menu does not
+                // stay on the older list; the wait is abandoned when the dropdown is reopened.
+                // The fetch runs on the thread pool and does not need the UI thread to complete.
+#pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
+                await provider.WaitForNewestFetchAsync(refresh, cancellationToken);
+#pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
+
+                await this.SwitchToMainThreadAsync(cancellationToken);
+
+                // Read the published list: it is never a previous repository's list.
+                IReadOnlyList<GitWorktree> worktrees = provider.Worktrees;
+                if (toolStripWorktrees.DropDown.Visible
+                    && ReferenceEquals(Module, module)
+                    && !worktrees.SequenceEqual(shownWorktrees))
+                {
+                    PopulateWorktreesDropDown(worktrees);
+                }
+            },
+            cancellationToken: cancellationToken);
+    }
+
+    private void PopulateWorktreesDropDown(IReadOnlyList<GitWorktree> worktrees)
+    {
         toolStripWorktrees.DropDown.SuspendLayout();
         toolStripWorktrees.DropDownItems.Clear();
 
         string currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
-        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
 
         foreach (GitWorktree worktree in worktrees)
         {
@@ -3101,6 +3168,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         public FilterToolBar ToolStripFilters => _form.ToolStripFilters;
         public CommitInfo.CommitInfo RevisionInfo => _form.RevisionInfo;
         public TabPage CommitInfoTabPage => _form.CommitInfoTabPage;
+        public ToolStripSplitButton ToolStripWorktrees => _form.toolStripWorktrees;
 
         public void RefreshRevisions() => _form.RefreshRevisions();
         public void SetWorkingDir(string? path) => _form.SetWorkingDir(path);

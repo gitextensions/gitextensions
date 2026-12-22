@@ -76,6 +76,7 @@ For example:
 * Prefer file-scoped namespace declarations and single-line `using` declarations.
 * Order `using` directives alphabetically by namespace, with `System.*` directives first (StyleCop SA1208/SA1210). When adding a new `using`, insert it at the correct alphabetical position rather than appending it to the end of the list.
 * Insert a newline before the opening curly brace of any code block (e.g., after `if`, `for`, `while`, `foreach`, `using`, `try`, etc.).
+* Alphabetize members (fields, properties, methods, etc.) within their groups, e.g. by property name rather than storage key.
 * Ensure that the final return statement of a method is on its own line.
 * Use pattern matching and switch expressions wherever possible.
 * Use `nameof` instead of string literals when referring to code symbols.
@@ -137,6 +138,8 @@ For example:
 
 ## Testing
 
+* **NEVER make a production member `internal`, `protected`, or `public` solely for tests.** This applies to new members as well as existing ones, even when `InternalsVisibleTo` makes a wider member convenient. If only tests call it from outside the owning type, keep it `private`.
+* Test through an existing production API when possible. When a test needs direct access to a private member, add a forwarding member to the owning type's nested `internal` `TestAccessor` (reuse it if present). Tests use `instance.GetTestAccessor().Member` for instance members or `Type.TestAccessor.Member` for static members. Production code calls the real member, not the accessor.
 * **ALWAYS run the associated tests locally before pushing to CI.** Whenever you change code, identify the tests that
   cover it and run them locally (e.g. `dotnet test <project> --filter "FullyQualifiedName~<Type>"`) and confirm they
   pass. **NEVER** rely on CI as the first place a change is tested — pushing untested changes wastes CI compute and
