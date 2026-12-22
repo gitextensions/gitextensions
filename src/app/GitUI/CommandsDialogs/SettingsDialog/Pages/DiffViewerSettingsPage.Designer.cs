@@ -44,6 +44,7 @@ partial class DiffViewerSettingsPage
         chkOpenSubmoduleDiffInSeparateWindow = new CheckBox();
         chkShowDiffForAllParents = new SettingsCheckBox();
         chkShowAllCustomDiffTools = new SettingsCheckBox();
+        chkEnableTemporaryLabels = new SettingsCheckBox();
         label1 = new Label();
         VerticalRulerPosition = new NumericUpDown();
         label2 = new Label();
@@ -83,14 +84,16 @@ partial class DiffViewerSettingsPage
         tlpnlGeneral.Controls.Add(chkOpenSubmoduleDiffInSeparateWindow, 0, 9);
         tlpnlGeneral.Controls.Add(chkShowDiffForAllParents, 0, 10);
         tlpnlGeneral.Controls.Add(chkShowAllCustomDiffTools, 0, 11);
-        tlpnlGeneral.Controls.Add(label1, 0, 12);
-        tlpnlGeneral.Controls.Add(VerticalRulerPosition, 1, 12);
-        tlpnlGeneral.Controls.Add(label2, 0, 13);
-        tlpnlGeneral.Controls.Add(MaxDiffFileSize, 1, 13);
+        tlpnlGeneral.Controls.Add(chkEnableTemporaryLabels, 0, 12);
+        tlpnlGeneral.Controls.Add(label1, 0, 13);
+        tlpnlGeneral.Controls.Add(VerticalRulerPosition, 1, 13);
+        tlpnlGeneral.Controls.Add(label2, 0, 14);
+        tlpnlGeneral.Controls.Add(MaxDiffFileSize, 1, 14);
         tlpnlGeneral.Dock = DockStyle.Fill;
         tlpnlGeneral.Location = new Point(8, 24);
         tlpnlGeneral.Name = "tlpnlGeneral";
-        tlpnlGeneral.RowCount = 14;
+        tlpnlGeneral.RowCount = 15;
+        tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
@@ -235,6 +238,18 @@ partial class DiffViewerSettingsPage
         chkShowAllCustomDiffTools.Size = new Size(325, 19);
         chkShowAllCustomDiffTools.Text = "Show all available difftools";
         chkShowAllCustomDiffTools.ToolTipText = "Show all configured difftools in a dropdown.\nThe primary difftool can still be selected by clicking the main menu entry.";
+        //
+        // chkEnableTemporaryLabels
+        //
+        chkEnableTemporaryLabels.AutoSize = true;
+        chkEnableTemporaryLabels.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        chkEnableTemporaryLabels.Checked = true;
+        chkEnableTemporaryLabels.Dock = DockStyle.Fill;
+        chkEnableTemporaryLabels.Location = new Point(3, 253);
+        chkEnableTemporaryLabels.Name = "chkEnableTemporaryLabels";
+        chkEnableTemporaryLabels.Size = new Size(325, 19);
+        chkEnableTemporaryLabels.Text = "Enable temporary labels for files";
+        chkEnableTemporaryLabels.ToolTipText = "Show the temporary labels drop-down in the file list toolbar.\nLabels can be toggled with the hotkeys 1-9, 0 clears.";
         // 
         // label1
         // 
@@ -424,6 +439,7 @@ partial class DiffViewerSettingsPage
     private CheckBox chkContScrollToNextFileOnlyWithAlt;
     private SettingsCheckBox chkShowDiffForAllParents;
     private SettingsCheckBox chkShowAllCustomDiffTools;
+    private SettingsCheckBox chkEnableTemporaryLabels;
     private NumericUpDown VerticalRulerPosition;
     private Label label1;
     private NumericUpDown MaxDiffFileSize;

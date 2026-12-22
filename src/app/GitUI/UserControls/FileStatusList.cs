@@ -1154,7 +1154,7 @@ public sealed partial class FileStatusList : GitModuleControl
         }
 
         bool expandIfFewFiles = !_isFileTreeMode || _filter is not null || !string.IsNullOrEmpty(cboFindInCommitFilesGitGrep.Text);
-        (List<TreeNodeInfo> nodes, _showDiffGroups, bool filesPresent) = GetNodes(items, GroupByRevision, IsFilterMatch, _groupBy, _flatList, expandIfFewFiles, gitGrepState, _noItemStatuses, cancellationToken);
+        (List<TreeNodeInfo> nodes, _showDiffGroups, bool filesPresent) = GetNodes(items, GroupByRevision, IsFilterMatch, _groupBy, _flatList, expandIfFewFiles, gitGrepState, _noItemStatuses, _temporaryLabels, TemporaryLabelsEnabled, cancellationToken);
 
         GitItemStatusesWithDescription = items;
         if (nodes.Count > 0)
@@ -1252,6 +1252,8 @@ public sealed partial class FileStatusList : GitModuleControl
         bool expandIfFewFiles,
         GitGrepState gitGrepState,
         IReadOnlyList<GitItemStatus> noItemStatuses,
+        TemporaryFileLabels temporaryLabels,
+        bool temporaryLabelsEnabled,
         CancellationToken cancellationToken)
     {
         List<TreeNodeInfo> rootNodes = [];
@@ -1379,6 +1381,13 @@ public sealed partial class FileStatusList : GitModuleControl
             // Also set .Text in order to provide accessibility information (needed for partial standard drawing by TreeView control, too)
             string oldName = item.OldName is null ? "" : $" ({item.OldName})";
             TreeNode listItem = new(text: $"{item.Name}{oldName}");
+
+            if (temporaryLabelsEnabled && temporaryLabels.GetLabel(item.Name) is int label)
+            {
+                // Keep the label in the node text for accessibility and for the
+                // partially standard drawing of range diffs, which display .Text.
+                listItem.Text = $"{TemporaryFileLabels.Format(label)}{listItem.Text}";
+            }
 
             bool isGitGrep = FileStatusDiffCalculator.IsGrepItemStatuses(fileStatusWithDescription);
             listItem.ImageIndex = GetItemImageIndex(item, isGitGrep);
@@ -1752,6 +1761,32 @@ public sealed partial class FileStatusList : GitModuleControl
                 ? SystemColors.ControlText
                 : SystemColors.HighlightText)
             : SystemColors.WindowText;
+
+        if (TemporaryLabelsEnabled && item.Tag is FileStatusItem fileStatusItem
+            && !fileStatusItem.Item.IsRangeDiff
+            && _temporaryLabels.GetLabel(fileStatusItem.Item.Name) is int label)
+        {
+            // Draw the colored tag icon and label number in front of the file name.
+            // Range diffs are excluded: their text is the node .Text, which
+            // already carries the marker from CreateNode.
+            // Adapt the label color to the actual row background so it stays
+            // readable on selected rows (highlight / inactive selection).
+            Color rowBackColor = selected
+                ? Focused
+                    ? SystemColors.Highlight
+                    : _inactiveSelectionHighlightBrush.Color
+                : _backgroundBrush.Color;
+            Bitmap labelIcon = TemporaryFileLabels.GetIcon(label, rowBackColor);
+            int iconSize = Math.Min(DpiUtil.Scale(labelIcon.Width), textRect.Height);
+            Rectangle iconRect = new(textRect.X, textRect.Y + ((textRect.Height - iconSize) / 2), iconSize, iconSize);
+            e.Graphics.DrawImage(labelIcon, iconRect);
+            textRect.Offset(iconSize, 0);
+
+            string labelText = $"{label} ";
+            DrawString(textRect, labelText, TemporaryFileLabels.GetColor(label, rowBackColor));
+            Size labelSize = formatter.MeasureString(labelText);
+            textRect.Offset(labelSize.Width, 0);
+        }
 
         if (!string.IsNullOrEmpty(prefix))
         {
