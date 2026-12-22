@@ -114,6 +114,45 @@ public partial class CommandsTests
         Commands.Clone("from", "to", PathUtil.ToPosixPath, branch: null).Arguments.Should().Be("clone -v --progress --no-checkout \"from\" \"to\"");
     }
 
+    [TestCase(false, false, PartialCloneFilter.None, false, "clone -v --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.None, true, "clone -v --recurse-submodules --progress \"from\" \"to\"")]
+    [TestCase(false, false, PartialCloneFilter.Blobless, false, "clone -v --filter=blob:none --progress \"from\" \"to\"")]
+    [TestCase(false, false, PartialCloneFilter.Blobless, true, "clone -v --filter=blob:none --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.Blobless, false, "clone -v --recurse-submodules --filter=blob:none --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.Blobless, true, "clone -v --recurse-submodules --filter=blob:none --also-filter-submodules --progress \"from\" \"to\"")]
+    [TestCase(false, false, PartialCloneFilter.Treeless, false, "clone -v --filter=tree:0 --progress \"from\" \"to\"")]
+    [TestCase(false, true, PartialCloneFilter.Treeless, true, "clone -v --recurse-submodules --filter=tree:0 --also-filter-submodules --progress \"from\" \"to\"")]
+    [TestCase(true, false, PartialCloneFilter.Blobless, false, "clone -v --bare --filter=blob:none --progress \"from\" \"to\"")]
+    public void Clone_should_include_partial_clone_filter_arguments(
+        bool central,
+        bool initSubmodules,
+        PartialCloneFilter filter,
+        bool alsoFilterSubmodules,
+        string expected)
+    {
+        Commands.Clone(
+            "from",
+            "to",
+            PathUtil.ToPosixPath,
+            central: central,
+            initSubmodules: initSubmodules,
+            filter: filter,
+            alsoFilterSubmodules: alsoFilterSubmodules).Arguments.Should().Be(expected);
+    }
+
+    [Test]
+    public void Clone_should_combine_depth_and_partial_clone_filter()
+    {
+        Commands.Clone(
+            "from",
+            "to",
+            PathUtil.ToPosixPath,
+            depth: 1,
+            isSingleBranch: false,
+            filter: PartialCloneFilter.Blobless).Arguments
+            .Should().Be("clone -v --filter=blob:none --depth 1 --no-single-branch --progress \"from\" \"to\"");
+    }
+
     [Test]
     public void CommitCmd()
     {
