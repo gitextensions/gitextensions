@@ -371,6 +371,13 @@ public static partial class AppSettings
         get => GetString(nameof(WslGitCommand), "git");
     }
 
+    // Currently not configurable in UI (Set manually in settings file)
+    // Sources the user's shell rc file (e.g. ~/.bashrc) before each WSL git command, at a cost of some ms per command.
+    public static bool WslSourceShellRc
+    {
+        get => GetBool(nameof(WslSourceShellRc), false);
+    }
+
     public static bool StashKeepIndex
     {
         get => GetBool("stashkeepindex", false);

@@ -27,8 +27,8 @@ internal sealed class GitExecutor : IGitExecutor
         if (!string.IsNullOrEmpty(WslDistro))
         {
             // The WSL prefix is built by WslCommandBuilder (shared with the UI process dialogs, e.g. FormProcess),
-            // so that every command launched through WSL bypasses the distro's default login shell and sources the
-            // user's shell rc file (e.g. an auto-launched ssh-agent) before running git.
+            // so that every command launched through WSL bypasses the distro's default login shell and, if enabled, sources
+            // the user's shell rc file (e.g. an auto-launched ssh-agent) before running git.
             string wslPrefix = WslCommandBuilder.GetWslExecPrefix(WslDistro, WorkingDir);
             GitExecutable = new Executable(() => AppSettings.WslCommand, WorkingDir, $"{wslPrefix} {AppSettings.WslGitCommand} ");
             GitCommandRunner = new GitCommandRunner(GitExecutable, () => SystemEncoding);

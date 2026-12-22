@@ -38,8 +38,8 @@ public partial class FormProcess : FormStatus
                 process = AppSettings.WslCommand;
 
                 // The WSL prefix is built by WslCommandBuilder (shared with GitExecutor), so that the
-                // process dialog sources the user's shell rc file (e.g. an auto-launched ssh-agent)
-                // before running git, just like the GitModule path does.
+                // process dialog runs git exactly like the GitModule path does, including the optional
+                // sourcing of the user's shell rc file (e.g. an auto-launched ssh-agent).
                 string wslPrefix = WslCommandBuilder.GetWslExecPrefix(wslDistro, WorkingDirectory);
                 arguments = $"{wslPrefix} {AppSettings.WslGitCommand} {arguments}";
             }

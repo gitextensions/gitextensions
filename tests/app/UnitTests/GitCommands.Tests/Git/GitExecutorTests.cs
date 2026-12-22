@@ -17,12 +17,8 @@ public class GitExecutorTests
     // Passing `--exec` makes wsl.exe invoke git directly, without a shell in between, matching
     // how the equivalent native Windows git invocation already behaves.
     //
-    // The `-c` wrapper sources the user's shell rc file before running git, so that
-    // shell-level configuration (e.g. an auto-launched ssh-agent) is available to the git
-    // process. The shell is the distro's default (probed, e.g. /bin/bash) rather than a
-    // hardcoded bash, so users of other shells get their own rc file sourced. The git command
-    // and its arguments are passed as separate argv entries ($0 and $@, or $argv for fish)
-    // rather than as a shell string, so they are not re-parsed or glob-expanded.
+    // Sourcing the shell rc file is opt-in (AppSettings.WslSourceShellRc, default off): by default
+    // the command line is unchanged and the distro's shell is not even probed.
     [TestCase(@"\\wsl$\Ubuntu\home\user\repo\", "Ubuntu")]
     [TestCase(@"\\wsl.localhost\Ubuntu-20.04\home\user\repo\", "Ubuntu-20.04")]
     public void GitExecutable_for_wsl_working_dir_uses_exec_to_bypass_the_distro_shell(string workingDir, string expectedDistro)
@@ -30,11 +26,8 @@ public class GitExecutorTests
         GitExecutor executor = new(new GitDirectoryResolver(), workingDir);
 
         executor.WslDistro.Should().Be(expectedDistro);
-        // The shell is the distro's default (probed), so match a shell path rather than a
-        // hardcoded shell name. For a shell without a supported wrapper (e.g. tcsh) the command
-        // is exec'ed directly, without a shell and wrapper.
-        executor.GitExecutable.PrefixArguments.Should().Contain("--exec")
-            .And.MatchRegex(@"--cd\s+\S+\s+--exec\s+(?:\S+(?:\s+--norc\s+-i)?\s+-c\s+.+\s+)?git\s*$");
+        executor.GitExecutable.PrefixArguments.Should().Be($@"-d {expectedDistro} --cd ""{executor.WorkingDir.TrimEnd('\\')}"" --exec git ");
+        WslCommandBuilder.TestAccessor.IsShellProbed(expectedDistro).Should().BeFalse();
     }
 
     [TestCase("/bin/bash")]

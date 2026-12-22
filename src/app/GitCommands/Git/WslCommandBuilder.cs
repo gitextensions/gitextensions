@@ -7,12 +7,33 @@ namespace GitCommands.Git;
 
 /// <summary>
 ///  Builds the <c>wsl.exe</c> prefix that runs a command inside a WSL distro, bypassing the
-///  distro's default login shell and sourcing the user's shell rc file first.
+///  distro's default login shell and, when <see cref="AppSettings.WslSourceShellRc"/> is set,
+///  sourcing the user's shell rc file first.
 /// </summary>
 /// <remarks>
-///  Shared by <see cref="GitExecutor"/> (GitModule's git execution) and the UI process dialogs
-///  (<c>FormProcess</c>), so that every command launched through WSL sources the user's shell
-///  configuration (e.g. an auto-launched ssh-agent) before running git.
+///  <para>
+///   Shared by <see cref="GitExecutor"/> (GitModule's git execution) and the UI process dialogs
+///   (<c>FormProcess</c>), so that both launch WSL commands the same way.
+///  </para>
+///  <para>
+///   By default the prefix is <c>-d &lt;distro&gt; --cd "&lt;dir&gt;" --exec</c> and the command is run directly.
+///   With <see cref="AppSettings.WslSourceShellRc"/> set (opt-in, it costs a shell start per command), the flow is:
+///  </para>
+///  <list type="number">
+///   <item>Probe the distro's default login shell, once per distro (cached; see <see cref="ProbeDefaultShell"/>).</item>
+///   <item>Map that shell to its rc file and a wrapper script (see <see cref="GetConfigFileAndWrapper"/>).
+///    A shell without a wrapper (csh/tcsh) or a failed probe falls back to the default prefix.</item>
+///   <item>Insert <c>&lt;shell&gt; [--norc -i] -c "&lt;wrapper&gt;"</c> after <c>--exec</c>
+///    (see <see cref="BuildExecPrefix"/>), so the line becomes
+///    <c>wsl -d &lt;distro&gt; --cd "&lt;dir&gt;" --exec /bin/bash --norc -i -c "&lt;wrapper&gt;" git &lt;args&gt;</c>.</item>
+///  </list>
+///  <para>
+///   The wrapper sources the rc file (its output redirected away) and then runs <c>exec "$0" "$@"</c>: the arguments
+///   after the <c>-c</c> script become <c>$0</c> (git) and <c>$@</c> (git's arguments), so git still receives them as
+///   separate argv entries, not re-parsed or glob-expanded by the shell. bash is started with <c>-i</c> because the stock
+///   ~/.bashrc returns early in non-interactive shells, and with <c>--norc</c> so that it does not also read ~/.bashrc
+///   by itself (unredirected, a second time).
+///  </para>
 /// </remarks>
 public static partial class WslCommandBuilder
 {
@@ -24,7 +45,7 @@ public static partial class WslCommandBuilder
     // Bourne shell syntax: it is only used by the bash/zsh/ksh/sh/dash wrappers (fish sources nothing, csh/tcsh is not wrapped).
     private const string BourneRcOutputRedirect = " >/dev/null 2>&1";
 
-    // bash is started interactively (to pass the .bashrc guard) with its automatic rc loading suppressed; see GetWslExecPrefix. bash requires long options (--norc) before short ones (-i).
+    // bash is started interactively (to pass the .bashrc guard) with its automatic rc loading suppressed; see BuildExecPrefix. bash requires long options (--norc) before short ones (-i).
     private const string BashInteractiveArguments = "--norc -i";
 
     // Matches the rc wrapper that BuildExecPrefix inserts after `--exec`: the shell, bash's interactive arguments and the
@@ -52,12 +73,9 @@ public static partial class WslCommandBuilder
         // (e.g. zsh), which glob-expands patterns like "--exclude=refs/sessions/**" before git ever sees them. zsh's default
         // "nomatch" behaviour then aborts the whole command with a non-zero exit and no output when the pattern matches nothing,
         // which silently empties revision/diff output for any repo whose distro defaults to zsh (or any shell) with that setting.
-        // bash is started interactively (`-i`): its stock ~/.bashrc returns early for non-interactive shells (`case $- in *i*)`), so
-        // without `-i` the user's shell-level setup (e.g. an ssh-agent) would be skipped. The other supported shells have no such
-        // guard, so they stay non-interactive (their rc files are sourced explicitly by the wrapper, with output redirected away).
-        // For shells without a supported wrapper (e.g. csh/tcsh), or when the shell cannot be probed, the rc file is not
-        // sourced and the command is exec'ed directly (the behaviour before rc sourcing was added).
-        return BuildExecPrefix(distro, workingDir, GetWslShellAndWrapper(distro));
+        // Sourcing the rc file is opt-in: it starts a shell for every command, and the shell is not even probed when it is off.
+        (string Shell, string Wrapper)? shellAndWrapper = AppSettings.WslSourceShellRc ? GetCachedShellAndWrapper(distro) : null;
+        return BuildExecPrefix(distro, workingDir, shellAndWrapper);
     }
 
     /// <summary>
@@ -90,7 +108,7 @@ public static partial class WslCommandBuilder
         return $"{prefix} {shell}{interactive} -c \"{wrapper}\"";
     }
 
-    private static (string Shell, string Wrapper)? GetWslShellAndWrapper(string distro)
+    private static (string Shell, string Wrapper)? GetCachedShellAndWrapper(string distro)
         => _wslShellCache.GetOrAdd(distro, static distroName => ResolveWrapper(ProbeDefaultShell(distroName)));
 
     private static (string Shell, string Wrapper)? ResolveWrapper(string? shell)
@@ -135,7 +153,7 @@ public static partial class WslCommandBuilder
         // away so that rc-file output (banners, ssh-agent pids) cannot corrupt the command's
         // output; the exec's own output is left untouched.
         //
-        // bash runs the wrapper interactively (see GetWslExecPrefix), so the stock Ubuntu ~/.bashrc guard
+        // bash runs the wrapper interactively (see BuildExecPrefix), so the stock Ubuntu ~/.bashrc guard
         // (`case $- in *i*) ;; *) return;; esac`) passes. The other shells are non-interactive, so an rc
         // file of theirs that returns early in non-interactive shells skips everything below its guard.
         //
@@ -194,6 +212,8 @@ public static partial class WslCommandBuilder
     internal readonly struct TestAccessor
     {
         internal static string BashArguments => BashInteractiveArguments;
+
+        internal static bool IsShellProbed(string distro) => _wslShellCache.ContainsKey(distro);
 
         internal static (string ConfigFile, string Wrapper)? GetConfigFileAndWrapper(string shell)
             => WslCommandBuilder.GetConfigFileAndWrapper(shell);
