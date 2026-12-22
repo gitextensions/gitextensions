@@ -652,7 +652,7 @@ A valid GitHub account is required</source>
       </trans-unit>
       <trans-unit id="quitButton.Text">
         <source>&amp;Quit</source>
-        <target>退出 &amp;Q</target>
+        <target>退出 (&amp;Q)</target>
         
       </trans-unit>
       <trans-unit id="quitButton.toolTip">
@@ -1649,6 +1649,10 @@ Please make sure that Git for Windows is installed or set the correct command ma
         <target>添加日志信息</target>
         
       </trans-unit>
+      <trans-unit id="btnAiDiffPromptDefault.Text">
+        <source>Overwrite with default prompt</source>
+        
+      </trans-unit>
       <trans-unit id="chkMergeGraphLanesHavingCommonParent.Text">
         <source>Merge graph lanes having common parent</source>
         <target>合并具有共同父节点的图形通道</target>
@@ -1674,6 +1678,18 @@ Please make sure that Git for Windows is installed or set the correct command ma
         <target>版本图像</target>
         
       </trans-unit>
+      <trans-unit id="gbxAiDiffPrompt.Text">
+        <source>AI prompt for diff</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptPrefix.Text">
+        <source>Prompt prefix:</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptSuffix.Text">
+        <source>Prompt suffix:</source>
+        
+      </trans-unit>
       <trans-unit id="mergeWindowGroup.Text">
         <source>&amp;Merge window</source>
         <target>合并窗口</target>
@@ -1693,10 +1709,10 @@ Please make sure that Git for Windows is installed or set the correct command ma
 Note: The checkboxes &apos;Remember the &quot;xyz&quot; preference&apos; only affect the running instance
 as long as the default has not been saved. These preference values are held in memory
 and must be explicitly saved to become persistent defaults.</source>
-        <target>將所有當前檢視設定儲存為未來使用的預設值。
-注意：勾選『記住「xyz」喜好』只會影響目前的執行階段，
-只要預設值尚未儲存。這些喜好設定儲存在記憶體中，
-必須明確儲存才能成為永久的預設值。</target>
+        <target>将所有当前视图设置保存为以后会话的默认值。
+注意：仅当默认值尚未保存时，勾选“记住「xyz」首选项”才会影响当前运行的实例。
+这些首选项的值保存在内存中，
+必须被明确保存才能成为持久的默认值。</target>
         
       </trans-unit>
       <trans-unit id="btnSaveCurrentViewSettingsAsDefault.Text">
@@ -1784,7 +1800,7 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
       </trans-unit>
       <trans-unit id="chkUseGEThemeGitColoring.Text">
         <source>Reverse background color</source>
-        <target>Reverse background color</target>
+        <target>反转背景色</target>
         
       </trans-unit>
       <trans-unit id="chkUseGEThemeGitColoring.ToolTipText">
@@ -1817,6 +1833,10 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
       <trans-unit id="label1.Text">
         <source>Vertical ruler position [chars]</source>
         <target>垂直标尺位置 [chars]</target>
+        
+      </trans-unit>
+      <trans-unit id="label2.Text">
+        <source>Max file size for diff view [MB]</source>
         
       </trans-unit>
     </body>
@@ -1921,6 +1941,18 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
         <target>没有变化</target>
         
       </trans-unit>
+      <trans-unit id="_aiCaption.Text">
+        <source>AI prompt</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiNoChanges.Text">
+        <source>No changes found for the selected files.</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiPromptCopied.Text">
+        <source>AI prompt with {0} chars copied to clipboard.</source>
+        
+      </trans-unit>
       <trans-unit id="_assumeUnchangedToolTip.Text">
         <source>Tell git to not check the status of this file for performance benefits.
 Use this feature when a file is big and never change.
@@ -1952,7 +1984,7 @@ Git将永远不会检查文件是否已更改，这将提高状态检查性能�
       </trans-unit>
       <trans-unit id="_deleteSelectedFilesCaption.Text">
         <source>Delete</source>
-        <target>Delete</target>
+        <target>删除</target>
         
       </trans-unit>
       <trans-unit id="_expandAll.Text">
@@ -1972,7 +2004,7 @@ Git将永远不会检查文件是否已更改，这将提高状态检查性能�
       </trans-unit>
       <trans-unit id="_newName.Text">
         <source>New name</source>
-        <target>New name</target>
+        <target>新名称</target>
         
       </trans-unit>
       <trans-unit id="_resetSelectedChangesText.Text">
@@ -2014,7 +2046,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="_stopTrackingFail.Text">
         <source>Fail to stop tracking the file &apos;{0}&apos;.</source>
-        <target>Fail to stop tracking the file &apos;{0}&apos;.</target>
+        <target>无法停止跟踪文件 &apos;{0}&apos;.</target>
         
       </trans-unit>
       <trans-unit id="btnAsTree.ToolTipText">
@@ -2079,7 +2111,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="btnSettings.Text">
         <source>Settings</source>
-        <target>設定s</target>
+        <target>设置</target>
         
       </trans-unit>
       <trans-unit id="btnUnequalChange.ToolTipText">
@@ -2135,6 +2167,10 @@ Suitable for some config files modified locally.</source>
       <trans-unit id="tsmiCommitSubmoduleChanges.Text">
         <source>&amp;Commit submodule changes</source>
         <target>提交子模块更改(&amp;C)</target>
+        
+      </trans-unit>
+      <trans-unit id="tsmiCopyAiPromptToClipboard.Text">
+        <source>Copy AI prompt with selected diffs to clipboard (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="tsmiCopyPaths.Text">
@@ -2219,7 +2255,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="tsmiFindUsingOptions.Text">
         <source>&amp;Options</source>
-        <target>&amp;選項</target>
+        <target>选项(&amp;O)</target>
         
       </trans-unit>
       <trans-unit id="tsmiFindUsingWholeWord.Text">
@@ -2561,6 +2597,10 @@ Suitable for some config files modified locally.</source>
         <target>取代(&amp;R)...</target>
         
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target>复位选择的行</target>
@@ -2616,6 +2656,10 @@ Suitable for some config files modified locally.</source>
         <target>显示语法高亮(&amp;x)</target>
         
       </trans-unit>
+      <trans-unit id="stageHunkToolStripMenuItem.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
         <source>Stage selected line(s)</source>
         <target>载入选择的行</target>
@@ -2624,6 +2668,10 @@ Suitable for some config files modified locally.</source>
       <trans-unit id="treatAllFilesAsTextToolStripMenuItem.Text">
         <source>&amp;Treat all files as text</source>
         <target>将所有文件视为文本(&amp;T)</target>
+        
+      </trans-unit>
+      <trans-unit id="unstageHunkToolStripMenuItem.Text">
+        <source>Unstage hunk</source>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4401,7 +4449,7 @@ Focus the output history and (when displayed as panel) toggle its visibility usi
       </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>General</source>
-        <target>General</target>
+        <target>通用</target>
         
       </trans-unit>
       <trans-unit id="lblDefaultShell.Text">
@@ -4412,6 +4460,10 @@ Focus the output history and (when displayed as panel) toggle its visibility usi
       <trans-unit id="lblOutputHistoryDepth.Text">
         <source>Output history depth (0 to disable):</source>
         <target>输出历史记录深度(0 表示禁用)：</target>
+        
+      </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
         
       </trans-unit>
     </body>
@@ -4635,7 +4687,7 @@ Are you sure?</source>
       </trans-unit>
       <trans-unit id="lblAnotherRev.Text">
         <source>C&amp;hoose another revision:</source>
-        <target>C&amp;hoose another revision：</target>
+        <target>选择另一个修订(&amp;H)：</target>
         
       </trans-unit>
       <trans-unit id="lblBranchInfo.Text">
@@ -4839,6 +4891,10 @@ Are you sure?</source>
         <target>浏览(&amp;r)</target>
         
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target>(默认值: 远程存储库HEAD)</target>
@@ -4881,6 +4937,24 @@ Are you sure?</source>
 {0}</target>
         
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository &quot;{0}&quot; now?</source>
@@ -4895,7 +4969,7 @@ Do you want to open the new repository &quot;{0}&quot; now?</source>
       </trans-unit>
       <trans-unit id="brachLabel.Text">
         <source>Br&amp;anch:</source>
-        <target>Br&amp;anch：</target>
+        <target>分支：</target>
         
       </trans-unit>
       <trans-unit id="cbDownloadFullHistory.Text">
@@ -4919,14 +4993,26 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
         <target>初始化所有子模块</target>
         
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target>目的地</target>
         
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
         <target>档案库类型</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5304,6 +5390,11 @@ You can unset the template:
       <trans-unit id="_untrackedRemote.Text">
         <source>(untracked)</source>
         <target>(未跟踪的)</target>
+        
+      </trans-unit>
+      <trans-unit id="_wordWrapCommitMessageBody.Text">
+        <source>&amp;Word wrap (except subject line)</source>
+        <target>自动换行（除主题行）(&amp;W)</target>
         
       </trans-unit>
       <trans-unit id="branchNameLabel.Text">
@@ -6102,7 +6193,7 @@ If you are not sure just close this window.</source>
       </trans-unit>
       <trans-unit id="_fileNotFound.Text">
         <source> - Git could not identify the file {0}</source>
-        <target> - Git could not identify the file {0}</target>
+        <target> - Git 无法识别该文件 {0}</target>
         
       </trans-unit>
       <trans-unit id="blameSettingsToolStripMenuItem.Text">
@@ -6290,12 +6381,12 @@ If you are not sure just close this window.</source>
       </trans-unit>
       <trans-unit id="chkMatchCase.Text">
         <source>Match &amp;case</source>
-        <target>Match &amp;case</target>
+        <target>匹配大小写(&amp;C)</target>
         
       </trans-unit>
       <trans-unit id="chkMatchWholeWord.Text">
         <source>Match &amp;whole word</source>
-        <target>Match &amp;whole word</target>
+        <target>全字匹配(&amp;W)</target>
         
       </trans-unit>
       <trans-unit id="chkShowSearchBox.Text">
@@ -6305,7 +6396,7 @@ If you are not sure just close this window.</source>
       </trans-unit>
       <trans-unit id="label1.Text">
         <source>Fi&amp;nd what:</source>
-        <target>Fi&amp;nd what：</target>
+        <target>查找内容(&amp;n)：</target>
         
       </trans-unit>
       <trans-unit id="lblOptions.Text">
@@ -6395,7 +6486,7 @@ Change the default behaviour only if you experience problems.</source>
       </trans-unit>
       <trans-unit id="otherHome.Text">
         <source>&amp;Other</source>
-        <target>&amp;Other</target>
+        <target>其他(&amp;O)</target>
         
       </trans-unit>
       <trans-unit id="userprofileHome.Text">
@@ -6594,7 +6685,7 @@ weirdchars.txt text
       </trans-unit>
       <trans-unit id="tsmiClearCache.Text">
         <source>C&amp;lear</source>
-        <target>C&amp;lear</target>
+        <target>清除(&amp;L)</target>
         
       </trans-unit>
     </body>
@@ -6960,6 +7051,10 @@ Henk Westhuis &lt;henk_westhuis@hotmail.com&gt;</target>
       <trans-unit id="buttonPruneWorktrees.Text">
         <source>&amp;Prune deleted worktrees</source>
         <target>修建已经删除的工作树&amp;P</target>
+        
+      </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
         
       </trans-unit>
     </body>
@@ -7512,7 +7607,7 @@ This will initialize and update all submodules recursive.</source>
       </trans-unit>
       <trans-unit id="LoadSSHKey.Text">
         <source>&amp;Load SSH key</source>
-        <target>&amp;Load SSH key</target>
+        <target>加载SSH密钥(&amp;L)</target>
         
       </trans-unit>
       <trans-unit id="LocalColumn.HeaderText">
@@ -7764,6 +7859,10 @@ Would you like to do it now?</source>
         <target>到&amp;t</target>
         
       </trans-unit>
+      <trans-unit id="lblBranchFilter.Text">
+        <source>F&amp;ilter branches:</source>
+        
+      </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
         <source>Select all</source>
         <target>全选</target>
@@ -7839,7 +7938,7 @@ Would you like to do it now?</source>
       </trans-unit>
       <trans-unit id="_remote.Text">
         <source>remote</source>
-        <target>remote</target>
+        <target>远端</target>
         
       </trans-unit>
       <trans-unit id="_tag.Text">
@@ -8021,7 +8120,7 @@ commit date), ignoring the original author date.</source>
       </trans-unit>
       <trans-unit id="chkStash.Text">
         <source>A&amp;uto stash</source>
-        <target>自动贮藏(&amp;U)</target>
+        <target>自动暂存(&amp;U)</target>
         
       </trans-unit>
       <trans-unit id="label2.Text">
@@ -8085,7 +8184,7 @@ commit date), ignoring the original author date.</source>
       </trans-unit>
       <trans-unit id="anchorToRecentReposToolStripMenuItem.Text">
         <source>Anchor to recent repositories</source>
-        <target>Anchor to recent repositories</target>
+        <target>锚定到近期使用的仓库</target>
         
       </trans-unit>
       <trans-unit id="anchorToTopReposToolStripMenuItem.Text">
@@ -8324,7 +8423,7 @@ Do you want to register the host&apos;s fingerprint and restart the process?</so
       </trans-unit>
       <trans-unit id="LoadSSHKey.Text">
         <source>&amp;Load SSH key</source>
-        <target>&amp;Load SSH key</target>
+        <target>加载SSH密钥(&amp;L)</target>
         
       </trans-unit>
       <trans-unit id="MergeWith.HeaderText">
@@ -8354,7 +8453,7 @@ Do you want to register the host&apos;s fingerprint and restart the process?</so
       </trans-unit>
       <trans-unit id="SshBrowse.Text">
         <source>Brows&amp;e...</source>
-        <target>Brows&amp;e...</target>
+        <target>浏览...(&amp;E)</target>
         
       </trans-unit>
       <trans-unit id="TestConnection.Text">
@@ -8429,18 +8528,6 @@ Inactive remote is completely invisible to git.</source>
         <target>有效</target>
         
       </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviour.Text">
-        <source>You have added a new remote repository.
-Do you want to automatically configure the default push and pull behavior for this remote?</source>
-        <target>你已经添加一个远程档案库。
-你想自动配置这个档案库的推送拉取行为吗？</target>
-        
-      </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviourCaption.Text">
-        <source>New remote</source>
-        <target>新的远程档案库</target>
-        
-      </trans-unit>
       <trans-unit id="_questionDeleteRemote.Text">
         <source>Are you sure you want to delete this remote?</source>
         <target>你确定要删除这个档案库吗？</target>
@@ -8500,7 +8587,7 @@ Value has been reset to empty value.</source>
       </trans-unit>
       <trans-unit id="label1.Text">
         <source>&amp;Name</source>
-        <target>&amp;Name</target>
+        <target>名称(&amp;N)</target>
         
       </trans-unit>
       <trans-unit id="label2.Text">
@@ -8623,14 +8710,14 @@ Value has been reset to empty value.</source>
       </trans-unit>
       <trans-unit id="cbxCheckoutBranch.Text">
         <source>Chec&amp;kout branch after reset</source>
-        <target>Chec&amp;kout branch after reset</target>
+        <target>重置后切换分支...(&amp;K)</target>
         
       </trans-unit>
       <trans-unit id="lblResetBranchWarning.Text">
         <source>You can only reset a branch safely if there is a direct path from it to selected revision.
 Forcing a branch to reset if it has not been merged might leave some commits unreachable.</source>
-        <target>You can only reset a branch safely if there is a direct path from it to selected revision.
-Forcing a branch to reset if it has not been merged might leave some commits unreachable.</target>
+        <target>仅当分支到所选修订版有直接路径时，才可以安全地重置分支。
+如果尚未合并分支，则强制重置该分支可能会导致某些提交无法访问。</target>
         
       </trans-unit>
     </body>
@@ -8836,7 +8923,7 @@ Do you want to commit now?</source>
       </trans-unit>
       <trans-unit id="_allFilesFilter.Text">
         <source>All files (*.*)</source>
-        <target>All files (*.*)</target>
+        <target>所有文件 (*.*)</target>
         
       </trans-unit>
       <trans-unit id="_areYouSureYouWantDeleteFiles.Text">
@@ -8924,6 +9011,10 @@ Is the merge conflict solved?</source>
         <target>选择基本文件失败。</target>
         
       </trans-unit>
+      <trans-unit id="_chooseFileFailedDetailFormat.Text">
+        <source>File: {0}</source>
+        
+      </trans-unit>
       <trans-unit id="_chooseLocalButtonText.Text">
         <source>Choose local</source>
         <target>选择本地</target>
@@ -8989,6 +9080,14 @@ Is the merge conflict solved?</source>
         <target>删除</target>
         
       </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonDescription.Text">
+        <source>Opens the difftool. This dialog stays open, so solve conflict afterwards.</source>
+        
+      </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonText.Text">
+        <source>Diff base with modified</source>
+        
+      </trans-unit>
       <trans-unit id="_errorStartingMergetool.Text">
         <source>Error starting mergetool: {0}</source>
         <target>启动合并工具的错误：{0}</target>
@@ -9046,6 +9145,10 @@ Choose to delete the file or keep the modified version.</source>
 在本地 ({1}) 文件被删除，但在远程 ({2})被修改。
 
 请选择删除文件还是保留修改后的版本。</target>
+        
+      </trans-unit>
+      <trans-unit id="_fileDeletedLocallyAndRemotely.Text">
+        <source>The file has been deleted both locally ({0}) and remotely ({1}).</source>
         
       </trans-unit>
       <trans-unit id="_fileIsBinary.Text">
@@ -9254,7 +9357,7 @@ Do you want to use this custom merge script?</source>
       </trans-unit>
       <trans-unit id="openFolderToolStripMenuItem.Text">
         <source>Show in folder</source>
-        <target>在文件夹显示</target>
+        <target>在文件夹中显示</target>
         
       </trans-unit>
       <trans-unit id="openMergeToolBtn.Text">
@@ -9313,7 +9416,7 @@ Do you want to use this custom merge script?</source>
       </trans-unit>
       <trans-unit id="btnAbort.Text">
         <source>A&amp;bort</source>
-        <target>A&amp;bort</target>
+        <target>中止(&amp;B)</target>
         
       </trans-unit>
       <trans-unit id="columnHeader1.Text">
@@ -9594,7 +9697,7 @@ Therefore the Cancel button does NOT revert any changes made.</source>
       </trans-unit>
       <trans-unit id="messageLabel.Text">
         <source>&amp;Message:</source>
-        <target>&amp;M 消息：</target>
+        <target>消息(&amp;M):</target>
         
       </trans-unit>
       <trans-unit id="showToolStripLabel.Text">
@@ -9721,12 +9824,12 @@ Therefore the Cancel button does NOT revert any changes made.</source>
     <body>
       <trans-unit id="$this.Text">
         <source>Check for update</source>
-        <target>检查更新搜</target>
+        <target>检查更新中</target>
         
       </trans-unit>
       <trans-unit id="UpdateLabel.Text">
         <source>Searching for updates</source>
-        <target>检查更新中</target>
+        <target>搜索更新中</target>
         
       </trans-unit>
       <trans-unit id="_downloadingUpdate.Text">
@@ -9746,7 +9849,7 @@ Therefore the Cancel button does NOT revert any changes made.</source>
       </trans-unit>
       <trans-unit id="_newVersionAvailable.Text">
         <source>There is a new version {0} of Git Extensions available</source>
-        <target>已有一个新的版本</target>
+        <target>Git 扩展 {0} 新版本已发布</target>
         
       </trans-unit>
       <trans-unit id="_noUpdatesFound.Text">
@@ -9824,17 +9927,17 @@ reflog to be reachable.</source>
       </trans-unit>
       <trans-unit id="ShowCommitsAndTags.toolTip">
         <source>To recover unreachable commits or annotated tags</source>
-        <target>To recover unreachable commits or annotated tags</target>
+        <target>恢复无法访问的提交或带注释的标签</target>
         
       </trans-unit>
       <trans-unit id="ShowOtherObjects.Text">
         <source>Show blobs and trees</source>
-        <target>显示数据块和树 blobs and trees</target>
+        <target>显示数据块和树</target>
         
       </trans-unit>
       <trans-unit id="ShowOtherObjects.toolTip">
         <source>To recover contents of files once staged but mistakenly deleted</source>
-        <target>To recover contents of files once staged but mistakenly deleted</target>
+        <target>恢复曾经暂存但被错误删除的文件内容</target>
         
       </trans-unit>
       <trans-unit id="Unreachable.Text">
@@ -9842,6 +9945,10 @@ reflog to be reachable.</source>
 nodes.
 </source>
         <target>输出所有存在但是不可读的对象</target>
+        
+      </trans-unit>
+      <trans-unit id="_lostObjectUnreadable.Text">
+        <source>Object could not be read. It may be corrupted or no longer available.</source>
         
       </trans-unit>
       <trans-unit id="_removeDanglingObjectsCaption.Text">
@@ -10176,44 +10283,52 @@ Context menu for additional operations</source>
         <target>高级</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxFetchPrune.Text">
+      <trans-unit id="lblCoreFsMonitor.Text">
+        <source>Run a file system monitor daemon per working directory</source>
+        
+      </trans-unit>
+      <trans-unit id="lblCoreUntrackedCache.Text">
+        <source>Cache the untracked files in the index</source>
+        
+      </trans-unit>
+      <trans-unit id="lblFetchPrune.Text">
         <source>Prune remote branches during fetch</source>
-        <target>获取过程中修剪远程分支</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxPullRebase.Text">
-        <source>Rebase local branch when pulling (instead of merge)</source>
-        <target>在拉动时衍合本地分支（而不是合并）</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReAutoUpdate.Text">
-        <source>Automatically apply recorded resolution of conflicted merges</source>
-        <target>自动应用已记录的冲突合并解决方案</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReEnabled.Text">
-        <source>Reuse recorded resolution of conflicted merges</source>
-        <target>重复使用已记录的冲突合并解决方案</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutosquash.Text">
-        <source>Automatically squash commits when doing an interactive rebase</source>
-        <target>在执行交互式变基时自动压缩提交</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutostash.Text">
-        <source>Automatically stash before doing a rebase</source>
-        <target>在变基前自动暂存</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxUpdateRefs.Text">
-        <source>Rebase also dependent branches</source>
-        <target>重新设置从属分支</target>
-        
-      </trans-unit>
-      <trans-unit id="checkboxMergeAutoStash.Text">
+      <trans-unit id="lblMergeAutoStash.Text">
         <source>Automatically stash before doing a merge</source>
-        <target>在合并前自动暂存</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPullFF.Text">
+        <source>Fast-forward behavior when pulling</source>
+        
+      </trans-unit>
+      <trans-unit id="lblPullRebase.Text">
+        <source>Rebase local branch when pulling (instead of merge)</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReAutoUpdate.Text">
+        <source>Automatically apply recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReEnabled.Text">
+        <source>Reuse recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutosquash.Text">
+        <source>Automatically squash commits when doing an interactive rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutostash.Text">
+        <source>Automatically stash before doing a rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblStatusShowUntrackedFiles.Text">
+        <source>Show untracked files</source>
+        
+      </trans-unit>
+      <trans-unit id="lblUpdateRefs.Text">
+        <source>Rebase also dependent branches</source>
         
       </trans-unit>
     </body>
@@ -10922,9 +11037,9 @@ help</source>
         <source>Visual Studio failed to open the file.
 This can be caused by an opened dialog window or other pending operations.
 Try again?</source>
-        <target>Visual Studio failed to open the file.
-This can be caused by an opened dialog window or other pending operations.
-Try again？</target>
+        <target>Visual Studio 无法打开该文件。
+这可能是由于对话框窗口打开或其他待处理操作引起的。
+再试一次？</target>
         
       </trans-unit>
       <trans-unit id="_selectOnlyOneOrTwoRevisions.Text">
@@ -11466,6 +11581,22 @@ Reset the filter via View &gt; Show all branches.</source>
         <target>复位选择的子模块</target>
         
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target>在文件夹中显示(&amp;I)</target>
@@ -11528,7 +11659,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="tsbShowBranches.Text">
         <source>&amp;Branches</source>
-        <target>(&amp;B)分支</target>
+        <target>分支(&amp;B)</target>
         
       </trans-unit>
       <trans-unit id="tsbShowBranches.ToolTipText">
@@ -11538,7 +11669,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="tsbShowRemotes.Text">
         <source>&amp;Remotes</source>
-        <target>(&amp;R)远程</target>
+        <target>远端(&amp;R)</target>
         
       </trans-unit>
       <trans-unit id="tsbShowRemotes.ToolTipText">
@@ -11558,7 +11689,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="tsbShowSubmodules.Text">
         <source>&amp;Submodules</source>
-        <target>(&amp;S)子模块</target>
+        <target>子模块(&amp;S)</target>
         
       </trans-unit>
       <trans-unit id="tsbShowSubmodules.ToolTipText">
@@ -11568,7 +11699,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="tsbShowTags.Text">
         <source>&amp;Tags</source>
-        <target>(&amp;T)标签</target>
+        <target>标签(&amp;T)</target>
         
       </trans-unit>
       <trans-unit id="tsbShowTags.ToolTipText">
@@ -11601,8 +11732,7 @@ Reset the filter via View &gt; Show all branches.</source>
         
       </trans-unit>
       <trans-unit id="txtCommitGpgInfo.Text">
-        <source>Commit is not signed</source>
-        <target>提交未被签名</target>
+        <source>Loading data...</source>
         
       </trans-unit>
     </body>
@@ -11754,9 +11884,8 @@ Reset the filter via View &gt; Show all branches.</source>
         <target>显示远程分支(&amp;B)</target>
         
       </trans-unit>
-      <trans-unit id="ShowSessionCheckpoints.Text">
-        <source>Show session checkpoints</source>
-        <target>显示会话检查点</target>
+      <trans-unit id="ShowSessionRefs.Text">
+        <source>Show agentic sessions (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="ShowStashes.Text">
@@ -11975,7 +12104,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="commitToolStripMenuItem.Text">
         <source>&amp;Commit</source>
-        <target>&amp;提交</target>
+        <target>提交(&amp;C)</target>
         
       </trans-unit>
       <trans-unit id="compareSelectedCommitsMenuItem.Text">
@@ -12030,7 +12159,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="deleteTagToolStripMenuItem.Text">
         <source>&amp;Delete tag...</source>
-        <target>删除标签… &amp;D</target>
+        <target>删除标签…(&amp;D)</target>
         
       </trans-unit>
       <trans-unit id="dropStashToolStripMenuItem.Text">
@@ -12041,6 +12170,10 @@ Reset the filter via View &gt; Show all branches.</source>
       <trans-unit id="editCommitToolStripMenuItem.Text">
         <source>&amp;Edit commit</source>
         <target>编辑提交(&amp;E)</target>
+        
+      </trans-unit>
+      <trans-unit id="editCommitWithFixupToolStripMenuItem.Text">
+        <source>E&amp;dit commit by creating a fixup commit and squash-rebase...</source>
         
       </trans-unit>
       <trans-unit id="fixupCommitToolStripMenuItem.Text">
@@ -12170,7 +12303,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="tsmiOtherActions.Text">
         <source>&amp;Other actions</source>
-        <target>&amp;其他操作</target>
+        <target>其他操作(&amp;O)</target>
         
       </trans-unit>
       <trans-unit id="tsmiPushBranch.Text">
@@ -12514,7 +12647,7 @@ Diff selection:
     <body>
       <trans-unit id="$this.Text">
         <source>Shell extension</source>
-        <target>Shell extension</target>
+        <target>Shell 扩展</target>
         
       </trans-unit>
       <trans-unit id="RegisterButton.Text">
@@ -12807,7 +12940,11 @@ When OpenSSH is used, command line dialogs are shown!
       </trans-unit>
       <trans-unit id="_autostash.Text">
         <source>Autostash</source>
-        <target>Autostash</target>
+        <target>自动暂存</target>
+        
+      </trans-unit>
+      <trans-unit id="_bisectText.Text">
+        <source>Bisect</source>
         
       </trans-unit>
       <trans-unit id="_bodyNotLoaded.Text">
@@ -12819,6 +12956,10 @@ Select this commit to populate the full message.</source>
 
 旧提交中不存在完整的消息文本。
 选择此提交以填充完整消息。</target>
+        
+      </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -12976,6 +13117,12 @@ Select this commit to populate the full message.</source>
         <target>删除文件</target>
         
       </trans-unit>
+      <trans-unit id="_deleteMainWorktreeRefused.Text">
+        <source>{0} is the main worktree of the repository.
+
+Deleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.</source>
+        
+      </trans-unit>
       <trans-unit id="_deleteWorktreeCaption.Text">
         <source>Delete worktree</source>
         <target>删除工作树</target>
@@ -13024,6 +13171,10 @@ Select this commit to populate the full message.</source>
       <trans-unit id="_disableMenuItem.Text">
         <source>Disable this dropdown</source>
         <target>禁用此下拉菜单</target>
+        
+      </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13423,6 +13574,14 @@ Remote: {1}</source>
         <target>复位变化</target>
         
       </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
+        
+      </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
         <source>Reset selected line(s)</source>
         <target>复位选择的行</target>
@@ -13574,7 +13733,7 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_sortBy.Text">
         <source>&amp;Sort by</source>
-        <target>&amp;Sort by</target>
+        <target>按…排序(&amp;S)</target>
         
       </trans-unit>
       <trans-unit id="_sortGroupBy.Text">
@@ -13584,7 +13743,11 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_sortOrder.Text">
         <source>&amp;Sort order</source>
-        <target>&amp;Sort order</target>
+        <target>排序顺序(&amp;S)</target>
+        
+      </trans-unit>
+      <trans-unit id="_stageHunk.Text">
+        <source>Stage hunk</source>
         
       </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
@@ -13652,6 +13815,10 @@ Yes, I allow telemetry!</source>
         <target>无趣的差异结果被省略。</target>
         
       </trans-unit>
+      <trans-unit id="_unstageHunk.Text">
+        <source>Unstage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>未载入选择的行</target>
@@ -13695,6 +13862,18 @@ Yes, I allow telemetry!</source>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
         <target>工作树目录不存在：{0}</target>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
         
       </trans-unit>
       <trans-unit id="_worktreesText.Text">
