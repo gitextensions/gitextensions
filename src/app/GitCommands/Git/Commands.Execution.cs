@@ -53,7 +53,7 @@ public static partial class Commands
     /// <param name="gitExecutor">The IGitExecutor for the repo of interest.</param>
     /// <param name="emptyIfDetached">Defines the value returned if HEAD is detached. <see langword="true"/> to return <see cref="string.Empty"/>; <see langword="false"/> to return "(no branch)".</param>
     /// <returns>
-    ///  The name of the branch (for example: "main"); the value requested by <paramref name="emptyIfDetached"/>, if HEAD is detached; <see cref="string.Empty"/> if it fails to retrieve the branch name for any reason (for example, if the repository is not reachable).
+    ///  The name of the branch (for example: "main"); the value requested by <paramref name="emptyIfDetached"/>, if HEAD is detached; <see cref="DetachedHeadParser.UnknownBranchName"/> if it fails to retrieve the branch name for any reason (for example, if the repository is not reachable).
     /// </returns>
     public static string GetSelectedBranch(IGitExecutor gitExecutor, bool emptyIfDetached = false)
     {
@@ -70,6 +70,13 @@ public static partial class Commands
                 gitExecutor.IsReftableRepo = false;
                 return head;
             }
+        }
+
+        // A repository of the history may have been deleted, or be on a share that is offline.
+        // Git would only fail to start there, and that is tried again on each update of the branch names.
+        if (!string.IsNullOrEmpty(gitExecutor.WorkingDir) && !Directory.Exists(gitExecutor.WorkingDir))
+        {
+            return DetachedHeadParser.UnknownBranchName;
         }
 
         GitArgumentBuilder args = new("symbolic-ref")
