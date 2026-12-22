@@ -1,37 +1,21 @@
 ﻿using System.ComponentModel;
-using System.Reflection;
 using System.Text;
 using CommonTestUtils;
 using GitCommands;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtensions.Extensibility.Settings;
 
 namespace GitCommandsTests.Git;
 public sealed class ExecutableExtensionsTests
 {
+    // The Windows Git launcher forwards to git.exe, even when invoked as the shorter "git".
+    private const string GitFileName = "git.exe";
+
     private MockExecutable _executable = null!;
-    private Executable _gitExecutable = null!;
-    private string _appPath = null!;
 
     [SetUp]
     public void SetUp()
     {
         _executable = new MockExecutable();
-
-        // Work around: When running unittest, Application.UserAppDataPath always points to
-        // %APPDATA%Roaming\Microsoft Corporation\Microsoft.TestHost.x86
-        // We need to correct it to %APPDATA%\GitExtensions\GitExtensions for v3 at least
-        string userAppDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        string settingPath = Path.Combine(userAppDataPath, "GitExtensions\\GitExtensions\\GitExtensions.settings");
-        DistributedSettings settingContainer = new(lowerPriority: null, GitExtSettingsCache.FromCache(settingPath), SettingLevel.Unknown);
-        _appPath = settingContainer.GetString("gitcommand", "git.exe");
-
-        // Execute process in GitExtension working directory, so that git will return success exit-code
-        // git always return non-zero exit code when run git reset outside of git repository
-        // NUnit working directory always default to MS test host
-        string? workingDir = Path.GetDirectoryName(Assembly.GetAssembly(typeof(ExecutableExtensionsTests))!.Location);
-        _gitExecutable = new Executable(_appPath, workingDir!);
     }
 
     [TearDown]
@@ -90,10 +74,13 @@ public sealed class ExecutableExtensionsTests
     public void RunBatchCommand_can_handle_max_length_arguments(int arg1Len, int arg2Len,
         int maxLength, int argCount, int[] expectedProcessedCounts)
     {
+        using ReferenceRepository repository = new();
+        Executable gitExecutable = new(GitFileName, repository.Module.WorkingDir);
+
         // 3: double quotes + ' '
         // 9: 'reset -- '
         // 1: ' ' added after second Add in ArgumentBuilder
-        int appLength = _appPath.Length + 3;
+        int appLength = gitExecutable.Command.Length + 3;
         ArgumentBuilder builder = ["reset --"];
         int len = builder.ToString().Length;
         List<BatchArgumentItem> args = builder.BuildBatchArguments(new string[]
@@ -104,9 +91,8 @@ public sealed class ExecutableExtensionsTests
 
         args.Count.Should().Be(argCount);
 
-        // The reset command runs in the GE repo dir, so the result depends on workTree contents
         int index = 0;
-        ExecutionResult? result = _gitExecutable.RunBatchCommand(args, (eventArgs) =>
+        gitExecutable.RunBatchCommand(args, (eventArgs) =>
         {
             eventArgs.ExecutionResult.Should().BeTrue();
             eventArgs.ProcessedCount.Should().Be(expectedProcessedCounts[index]);
@@ -119,14 +105,17 @@ public sealed class ExecutableExtensionsTests
     public void RunBatchCommand_throw_when_cmd_exceed_max_length(int arg1Len, int arg2Len,
         int maxLength)
     {
+        using ReferenceRepository repository = new();
+        Executable gitExecutable = new(GitFileName, repository.Module.WorkingDir);
+        int pathLength = gitExecutable.Command.Length;
         List<BatchArgumentItem> args = new ArgumentBuilder() { "reset --" }
             .BuildBatchArguments(new string[]
             {
-                GenerateStringByLength(Math.Max(1, arg1Len - _appPath.Length - 4)),
-                GenerateStringByLength(Math.Max(1, arg2Len - _appPath.Length - 4))
-            }, _appPath.Length + 3, maxLength);
+                GenerateStringByLength(Math.Max(1, arg1Len - pathLength - 4)),
+                GenerateStringByLength(Math.Max(1, arg2Len - pathLength - 4))
+            }, pathLength + 3, maxLength);
 
-        Action act = () => _gitExecutable.RunBatchCommand(args);
+        Action act = () => gitExecutable.RunBatchCommand(args);
         ExternalOperationException ex = act.Should().Throw<ExternalOperationException>().Which;
         ex.InnerException.Should().BeOfType<Win32Exception>();
     }

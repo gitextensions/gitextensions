@@ -188,10 +188,13 @@ public class ScriptRunnerTests
 
         RunFormTest(async formBrowse =>
         {
-            // wait until the revisions are loaded
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
-
-            formBrowse.RevisionGridControl.GetSelectedRevisions().Count.Should().Be(1);
+            RevisionGridControl grid = formBrowse.RevisionGridControl;
+            UITest.ProcessUntil("Loading Revisions", () => grid.GetTestAccessor().IsDataLoadComplete);
+            // This tests script substitution with a selection, not when the grid first auto-selects a row.
+            string commit = _referenceRepository.CommitHash ?? throw new AssertionException("Expected a checked-out commit.");
+            grid.SetSelectedRevision(ObjectId.Parse(commit)).Should().BeTrue();
+            grid.GetSelectedRevisions().Count.Should().Be(1);
 
             string? errorMessage = null;
             bool result = ExecuteRunScript(_exampleScript, formBrowse, formBrowse.UICommands, ScriptOptionsProviderBase.Default);

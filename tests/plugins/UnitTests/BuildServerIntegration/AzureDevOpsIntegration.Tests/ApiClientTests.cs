@@ -15,13 +15,17 @@ public class ApiClientTests
         startInfo.Environment["GCM_INTERACTIVE"].Should().Be("never");
     }
 
-    [Test]
-    public void CreateCredentialFillStartInfo_should_leave_the_ssh_askpass_variables_alone()
+    [TestCase("SSH_ASKPASS")]
+    [TestCase("SSH_ASKPASS_REQUIRE")]
+    [TestCase("DISPLAY")]
+    public void CreateCredentialFillStartInfo_should_leave_the_ssh_askpass_variable_alone(string name)
     {
         // Prompting for an ssh passphrase is forced deliberately for interactive git operations
         ProcessStartInfo startInfo = ApiClient.CreateCredentialFillStartInfo(gitExecutable: null);
 
-        startInfo.Environment.Keys.Should().NotContain(["SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "DISPLAY"]);
+        string? inheritedValue = Environment.GetEnvironmentVariable(name);
+        startInfo.Environment.TryGetValue(name, out string? value).Should().Be(inheritedValue is not null);
+        value.Should().Be(inheritedValue);
     }
 
     [TestCase(null, "git")]

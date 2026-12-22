@@ -141,7 +141,7 @@ For example:
 * **NEVER make a production member `internal`, `protected`, or `public` solely for tests.** This applies to new members as well as existing ones, even when `InternalsVisibleTo` makes a wider member convenient. If only tests call it from outside the owning type, keep it `private`.
 * Test through an existing production API when possible. When a test needs direct access to a private member, add a forwarding member to the owning type's nested `internal` `TestAccessor` (reuse it if present). Tests use `instance.GetTestAccessor().Member` for instance members or `Type.TestAccessor.Member` for static members. Production code calls the real member, not the accessor.
 * **ALWAYS run the associated tests locally before pushing to CI.** Whenever you change code, identify the tests that
-  cover it and run them locally (e.g. `dotnet test <project> --filter "FullyQualifiedName~<Type>"`) and confirm they
+  cover it and run them locally (e.g. `dotnet test --project <project> --filter "FullyQualifiedName~<Type>"`) and confirm they
   pass. **NEVER** rely on CI as the first place a change is tested — pushing untested changes wastes CI compute and
   hides failures behind slow feedback. If a change cannot be tested locally (e.g. an architecture-specific path),
   say so explicitly and state what was and was not verified.
