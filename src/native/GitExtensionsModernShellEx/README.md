@@ -1,36 +1,72 @@
-# Modern GitExtensions shell extension
+# Modern Git Extensions shell extension
 
 ## Overview
-This shell extension implements IExplorerCommand to provide GitExtensions actions in the modern (default) context menu of Windows Explorer. It consists of a DLL implementing the COM server and a sparse MSIX package which is necessary to be able to register the shell extension within Windows.
+This shell extension implements `IExplorerCommand` to provide Git Extensions commands in the Windows 11 context menu of Windows Explorer.
+It consists of
+- `GitExtensionsModernShellEx.dll`, the COM server, which also provides the functions to (un)register the package,
+- `GitExtensionsModernShellEx.msix`, a sparse package ("external location"), which Windows needs in order to show the menu. The DLL is not part of the package, but stays in the installation directory.
 
-## Signing (development)
-Use `tools/SignModernShellEx.ps1` to sign the MSIX and DLL when they are not already validly signed.
+It is used on 64-bit Windows 11 (build 22000 or later). The legacy extension (`GitExtensionsShellEx`) is used on older versions of Windows and as fallback.
+
+## Menu content
+The menu follows the settings of the current user in `HKCU\SOFTWARE\GitExtensions`:
+- `CascadeShellMenuItems`: which commands are shown. The Windows 11 context menu does not support entries at top level, so all of them are in the _Git Extensions_ submenu.
+- `AlwaysShowAllCommands`: do not hide commands which do not fit the selection.
+
+Unlike in the legacy extension, holding <kbd>Shift</kbd> does not show all commands.
+
+## Building
+The extension is built together with the other native projects. It needs the Visual Studio C++ tools and a Windows SDK.
 
 ```powershell
-powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\SignModernShellEx.ps1 -PackagePath <path-to>\GitExtensionsModernShellEx.msix -CertificatePath <path-to>\GitExtensionsModernShellEx_TemporaryKey.pfx
+dotnet build src\native\build.proj -c Release
 ```
 
-Notes:
-- If the MSIX and DLL are already signed, the script exits without changes unless `-Force` is supplied.
-- When signatures are missing, the script prompts to create or reuse a self-signed certificate suitable for development.
-- `-DllPath` can override the default DLL path (which is the MSIX directory).
+The DLL and the package are placed in `artifacts\<Configuration>\publish\GitExtensions`.
 
-## Registering the sparse package
-If a self-signed certificate was used to sign the files, the same certificate must manually be trusted. For that, right-click the certificate and choose *Install PFX*. If you didn't provide your own certificate and the script generated it, the password will be "gitextensions". Install the certificate into the "Trusted People" store for the local computer. Installing it only into the current user store is often not sufficient and can cause installation or registration to fail.
+## Signing
+Windows only installs the package if it is signed with a trusted certificate, whose subject equals the `Publisher` in `Package.appxmanifest`.
 
-**Troubleshooting certificate / registration issues**
-- If `RegisterModernShellEx.ps1` (or `Add-AppxPackage`) fails with certificate or signing errors, verify that the signing certificate is present in the *Local Machine \ Trusted People* store.
-- On systems where Windows Developer Mode is disabled, unsigned or untrusted MSIX packages typically cannot be installed. Ensure the MSIX is signed and that the signing certificate is trusted as described above.
-- If you previously installed the certificate only in the current user store, move or re-import it into the *Local Machine \ Trusted People* store and retry the registration.
+Local builds sign the package automatically using `SignMsixWithDevCert.ps1`:
+- It creates a self-signed certificate `%APPDATA%\GitExtensions\GitExtensions\dev.pfx` (password `gitextensions`), or reuses the existing one.
+- It adds the certificate to the store _Local Machine \ Trusted People_, asking for elevation if necessary.
 
-Use `tools/RegisterModernShellEx.ps1` to register or unregister the sparse MSIX. The script uses its own location as the default external content root.
+CI builds (`ContinuousIntegrationBuild` or `CI` is `true`) skip this step. Release packages need to be signed with the release certificate.
 
-Register:
+To install a locally built setup on another computer, import `dev.cer` (next to `dev.pfx`) there into _Local Machine \ Trusted People_ first. The current user store is not sufficient.
+
+## Registration
+The package is registered per user.
+
+### By the setup
+On Windows 11 the setup provisions the package for all users and registers it for the installing user (see `SetupActions.cpp`).
+Uninstalling removes it for all users, upgrades keep it.
+
+A failure does not abort the setup. To check the result, create a log with `msiexec /i <setup>.msi /l*v <file>` and search it for `ModernShellEx:`.
+
+Other users may need to sign out and in once until the menu appears.
+
+### By the application
+_Settings > Shell extension_ and the settings checklist (un)register the extension for the current user.
+If the registration fails, the legacy extension is registered instead.
+
+### Manually
+For a local build:
+
 ```powershell
-powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\RegisterModernShellEx.ps1 -PackagePath <path-to>\GitExtensionsModernShellEx.msix
+Add-AppxPackage -Path <directory>\GitExtensionsModernShellEx.msix -ExternalLocation <directory>
 ```
 
-Unregister:
 ```powershell
-powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File tools\RegisterModernShellEx.ps1 -Unregister
+Get-AppxPackage GitExtensions.ModernShellEx | Remove-AppxPackage
 ```
+
+## Changing the package
+- Windows does not replace an installed package by a different one with the same version, so increase `Version` in `Package.appxmanifest` when changing the manifest.
+- The package family name depends on `Name` and `Publisher`. It is repeated in `SetupActions.cpp` and `ModernShellExtensionManager.cs`.
+- The class ID in the manifest must match the one in `ModernShellEx.cpp`.
+
+## Troubleshooting
+- Certificate or signing errors: verify that the certificate is in _Local Machine \ Trusted People_.
+- Deployment errors are logged in the event log _Applications and Services Logs > Microsoft > Windows > AppXDeploymentServer_.
+- The DLL is loaded by `dllhost.exe` and may stay locked for a while after the menu has been used.
