@@ -80,7 +80,7 @@ public class FormProcess : FormStatus
     // Keep the selected script route through both the PTY and the redirected console.
     internal static bool ShowScript(IWin32Window? owner, IGitUICommands commands, ScriptLaunch script, string workingDirectory)
     {
-        using FormProcess dialog = new(commands, script.Arguments, workingDirectory, null, true, script.Command);
+        using FormProcess dialog = new(commands, script.Arguments, workingDirectory, null, !script.KeepOpen, script.Command);
         if (dialog.ConsoleCommandRunner is EmbeddedConsoleCommandRunner terminal)
         {
             terminal.IsScript = true;

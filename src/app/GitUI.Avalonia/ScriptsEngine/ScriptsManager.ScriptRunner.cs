@@ -231,11 +231,10 @@ partial class ScriptsManager
 
             if (script.IsPowerShell)
             {
-                PowerShellHelper.RunPowerShell(command, argument, module.WorkingDir, script.RunInBackground);
-
-                // 'RunPowerShell' always runs the script detached (yet).
+                // 'RunPowerShell' always runs the script detached on Windows.
                 // Hence currently, it does not make sense to trigger the 'RepoChangedNotifier' if '!scriptInfo.RunInBackground'.
-                return true;
+                return PowerShellHelper.RunPowerShell(command, argument, module.WorkingDir, script.RunInBackground,
+                    scriptLaunch => FormProcess.ShowScript(owner, uiCommands, scriptLaunch, module.WorkingDir) && IsCurrent());
             }
 
             if (command.StartsWith(PluginPrefix))

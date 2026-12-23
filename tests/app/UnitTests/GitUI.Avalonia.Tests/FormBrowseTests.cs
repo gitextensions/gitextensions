@@ -12032,6 +12032,31 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    public async Task Settings_refresh_should_preserve_the_index_child_of_HEAD()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RevisionGraphShowArtificialCommits.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettings.ShowSplitViewLayout.Value = true;
+        GitModule module = CreateRepositoryWithInitialCommit();
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, module), new BrowseArguments());
+        try
+        {
+            form.Show();
+            XhtmlTextBlock header = form.RevisionInfo.GetNativeTestSupport().Header.GetRevisionHeader();
+            await WaitUntilAsync(() => header.GetPlainText().Contains("Commit index", StringComparison.Ordinal));
+            typeof(FormBrowse).GetMethod("HandleSettingsChanged", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(form, [AppSettings.Translation.Value, AppSettings.CommitInfoPosition.Value]);
+            Dispatcher.UIThread.RunJobs();
+            header.GetPlainText().Should().Contain("Child:").And.Contain("Commit index");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormBrowse_commit_and_diff_tabs_should_follow_the_selected_revision()
     {
         CommitInfoPosition originalPosition = AppSettings.CommitInfoPosition;

@@ -89,7 +89,7 @@ public static class FlatpakHostGit
         CredentialOptions credentials = new(owner, grid, messages, optionTabIndex, messages.HostCredentialHelpers,
             messages.SandboxKeyring, messages.CredentialsNote, CredentialStorageSettings.UseBuiltInStorage,
             builtIn => CredentialStorageSettings.GetStatusAsync(builtIn, messages.CredentialStatus),
-            CredentialStorageSettings.ForgetBuiltInCredentialsAsync);
+            CredentialStorageSettings.ForgetBuiltInCredentialsAsync, LibSecretCredentialStore.HasSandboxCredentialsAsync);
         bool synchronizing = false;
         option.IsCheckedChanged += (_, _) =>
         {

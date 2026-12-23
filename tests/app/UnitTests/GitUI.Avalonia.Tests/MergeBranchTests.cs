@@ -124,6 +124,29 @@ public sealed class MergeBranchTests
     }
 
     [AvaloniaTest]
+    public void Merge_captions_should_size_to_the_active_font()
+    {
+        (IGitUICommands commands, _) = CreateCommands("main", "feature");
+        using FormMergeBranch form = new(commands, "feature");
+        form.Show();
+        try
+        {
+            foreach (string name in new[] { "Currentbranch", "fastForward", "noFastForward", "noCommit", "advanced" })
+            {
+                Control caption = form.FindControl<Control>(name)!;
+                caption.Width.Should().Be(double.NaN);
+                caption.Bounds.Width.Should().BeGreaterThan(0);
+            }
+
+            form.Currentbranch.Bounds.Right.Should().BeLessThanOrEqualTo(form.Branches.Bounds.Left);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Merge_branch_reusable_controls_should_use_existing_translation_keys()
     {
         BranchComboBox branchComboBox = new();

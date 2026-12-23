@@ -156,6 +156,33 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [Platform("Linux")]
+    public void Flatpak_checklist_should_accept_bundled_Git_without_an_override()
+    {
+        if (!GitExtensions.Platform.AppPlatform.IsFlatpak)
+        {
+            Assert.Ignore("Requires the installed Flatpak.");
+        }
+
+        using AppSettingsTestScope settings = new();
+        AppSettings.GitCommandValue = string.Empty;
+        AppSettings.GitCommand.Should().Be("git");
+        using GitModuleTestHelper repository = new(nameof(SettingsDialogTests));
+        using CommonLogic logic = new(repository.Module);
+        SettingsPageHostMock host = new(new CheckSettingsLogic(logic));
+        using ChecklistSettingsPage checklist = SettingsPageBase.Create<ChecklistSettingsPage>(host, EmptyServiceProvider.Instance);
+        CheckGitCmdValid(checklist).Should().BeTrue();
+        Button status = checklist.FindControl<Button>("GitFound")!;
+        status.Content.Should().Be("Git 2.56.1 is found on your computer.");
+        status.Classes.Should().Contain("gitextensions-setting-valid");
+        checklist.FindControl<Button>("GitFound_Fix")!.IsVisible.Should().BeFalse();
+    }
+
+    // parity-scaffolding: isolate the installed Git check from unrelated desktop configuration.
+    [UnsafeAccessor(UnsafeAccessorKind.Method)]
+    private static extern bool CheckGitCmdValid(ChecklistSettingsPage page);
+
+    [AvaloniaTest]
     public void Checklist_repairs_should_route_unconfigured_identity_and_diff_tools_to_global_settings()
     {
         TestHost host = new();

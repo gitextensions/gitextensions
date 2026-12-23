@@ -23,10 +23,10 @@
                ScrollViewer.HorizontalScrollBarVisibility="Auto"
                Background="{DynamicResource GitExtensionsPanelBackgroundBrush}">
       <ListBox.ContextMenu>
-        <!-- The 265-DIP ToolStrip item canvas plus its retained one-pixel native border. -->
+        <!-- Keep the original minimum while allowing wider fonts and shortcut strings to measure together. -->
         <wf:ContextMenuStrip x:Name="mainContextMenu"
                              Classes="gitextensions-toolstrip-context-menu"
-                             Width="266">
+                             MinWidth="266">
           <wf:ToolStripMenuItem x:Name="markRevisionAsBadToolStripMenuItem" Header="Mark revision as bad">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.BisectBad}" /></MenuItem.Icon>
           </wf:ToolStripMenuItem>

@@ -33,7 +33,9 @@ public sealed class LibSecretCredentialStoreTests
         (await SendAsync("get", Query.Replace("repo.git", "other.git", StringComparison.Ordinal))).Should().BeEmpty();
         (await SendAsync("get", Query + "username=other\n")).Should().BeEmpty();
 
-        byte[] bytes = File.ReadAllBytes(Path.Combine(_directory, "test.keyring"));
+        string path = Path.Combine(_directory, "test.keyring");
+        (await LibSecretCredentialStore.TestAccessor.HasMarkedItemsAsync(path)).Should().BeTrue();
+        byte[] bytes = File.ReadAllBytes(path);
         bytes.AsSpan().IndexOf("fixture-native-credential"u8).Should().Be(-1);
 
         await SendAsync("store", Account + "password=replacement\n");
@@ -44,6 +46,7 @@ public sealed class LibSecretCredentialStoreTests
         (await SendAsync("get", Query)).Should().Contain("password=replacement\n");
 
         await SendAsync("erase", Account + "password=replacement\n");
+        (await LibSecretCredentialStore.TestAccessor.HasMarkedItemsAsync(path)).Should().BeFalse();
         (await SendAsync("get", Query)).Should().BeEmpty();
     }
 

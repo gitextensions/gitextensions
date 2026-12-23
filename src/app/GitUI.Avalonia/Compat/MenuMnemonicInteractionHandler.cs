@@ -15,6 +15,20 @@ namespace GitUI.Compat;
 internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
     : DefaultMenuInteractionHandler(isContextMenu), IMenuInteractionHandler
 {
+    static MenuMnemonicInteractionHandler()
+    {
+        // A synchronous Click handler can enter a modal dispatcher before Avalonia closes
+        // the popup. Dismiss the menu first so a native popup cannot cover the dialog.
+        MenuItem.ClickEvent.AddClassHandler<MenuItem>((item, e) =>
+        {
+            if (ReferenceEquals(e.Source, item) && !item.HasSubMenu && !item.StaysOpenOnClick
+                && item.FindLogicalAncestorOfType<WinFormsControls.MenuStrip>() is { IsOpen: true } menu)
+            {
+                menu.Close();
+            }
+        });
+    }
+
     private MenuBase? _menu;
     private KeyModifiers _modifiers;
     private string? _handledText;

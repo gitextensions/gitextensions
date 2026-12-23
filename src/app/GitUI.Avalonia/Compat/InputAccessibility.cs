@@ -259,6 +259,19 @@ internal static class InputAccessibility
                 ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text)
                 : GetToolTip(control) ?? HumanizeName(control.Name ?? control.GetType().Name);
             AutomationProperties.SetName(control, name);
+            if (control is MenuItem item && string.IsNullOrWhiteSpace(labelText))
+            {
+                // A plugin can replace a placeholder after translation. Retain explicit automation names.
+                item.PropertyChanged += (_, change) =>
+                {
+                    if (change.Property == MenuItem.HeaderProperty && AutomationProperties.GetName(item) == name
+                        && GetContentText(item.Header) is { Length: > 0 } caption)
+                    {
+                        name = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(caption);
+                        AutomationProperties.SetName(item, name);
+                    }
+                };
+            }
         }
 
         if (string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(control))

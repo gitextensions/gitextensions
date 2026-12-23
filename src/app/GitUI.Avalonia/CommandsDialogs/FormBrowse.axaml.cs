@@ -1944,7 +1944,10 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         RevisionGrid.ApplyColumnSettings();
         RevisionGrid.RefreshRealizedRows();
-        RevisionInfo.Revision = RevisionGrid.SelectedRevision;
+
+        // Refresh the translated header through the same child lookup as a selection change.
+        _selectedRevisionUpdatedTargets &= ~UpdateTargets.CommitInfo;
+        FillCommitInfo(RevisionGrid.SelectedRevision);
         RefreshDefaultPullAction();
         _gitStatusMonitor?.Active = Module.IsValidGitWorkingDir() && NeedsGitStatusMonitor();
         RefreshGitStatusMonitor();

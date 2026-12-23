@@ -638,6 +638,8 @@ public sealed class RevisionGridSupportTests
         ContextMenu contextMenu = control.FindControl<ContextMenu>("mainContextMenu")
             ?? throw new InvalidOperationException("The revision context menu was not created.");
 
+        contextMenu.MinWidth.Should().Be(266);
+        contextMenu.Width.Should().Be(double.NaN, "the menu must measure the full caption and shortcut together");
         contextMenu.Items.OfType<Control>().Select(item => item.Name).Should().Equal(
             "markRevisionAsBadToolStripMenuItem",
             "markRevisionAsGoodToolStripMenuItem",

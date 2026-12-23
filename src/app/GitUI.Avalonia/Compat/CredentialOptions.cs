@@ -21,6 +21,7 @@ internal sealed class CredentialOptions
     private readonly HostGitMessages _messages;
     private readonly Func<bool, Task<string?>> _getStatus;
     private readonly Func<Task<bool>> _forget;
+    private readonly Func<Task<bool>>? _hasSandboxCredentials;
     private readonly RadioButton _hostCredentials;
     private readonly RadioButton _builtInCredentials;
     private readonly Button _forgetCredentials;
@@ -37,13 +38,15 @@ internal sealed class CredentialOptions
         string? note,
         BooleanSetting useBuiltInStorage,
         Func<bool, Task<string?>> getStatus,
-        Func<Task<bool>> forget)
+        Func<Task<bool>> forget,
+        Func<Task<bool>>? hasSandboxCredentials = null)
     {
         _owner = owner;
         _messages = messages;
         _useBuiltInStorage = useBuiltInStorage;
         _getStatus = getStatus;
         _forget = forget;
+        _hasSandboxCredentials = hasSandboxCredentials;
         TextBlock caption = new()
         {
             Name = "_NO_TRANSLATE_lblCredentials",
@@ -163,11 +166,13 @@ internal sealed class CredentialOptions
         _owner.InvokeAndForget(async () =>
         {
             string? status = await _getStatus(builtIn);
+            bool canForget = builtIn || (_hasSandboxCredentials is not null && await _hasSandboxCredentials());
             if (request != _statusRequest)
             {
                 return;
             }
 
+            _forgetCredentials.IsVisible = canForget;
             _status.Text = status ?? string.Empty;
             _status.IsVisible = status is not null;
         });
@@ -186,6 +191,9 @@ internal sealed class CredentialOptions
         {
             MessageBoxes.Show(owner, _messages.ForgetCredentialsFailed, TranslatedStrings.Error,
                 WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error);
+            return;
         }
+
+        UpdateStatus();
     }
 }

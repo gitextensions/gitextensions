@@ -1,17 +1,32 @@
+using System.Runtime.InteropServices;
 using GitExtensions.Platform.Host;
+using Microsoft.Win32.SafeHandles;
 
 namespace GitExtensions.Platform.Git;
 
 /// <summary>
 ///  Makes the application available as Git and OpenSSH's fallback prompt outside Flatpak.
 /// </summary>
-internal static class GitAskPass
+internal static partial class GitAskPass
 {
     private const string Marker = "GITEXTENSIONS_ASKPASS";
     private const string SshAskPass = "SSH_ASKPASS";
     private const string OriginalSshAskPass = "GITEXTENSIONS_ORIGINAL_SSH_ASKPASS";
     private static bool _captured;
     private static string? _inheritedSshAskPass;
+
+    // In a prompt process Git inherits even native renderer diagnostics through descriptor 2.
+    internal static void SilencePromptDiagnostics()
+    {
+        if (AppPlatform.IsLinux)
+        {
+            using SafeFileHandle sink = File.OpenHandle("/dev/null", FileMode.Open, FileAccess.Write);
+            _ = DuplicateDescriptor(sink, 2);
+        }
+    }
+
+    [LibraryImport("libc", EntryPoint = "dup2")]
+    private static partial int DuplicateDescriptor(SafeFileHandle source, int destination);
 
     internal static string? GetPrompt(string[] args)
         => GetPrompt(Environment.ProcessPath, args);

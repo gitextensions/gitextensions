@@ -48,6 +48,7 @@ internal static class Program
     {
         if (GitAskPass.GetPrompt(args) is { } askPassPrompt)
         {
+            GitAskPass.SilencePromptDiagnostics();
             return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(askPassPrompt)), args) ?? 1;
         }
 
@@ -58,6 +59,7 @@ internal static class Program
 
         if (args is [GitCredentialPromptApplication.Command, string prompt] && AppPlatform.IsFlatpak)
         {
+            GitAskPass.SilencePromptDiagnostics();
             return StartDesktop(() => CreateAvaloniaAppBuilder(() => new GitCredentialPromptApplication(prompt)), args) ?? 1;
         }
 
@@ -65,9 +67,10 @@ internal static class Program
         {
             return CredentialHelperApplication.Run(fallbackAction, () =>
             {
+                GitAskPass.SilencePromptDiagnostics();
                 bool accepted = false;
                 int? status = StartDesktop(() => CreateAvaloniaAppBuilder(() =>
-                    new GitCredentialPromptApplication("The host credential helper is unavailable. Save this credential in the built-in sandbox keyring?",
+                    new GitCredentialPromptApplication("No host credential helper is configured or accessible. Save this credential in the built-in sandbox keyring?",
                         answer => accepted = answer == "yes")), args);
                 return status == 0 && accepted;
             });

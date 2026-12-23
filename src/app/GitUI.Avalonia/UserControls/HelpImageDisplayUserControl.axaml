@@ -4,7 +4,7 @@
              xmlns:properties="using:GitUI.Properties"
              xmlns:wf="using:GitUI.Compat.WinFormsControls"
              x:Class="GitUI.Help.HelpImageDisplayUserControl">
-  <Grid x:Name="tableLayoutPanel1" RowDefinitions="Auto,20,*">
+  <Grid x:Name="tableLayoutPanel1" RowDefinitions="Auto,Auto,*">
     <StackPanel x:Name="flowLayoutPanel1"
                 Orientation="Horizontal">
       <HyperlinkButton x:Name="linkLabelShowHelp"
@@ -35,7 +35,7 @@
     </StackPanel>
     <TextBlock x:Name="labelHoverText"
                Grid.Row="1"
-               Height="20"
+               MinHeight="20"
                Margin="3,0"
                TextWrapping="Wrap" />
     <wf:PictureBox x:Name="pictureBox1"

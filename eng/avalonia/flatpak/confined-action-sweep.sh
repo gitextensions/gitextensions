@@ -69,7 +69,7 @@ printf "bundledTheme=/app/bin/Themes/dark.css\n"
 test -r /var/config/GitExtensions/GitExtensions/Themes/P83Confined.css
 printf "userTheme=/var/config/GitExtensions/GitExtensions/Themes/P83Confined.css\n"
 ' > "$runtime_log" 2>&1
-grep -F 'git version 2.51.0' "$runtime_log" >/dev/null
+grep -F 'git version 2.56.1' "$runtime_log" >/dev/null
 grep -F 'OpenSSH_10.0' "$runtime_log" >/dev/null
 grep -F 'sans=DejaVu Sans' "$runtime_log" >/dev/null
 grep -F 'mono=DejaVu Sans Mono' "$runtime_log" >/dev/null
@@ -239,7 +239,7 @@ cat > "$manifest_output" <<EOF
   "backend": "wayland",
   "filesystemGrant": "--filesystem=host",
   "releaseAssets": "passed",
-  "bundledGit": "2.51.0",
+  "bundledGit": "2.56.1",
   "bundledOpenSsh": "10.0p2",
   "runtimeFonts": "passed",
   "fileDialogsAndCancellation": "passed",
