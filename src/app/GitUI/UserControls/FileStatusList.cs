@@ -1134,6 +1134,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         FileStatusListView.BeginUpdate();
         ClearSelected();
+        RememberExpansionStates();
         FileStatusListView.Nodes.Clear();
         FileStatusListView.EndUpdate();
 
@@ -1168,6 +1169,8 @@ public sealed partial class FileStatusList : GitModuleControl
         {
             FileStatusListView.BeginUpdate();
 
+            SetDisplayedRevisions(items);
+            RememberExpansionStates();
             FileStatusListView.Nodes.Clear();
 
             foreach ((TreeNode node, ExpandCollapseState state) in nodes)
@@ -1193,6 +1196,8 @@ public sealed partial class FileStatusList : GitModuleControl
                         break;
                 }
             }
+
+            RestoreExpansionStates();
 
             switch (FileStatusListView.Nodes.Count)
             {
@@ -1355,6 +1360,15 @@ public sealed partial class FileStatusList : GitModuleControl
                 if (diffGroup.Nodes.Count == 1 && diffGroup.Nodes[0].Nodes.Count > 0)
                 {
                     diffGroup = diffGroup.Nodes[0];
+
+                    // Remember the omitted group for the key of the expansion state of the folders, see GetExpandableNodes
+                    if (diffGroup.Tag is GroupKey omittedGroupKey)
+                    {
+                        foreach (TreeNode child in diffGroup.Nodes)
+                        {
+                            child.Name = omittedGroupKey.Value;
+                        }
+                    }
                 }
             }
 
@@ -2138,11 +2152,6 @@ public sealed partial class FileStatusList : GitModuleControl
                     cboFindInCommitFilesGitGrep.SelectedIndexChanged += cboFindInCommitFilesGitGrep_SelectedIndexChanged;
                 }
             }
-
-            void WorkaroundTooEarlyDrawing()
-            {
-                FileStatusListView.CollapseAll();
-            }
         });
     }
 
@@ -2212,5 +2221,7 @@ public sealed partial class FileStatusList : GitModuleControl
         internal bool FilterWatermarkLabelVisible => _fileStatusList.cboFilterComboBox.IsWatermarkVisible;
         internal void StoreFilter(string value) => _fileStatusList.StoreFilter(value);
         internal void SetFileStatusListVisibility(bool showNoFiles) => _fileStatusList.SetFileStatusListVisibility(showNoFiles);
+        internal void WorkaroundTooEarlyDrawing() => _fileStatusList.WorkaroundTooEarlyDrawing();
+        internal void UpdateFileStatusListView(IReadOnlyList<FileStatusWithDescription> items) => _fileStatusList.UpdateFileStatusListView(items);
     }
 }
