@@ -17,8 +17,24 @@ internal static class GitCredentialProtocol
     private const string RefreshToken = "oauth_refresh_token";
     private const string Username = "username";
 
+    /// <summary>
+    ///  The opaque helper state attached to a credential that the fallback helper returned.
+    ///  Git 2.46 and later send it back with the store request for that credential.
+    /// </summary>
+    internal const string ReturnedState = "gitextensions.fallback:returned";
+
+    private const string Capability = "capability[]";
+    private const string State = "state[]";
+    private const string StateCapability = "state";
+
     internal static GitCredential? Read(TextReader input)
+        => Read(input, out _);
+
+    internal static GitCredential? Read(TextReader input, out GitCredentialState state)
     {
+        state = default;
+        bool supportsState = false;
+        bool returned = false;
         Dictionary<string, string> fields = new(StringComparer.Ordinal);
         while (input.ReadLine() is { Length: > 0 } line)
         {
@@ -29,11 +45,22 @@ internal static class GitCredentialProtocol
             }
 
             string name = line[..separator];
+            string value = line[(separator + 1)..];
             if (name is Protocol or Host or Path or Username or Password or Expiry or RefreshToken)
             {
-                fields[name] = line[(separator + 1)..];
+                fields[name] = value;
+            }
+            else if (name == Capability && value == StateCapability)
+            {
+                supportsState = true;
+            }
+            else if (name == State && value == ReturnedState)
+            {
+                returned = true;
             }
         }
+
+        state = new(supportsState, returned);
 
         return new(
             fields.GetValueOrDefault(Protocol),
@@ -45,7 +72,7 @@ internal static class GitCredentialProtocol
             fields.GetValueOrDefault(RefreshToken));
     }
 
-    internal static void WriteAnswer(TextWriter output, GitCredential credential)
+    internal static void WriteAnswer(TextWriter output, GitCredential credential, string? state = null)
     {
         StringBuilder answer = new();
         AppendField(answer, Username, credential.Username);
@@ -54,6 +81,11 @@ internal static class GitCredentialProtocol
         AppendField(answer, RefreshToken, credential.OAuthRefreshToken);
         if (answer.Length > 0)
         {
+            if (state is not null)
+            {
+                answer.Insert(0, $"{Capability}={StateCapability}\n{State}={state}\n");
+            }
+
             output.Write(answer.Append('\n').ToString());
             output.Flush();
         }
@@ -67,3 +99,10 @@ internal static class GitCredentialProtocol
         }
     }
 }
+
+/// <summary>
+///  The helper state fields of one Git credential request.
+/// </summary>
+/// <param name="IsSupported">Git can send helper state back with later requests.</param>
+/// <param name="IsReturnedCredential">The request carries the credential that the fallback helper returned.</param>
+internal readonly record struct GitCredentialState(bool IsSupported, bool IsReturnedCredential);
