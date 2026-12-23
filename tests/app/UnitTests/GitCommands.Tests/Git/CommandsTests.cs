@@ -497,6 +497,29 @@ public partial class CommandsTests
         Commands.Rebase(rebaseOptions).Arguments.Should().Be(expected);
     }
 
+    // FormMergeBranch qualifies known numeric refs; anything else, e.g. an all-digit short commit id, must reach git unchanged
+    [TestCase("8339420")]
+    [TestCase("refs/heads/13435")]
+    [TestCase("origin/13435")]
+    public void MergeBranch_should_not_rewrite_the_merged_name(string name)
+    {
+        Commands.MergeBranch(name, false, false, false, "", false, null, PathUtil.ToPosixPath, null).Arguments.Should().Be($"merge --no-ff --no-edit {name}");
+    }
+
+    [Test]
+    public void Rebase_should_not_rewrite_numeric_arguments()
+    {
+        // From/BranchName may be short commit ids that happen to be all decimal digits
+        Commands.RebaseOptions rebaseOptions = new()
+        {
+            BranchName = "12345678",
+            From = "87654321",
+            OnTo = "refs/heads/13435"
+        };
+
+        Commands.Rebase(rebaseOptions).Arguments.Should().Be("-c rebase.autosquash=false rebase --onto refs/heads/13435 \"87654321\" \"12345678\"");
+    }
+
     [Test]
     public void RemoveCmd()
     {

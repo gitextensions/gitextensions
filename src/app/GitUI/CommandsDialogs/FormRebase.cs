@@ -355,16 +355,19 @@ public partial class FormRebase : GitExtensionsDialog
                 UpdateRefs = updateRefChoice,
             };
 
+            // Qualify numeric names only when they are known refs; the text may also be a (short) commit id
+            string selectedRef = BranchComboBox.QualifyNumericRefNames(cboBranches.Text, cboBranches.DataSource as IEnumerable<IGitRef>);
+
             if (chkSpecificRange.Checked && !string.IsNullOrWhiteSpace(txtFrom.Text) && !string.IsNullOrWhiteSpace(cboTo.Text))
             {
                 // Rebase onto
-                rebaseOptions.OnTo = cboBranches.Text;
+                rebaseOptions.OnTo = selectedRef;
                 rebaseOptions.From = txtFrom.Text;
-                rebaseOptions.BranchName = cboTo.Text;
+                rebaseOptions.BranchName = BranchComboBox.QualifyNumericRefNames(cboTo.Text, cboTo.DataSource as IEnumerable<IGitRef>);
             }
             else
             {
-                rebaseOptions.BranchName = cboBranches.Text;
+                rebaseOptions.BranchName = selectedRef;
             }
 
             string rebaseCmd = Commands.Rebase(rebaseOptions);
