@@ -55,6 +55,44 @@ namespace
         return false;
     }
 
+    struct PathInfo
+    {
+        std::wstring Path;
+        bool IsDirectory{ false };
+        bool IsFile{ false };
+        bool IsGitRepository{ false };
+        ULONGLONG Timestamp{ 0 };
+    };
+
+    // Explorer asks for the state of the menu and of each command separately,
+    // so keep the result of the file system checks for the duration of one menu.
+    void SetPathInfo(SelectionContext& context)
+    {
+        constexpr ULONGLONG LifetimeInMs = 1000;
+        static std::mutex mutex;
+        static PathInfo cache;
+
+        const std::wstring path = context.PrimaryPath();
+        PathInfo info;
+        {
+            const std::scoped_lock lock(mutex);
+            info = cache;
+        }
+
+        if (info.Path != path || GetTickCount64() - info.Timestamp > LifetimeInMs)
+        {
+            info = { path, IsPathDirectory(path), IsPathFile(path), IsValidGitDir(path) };
+            info.Timestamp = GetTickCount64();
+
+            const std::scoped_lock lock(mutex);
+            cache = info;
+        }
+
+        context.PrimaryIsDirectory = info.IsDirectory;
+        context.PrimaryIsFile = info.IsFile;
+        context.IsGitRepository = info.IsGitRepository;
+    }
+
     std::wstring GetShellItemPath(_In_ IShellItem* item)
     {
         PWSTR buffer = nullptr;
@@ -125,10 +163,7 @@ SelectionContext BuildSelectionContext(
         if (context.Paths.empty())
             return context;
 
-        const std::wstring primaryPath = context.PrimaryPath();
-        context.PrimaryIsDirectory = IsPathDirectory(primaryPath);
-        context.PrimaryIsFile = IsPathFile(primaryPath);
-        context.IsGitRepository = IsValidGitDir(primaryPath);
+        SetPathInfo(context);
         return context;
     }
 
@@ -168,10 +203,7 @@ SelectionContext BuildSelectionContext(
         return context;
     }
 
-    const std::wstring primaryPath = context.PrimaryPath();
-    context.PrimaryIsDirectory = IsPathDirectory(primaryPath);
-    context.PrimaryIsFile = IsPathFile(primaryPath);
-    context.IsGitRepository = IsValidGitDir(primaryPath);
+    SetPathInfo(context);
 
     return context;
 }
