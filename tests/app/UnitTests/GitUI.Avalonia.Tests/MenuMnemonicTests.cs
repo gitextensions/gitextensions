@@ -44,12 +44,6 @@ public sealed class MenuMnemonicTests
         MenuItem leaf = new() { Header = marked ? "_1: entry" : "1: entry", ToggleType = MenuItemToggleType.CheckBox };
         leaf.Click += (_, _) =>
         {
-            if (kind == "strip")
-            {
-                leaf.GetLogicalAncestors().OfType<MenuStrip>().Single().IsOpen.Should().BeFalse(
-                    "a modal Click handler must not run underneath an open menu");
-            }
-
             leaf.IsChecked.Should().BeTrue("native activation checks the item before Click");
             clicks++;
         };

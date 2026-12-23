@@ -3089,7 +3089,13 @@
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="ContentTemplate">
       <DataTemplate>
+        <!-- Center short captions over the entire button. The left column always clears the icon. -->
         <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MinWidth="20" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <Image Width="16"
                  Height="16"
                  HorizontalAlignment="Left"
@@ -3097,8 +3103,7 @@
                  Classes="gitextensions-button-image"
                  Stretch="Uniform"
                  Source="{Binding $parent[compat:IconButton].Icon}" />
-          <!-- Reserve the icon and its gap when the translated caption needs the full remaining width. -->
-          <AccessText Margin="20,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
+          <AccessText Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
         </Grid>
       </DataTemplate>
     </Setter>
