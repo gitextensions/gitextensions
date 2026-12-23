@@ -1,9 +1,9 @@
 #include "pch.h"
 
 #include <winrt/base.h>
-#include <winrt/Windows.Foundation.Collections.h>
-#include <winrt/Windows.ApplicationModel.h>
-#include <winrt/Windows.Management.Deployment.h>
+#include <winrt/windows.foundation.collections.h>
+#include <winrt/windows.applicationmodel.h>
+#include <winrt/windows.management.deployment.h>
 
 using namespace winrt;
 using namespace winrt::Windows::Foundation;

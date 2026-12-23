@@ -17,10 +17,10 @@
 #include <Shlwapi.h>
 #include <appmodel.h>
 #include <shellapi.h>
-#include <pathcch.h>
+#include <PathCch.h>
 #include <propvarutil.h>
 #include <propkey.h>
-#include <shobjidl.h>
+#include <ShObjIdl.h>
 #include <wrl.h>
 #include <wrl/client.h>
 
