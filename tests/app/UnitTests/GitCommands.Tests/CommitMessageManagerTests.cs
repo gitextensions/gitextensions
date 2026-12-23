@@ -3,6 +3,7 @@ using System.IO.Abstractions;
 using System.Text;
 using CommonTestUtils;
 using GitCommands;
+using GitExtensions.Extensibility.Git;
 using NSubstitute;
 
 namespace GitCommandsTests;
@@ -24,6 +25,7 @@ public class CommitMessageManagerTests
     private readonly string _mergeMessagePath;
     private readonly bool _rememberAmendCommitState;
 
+    private IGitModule _module = null!;
     private FileBase _file = null!;
     private DirectoryBase _directory = null!;
     private IFileSystem _fileSystem = null!;
@@ -64,7 +66,11 @@ public class CommitMessageManagerTests
         _fileSystem.Directory.Returns(_directory);
         _fileSystem.Path.Returns(path);
 
-        _manager = new CommitMessageManager(_owner, _workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage: null);
+        _module = Substitute.For<IGitModule>();
+        _module.WorkingDirGitDir.Returns(_workingDirGitDir);
+        _module.CommitEncoding.Returns(_encoding);
+
+        _manager = new CommitMessageManager(_owner, () => _module, _fileSystem, overriddenCommitMessage: null);
     }
 
     [TearDown]
@@ -77,21 +83,42 @@ public class CommitMessageManagerTests
 
     public void SetupExtra(string overriddenCommitMessage)
     {
-        _manager = new CommitMessageManager(_owner, _workingDirGitDir, _encoding, _fileSystem, overriddenCommitMessage);
+        _manager = new CommitMessageManager(_owner, () => _module, _fileSystem, overriddenCommitMessage);
     }
 
-    [TestCase(null)]
-    public void Constructor_should_throw(string? workingDirGitDir)
+    [Test]
+    public void Constructor_should_throw_if_getModule_is_null()
     {
-        ((Action)(() => new CommitMessageManager(_owner, workingDirGitDir!, _encoding))).Should().Throw<ArgumentNullException>();
+        ((Action)(() => new CommitMessageManager(_owner, null!))).Should().Throw<ArgumentNullException>();
     }
 
-    [TestCase("")]
-    [TestCase(" ")]
-    [TestCase("::")]
-    public void Constructor_should_not_throw(string? workingDirGitDir)
+    [Test]
+    public void Paths_should_throw_if_WorkingDirGitDir_is_null()
     {
-        new CommitMessageManager(_owner, workingDirGitDir!, _encoding).Should().NotBeNull();
+        _module.WorkingDirGitDir.Returns((string)null!);
+        ((Action)(() => _ = _manager.CommitMessagePath)).Should().Throw<ArgumentNullException>();
+    }
+
+    [Test]
+    public async Task Manager_should_follow_module_switch()
+    {
+        string otherGitDir = @"c:\dev\other\.git";
+        Encoding otherEncoding = Encoding.Unicode;
+        IGitModule other = Substitute.For<IGitModule>();
+        other.WorkingDirGitDir.Returns(otherGitDir);
+        other.CommitEncoding.Returns(otherEncoding);
+        string otherPath = Path.Combine(otherGitDir, "COMMITMESSAGE");
+        _file.Exists(otherPath).Returns(true);
+        _file.ReadAllTextAsync(otherPath, otherEncoding, cancellationToken: default).Returns("other message");
+
+        IGitModule current = _module;
+        CommitMessageManager manager = new(_owner, () => current, _fileSystem);
+        manager.CommitMessagePath.Should().Be(_commitMessagePath);
+
+        current = other;
+
+        manager.CommitMessagePath.Should().Be(otherPath);
+        (await manager.GetMergeOrCommitMessageAsync()).Should().Be("other message");
     }
 
     [Test]
@@ -204,7 +231,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_COMMITMESSAGE()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_owner, () => _referenceRepository.Module, overriddenCommitMessage: null);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -223,7 +250,7 @@ public class CommitMessageManagerTests
         GitModule module = _referenceRepository.Module;
         module.SetSetting("i18n.commitencoding", encodingName);
         module.CommitEncoding.Preamble.Length.Should().Be(0);
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding);
+        CommitMessageManager manager = new(_owner, () => _referenceRepository.Module);
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
@@ -237,7 +264,7 @@ public class CommitMessageManagerTests
     [Test]
     public async Task WriteCommitMessageToFileAsync_should_write_MERGE_MSG()
     {
-        CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir, _referenceRepository.Module.CommitEncoding, overriddenCommitMessage: null);
+        CommitMessageManager manager = new(_owner, () => _referenceRepository.Module, overriddenCommitMessage: null);
 
         File.Exists(manager.MergeMessagePath).Should().BeFalse();
 
@@ -416,8 +443,56 @@ public class CommitMessageManagerTests
     public void FormatCommitMessage(
     string commitMessageText, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string expectedMessage)
     {
-        CommitMessageManager.FormatCommitMessage(commitMessageText, usingCommitTemplate, ensureCommitMessageSecondLineEmpty)
+        _manager.GetTestAccessor().FormatCommitMessage(commitMessageText, usingCommitTemplate, ensureCommitMessageSecondLineEmpty)
             .Should().Be(expectedMessage);
+    }
+
+    // null: not configured - the git config of the machine is not queried in order to be independent from it
+    [TestCase(null, null, "# comment", false)]
+    [TestCase(null, null, "#", false)]
+    [TestCase(null, null, "#123 issue", true)]
+    [TestCase("auto", null, "#comment", false)]
+    [TestCase("auto", null, "#123 issue", true)]
+    [TestCase(";", null, "; comment", false)]
+    [TestCase(";", null, "#123 issue", true)]
+    [TestCase(";", null, "# no comment", true)]
+    [TestCase(null, "//", "// comment", false)]
+    [TestCase(null, "//", "# no comment", true)]
+    [TestCase(";", "//", "; no comment", true)]
+    public void FormatCommitMessage_should_skip_template_comments_per_core_commentChar(string? commentChar, string? commentStringSetting, string line, bool expectedKept)
+    {
+        if (commentChar is not null)
+        {
+            _referenceRepository.Module.SetSetting("core.commentchar", commentChar);
+        }
+
+        if (commentStringSetting is not null)
+        {
+            _referenceRepository.Module.SetSetting("core.commentstring", commentStringSetting);
+        }
+
+        string? commentString = commentChar is null && commentStringSetting is null
+            ? null
+            : new CommitMessageManager(_owner, () => _referenceRepository.Module, _fileSystem).GetConfiguredCommentString();
+
+        string nl = Environment.NewLine;
+        _manager.GetTestAccessor().FormatCommitMessage($"subject\n{line}", usingCommitTemplate: true, ensureCommitMessageSecondLineEmpty: false, commentString)
+            .Should().Be(expectedKept ? $"subject{nl}{line}{nl}" : $"subject{nl}");
+    }
+
+    [TestCase("//", ";", "//")]
+    [TestCase("", ";", ";")]
+    [TestCase("", "", null)]
+    [TestCase("", "auto", null)]
+    [TestCase("auto", ";", null)]
+    [TestCase("  ", ";", ";")]
+    [TestCase("", "  ", null)]
+    public void GetConfiguredCommentString_should_prefer_commentString_and_fall_back_to_commentChar(string commentString, string commentChar, string? expected)
+    {
+        _module.GetEffectiveSetting("core.commentstring").Returns(commentString);
+        _module.GetEffectiveSetting("core.commentchar").Returns(commentChar);
+
+        _manager.GetConfiguredCommentString().Should().Be(expected);
     }
 
     public class FormatCommitMessageTestData
@@ -443,16 +518,16 @@ public class CommitMessageManagerTests
                 yield return new TestCaseData(["\n", true, true, NL + NL]);
                 yield return new TestCaseData(["1", true, false, "1" + NL]);
                 yield return new TestCaseData(["#1", false, false, "#1" + NL]);
-                yield return new TestCaseData(["#1", true, false, ""]);
+                yield return new TestCaseData(["# 1", true, false, ""]);
                 yield return new TestCaseData(["1\n\n3", false, false, "1" + NL + NL + "3" + NL]);
                 yield return new TestCaseData(["1\n\n3", false, true, "1" + NL + NL + "3" + NL]);
                 yield return new TestCaseData(["1\n2\n3", false, false, "1" + NL + "2" + NL + "3" + NL]);
                 yield return new TestCaseData(["1\n2\n3", false, true, "1" + NL + NL + "2" + NL + "3" + NL]);
-                yield return new TestCaseData(["#0\n1\n\n3", true, false, "1" + NL + NL + "3" + NL]);
-                yield return new TestCaseData(["#0\n1\n\n3", true, true, "1" + NL + NL + "3" + NL]);
-                yield return new TestCaseData(["#0\n1\n2\n3", true, false, "1" + NL + "2" + NL + "3" + NL]);
-                yield return new TestCaseData(["#0\n1\n2\n3", true, true, "1" + NL + NL + "2" + NL + "3" + NL]);
-                yield return new TestCaseData(["#0\n1\n#0\n2\n3", true, true, "1" + NL + NL + "2" + NL + "3" + NL]);
+                yield return new TestCaseData(["# 0\n1\n\n3", true, false, "1" + NL + NL + "3" + NL]);
+                yield return new TestCaseData(["# 0\n1\n\n3", true, true, "1" + NL + NL + "3" + NL]);
+                yield return new TestCaseData(["# 0\n1\n2\n3", true, false, "1" + NL + "2" + NL + "3" + NL]);
+                yield return new TestCaseData(["# 0\n1\n2\n3", true, true, "1" + NL + NL + "2" + NL + "3" + NL]);
+                yield return new TestCaseData(["# 0\n1\n# 0\n2\n3", true, true, "1" + NL + NL + "2" + NL + "3" + NL]);
                 yield return new TestCaseData(["1\n2\n3\n4\n5\n\n7\n\n\n10", true, true, "1" + NL + NL + "2" + NL + "3" + NL + "4" + NL + "5" + NL + NL + "7" + NL + NL + NL + "10" + NL]);
                 yield return new TestCaseData(["1\n2\n3\n4\n5\n\n7\n\n\n10", false, true, "1" + NL + NL + "2" + NL + "3" + NL + "4" + NL + "5" + NL + NL + "7" + NL + NL + NL + "10" + NL]);
                 yield return new TestCaseData(["1\n2\n3\n4\n5\n\n7\n\n\n10\n", false, true, "1" + NL + NL + "2" + NL + "3" + NL + "4" + NL + "5" + NL + NL + "7" + NL + NL + NL + "10" + NL + NL]);

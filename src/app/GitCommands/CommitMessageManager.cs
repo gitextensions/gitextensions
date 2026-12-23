@@ -1,6 +1,7 @@
 ﻿using System.IO.Abstractions;
 using System.Text;
 using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
 using GitUI;
 using Microsoft.VisualStudio.Threading;
 
@@ -49,6 +50,17 @@ public interface ICommitMessageManager
     Task SetMergeOrCommitMessageAsync(string? message, CancellationToken cancellationToken = default);
 
     /// <summary>
+    ///  Gets the comment prefix configured via "core.commentString" or "core.commentChar".
+    /// </summary>
+    /// <remarks>
+    ///  Both settings are aliases in Git 2.45+ where the last one in the config wins.
+    ///  The effective settings do not tell which one comes last, so "core.commentString" takes precedence.
+    ///  "auto" lets git pick a character which does not occur in the message, which cannot be reproduced here, so it is treated as not set.
+    /// </remarks>
+    /// <returns>The configured comment prefix; <see langword="null"/> if not set or "auto".</returns>
+    string? GetConfiguredCommentString();
+
+    /// <summary>
     ///  Writes the provided commit message to .git/COMMITMESSAGE.
     ///  The message is formatted depending whether a commit template is used or whether the 2nd line must be empty.
     /// </summary>
@@ -56,8 +68,12 @@ public interface ICommitMessageManager
     /// <param name="messageType">The type of message to write out.</param>
     /// <param name="usingCommitTemplate">The indicator whether a commit template is used.</param>
     /// <param name="ensureCommitMessageSecondLineEmpty">The indicator whether empty second line is enforced.</param>
+    /// <param name="commentString">
+    ///  The comment prefix configured in git (see <see cref="GetConfiguredCommentString"/>),
+    ///  or <see langword="null"/> to use the default handling of "#".
+    /// </param>
     Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
-                                       bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default);
+                                       bool ensureCommitMessageSecondLineEmpty, string? commentString = null, CancellationToken cancellationToken = default);
 }
 
 public sealed class CommitMessageManager : ICommitMessageManager
@@ -68,37 +84,27 @@ public sealed class CommitMessageManager : ICommitMessageManager
     private static string CannotSaveAmendState => "Cannot save amend state";
     private static string CannotAccessFile => "Exception: \"{0}\" when accessing {1}";
 
-    private readonly string _amendSaveStatePath;
-
     private readonly IFileSystem _fileSystem;
     private readonly Control _owner;
 
-    // Commit messages are UTF-8 by default unless otherwise in the config file.
-    // The git manual states:
-    //  git commit and git commit-tree issues a warning if the commit log message
-    //  given to it does not look like a valid UTF-8 string, unless you
-    //  explicitly say your project uses a legacy encoding. The way to say
-    //  this is to have i18n.commitencoding in .git/config file, like this:...
-    private readonly Encoding _commitEncoding;
+    // The module (and everything derived from it) is resolved on each use, as the repository may change.
+    private readonly Func<IGitModule> _getModule;
 
     private string? _overriddenCommitMessage;
 
-    public CommitMessageManager(Control owner, string workingDirGitDir, Encoding commitEncoding, string? overriddenCommitMessage = null)
-        : this(owner, workingDirGitDir, commitEncoding, new FileSystem(), overriddenCommitMessage)
+    public CommitMessageManager(Control owner, Func<IGitModule> getModule, string? overriddenCommitMessage = null)
+        : this(owner, getModule, new FileSystem(), overriddenCommitMessage)
     {
     }
 
-    internal CommitMessageManager(Control owner, string workingDirGitDir, Encoding commitEncoding, IFileSystem fileSystem, string? overriddenCommitMessage = null)
+    internal CommitMessageManager(Control owner, Func<IGitModule> getModule, IFileSystem fileSystem, string? overriddenCommitMessage = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(workingDirGitDir);
+        ArgumentNullException.ThrowIfNull(getModule);
 
         _owner = owner;
+        _getModule = getModule;
         _fileSystem = fileSystem;
-        _commitEncoding = commitEncoding;
-        _amendSaveStatePath = GetFilePath(workingDirGitDir, "GitExtensions.amend");
-        CommitMessagePath = GetFilePath(workingDirGitDir, "COMMITMESSAGE");
-        MergeMessagePath = GetFilePath(workingDirGitDir, "MERGE_MSG");
         _overriddenCommitMessage = overriddenCommitMessage;
     }
 
@@ -108,7 +114,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         if (AppSettings.RememberAmendCommitState)
         {
-            string amendStateRawValue = await ReadFileAsync(_amendSaveStatePath, CannotReadAmendState, cancellationToken: cancellationToken);
+            string amendStateRawValue = await ReadFileAsync(AmendSaveStatePath, CannotReadAmendState, cancellationToken: cancellationToken);
             _ = bool.TryParse(amendStateRawValue, out amendState);
         }
 
@@ -121,21 +127,31 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         if (AppSettings.RememberAmendCommitState && amendState)
         {
-            await WriteFileAsync(_amendSaveStatePath, CannotSaveAmendState, true.ToString(), cancellationToken: cancellationToken);
+            await WriteFileAsync(AmendSaveStatePath, CannotSaveAmendState, true.ToString(), cancellationToken: cancellationToken);
             return;
         }
 
-        if (_fileSystem.File.Exists(_amendSaveStatePath))
+        if (_fileSystem.File.Exists(AmendSaveStatePath))
         {
-            _fileSystem.File.Delete(_amendSaveStatePath);
+            _fileSystem.File.Delete(AmendSaveStatePath);
         }
     }
 
-    public string CommitMessagePath { get; }
+    public string CommitMessagePath => GetFilePath("COMMITMESSAGE");
 
     public bool IsMergeCommit => _fileSystem.File.Exists(MergeMessagePath);
 
-    public string MergeMessagePath { get; }
+    public string MergeMessagePath => GetFilePath("MERGE_MSG");
+
+    private string AmendSaveStatePath => GetFilePath("GitExtensions.amend");
+
+    // Commit messages are UTF-8 by default unless otherwise in the config file.
+    // The git manual states:
+    //  git commit and git commit-tree issues a warning if the commit log message
+    //  given to it does not look like a valid UTF-8 string, unless you
+    //  explicitly say your project uses a legacy encoding. The way to say
+    //  this is to have i18n.commitencoding in .git/config file, like this:...
+    private Encoding CommitEncoding => _getModule().CommitEncoding;
 
     public async Task<string> GetMergeOrCommitMessageAsync(CancellationToken cancellationToken = default)
     {
@@ -144,7 +160,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
             return _overriddenCommitMessage;
         }
 
-        return await ReadFileAsync(GetMergeOrCommitMessagePath(), CannotReadCommitMessage, _commitEncoding, cancellationToken);
+        return await ReadFileAsync(GetMergeOrCommitMessagePath(), CannotReadCommitMessage, CommitEncoding, cancellationToken);
     }
 
     public async Task ResetCommitMessageAsync()
@@ -153,7 +169,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         _overriddenCommitMessage = null;
         _fileSystem.File.Delete(CommitMessagePath);
-        _fileSystem.File.Delete(_amendSaveStatePath);
+        _fileSystem.File.Delete(AmendSaveStatePath);
     }
 
     public async Task SetMergeOrCommitMessageAsync(string? message, CancellationToken cancellationToken = default)
@@ -165,22 +181,35 @@ public sealed class CommitMessageManager : ICommitMessageManager
         // do not remember commit message when they have been specified by the command line
         if (content != _overriddenCommitMessage)
         {
-            await WriteFileAsync(GetMergeOrCommitMessagePath(), CannotSaveCommitMessage, content, _commitEncoding, cancellationToken);
+            await WriteFileAsync(GetMergeOrCommitMessagePath(), CannotSaveCommitMessage, content, CommitEncoding, cancellationToken);
         }
     }
 
     public async Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType, bool usingCommitTemplate,
-                                                    bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default)
+                                                    bool ensureCommitMessageSecondLineEmpty, string? commentString = null, CancellationToken cancellationToken = default)
     {
         await TaskScheduler.Default;
 
-        string formattedCommitMessage = FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty);
+        string formattedCommitMessage = FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty, commentString);
 
         string path = messageType == CommitMessageType.Normal ? CommitMessagePath : MergeMessagePath;
-        await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, _commitEncoding, cancellationToken);
+        await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, CommitEncoding, cancellationToken);
     }
 
-    internal static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty)
+    public string? GetConfiguredCommentString()
+    {
+        // GetEffectiveSetting returns an empty string (not null) if the setting is not set
+        IGitModule module = _getModule();
+        string commentString = module.GetEffectiveSetting("core.commentstring");
+        if (string.IsNullOrWhiteSpace(commentString))
+        {
+            commentString = module.GetEffectiveSetting("core.commentchar");
+        }
+
+        return string.IsNullOrWhiteSpace(commentString) || commentString == "auto" ? null : commentString;
+    }
+
+    private static string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
     {
         if (string.IsNullOrEmpty(commitMessage))
         {
@@ -194,7 +223,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         {
             // When a committemplate is used, skip comments and do not count them as line.
             // otherwise: "#" is probably not used for comment but for issue number
-            if (usingCommitTemplate && line.StartsWith('#'))
+            if (usingCommitTemplate && IsComment(line, commentString))
             {
                 continue;
             }
@@ -210,9 +239,26 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
 
         return formattedCommitMessage.ToString();
+
+        static bool IsComment(string line, string? commentString)
+        {
+            if (commentString is not null)
+            {
+                return line.StartsWith(commentString, StringComparison.Ordinal);
+            }
+
+            // Git's default comment char, but keep issue references like "#123"
+            return line.StartsWith('#') && (line.Length == 1 || !char.IsAsciiDigit(line[1]));
+        }
     }
 
-    private string GetFilePath(string workingDirGitDir, string fileName) => _fileSystem.Path.Join(workingDirGitDir, fileName);
+    private string GetFilePath(string fileName)
+    {
+        string workingDirGitDir = _getModule().WorkingDirGitDir;
+        ArgumentNullException.ThrowIfNull(workingDirGitDir);
+
+        return _fileSystem.Path.Join(workingDirGitDir, fileName);
+    }
 
     private string GetMergeOrCommitMessagePath() => IsMergeCommit ? MergeMessagePath : CommitMessagePath;
 
@@ -258,5 +304,13 @@ public sealed class CommitMessageManager : ICommitMessageManager
             // No need to cancel the other operations in FormCommit - just let the user know that something went wrong
             MessageBoxes.Show(_owner, string.Format(CannotAccessFile, ex.Message, filePath), errorTitle, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
         }
+    }
+
+    internal TestAccessor GetTestAccessor() => new();
+
+    internal readonly struct TestAccessor
+    {
+        public string FormatCommitMessage(string commitMessage, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string? commentString = null)
+            => CommitMessageManager.FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty, commentString);
     }
 }
