@@ -187,9 +187,17 @@ HRESULT CommandRunner::Run(
     exePath.append(L"GitExtensions.exe");
 
     const std::wstring arguments = BuildArguments(definition, selection);
-    if (const HINSTANCE result = ShellExecuteW(nullptr, L"open", exePath.c_str(),
-        arguments.c_str(), nullptr, SW_SHOWNORMAL);
-        reinterpret_cast<INT_PTR>(result) <= 32)
+
+    SHELLEXECUTEINFOW info{};
+    info.cbSize = sizeof(info);
+    // The host process may end right after this call
+    info.fMask = SEE_MASK_NOASYNC;
+    info.lpVerb = L"open";
+    info.lpFile = exePath.c_str();
+    info.lpParameters = arguments.c_str();
+    info.nShow = SW_SHOWNORMAL;
+
+    if (!ShellExecuteExW(&info))
         return HRESULT_FROM_WIN32(GetLastError());
 
     return S_OK;

@@ -129,10 +129,10 @@ HRESULT ExplorerCommandBase::Invoke(
 }
 
 HRESULT ExplorerCommandBase::GetFlags(
-    EXPCMDSTATE* pFlags)
+    EXPCMDFLAGS* pFlags)
 {
     if (!pFlags) return E_POINTER;
-    *pFlags = ECS_ENABLED;
+    *pFlags = ECF_DEFAULT;
     return S_OK;
 }
 
@@ -229,8 +229,11 @@ GitExtensionsRootCommand::GitExtensionsRootCommand(
     {
         if (!config.IsEnabled(definition.Id)) continue;
 
+        CommandDefinition effective = definition;
+        effective.Flags = config.EffectiveFlags(definition.Flags);
+
         if (GitExtensionsSubCommandPtr command =
-            Make<GitExtensionsSubCommand>(definition, m_sitePathStorage))
+            Make<GitExtensionsSubCommand>(effective, m_sitePathStorage))
             m_subCommands.push_back(command);
     }
 }
@@ -277,11 +280,10 @@ const CommandDefinition& GitExtensionsRootCommand::Definition() const
 }
 
 HRESULT GitExtensionsRootCommand::GetFlags(
-    EXPCMDSTATE* pFlags)
+    EXPCMDFLAGS* pFlags)
 {
     if (!pFlags) return E_POINTER;
-    *pFlags = static_cast<EXPCMDSTATE>(
-        static_cast<int>(ECS_ENABLED) | static_cast<int>(ECF_HASSUBCOMMANDS));
+    *pFlags = ECF_HASSUBCOMMANDS;
     return S_OK;
 }
 
@@ -347,10 +349,11 @@ HRESULT CommandEnumerator::Next(
 HRESULT CommandEnumerator::Skip(
     const ULONG celt)
 {
-    m_index = std::min(m_commands.size(),
-        m_index + static_cast<size_t>(celt));
+    const size_t skipped = std::min(m_commands.size() - m_index,
+        static_cast<size_t>(celt));
+    m_index += skipped;
 
-    return m_index < m_commands.size()
+    return skipped == celt
         ? S_OK
         : S_FALSE;
 }

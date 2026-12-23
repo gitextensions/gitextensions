@@ -102,3 +102,4 @@ if (-not (Test-Path $SignToolPath)) { throw "signtool.exe not found: $SignToolPa
 
 Write-Host "Signing MSIX: $MsixPath" -ForegroundColor Cyan
 & $SignToolPath sign /fd SHA256 /f $PfxPath /p $plainPwd /v $MsixPath
+if ($LASTEXITCODE -ne 0) { throw "signtool.exe failed with exit code $LASTEXITCODE" }

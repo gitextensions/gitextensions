@@ -49,7 +49,7 @@ public:
         IBindCtx* pbc) override;
 
     IFACEMETHODIMP GetFlags(
-        EXPCMDSTATE* pFlags) override;
+        EXPCMDFLAGS* pFlags) override;
 
     IFACEMETHODIMP EnumSubCommands(
         IEnumExplorerCommand** ppEnum) override;
@@ -123,7 +123,7 @@ public:
         IBindCtx* pbc) override;
 
     IFACEMETHODIMP GetFlags(
-        EXPCMDSTATE* pFlags) override;
+        EXPCMDFLAGS* pFlags) override;
 
     IFACEMETHODIMP EnumSubCommands(
         IEnumExplorerCommand** ppEnum) override;
