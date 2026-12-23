@@ -342,7 +342,7 @@ partial class FormCheckoutBranch
         rbDontCreate.Name = "rbDontCreate";
         rbDontCreate.Size = new Size(232, 19);
         rbDontCreate.TabIndex = 4;
-        rbDontCreate.Text = "Ch&eckout the commit (in detached head)";
+        rbDontCreate.Text = "Chec&kout the commit (in detached head)";
         rbDontCreate.UseVisualStyleBackColor = true;
         // 
         // txtCustomBranchName
@@ -378,7 +378,7 @@ partial class FormCheckoutBranch
         rbCreateBranchWithCustomName.Name = "rbCreateBranchWithCustomName";
         rbCreateBranchWithCustomName.Size = new Size(232, 20);
         rbCreateBranchWithCustomName.TabIndex = 2;
-        rbCreateBranchWithCustomName.Text = "Cr&eate local branch with custom name:";
+        rbCreateBranchWithCustomName.Text = "Cre&ate local branch with custom name:";
         rbCreateBranchWithCustomName.UseVisualStyleBackColor = true;
         rbCreateBranchWithCustomName.CheckedChanged += rbCreateBranchWithCustomName_CheckedChanged;
         // 
