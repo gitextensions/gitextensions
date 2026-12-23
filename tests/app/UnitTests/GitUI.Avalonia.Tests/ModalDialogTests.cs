@@ -271,6 +271,26 @@ public sealed class ModalDialogTests
     }
 
     [AvaloniaTest]
+    public async Task Modal_dialog_should_close_the_owner_menu_before_blocking_input()
+    {
+        MenuItem tools = new() { Header = "_Tools", Items = { new MenuItem { Header = "_Settings" } } };
+        GitUI.Compat.WinFormsControls.MenuStrip menu = new() { Items = { tools } };
+        using TestForm owner = new() { Content = menu };
+        using TestForm dialog = new();
+        owner.Show();
+        Click(tools);
+        Dispatcher.UIThread.RunJobs();
+        tools.IsSubMenuOpen.Should().BeTrue();
+
+        Task<object?> closed = ModalDialog.ShowAsync<object>(dialog, owner);
+        dialog.IsVisible.Should().BeTrue();
+        tools.IsSubMenuOpen.Should().BeFalse();
+        menu.IsOpen.Should().BeFalse();
+        dialog.Close();
+        await closed;
+    }
+
+    [AvaloniaTest]
     public async Task Out_of_order_modal_close_should_keep_the_remaining_snapshot_blocked()
     {
         using TestForm owner = new();
@@ -698,7 +718,7 @@ public sealed class ModalDialogTests
         return stream.ToArray();
     }
 
-    private static void Click(Button button)
+    private static void Click(Control button)
     {
         TopLevel root = TopLevel.GetTopLevel(button)!;
         Point point = button.TranslatePoint(button.Bounds.Center - button.Bounds.Position, root)!.Value;

@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
+using Avalonia.LogicalTree;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.Compat;
@@ -39,6 +41,16 @@ internal sealed class ModalDialog : IDisposable
             {
                 if (!BlockedWindows.TryGetValue(window, out var block))
                 {
+                    // A menu command can enter a modal loop before Avalonia dismisses the popup.
+                    // Close it here, after the command has read its activation modifiers.
+                    foreach (Popup popup in window.OpenedPopups.ToArray())
+                    {
+                        if (popup.PlacementTarget is MenuItem item)
+                        {
+                            item.FindLogicalAncestorOfType<WinFormsControls.MenuStrip>()?.Close();
+                        }
+                    }
+
                     block = (new AvaloniaModalInput(window, ActivateModal), 0);
                 }
 
