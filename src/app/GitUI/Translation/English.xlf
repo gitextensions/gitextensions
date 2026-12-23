@@ -3668,7 +3668,7 @@ Are you sure?</source>
         <target />
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
+        <source>Cre&amp;ate local branch with custom name:</source>
         <target />
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -3676,7 +3676,7 @@ Are you sure?</source>
         <target />
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         <target />
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -4614,7 +4614,7 @@ Examples on branch name: "feature/ABC-4587-commitMessageRegex"
         <target />
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to '{0}'</source>
+        <source>&amp;Push tag to '{0}'</source>
         <target />
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -4638,19 +4638,19 @@ Examples on branch name: "feature/ABC-4587-commitMessageRegex"
         <target />
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
+        <source>&amp;Tag name</source>
         <target />
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
+        <source>&amp;Message</source>
         <target />
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
+        <source>&amp;Create tag at this revision</source>
         <target />
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to '{0}'</source>
+        <source>&amp;Push tag to '{0}'</source>
         <target />
       </trans-unit>
     </body>

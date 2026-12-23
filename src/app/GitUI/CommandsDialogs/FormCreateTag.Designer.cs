@@ -54,7 +54,7 @@ partial class FormCreateTag
         label1.Name = "label1";
         label1.Size = new Size(132, 28);
         label1.TabIndex = 0;
-        label1.Text = "Tag name";
+        label1.Text = "&Tag name";
         label1.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // Ok
@@ -117,7 +117,7 @@ partial class FormCreateTag
         pushTag.Name = "pushTag";
         pushTag.Size = new Size(304, 22);
         pushTag.TabIndex = 4;
-        pushTag.Text = "Push tag to \'{0}\'";
+        pushTag.Text = "&Push tag to \'{0}\'";
         pushTag.UseVisualStyleBackColor = true;
         // 
         // tagMessage
@@ -139,7 +139,7 @@ partial class FormCreateTag
         label2.Padding = new Padding(0, 2, 0, 0);
         label2.Size = new Size(132, 57);
         label2.TabIndex = 8;
-        label2.Text = "Message";
+        label2.Text = "&Message";
         // 
         // ForceTag
         // 
@@ -160,7 +160,7 @@ partial class FormCreateTag
         label3.Name = "label3";
         label3.Size = new Size(132, 23);
         label3.TabIndex = 2;
-        label3.Text = "Create tag at this revision";
+        label3.Text = "&Create tag at this revision";
         label3.TextAlign = ContentAlignment.MiddleLeft;
         // 
         // commitPickerSmallControl1
