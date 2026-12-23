@@ -80,7 +80,9 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>shlwapi.lib;runtimeobject.lib;ole32.lib;advapi32.lib;uuid.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>shlwapi.lib;runtimeobject.lib;ole32.lib;advapi32.lib;uuid.lib;msi.lib;delayimp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <!-- Only needed by the custom actions of the installer -->
+      <DelayLoadDLLs>msi.dll;%(DelayLoadDLLs)</DelayLoadDLLs>
       <ModuleDefinitionFile>GitExtensionsModernShellEx.def</ModuleDefinitionFile>
       <LinkTimeCodeGeneration Condition="'$(Configuration)'=='Release'">UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
     </Link>
@@ -100,6 +102,7 @@
     <ClCompile Include="ModernShellEx.cpp" />
     <ClCompile Include="RegistrationUtils.cpp" />
     <ClCompile Include="SelectionContext.cpp" />
+    <ClCompile Include="SetupActions.cpp" />
     <ClCompile Include="ShellMenuConfig.cpp" />
     <ClCompile Include="pch.cpp">
       <PrecompiledHeader>Create</PrecompiledHeader>

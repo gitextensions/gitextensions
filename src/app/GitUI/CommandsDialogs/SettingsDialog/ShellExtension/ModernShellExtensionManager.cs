@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using GitCommands;
 
@@ -73,6 +74,24 @@ public static class ModernShellExtensionManager
 
         int hr = RegisterExtension(packageUri, externalLocationUri);
         ThrowIfFailed(hr, "Package registration");
+    }
+
+    /// <summary>
+    ///  Tries to register the modern shell extension.
+    /// </summary>
+    /// <returns><see langword="false"/> if the legacy shell extension needs to be used instead.</returns>
+    public static bool TryRegister()
+    {
+        try
+        {
+            Register();
+            return IsRegistered();
+        }
+        catch (Exception ex)
+        {
+            Trace.WriteLine(ex);
+            return false;
+        }
     }
 
     public static void Unregister()

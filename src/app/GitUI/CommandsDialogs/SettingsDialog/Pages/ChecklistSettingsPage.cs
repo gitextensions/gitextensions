@@ -244,8 +244,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
             return;
         }
 
-        ModernShellExtensionManager.Register();
-        if (!ModernShellExtensionManager.IsRegistered())
+        if (!ModernShellExtensionManager.TryRegister())
         {
             ShellExtensionManager.Register();
         }
@@ -569,15 +568,13 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
 
         ShellExtensionsRegistered.Visible = true;
 
-        bool isModern = ModernShellExtensionManager.IsSupported;
+        // The legacy shell extension serves as fallback for the modern one
+        bool isModern = ModernShellExtensionManager.IsSupported && ModernShellExtensionManager.FilesExist();
 
-        bool isRegistered = isModern
-            ? ModernShellExtensionManager.IsRegistered()
-            : ShellExtensionManager.IsRegistered();
+        bool isRegistered = (isModern && ModernShellExtensionManager.IsRegistered())
+            || ShellExtensionManager.IsRegistered();
 
-        bool filesExist = isModern
-            ? ModernShellExtensionManager.FilesExist()
-            : ShellExtensionManager.FilesExist();
+        bool filesExist = isModern || ShellExtensionManager.FilesExist();
 
         string extensionName = isModern
             ? ModernShellExtensionManager.GitExtensionsShellExDllName

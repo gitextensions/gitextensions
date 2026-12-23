@@ -155,8 +155,7 @@ The Windows 11 context menu does not support entries at top level.");
     /// </remarks>
     private void RegisterButton_Click(object sender, EventArgs e)
     {
-        ModernShellExtensionManager.Register();
-        if (!ModernShellExtensionManager.IsRegistered())
+        if (!ModernShellExtensionManager.TryRegister())
         {
             ShellExtensionManager.Register();
         }

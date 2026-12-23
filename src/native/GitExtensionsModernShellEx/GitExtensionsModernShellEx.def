@@ -7,3 +7,6 @@ EXPORTS
     RegisterExtension
     UnregisterExtension
     GetLastRegistrationError
+    ProvisionForAllUsers
+    RegisterForCurrentUser
+    DeprovisionForAllUsers
