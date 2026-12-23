@@ -34,46 +34,22 @@ public static class CredentialHelperApplication
         try
         {
             bool mayUnlock = Environment.GetEnvironmentVariable(GitProcessEnvironment.MayUnlockKeyring) != "0";
-            GitCredential? pending = null;
-            if (confirmFallback is not null && action == "store")
+            if (confirmFallback is not null && action == "store" && !AppPlatform.IsFlatpak)
             {
-                pending = GitCredentialProtocol.Read(Console.In);
-                if (!mayUnlock || pending is not { CanLookUp: true, CanStore: true } || !AppPlatform.IsFlatpak)
-                {
-                    return 0;
-                }
-
-                // Git approves again after a successful read. Avoid rewriting an unchanged entry
-                // and release the transaction lock before waiting for the user.
-                using (AcquireFileLock())
-                using (LibSecretCredentialStore existing = new())
-                {
-                    if (existing.Get(pending, mayUnlock).Contains(pending))
-                    {
-                        return 0;
-                    }
-                }
-
-                if (!confirmFallback())
-                {
-                    return 0;
-                }
-            }
-
-            using FileStream? exclusive = AppPlatform.IsFlatpak || Environment.GetEnvironmentVariable("SECRET_BACKEND") == "file"
-                ? AcquireFileLock()
-                : null;
-
-            if (AppPlatform.IsFlatpak)
-            {
-                RemoveLegacyStore();
+                return 0;
             }
 
             using LibSecretCredentialStore store = new();
             CredentialService service = new(store);
-            return pending is null
-                ? service.Run(action, Console.In, Console.Out, mayUnlock)
-                : service.Run(action, pending, Console.Out, mayUnlock);
+            if (confirmFallback is not null && action is ("get" or "store" or "erase"))
+            {
+                return service.RunFallback(action, Console.In, Console.Out, mayUnlock, confirmFallback, BeginTransaction);
+            }
+
+            using (BeginTransaction())
+            {
+                return service.Run(action, Console.In, Console.Out, mayUnlock);
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -102,6 +78,29 @@ public static class CredentialHelperApplication
             .CreateStartInfo([CredentialService.Command, action]);
         HostQueryResult result = await HostProcess.QueryAsync(request, CancellationToken.None).ConfigureAwait(false);
         return result.ExitCode;
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static FileStream? BeginTransaction()
+    {
+        FileStream? exclusive = AppPlatform.IsFlatpak || Environment.GetEnvironmentVariable("SECRET_BACKEND") == "file"
+            ? AcquireFileLock()
+            : null;
+
+        try
+        {
+            if (AppPlatform.IsFlatpak)
+            {
+                RemoveLegacyStore();
+            }
+
+            return exclusive;
+        }
+        catch
+        {
+            exclusive?.Dispose();
+            throw;
+        }
     }
 
     [SupportedOSPlatform("linux")]
