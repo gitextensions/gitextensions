@@ -36,6 +36,14 @@ The Windows 11 context menu does not support entries at top level.");
         UpdateMenuHelp();
     }
 
+    public override void OnPageShown()
+    {
+        base.OnPageShown();
+
+        // The extension may have been (un)registered elsewhere in the meantime, e.g. by the checklist page
+        UpdateRegistrationStatus();
+    }
+
     protected override void SettingsToPage()
     {
         _isLoading = true;
