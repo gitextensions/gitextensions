@@ -3,8 +3,8 @@
 
 #include "pch.h"
 
-#include <msi.h>
-#include <msiquery.h>
+#include <Msi.h>
+#include <MsiQuery.h>
 #include <thread>
 
 #include <winrt/base.h>
@@ -35,9 +35,9 @@ namespace
     // Deferred actions can only read the property "CustomActionData"
     std::wstring GetCustomActionData(const MSIHANDLE install)
     {
-        wchar_t empty[1]{};
+        std::array<wchar_t, 1> empty{};
         DWORD length = 0;
-        if (MsiGetPropertyW(install, L"CustomActionData", empty, &length) != ERROR_MORE_DATA)
+        if (MsiGetPropertyW(install, L"CustomActionData", empty.data(), &length) != ERROR_MORE_DATA)
             return {};
 
         std::wstring value(++length, L'\0');
@@ -51,7 +51,7 @@ namespace
     std::wstring ToFileUri(const std::wstring& path)
     {
         std::array<wchar_t, 2084> uri{};
-        DWORD length = static_cast<DWORD>(uri.size());
+        auto length = static_cast<DWORD>(uri.size());
         winrt::check_hresult(UrlCreateFromPathW(path.c_str(), uri.data(), &length, 0));
         return uri.data();
     }
@@ -61,7 +61,7 @@ namespace
     UINT Run(const MSIHANDLE install, Action action)
     {
         UINT result = ERROR_INSTALL_FAILURE;
-        std::thread worker([&]
+        std::thread worker([install, &action, &result]
         {
             try
             {
@@ -74,9 +74,9 @@ namespace
                 Log(install, std::format(L"{} (0x{:08X})",
                     std::wstring_view(e.message()), static_cast<unsigned int>(e.code())));
             }
-            catch (...)
+            catch (const std::exception& e)
             {
-                Log(install, L"unknown error");
+                Log(install, std::wstring(winrt::to_hstring(e.what())));
             }
         });
         worker.join();
@@ -88,7 +88,7 @@ namespace
 extern "C" UINT __stdcall ProvisionForAllUsers(const MSIHANDLE install)
 {
     const std::wstring installDir = GetCustomActionData(install);
-    return Run(install, [&]
+    return Run(install, [install, &installDir]
     {
         const PackageManager packageManager;
         const StagePackageOptions options;
@@ -114,7 +114,7 @@ extern "C" UINT __stdcall ProvisionForAllUsers(const MSIHANDLE install)
 extern "C" UINT __stdcall RegisterForCurrentUser(const MSIHANDLE install)
 {
     const std::wstring installDir = GetCustomActionData(install);
-    return Run(install, [&]
+    return Run(install, [install, &installDir]
     {
         const HRESULT result = RegisterExtension(
             ToFileUri(installDir + PackageFileName).c_str(), ToFileUri(installDir).c_str());
@@ -131,7 +131,7 @@ extern "C" UINT __stdcall RegisterForCurrentUser(const MSIHANDLE install)
 // Elevated: removes the package for all users
 extern "C" UINT __stdcall DeprovisionForAllUsers(const MSIHANDLE install)
 {
-    return Run(install, [&]
+    return Run(install, [install]
     {
         const PackageManager packageManager;
         try
