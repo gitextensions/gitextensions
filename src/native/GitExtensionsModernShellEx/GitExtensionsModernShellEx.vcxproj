@@ -162,7 +162,7 @@
     <Message Text="Packing MSIX to $(ModernPackagePath)" Importance="High" />
     <Exec Command="&quot;$(MakeAppxExe)&quot; pack /d &quot;$(ModernLayoutDir)&quot; /p &quot;$(ModernPackagePath)&quot; /nv /v /o" />
   </Target>
-  <Target Name="SignMsixWithDevCert" AfterTargets="CreateMsixPackage" Condition="'$(ContinuousIntegrationBuild)'!='true'">
+  <Target Name="SignMsixWithDevCert" AfterTargets="CreateMsixPackage" Condition="'$(ContinuousIntegrationBuild)'!='true' And '$(CI)'!='true'">
     <Message Text="Dev-signing MSIX (no CI build detected)" Importance="High" />
     <Exec Command="powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File &quot;$(MsixDevSigningScript)&quot; -MsixPath &quot;$(ModernPackagePath)&quot; -ManifestPath &quot;$(ModernLayoutDir)\AppxManifest.xml&quot; -PfxPath &quot;$(DevPfxPath)&quot; -SignToolPath &quot;$(SignToolExe)&quot;" />
   </Target>
