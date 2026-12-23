@@ -252,3 +252,4 @@ YYYY/MM/DD, github id, Full name, email
 2026/12/12, Greg-Smulko, Greg Smulko, greg(dot)smulko+gitext[at]gmail
 2026/12/15, csitte, Christian Sitte, support(at)diffoniq.com
 2026/12/21, FarazGolshahii, Faraz Golshahi, faraz.golshahi8151@gmail.com
+2026/12/23, jmg2k, Jonas Guss, 44924601+jmg2k@users.noreply.github.com
