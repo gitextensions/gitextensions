@@ -50,20 +50,6 @@ public:
     }
 };
 
-namespace
-{
-    [[nodiscard]] [[maybe_unused]] BOOL APIENTRY DllMain(
-        [[maybe_unused]] const HMODULE hModule,
-        DWORD const ulReasonForCall,
-        [[maybe_unused]] LPVOID lpReserved)
-    {
-        if (ulReasonForCall == DLL_PROCESS_ATTACH)
-            DisableThreadLibraryCalls(hModule);
-
-        return TRUE;
-    }
-}
-
 STDAPI DllCanUnloadNow()
 {
     return Microsoft::WRL::Module<Microsoft::WRL::InProc>::GetModule().GetObjectCount() == 0
