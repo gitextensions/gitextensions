@@ -19,6 +19,8 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
 
     public IReadOnlyList<IGitRef>? ExistingBranches { get; set; }
 
+    public IReadOnlyList<IGitRef>? RemoteBranches { get; set; }
+
     public FormCreateWorktree(IGitUICommands commands, string? path)
         : base(commands, enablePositionRestore: false)
     {
@@ -45,16 +47,17 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
         {
             string selectedBranch = UICommands.Module.GetSelectedBranch();
             ExistingBranches = Module.GetRefs(RefsFilter.Heads);
+            RemoteBranches = Module.GetRefs(RefsFilter.Remotes);
             cbxBranches.Text = TranslatedStrings.LoadingData;
             ThreadHelper.FileAndForget(async () =>
             {
                 await _branchesLoader.LoadAsync(
-                    () => ExistingBranches.Where(r => r.Name != selectedBranch).ToList(),
+                    () => GetCheckoutableBranches(ExistingBranches, RemoteBranches, selectedBranch),
                     list =>
                     {
                         cbxBranches.Text = string.Empty;
                         cbxBranches.DataSource = list;
-                        cbxBranches.DisplayMember = nameof(IGitRef.LocalName);
+                        cbxBranches.DisplayMember = nameof(IGitRef.Name);
                     });
 
                 await this.SwitchToMainThreadAsync();
@@ -73,6 +76,47 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
 
             return Task.CompletedTask;
         }
+    }
+
+    /// <summary>
+    ///  Combines local and remote branches for the checkout list. Local branches come
+    ///  first, excluding the branch already checked out in this worktree (git refuses
+    ///  to check out a branch in a second worktree), followed by remote branches,
+    ///  which git resolves to a new tracking branch on checkout. Remote branches whose
+    ///  tracking name already exists as a local branch are excluded, as checking them
+    ///  out would fail.
+    /// </summary>
+    private static IReadOnlyList<IGitRef> GetCheckoutableBranches(
+        IReadOnlyList<IGitRef> localBranches,
+        IReadOnlyList<IGitRef> remoteBranches,
+        string selectedBranch)
+    {
+        List<IGitRef> branches = [];
+        branches.AddRange(localBranches.Where(b => b.Name != selectedBranch));
+
+        // Exclude remote branches whose local (tracking) name already exists as a local
+        // branch; checking them out would fail, as git cannot create a branch that
+        // already exists. Also exclude the synthetic "<remote>/HEAD" symbolic refs.
+        branches.AddRange(remoteBranches.Where(r => r.LocalName != "HEAD"
+            && !localBranches.Any(l => l.Name == r.LocalName)));
+        return branches;
+    }
+
+    /// <summary>
+    ///  Builds the <c>git worktree add</c> start-point arguments for an existing branch.
+    ///  A remote-qualified commit-ish (e.g. <c>origin/feature</c>) would yield a detached
+    ///  worktree, so remote branches get a new local tracking branch instead.
+    /// </summary>
+    private static string? GetCheckoutOption(IGitRef? gitRef)
+    {
+        if (gitRef is null)
+        {
+            return null;
+        }
+
+        return gitRef.IsRemote
+            ? $"--track -b {gitRef.LocalName.Quote()} {gitRef.Name.Quote()}"
+            : gitRef.Name.Quote();
     }
 
     protected override void Dispose(bool disposing)
@@ -130,11 +174,11 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
         string? newBranchOption =
             rbCreateNewBranch.Checked
             ? $"-b {txtNewBranchName.Text}"
-            : (cbxBranches.SelectedItem as GitRef)?.Name;
+            : GetCheckoutOption(cbxBranches.SelectedItem as IGitRef);
         DialogResult = UICommands.StartGitCommandProcessDialog(this, CreateWorktreeCommand(Module, relativePath, newBranchOption!)) ? DialogResult.OK : DialogResult.None;
     }
 
-    private GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption)
+    private static GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption)
     {
         // https://git-scm.com/docs/git-worktree
 
@@ -225,12 +269,25 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
 
         void UpdateWorktreePath()
         {
+            // LocalName keeps the directory suffix short for remote branches
+            // (e.g. origin/feature -> feature) while staying identical for local ones.
             string branchNameNormalized = NormalizeBranchName(rbCheckoutExistingBranch.Checked
-                ? ((IGitRef?)cbxBranches.SelectedItem)?.Name ?? string.Empty
+                ? (cbxBranches.SelectedItem as IGitRef)?.LocalName ?? string.Empty
                 : txtNewBranchName.Text);
             txtWorktreeDirectory.Text = $"{_initialDirectoryPath}_{branchNameNormalized}";
         }
 
         string NormalizeBranchName(string branchName) => string.Join("_", branchName.Split(_invalidCharsInPath, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.');
+    }
+
+    internal static TestAccessor GetTestAccessor() => new();
+
+    internal readonly struct TestAccessor
+    {
+        public IReadOnlyList<IGitRef> GetCheckoutableBranches(IReadOnlyList<IGitRef> localBranches, IReadOnlyList<IGitRef> remoteBranches, string selectedBranch) => FormCreateWorktree.GetCheckoutableBranches(localBranches, remoteBranches, selectedBranch);
+
+        public string? GetCheckoutOption(IGitRef? gitRef) => FormCreateWorktree.GetCheckoutOption(gitRef);
+
+        public GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption) => FormCreateWorktree.CreateWorktreeCommand(module, relativePath, newBranchOption);
     }
 }
