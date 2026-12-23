@@ -63,7 +63,7 @@ namespace
             const auto packageInfo = reinterpret_cast<PACKAGE_INFO*>(buffer.data());
             if (count == 0 || packageInfo->path == nullptr) return {};
 
-            // Potential throw: std::bad_alloc (string construction)
+            // Constructing the string may run out of memory
             return { packageInfo->path };
         }
         catch (...)

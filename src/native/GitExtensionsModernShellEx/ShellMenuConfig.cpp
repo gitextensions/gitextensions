@@ -15,9 +15,9 @@ ShellMenuConfig ShellMenuConfig::Load()
     ShellMenuConfig config;
 
     std::array<wchar_t, 64> value{};
-    DWORD size = sizeof(value);
-    if (RegGetValueW(HKEY_CURRENT_USER, RegKeyGitExtensions, RegValueMenuItems,
-        RRF_RT_REG_SZ, nullptr, value.data(), &size) == ERROR_SUCCESS)
+    if (DWORD size = sizeof(value);
+        RegGetValueW(HKEY_CURRENT_USER, RegKeyGitExtensions, RegValueMenuItems,
+            RRF_RT_REG_SZ, nullptr, value.data(), &size) == ERROR_SUCCESS)
         config.m_menuItems = value.data();
 
     return config;

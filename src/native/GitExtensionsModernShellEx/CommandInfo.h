@@ -25,7 +25,7 @@ enum class GitExCommand : std::uint8_t
     ViewDiff,
 };
 
-enum class CommandFlags : uint8_t
+enum class CommandFlags : std::uint32_t
 {
     None = 0,
     RequiresGit = 1u << 0,
@@ -48,7 +48,8 @@ constexpr CommandFlags& operator|=(
     CommandFlags& a,
     const CommandFlags b)
 {
-    return a = a | b;
+    a = a | b;
+    return a;
 }
 
 constexpr bool HasFlag(

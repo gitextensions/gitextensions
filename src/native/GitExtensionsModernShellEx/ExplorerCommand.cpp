@@ -326,8 +326,9 @@ HRESULT CommandEnumerator::Next(
     ULONG fetched = 0;
     while (fetched < celt && m_index < m_commands.size())
     {
-        m_index++;
-        if (const auto& command = m_commands[m_index])
+        const auto& command = m_commands[m_index];
+        ++m_index;
+        if (command)
         {
             command->AddRef();
             pUICommand[fetched] = command.Get();

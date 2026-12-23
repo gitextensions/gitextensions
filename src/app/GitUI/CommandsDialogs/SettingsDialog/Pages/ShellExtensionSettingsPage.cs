@@ -1,4 +1,5 @@
-﻿using GitCommands;
+﻿using System.Text;
+using GitCommands;
 using GitCommands.Utils;
 using GitUI.CommandsDialogs.SettingsDialog.ShellExtension;
 using ResourceManager;
@@ -65,7 +66,7 @@ The Windows 11 context menu does not support entries at top level.");
 
     protected override void PageToSettings()
     {
-        string l_CascadeShellMenuItems = "";
+        StringBuilder cascadeShellMenuItems = new();
 
         for (int i = 0; i < _NO_TRANSLATE_chlMenuEntries.Items.Count; i++)
         {
@@ -74,18 +75,18 @@ The Windows 11 context menu does not support entries at top level.");
                 case CheckState.Indeterminate:
                     // Keep a stored top level choice for the classic context menu
                     bool keepTopLevel = _isModernExtension && AppSettings.CascadeShellMenuItems.ElementAtOrDefault(i) == Checked_InMenu;
-                    l_CascadeShellMenuItems += keepTopLevel ? Checked_InMenu : Indeterminate_InSubMenu;
+                    cascadeShellMenuItems.Append(keepTopLevel ? Checked_InMenu : Indeterminate_InSubMenu);
                     break;
                 case CheckState.Checked:
-                    l_CascadeShellMenuItems += Checked_InMenu;
+                    cascadeShellMenuItems.Append(Checked_InMenu);
                     break;
                 case CheckState.Unchecked:
-                    l_CascadeShellMenuItems += Unchecked_NotInMenu;
+                    cascadeShellMenuItems.Append(Unchecked_NotInMenu);
                     break;
             }
         }
 
-        AppSettings.CascadeShellMenuItems = l_CascadeShellMenuItems;
+        AppSettings.CascadeShellMenuItems = cascadeShellMenuItems.ToString();
         AppSettings.AlwaysShowAllCommands = cbAlwaysShowAllCommands.Checked;
 
         base.PageToSettings();
