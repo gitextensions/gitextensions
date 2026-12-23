@@ -18,6 +18,7 @@ public static partial class AppSettings
     private static readonly SettingsPath LogSettingsPath = new AppSettingsPath("Log");
     private static readonly SettingsPath RecentRepositoriesSettingsPath = new AppSettingsPath("RecentRepositories");
     private static readonly SettingsPath RepoObjectsTreeSettingsPath = new AppSettingsPath("RepoObjectsTree");
+    private static readonly SettingsPath ToolbarSettingsPath = new AppSettingsPath("Toolbar");
 
     // level 2 AppearanceSettingsPath
     private static readonly SettingsPath FileStatusSettingsPath = new AppSettingsPath(AppearanceSettingsPath, "FileStatus");
