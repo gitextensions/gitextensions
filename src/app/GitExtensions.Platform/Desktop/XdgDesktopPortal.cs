@@ -54,6 +54,24 @@ public sealed class XdgDesktopPortal : IXdgDesktopPortal
         }
     }
 
+    internal static async Task<bool> HasSecretPortalAsync()
+    {
+        try
+        {
+            using DBusConnection connection = await ConnectAsync();
+            MessageWriter writer = connection.GetMessageWriter();
+            writer.WriteMethodCallHeader(Destination, DesktopPath, "org.freedesktop.DBus.Properties", "Get", "ss");
+            writer.WriteString("org.freedesktop.portal.Secret");
+            writer.WriteString("version");
+            await connection.CallMethodAsync(writer.CreateMessage()).WaitAsync(RequestTimeout);
+            return true;
+        }
+        catch (Exception error) when (error is DBusExceptionBase or TimeoutException or IOException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
     internal static async Task<Dictionary<string, Dictionary<string, VariantValue>>> ReadSettingsAsync(string[] namespaces)
     {
         using DBusConnection connection = await ConnectAsync();

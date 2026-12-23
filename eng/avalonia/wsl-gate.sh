@@ -261,6 +261,7 @@ run_flatpak_routes()
     )
     if [[ ${3:-} == smoke ]]; then selectors=(); fi
     selectors+=(FormProcess_should_honor_the_Flatpak_terminal_setting
+        Flatpak_checklist_should_accept_bundled_Git_without_an_override
         PowerShell_script_should_use_the_selected_transport GitUICommands_should_uninstall_only_its_own_configured_editor
         Gource_plugin_should_reject_invalid_repository_and_reset_missing_settings_only_when_confirmed
         Flatpak_script_routes_should StartShell_should_apply_the_Flatpak_shell_setting Find_large_files_form_should_generate_native_history_rewrite_scripts)

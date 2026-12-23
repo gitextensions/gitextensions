@@ -722,8 +722,19 @@ public sealed class P61SettingsPagesTests
                     ?? throw new InvalidOperationException($"The native-layout control '{name}' was not created.");
                 Avalonia.Point origin = Avalonia.VisualExtensions.TranslatePoint(control, default, view)
                     ?? throw new InvalidOperationException($"The native-layout control '{name}' is detached from its page.");
+                Avalonia.Rect expected = expectedBounds;
+                if (view is FormChooseTranslation && control is TextBlock caption)
+                {
+                    // Both Designer labels are AutoSize. Retain their 96-DPI widths as minima and
+                    // require exactly the measured width when the platform font needs more space.
+                    caption.MinWidth.Should().Be(expectedBounds.Width);
+                    caption.Width.Should().Be(double.NaN);
+                    caption.Measure(Avalonia.Size.Infinity);
+                    expected = expectedBounds.WithWidth(caption.DesiredSize.Width);
+                }
+
                 new Avalonia.Rect(origin, control.Bounds.Size).Should().Be(
-                    expectedBounds,
+                    expected,
                     $"{name} must retain the WinForms 96-DPI Designer bounds");
             }
         }

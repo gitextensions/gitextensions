@@ -580,6 +580,7 @@
           "verifiedOn": "2026-12-18",
           "commit": "28db9a883590c1aa38dbc24239c65f47a6279da1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json",
             "eng/avalonia/parity-evidence/P7.3/tests/windows/plugin-discovery-tests.trx",
             "eng/avalonia/parity-evidence/P7.3/tests/linux/plugin-discovery-tests.trx",
@@ -644,6 +645,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261229/platform-routes.json",
             "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
           ],
@@ -8130,6 +8132,7 @@
           "verifiedOn": "2026-12-15",
           "commit": "7551f224412c25f16ddf20f7a91461e4174ca7a0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261226/W4-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-182352-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-183657-edit/receipt.json",
@@ -8147,6 +8150,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/Avalonia/dialog.png",
@@ -9097,6 +9101,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormCommit/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormCommit/Avalonia/dialog.png",
@@ -11838,6 +11843,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "a765ce825492db3391f2e73842c6cea3879ffae5",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormMergeBranch/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormMergeBranch/Avalonia/dialog.png",
@@ -25727,6 +25733,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "c707644f3142b4fa98dd03e5caabe3ea70320c02",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-paired-review.csv",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-replay/96-light/WinForms/settings-git-extensions-ssh.png",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-replay/96-light/Avalonia/settings-git-extensions-ssh.png",
@@ -35940,6 +35947,7 @@
           "verifiedOn": "2026-12-15",
           "commit": "ee31427ef496fff1f0db92de4a39d22193d4f131",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261226/W10-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-192827-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.HelperDialogs.FormProcess.functional-findings.json"
@@ -35997,6 +36005,7 @@
           "verifiedOn": "2026-12-21",
           "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/gates/20261213-223432-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261214-042548-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
@@ -44668,6 +44677,7 @@
           "verifiedOn": "2026-12-15",
           "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.ScriptsEngine.PowerShellHelper.functional-findings.json"
@@ -44714,6 +44724,7 @@
           "verifiedOn": "2026-12-21",
           "commit": "f3e909ca4b568c7f21595db5afd94e22978d30a6",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261228/platform-proof.json",
             "eng/avalonia/parity-evidence/gates/20261221-110114-edit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261221-110537-edit/receipt.json",
@@ -45186,6 +45197,7 @@
           "verifiedOn": "2026-08-05",
           "commit": "f917227f4b83f79b39922fcfa8fb0770f94ab79d",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/P5.2/final/inventory/functional-findings.json"
           ],
           "platforms": [],
@@ -45227,6 +45239,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
           ],
           "platforms": [
@@ -54257,6 +54270,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormMergeBranch/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final-corrections/96-light/FormMergeBranch/Avalonia/dialog.png",
@@ -60346,6 +60360,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/Avalonia/dialog.png",
@@ -72733,6 +72748,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261228/paired-review.json"
           ],
           "platforms": [

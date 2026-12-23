@@ -182,6 +182,9 @@ flatpak remote-add --user --if-not-exists flathub \
 cached_builder_arguments=()
 if [[ -n "${GITEXTENSIONS_FLATPAK_SOURCE_CACHE:-}" ]]; then
     cp -a --reflink=auto -- "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/git" "$state_root/"
+    if [[ -d "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/downloads" ]]; then
+        cp -a --reflink=auto -- "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/downloads" "$state_root/"
+    fi
     if [[ -d "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/cache" ]]; then
         cp -a --reflink=auto -- "$GITEXTENSIONS_FLATPAK_SOURCE_CACHE/cache" "$state_root/"
     fi

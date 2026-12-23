@@ -1019,12 +1019,19 @@ public sealed class FormCommitTests
                 new GridLength(2),
                 new GridLength(23),
                 new GridLength(6),
-                new GridLength(70),
+                GridLength.Auto,
                 new GridLength(1, GridUnitType.Star),
-                new GridLength(56),
+                GridLength.Auto,
                 new GridLength(6),
                 new GridLength(23),
                 new GridLength(2));
+            foreach ((string name, double width) in new[] { ("toolUnstageItem", 70d), ("toolStageItem", 56d) })
+            {
+                Button item = form.FindControl<Button>(name)!;
+                item.MinWidth.Should().Be(width);
+                item.Bounds.Width.Should().Be(Math.Max(width, item.DesiredSize.Width));
+            }
+
             Grid.GetColumn(form.FindControl<Button>("toolUnstageAllItem")!).Should().Be(1);
             Grid.GetColumn(form.FindControl<Button>("toolUnstageItem")!).Should().Be(3);
             Grid.GetColumn(form.FindControl<Button>("toolStageItem")!).Should().Be(5);
@@ -1089,6 +1096,11 @@ public sealed class FormCommitTests
             new[] { "Commit", "CommitAndPush", "StashStaged", "btnResetAllChanges", "btnResetUnstagedChanges" }
                 .Select(name => form.FindControl<Button>(name)!.Width)
                 .Should().OnlyContain(width => width == 171);
+            Button reset = form.FindControl<Button>("btnResetUnstagedChanges")!;
+            Image icon = reset.GetVisualDescendants().OfType<Image>().Single();
+            AccessText caption = reset.GetVisualDescendants().OfType<AccessText>().Single();
+            caption.Bounds.Left.Should().BeGreaterThan(icon.Bounds.Right);
+            caption.Bounds.Right.Should().BeLessThanOrEqualTo(reset.Bounds.Width);
             form.FindControl<Button>("ResetSoft")!.Width.Should().Be(159);
             ToolTip.GetTip(form.FindControl<Button>("ResetSoft")!).Should().Be(
                 "Perform a soft reset to the previous commit; leaves working directory and index untouched");

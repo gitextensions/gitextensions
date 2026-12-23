@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using GitExtensions.Platform.Desktop;
 using GitExtensions.Platform.Native;
 using Microsoft.Win32.SafeHandles;
 
@@ -184,15 +185,52 @@ public sealed class LibSecretCredentialStore : ICredentialStore, IDisposable
             return CredentialStoreStatus.LibraryUnavailable;
         }
 
+        // Opening the Flatpak backend itself calls RetrieveSecret, even for a metadata-only search.
+        if (AppPlatform.IsFlatpak)
+        {
+#pragma warning disable VSTHRD002 // The synchronous helper runs on its own process main thread.
+            return XdgDesktopPortal.HasSecretPortalAsync().GetAwaiter().GetResult()
+                ? CredentialStoreStatus.Available
+                : CredentialStoreStatus.KeyringUnavailable;
+#pragma warning restore VSTHRD002
+        }
+
         try
         {
             using AttributeTable filter = new(new Dictionary<string, string> { [Marker] = MarkerValue });
-            using ItemList matches = Search(_schema.DangerousGetHandle(), filter.Handle, mayUnlock: false);
+            using ItemList matches = Search(_schema.DangerousGetHandle(), filter.Handle, mayUnlock: false, loadSecrets: false);
             return CredentialStoreStatus.Available;
         }
         catch (KeyringUnavailableException)
         {
             return CredentialStoreStatus.KeyringUnavailable;
+        }
+    }
+
+    internal static async Task<bool> HasSandboxCredentialsAsync()
+    {
+        string data = Environment.GetEnvironmentVariable("XDG_DATA_HOME")
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+        return await HasMarkedItemsAsync(Path.Combine(data, "keyrings", "default.keyring")).ConfigureAwait(false);
+    }
+
+    private static async Task<bool> HasMarkedItemsAsync(string path)
+    {
+        // libsecret's file backend keeps attribute names in clear text. Only look for our
+        // marker name, never open the backend or infer occupancy from a version-specific file size.
+        try
+        {
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            byte[] file = await File.ReadAllBytesAsync(path).ConfigureAwait(false);
+            return file.AsSpan().IndexOf(Encoding.UTF8.GetBytes(Marker + "\0")) >= 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
     }
 
@@ -336,14 +374,19 @@ public sealed class LibSecretCredentialStore : ICredentialStore, IDisposable
         }
     }
 
-    private static ItemList Search(nint schema, nint filter, bool mayUnlock)
+    private static ItemList Search(nint schema, nint filter, bool mayUnlock, bool loadSecrets = true)
     {
         if (LibSecret.GetTableSize(filter) == 0)
         {
             throw new ArgumentException("Credential search needs a non-empty filter.", nameof(filter));
         }
 
-        LibSecret.SearchFlags flags = LibSecret.SearchFlags.All | LibSecret.SearchFlags.LoadSecrets;
+        LibSecret.SearchFlags flags = LibSecret.SearchFlags.All;
+        if (loadSecrets)
+        {
+            flags |= LibSecret.SearchFlags.LoadSecrets;
+        }
+
         if (mayUnlock)
         {
             flags |= LibSecret.SearchFlags.Unlock;
@@ -370,6 +413,8 @@ public sealed class LibSecretCredentialStore : ICredentialStore, IDisposable
 
     internal static class TestAccessor
     {
+        internal static Task<bool> HasMarkedItemsAsync(string path) => LibSecretCredentialStore.HasMarkedItemsAsync(path);
+
         internal static LibSecretCredentialStore CreateWithLibrary(string library) => new(library);
 
         internal static bool ClearEmptyFilter()

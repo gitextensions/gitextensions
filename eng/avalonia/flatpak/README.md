@@ -2,7 +2,7 @@
 
 `com.github.gitextensions.GitExtensions.Avalonia.json` is the release-shaped candidate used
 for confined development verification. It packages the self-contained application, Git
-2.51.0, OpenSSH 10.0p2, the desktop entry, AppStream metainfo, icon, application themes, and
+2.56.1, OpenSSH 10.0p2, the desktop entry, AppStream metainfo, icon, application themes, and
 the Freedesktop 25.08 runtime. The application uses Wayland and receives network, GPU,
 SSH-agent, `--filesystem=host` access, and host-command permission
 (`--talk-name=org.freedesktop.Flatpak`). It receives the X11 display only on a desktop without

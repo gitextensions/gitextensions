@@ -176,16 +176,53 @@ public sealed class ProcessDialogTests
             string spawn = Path.Join(root, "spawn");
             string pwsh = Path.Join(root, "pwsh");
             await File.WriteAllTextAsync(spawn, "#!/bin/sh\nwhile test \"${1#--}\" != \"$1\"; do shift; done\nexport GE_SCRIPT_TEST=host\nexec \"$@\"\n");
-            await File.WriteAllTextAsync(pwsh, "#!/bin/sh\nprintf '%s\\n' \"${GE_SCRIPT_TEST:-local}\" \"$@\" > tmp && mv tmp result\n");
+            await File.WriteAllTextAsync(pwsh, "#!/bin/sh\nprintf '%s\\n' \"${GE_SCRIPT_TEST:-local}\" \"$@\" > tmp && mv tmp result\necho foreground-output\n");
             File.SetUnixFileMode(spawn, UnixFileMode.UserRead | UnixFileMode.UserExecute);
             File.SetUnixFileMode(pwsh, UnixFileMode.UserRead | UnixFileMode.UserExecute);
             Environment.SetEnvironmentVariable("PATH", root + Path.PathSeparator + previous["PATH"]);
             Environment.SetEnvironmentVariable("GITEXTENSIONS_FLATPAK_SPAWN", spawn);
-            PowerShellHelper.RunPowerShell("Write-Output", "two words", root, runInBackground: true);
+            using InitializedTestForm owner = new();
+            owner.Show();
+            GitUICommands commands = CreateCommands(root);
+            ScriptInfo script = new() { Name = "PowerShell", IsPowerShell = true, Command = "Write-Output", Arguments = "two words", RunInBackground = true };
+            ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
             string result = Path.Join(root, "result");
             await WaitForCommandDialogAsync(() => File.Exists(result));
             File.ReadAllLines(result).Should().Equal(AppPlatform.IsFlatpak && useHost ? "host" : "local",
                 "-ExecutionPolicy", "Unrestricted", "-Command", "Write-Output two words");
+
+            AppSettings.CloseProcessDialog.Value = true;
+            AppSettings.UseConsoleEmulatorForCommands.Value = false;
+            File.Delete(result);
+            script.RunInBackground = false;
+            FormProcess? opened = null;
+            string? output = null;
+            using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<FormProcess>((form, _) => opened = form);
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(15));
+            using IDisposable driver = DispatcherTimer.Run(() =>
+            {
+                if (timeout.IsCancellationRequested)
+                {
+                    opened?.Close();
+                    return false;
+                }
+
+                if (opened is not { IsVisible: true } form || !form.GetOkButton().IsEnabled)
+                {
+                    return true;
+                }
+
+                output = form.GetOutputString();
+                form.PressKey(Key.Enter, PhysicalKey.Enter);
+                return form.IsVisible;
+            }, TimeSpan.FromMilliseconds(20));
+
+            ScriptsManager.ScriptRunner.RunScript(script, owner, commands, ScriptOptionsProviderBase.Default).Should().BeTrue();
+            timeout.IsCancellationRequested.Should().BeFalse();
+            output.Should().Contain("foreground-output");
+            File.ReadAllLines(result).Should().Equal(AppPlatform.IsFlatpak && useHost ? "host" : "local",
+                "-ExecutionPolicy", "Unrestricted", "-Command", "Write-Output two words");
+            owner.Close();
         }
         finally
         {

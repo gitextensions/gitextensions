@@ -3097,7 +3097,8 @@
                  Classes="gitextensions-button-image"
                  Stretch="Uniform"
                  Source="{Binding $parent[compat:IconButton].Icon}" />
-          <AccessText HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
+          <!-- Reserve the icon and its gap when the translated caption needs the full remaining width. -->
+          <AccessText Margin="20,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
         </Grid>
       </DataTemplate>
     </Setter>

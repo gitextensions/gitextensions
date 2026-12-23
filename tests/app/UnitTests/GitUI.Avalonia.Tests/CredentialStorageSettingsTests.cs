@@ -180,6 +180,26 @@ public sealed class CredentialStorageSettingsTests
     }
 
     [AvaloniaTest]
+    public void Forget_should_follow_sandbox_entries_even_when_host_helpers_are_selected()
+    {
+        CredentialStorageSettings.UseBuiltInStorage.Value = false;
+        using HostGitMessages messages = new();
+        Grid grid = new();
+        bool saved = true;
+        CredentialOptions options = new(grid, grid, messages, 0, messages.HostCredentialHelpers,
+            messages.SandboxKeyring, null, CredentialStorageSettings.UseBuiltInStorage,
+            _ => Task.FromResult<string?>(null), () => Task.FromResult(true), () => Task.FromResult(saved));
+        Button forget = grid.GetLogicalDescendants().OfType<Button>().Single(button => button.Name == "_NO_TRANSLATE_btnForgetCredentials");
+
+        options.SettingsToPage();
+        WaitFor(() => forget.IsVisible);
+        saved = false;
+        options.SettingsToPage();
+        WaitFor(() => !forget.IsVisible);
+        CredentialStorageSettings.UseBuiltInStorage.Value.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
     public void Missing_host_permission_should_disable_the_host_choices_and_name_the_override()
     {
         FlatpakHostGit.TestAccessor.IsFlatpak = () => true;

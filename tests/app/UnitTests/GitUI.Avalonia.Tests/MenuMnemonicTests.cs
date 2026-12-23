@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -15,6 +17,19 @@ namespace GitExtensionsTests;
 public sealed class MenuMnemonicTests
 {
     [AvaloniaTest]
+    public void Menu_automation_name_should_follow_the_visible_plugin_header_unless_explicit()
+    {
+        ToolStripMenuItem item = new() { Header = "(Repository hosts)" };
+        InputAccessibility.Apply(item);
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(item)!;
+        item.Header = "Git_Hub";
+        peer.GetName().Should().Be("GitHub");
+        AutomationProperties.SetName(item, "Custom name");
+        item.Header = "New host";
+        peer.GetName().Should().Be("Custom name");
+    }
+
+    [AvaloniaTest]
     [TestCase("context", true)]
     [TestCase("strip", true)]
     [TestCase("flyout", true)]
@@ -29,6 +44,12 @@ public sealed class MenuMnemonicTests
         MenuItem leaf = new() { Header = marked ? "_1: entry" : "1: entry", ToggleType = MenuItemToggleType.CheckBox };
         leaf.Click += (_, _) =>
         {
+            if (kind == "strip")
+            {
+                leaf.GetLogicalAncestors().OfType<MenuStrip>().Single().IsOpen.Should().BeFalse(
+                    "a modal Click handler must not run underneath an open menu");
+            }
+
             leaf.IsChecked.Should().BeTrue("native activation checks the item before Click");
             clicks++;
         };

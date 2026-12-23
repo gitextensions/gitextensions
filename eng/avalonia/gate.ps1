@@ -389,8 +389,10 @@ function Assert-FlatpakCredentialEvidence([string]$Directory) {
     $expected = @(
         'bundled ssh host-reject=passed trust=passed encrypted-key=passed known-host-cancel=passed'
         'legacy-store removed=passed'
+        'bundled silent-probe=passed prompt-stderr=passed'
         'bundled consent-declined=passed consent-granted=passed configured-miss=passed'
         'bundled helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
+        'host silent-probe=passed prompt-stderr=passed'
         'host consent-declined=passed consent-granted=passed configured-miss=passed'
         'host helper=passed fallback=passed builtin=passed fetch=passed forget=passed cancel=128'
         'no-host-permission bundled=passed builtin=passed'

@@ -37,15 +37,14 @@
       "name": "git",
       "buildsystem": "simple",
       "build-commands": [
-        "make -j${FLATPAK_BUILDER_N_JOBS} prefix=/app NO_TCLTK=YesPlease NO_PERL=YesPlease NO_GETTEXT=YesPlease",
-        "make prefix=/app NO_TCLTK=YesPlease NO_PERL=YesPlease NO_GETTEXT=YesPlease install"
+        "make -j${FLATPAK_BUILDER_N_JOBS} prefix=/app NO_RUST=YesPlease NO_TCLTK=YesPlease NO_PERL=YesPlease NO_GETTEXT=YesPlease",
+        "make prefix=/app NO_RUST=YesPlease NO_TCLTK=YesPlease NO_PERL=YesPlease NO_GETTEXT=YesPlease install"
       ],
       "sources": [
         {
-          "type": "git",
-          "url": "https://github.com/git/git.git",
-          "commit": "c44beea485f0f2feaf460e2ac87fdd5608d63cf0",
-          "tag": "v2.51.0"
+          "type": "archive",
+          "url": "https://www.kernel.org/pub/software/scm/git/git-2.56.1.tar.xz",
+          "sha256": "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
         }
       ]
     },

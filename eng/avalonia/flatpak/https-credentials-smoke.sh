@@ -274,6 +274,11 @@ for mode in bundled host; do
     clone_with_prompt "$mode" host empty "$mode-fallback"
     [[ -s "$store_file" ]]
     if grep -qF -- "$GITEXTENSIONS_AUTH_FIXTURE_TOKEN" "$store_file"; then exit 1; fi
+    opened=$(portal_requests)
+    flatpak run --user --command=GitExtensions.Avalonia "$app" --git-credential probe </dev/null
+    [[ $(portal_requests) == "$opened" ]]
+    if grep -F 'MESA-EGL' "$evidence/$mode-fallback.log"; then exit 1; fi
+    printf '%s silent-probe=passed prompt-stderr=passed\n' "$mode" | tee -a "$evidence/results.txt"
     clone_repo "$mode" host empty "$mode-fallback-stored"
 
     # A configured helper miss must still prompt despite the valid sandbox credential.
@@ -321,8 +326,10 @@ wait "$portal_pid" 2>/dev/null || true
 portal_pid=
 flatpak kill "$app" 2>/dev/null || true
 rm -f -- "$store_file"
+# The frontend can still advertise Secret after the backend exits. Probe an absent
+# portal on an unreachable bus, then exercise actual Git requests with the dead backend.
 status=0
-flatpak run --user --command=GitExtensions.Avalonia "$app" --git-credential probe </dev/null >/dev/null 2>&1 || status=$?
+flatpak run --user --command=env "$app" DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent /app/bin/GitExtensions.Avalonia --git-credential probe </dev/null >/dev/null 2>&1 || status=$?
 [[ $status == 3 ]]
 clone_with_prompt bundled builtin empty no-portal-first
 clone_repo bundled builtin empty no-portal-second &

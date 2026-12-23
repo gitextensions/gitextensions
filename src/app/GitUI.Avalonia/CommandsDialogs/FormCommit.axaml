@@ -87,7 +87,7 @@
           <Grid x:Name="toolbarStaged"
                 Grid.Row="0"
                 Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
-                ColumnDefinitions="2,23,6,70,*,56,6,23,2">
+                ColumnDefinitions="2,23,6,Auto,*,Auto,6,23,2">
             <compat:IconButton x:Name="toolUnstageAllItem"
                                compat:TranslationCompat.TranslateToolTip="False"
                                Grid.Column="1"
@@ -103,14 +103,14 @@
                        Height="26" />
             <compat:IconButton x:Name="toolUnstageItem"
                                Grid.Column="3"
-                               Width="70"
+                               MinWidth="70"
                                Height="23"
                                Classes="gitextensions-toolbar-button"
                                Icon="{x:Static properties:Images.Unstage}"
                                Content="_Unstage" />
             <compat:IconButton x:Name="toolStageItem"
                                Grid.Column="5"
-                               Width="56"
+                               MinWidth="56"
                                Height="23"
                                Classes="gitextensions-toolbar-button"
                                Icon="{x:Static properties:Images.Stage}"
