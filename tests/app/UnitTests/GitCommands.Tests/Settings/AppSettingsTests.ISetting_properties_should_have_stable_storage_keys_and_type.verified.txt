@@ -173,6 +173,7 @@ BooleanSetting ShowAuthorAvatarInCommitInfo = showauthorgravatar
 BooleanSetting ShowAuthorDate = showauthordate
 BooleanSetting ShowAuthorNameColumn = showrevisiongridauthornamecolumn
 BooleanSetting ShowAvailableDiffTools = difftools.showavailable
+BooleanSetting ShowBranchFirstInAppTitle = showbranchfirstinapptitle
 BooleanSetting ShowBuildStatusIconColumn = showbuildstatusiconcolumn
 BooleanSetting ShowBuildStatusTextColumn = showbuildstatustextcolumn
 BooleanSetting ShowCommitAndPush = showcommitandpush

@@ -288,6 +288,11 @@ public static partial class AppSettings
 
     public static BooleanSetting ShowAvailableDiffTools { get; } = new(RootSettingsPath, "difftools.showavailable", defaultValue: true);
 
+    /// <summary>
+    /// Gets or sets whether the main window title starts with the current branch name instead of the repository name.
+    /// </summary>
+    public static BooleanSetting ShowBranchFirstInAppTitle { get; } = new(RootSettingsPath, "showbranchfirstinapptitle", defaultValue: false);
+
     public static BooleanSetting ShowBuildStatusIconColumn { get; } = new(RootSettingsPath, "showbuildstatusiconcolumn", defaultValue: true);
 
     public static BooleanSetting ShowBuildStatusTextColumn { get; } = new(RootSettingsPath, "showbuildstatustextcolumn", defaultValue: false);
