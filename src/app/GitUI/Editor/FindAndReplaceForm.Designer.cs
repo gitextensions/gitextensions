@@ -27,6 +27,8 @@
         btnHighlightAll = new Button();
         btnCancel = new Button();
         btnFindPrevious = new Button();
+        _NO_TRANSLATE_lblSearchProgress = new Label();
+        btnStop = new Button();
         SuspendLayout();
         // 
         // label1
@@ -150,7 +152,29 @@
         btnFindPrevious.Text = "Find pre&vious";
         btnFindPrevious.UseVisualStyleBackColor = true;
         btnFindPrevious.Click += btnFindPrevious_Click;
-        // 
+        //
+        // _NO_TRANSLATE_lblSearchProgress
+        //
+        _NO_TRANSLATE_lblSearchProgress.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        _NO_TRANSLATE_lblSearchProgress.Location = new Point(90, 32);
+        _NO_TRANSLATE_lblSearchProgress.Name = "_NO_TRANSLATE_lblSearchProgress";
+        _NO_TRANSLATE_lblSearchProgress.Size = new Size(211, 23);
+        _NO_TRANSLATE_lblSearchProgress.TextAlign = ContentAlignment.MiddleLeft;
+        _NO_TRANSLATE_lblSearchProgress.TabIndex = 10;
+        _NO_TRANSLATE_lblSearchProgress.Visible = false;
+        //
+        // btnStop
+        //
+        btnStop.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnStop.Location = new Point(307, 31);
+        btnStop.Name = "btnStop";
+        btnStop.Size = new Size(100, 25);
+        btnStop.TabIndex = 11;
+        btnStop.Text = "&Stop";
+        btnStop.UseVisualStyleBackColor = true;
+        btnStop.Visible = false;
+        btnStop.Click += btnStop_Click;
+        //
         // FindAndReplaceForm
         // 
         AcceptButton = btnFindNext;
@@ -158,6 +182,8 @@
         AutoScaleMode = AutoScaleMode.Dpi;
         CancelButton = btnCancel;
         ClientSize = new Size(419, 169);
+        Controls.Add(btnStop);
+        Controls.Add(_NO_TRANSLATE_lblSearchProgress);
         Controls.Add(chkMatchCase);
         Controls.Add(chkMatchWholeWord);
         Controls.Add(btnReplaceAll);
@@ -196,4 +222,6 @@
 		private Button btnHighlightAll;
 		private Button btnCancel;
 		private Button btnFindPrevious;
+		private Label _NO_TRANSLATE_lblSearchProgress;
+		private Button btnStop;
 	}

@@ -8,6 +8,7 @@ using GitUI.Editor;
 using GitUI.Editor.Diff;
 using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
+using Microsoft;
 using ResourceManager;
 
 namespace GitUI;
@@ -16,6 +17,20 @@ public static partial class GitUIExtensions
 {
     [GeneratedRegex(@"\n\s*(@@|##)\s+(?<file>[^#:\n]+)", RegexOptions.ExplicitCapture)]
     private static partial Regex FileNameRegex { get; }
+
+    /// <summary>
+    ///  The views in which <see cref="ViewChangesAsync"/> shows the changes of an item.
+    /// </summary>
+    private enum ChangesView
+    {
+        GitItem,
+        RangeDiff,
+        Grep,
+        CombinedDiff,
+        Submodule,
+        Difftastic,
+        Patch,
+    }
 
     /// <summary>
     /// View the changes between the revisions, if possible as a diff.
@@ -59,14 +74,15 @@ public static partial class GitUIExtensions
 
         openWithDiffTool ??= OpenWithDiffTool;
 
-        if (forceFileView || (!item.Item.IsSubmodule && (item.Item.IsNew || firstId.IsZero || (!item.Item.IsDeleted && FileHelper.IsImage(item.Item.Name)))))
+        ChangesView view = GetChangesView(fileViewer, item, firstId, forceFileView);
+        if (view is ChangesView.GitItem)
         {
             // View blob guid from revision, or file for worktree
             await fileViewer.ViewGitItemAsync(item, line, openWithDiffTool, cancellationToken: cancellationToken);
             return;
         }
 
-        if (item.Item.IsRangeDiff)
+        if (view is ChangesView.RangeDiff)
         {
             // Git range-diff has cubic runtime complexity and can be slow and memory consuming,
             // give an indication of what is going on
@@ -101,8 +117,9 @@ public static partial class GitUIExtensions
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(item.Item.GrepString))
+        if (view is ChangesView.Grep)
         {
+            Validates.NotNull(item.Item.GrepString);
             IGitCommandConfiguration commandConfiguration = GrepHighlightService.GetGitCommandConfiguration(fileViewer.Module);
             ExecutionResult result = await fileViewer.Module.GetGrepFileAsync(
                     item.SecondRevision.ObjectId,
@@ -126,7 +143,7 @@ public static partial class GitUIExtensions
             return;
         }
 
-        if (firstId == ObjectId.CombinedDiffId)
+        if (view is ChangesView.CombinedDiff)
         {
             bool result = fileViewer.Module.GetCombinedDiffContent(item.SecondRevision.ObjectId, item.Item.Name,
                 fileViewer.GetExtraDiffArguments(isCombinedDiff: true),
@@ -153,7 +170,7 @@ public static partial class GitUIExtensions
             return;
         }
 
-        if (item.Item.IsSubmodule)
+        if (view is ChangesView.Submodule)
         {
             // Use the pre-computed status when available (e.g. FileStatusList),
             // otherwise compute it fresh. A null result (the submodule is not
@@ -176,7 +193,7 @@ public static partial class GitUIExtensions
             return;
         }
 
-        if (AppSettings.DiffDisplayAppearance.Value == GitCommands.Settings.DiffDisplayAppearance.Difftastic && fileViewer.IsDifftasticEnabled.Value)
+        if (view is ChangesView.Difftastic)
         {
             bool isTracked = item.Item.IsTracked || (!item.Item.TreeId.IsZero && !item.SecondRevision.ObjectId.IsZero);
             (ArgumentString diffArgs, string extraCacheKey) = fileViewer.GetDifftasticArguments();
@@ -219,67 +236,123 @@ public static partial class GitUIExtensions
                 item.SecondRevision.ObjectId.ToString(),
                 isTracked: item.Item.IsTracked);
         }
+    }
 
-        static async Task<string?> GetSelectedPatchAsync(
-            FileViewer fileViewer,
-            ObjectId firstId,
-            ObjectId selectedId,
-            GitItemStatus file,
-            CancellationToken cancellationToken)
+    /// <summary>
+    ///  Gets the text that <see cref="ViewChangesAsync"/> shows for <paramref name="item"/>, without showing it.
+    /// </summary>
+    /// <param name="fileViewer">The FileViewer that would show the text.</param>
+    /// <param name="item">The FileStatusItem to get the text for.</param>
+    /// <param name="forceFileView">Whether the file would be shown instead of its changes.</param>
+    /// <param name="cancellationToken">The token to cancel the Git command.</param>
+    /// <returns>The text, or <see langword="null"/> if it is known only once shown, e.g. for a range-diff or a submodule.</returns>
+    public static async Task<string?> GetChangesTextAsync(this FileViewer fileViewer,
+        FileStatusItem item,
+        bool forceFileView,
+        CancellationToken cancellationToken)
+    {
+        // Getting the diff of a skip-worktree file changes the index, which must not happen for several files at once.
+        if (item.Item is null || item.Item.IsStatusOnly || item.Item.IsSkipWorktree || item.SecondRevision?.ObjectId is not ObjectId secondId)
         {
-            Patch? patch;
-            string? errorMessage;
+            return null;
+        }
 
-            IGitModule module = fileViewer.Module;
-            bool isSkipWorktree = file.IsSkipWorktree;
+        ObjectId firstId = item.FirstRevision?.ObjectId ?? item.SecondRevision.FirstParentId;
+        ChangesView view = GetChangesView(fileViewer, item, firstId, forceFileView);
+        if (view is ChangesView.GitItem)
+        {
+            return await fileViewer.GetGitItemTextAsync(item.Item, secondId, cancellationToken);
+        }
+
+        if (view is not ChangesView.Patch)
+        {
+            return null;
+        }
+
+        string text = await GetSelectedPatchAsync(fileViewer, firstId, secondId, item.Item, cancellationToken) ?? "";
+        if (!fileViewer.PatchUseGitColoring)
+        {
+            return text;
+        }
+
+        // The escape sequences are removed before the text is shown, see PatchHighlightService.
+        StringBuilder sb = new(text.Length);
+        AnsiEscapeUtilities.ParseEscape(text, sb, textMarkers: []);
+        return sb.ToString();
+    }
+
+    private static ChangesView GetChangesView(FileViewer fileViewer, FileStatusItem item, ObjectId firstId, bool forceFileView)
+        => item.Item switch
+        {
+            _ when forceFileView => ChangesView.GitItem,
+            { IsSubmodule: false } file when file.IsNew || firstId.IsZero || (!file.IsDeleted && FileHelper.IsImage(file.Name)) => ChangesView.GitItem,
+            { IsRangeDiff: true } => ChangesView.RangeDiff,
+            { GrepString: string grepString } when !string.IsNullOrWhiteSpace(grepString) => ChangesView.Grep,
+            _ when firstId == ObjectId.CombinedDiffId => ChangesView.CombinedDiff,
+            { IsSubmodule: true } => ChangesView.Submodule,
+            _ when AppSettings.DiffDisplayAppearance.Value == GitCommands.Settings.DiffDisplayAppearance.Difftastic && fileViewer.IsDifftasticEnabled.Value => ChangesView.Difftastic,
+            _ => ChangesView.Patch,
+        };
+
+    private static async Task<string?> GetSelectedPatchAsync(
+        FileViewer fileViewer,
+        ObjectId firstId,
+        ObjectId selectedId,
+        GitItemStatus file,
+        CancellationToken cancellationToken)
+    {
+        Patch? patch;
+        string? errorMessage;
+
+        IGitModule module = fileViewer.Module;
+        bool isSkipWorktree = file.IsSkipWorktree;
+        if (isSkipWorktree)
+        {
+            module.SkipWorktreeFiles([file], skipWorktree: false, out _);
+        }
+
+        try
+        {
+            (patch, errorMessage) = await GetItemPatchAsync(module, file, firstId, selectedId,
+                fileViewer.GetExtraDiffArguments(), fileViewer.PatchUseGitColoring, fileViewer.Encoding, cancellationToken);
+        }
+        finally
+        {
             if (isSkipWorktree)
             {
-                module.SkipWorktreeFiles([file], skipWorktree: false, out _);
-            }
-
-            try
-            {
-                (patch, errorMessage) = await GetItemPatchAsync(module, file, firstId, selectedId,
-                    fileViewer.GetExtraDiffArguments(), fileViewer.PatchUseGitColoring, fileViewer.Encoding, cancellationToken);
-            }
-            finally
-            {
-                if (isSkipWorktree)
+                try
                 {
-                    try
-                    {
-                        file.IsSkipWorktree = false;
-                        module.SkipWorktreeFiles([file], skipWorktree: true, out _);
-                    }
-                    finally
-                    {
-                        file.IsSkipWorktree = true;
-                    }
+                    file.IsSkipWorktree = false;
+                    module.SkipWorktreeFiles([file], skipWorktree: true, out _);
+                }
+                finally
+                {
+                    file.IsSkipWorktree = true;
                 }
             }
+        }
 
-            cancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
-            return patch?.Text ?? errorMessage;
+        return patch?.Text ?? errorMessage;
 
-            static async Task<(Patch? patch, string? errorMessage)> GetItemPatchAsync(
-                IGitModule module,
-                GitItemStatus file,
-                ObjectId firstId,
-                ObjectId secondId,
-                string diffArgs,
-                bool useGitColoring,
-                Encoding encoding,
-                CancellationToken cancellationToken)
-            {
-                // Files with tree guid should be presented with normal diff
-                bool isTracked = file.IsTracked || (!file.TreeId.IsZero && !secondId.IsZero);
+        static async Task<(Patch? patch, string? errorMessage)> GetItemPatchAsync(
+            IGitModule module,
+            GitItemStatus file,
+            ObjectId firstId,
+            ObjectId secondId,
+            string diffArgs,
+            bool useGitColoring,
+            Encoding encoding,
+            CancellationToken cancellationToken)
+        {
+            // Files with tree guid should be presented with normal diff
+            bool isTracked = file.IsTracked || (!file.TreeId.IsZero && !secondId.IsZero);
 
-                return await module.GetSingleDiffAsync(firstId, secondId, file.Name, file.OldName, diffArgs, encoding, true, isTracked,
-                    useGitColoring,
-                    PatchHighlightService.GetGitCommandConfiguration(module, useGitColoring),
-                    cancellationToken);
-            }
+            return await module.GetSingleDiffAsync(firstId, secondId, file.Name, file.OldName, diffArgs, encoding, true, isTracked,
+                useGitColoring,
+                PatchHighlightService.GetGitCommandConfiguration(module, useGitColoring),
+                cancellationToken);
         }
     }
 

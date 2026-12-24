@@ -21,6 +21,7 @@ using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using ICSharpCode.TextEditor.Util;
 using Microsoft;
+using Microsoft.VisualStudio.Threading;
 using ResourceManager;
 
 namespace GitUI.Editor;
@@ -745,13 +746,8 @@ public partial class FileViewer : GitModuleControl
 
         string GetFileText()
         {
-            // If the file blob seem to be a diff file, get also escape sequences, that possibly are stored in the diff
-            // _viewMode is not set yet, similar check there
-            bool stripAnsiEscapeCodes = string.IsNullOrEmpty(file.Name)
-                || (!file.Name.EndsWith(".diff", StringComparison.OrdinalIgnoreCase)
-                   && !file.Name.EndsWith(".patch", StringComparison.OrdinalIgnoreCase));
             FilePreamble = [];
-            return Module.GetFileText(blobId, Encoding, stripAnsiEscapeCodes) ?? "";
+            return Module.GetFileText(blobId, Encoding, StripAnsiEscapeCodes(file.Name)) ?? "";
         }
 
         async Task<Image?> GetImageAsync()
@@ -843,13 +839,109 @@ public partial class FileViewer : GitModuleControl
 
         string GetFileText()
         {
-            using FileStream stream = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using StreamReader reader = FileReader.OpenStream(stream, Encoding);
-            string content = reader.ReadToEnd();
-            FilePreamble = reader.CurrentEncoding.GetPreamble();
+            string content = ReadFileText(fullPath, Encoding, out byte[] preamble);
+            FilePreamble = preamble;
             return content;
         }
     }
+
+    /// <summary>
+    ///  Gets the text that <see cref="ViewGitItemAsync(FileStatusItem, int?, Action?, CancellationToken)"/> shows for <paramref name="file"/>, without showing it.
+    /// </summary>
+    /// <param name="file">The file, with or without its TreeId.</param>
+    /// <param name="objectId">The revision of the file.</param>
+    /// <param name="cancellationToken">The token to cancel the Git commands.</param>
+    /// <returns>
+    ///  The text, <see cref="string.Empty"/> if no text is shown (an image, or a file too large to be shown at once),
+    ///  or <see langword="null"/> if the text is known only once shown (a submodule, a directory, a binary or unreadable file).
+    /// </returns>
+    internal async Task<string?> GetGitItemTextAsync(GitItemStatus file, ObjectId objectId, CancellationToken cancellationToken)
+    {
+        Encoding? encoding = Encoding;
+        await TaskScheduler.Default;
+
+        ObjectId blobId = GetUpdateTreeId(file, objectId, cancellationToken);
+        if (file.IsSubmodule)
+        {
+            return null;
+        }
+
+        // An image is shown as a picture, which has no text to find.
+        if (FileHelper.IsImage(file.Name))
+        {
+            return "";
+        }
+
+        long maxLength = GetMaxShownLength();
+        string text;
+        if (blobId.IsZero)
+        {
+            string? fullPath = _fullPathResolver.Resolve(file.Name);
+            if (fullPath is null || !File.Exists(fullPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                if (new FileInfo(fullPath).Length > maxLength)
+                {
+                    return "";
+                }
+
+                text = ReadFileText(fullPath, encoding, out _);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Showing the file reports the error.
+                return null;
+            }
+        }
+        else
+        {
+            text = Module.GetFileText(blobId, encoding, StripAnsiEscapeCodes(file.Name)) ?? "";
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (text.Length > maxLength)
+        {
+            return "";
+        }
+
+        // A binary file is shown as a hex dump, not as its text.
+        return FileHelper.IsBinaryFileAccordingToContent(text) ? null : text;
+    }
+
+    /// <summary>
+    ///  Gets the length above which a text is not shown before the user asks for it.
+    /// </summary>
+    private static long GetMaxShownLength()
+    {
+        // 0 means the file size limit is disabled
+        int maxMb = AppSettings.MaxDiffFileSizeMb;
+        return maxMb == 0 ? long.MaxValue : maxMb * 1024 * 1024;
+    }
+
+    private static string ReadFileText(string fullPath, Encoding? encoding, out byte[] preamble)
+    {
+        using FileStream stream = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using StreamReader reader = FileReader.OpenStream(stream, encoding);
+        string content = reader.ReadToEnd();
+        preamble = reader.CurrentEncoding.GetPreamble();
+        return content;
+    }
+
+    /// <summary>
+    ///  Tells whether to strip the escape sequences from the text of a blob.
+    /// </summary>
+    /// <remarks>
+    ///  The escape sequences of a diff or patch file are kept, as they may be stored in the diff.
+    ///  The view mode is not set yet, a similar check is done there.
+    /// </remarks>
+    private static bool StripAnsiEscapeCodes(string? fileName)
+        => string.IsNullOrEmpty(fileName)
+            || (!fileName.EndsWith(".diff", StringComparison.OrdinalIgnoreCase)
+                && !fileName.EndsWith(".patch", StringComparison.OrdinalIgnoreCase));
 
     public Task ClearAsync() => ViewTextAsync("", "");
 
@@ -876,7 +968,7 @@ public partial class FileViewer : GitModuleControl
     /// </summary>
     private bool AllowLinePatching { get; set; }
 
-    public void SetFileLoader(GetNextFileFnc fileLoader)
+    public void SetFileLoader(ShowNextFileFnc fileLoader)
     {
         internalFileViewer.SetFileLoader(fileLoader);
     }
@@ -1101,11 +1193,7 @@ public partial class FileViewer : GitModuleControl
 
     private async Task ShowOrDeferAsync(long contentLength, Func<Task> showFunc)
     {
-        // 0 means the file size limit is disabled
-        int maxMb = AppSettings.MaxDiffFileSizeMb;
-        long maxLength = maxMb == 0 ? long.MaxValue : maxMb * 1024 * 1024;
-
-        if (contentLength > maxLength)
+        if (contentLength > GetMaxShownLength())
         {
             await ClearAsync();
             Refresh();

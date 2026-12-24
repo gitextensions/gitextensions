@@ -8,10 +8,20 @@ using ResourceManager;
 
 namespace GitUI;
 
-public delegate bool GetNextFileFnc(bool seekBackward, bool loop, out FileStatusItem? fileStatusItem, out Task loadFileContent);
+/// <summary>
+///  Shows the next file that may contain the text searched for, the current file last.
+/// </summary>
+/// <param name="seekBackward">Whether to go to the previous files instead of the next ones.</param>
+/// <param name="mayContain">Tells from the text of a file whether it may contain the text searched for.</param>
+/// <param name="reportChecked">Takes the number of files checked so far and the number of files to check.</param>
+/// <param name="cancellationToken">The token to stop the search.</param>
+/// <returns>The file shown, or <see langword="null"/> if no file may contain the text.</returns>
+public delegate Task<FileStatusItem?> ShowNextFileFnc(bool seekBackward, Func<string, bool> mayContain, Action<int, int> reportChecked, CancellationToken cancellationToken);
 
 public partial class FindAndReplaceForm : GitExtensionsForm
 {
+    private readonly TranslationString _checkedFilesString =
+        new("Checked {0}/{1} files");
     private readonly TranslationString _findAndReplaceString =
         new("Find & replace");
     private readonly TranslationString _findString =
@@ -34,11 +44,16 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     private readonly Dictionary<TextEditorControl, HighlightGroup> _highlightGroups =
         [];
 
+    // A search through the files that ends sooner is not worth a flash of its progress.
+    private const int _showSearchingDelayMs = 500;
+
     private readonly TextEditorSearcher _search;
+    private readonly System.Windows.Forms.Timer _showSearchingTimer = new() { Interval = _showSearchingDelayMs };
     private TextEditorControl? _editor;
     private bool _lastSearchLoopedAround;
     private bool _lastSearchWasBackward;
-    private GetNextFileFnc? _fileLoader;
+    private ShowNextFileFnc? _fileLoader;
+    private CancellationTokenSource? _multiFileSearch;
 
     public FindAndReplaceForm()
     {
@@ -46,6 +61,15 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         InitializeComplete();
         _search = new TextEditorSearcher();
         _search.ScanRegionChanged += ScanRegionChanged;
+        _showSearchingTimer.Tick += (_, _) =>
+        {
+            _showSearchingTimer.Stop();
+            _NO_TRANSLATE_lblSearchProgress.Visible = true;
+            btnStop.Visible = true;
+
+            // Escape stops a long search instead of closing the dialog, so that the user can change the text searched for.
+            CancelButton = btnStop;
+        };
 
         ShowInTaskbar = false;
     }
@@ -140,6 +164,49 @@ public partial class FindAndReplaceForm : GitExtensionsForm
             return null;
         }
 
+        // A search through the files started before is stopped, as it would show other files than this one.
+        if (_multiFileSearch is not null)
+        {
+            await _multiFileSearch.CancelAsync();
+        }
+
+        using CancellationTokenSource stopSearch = new();
+        _multiFileSearch = stopSearch;
+        _NO_TRANSLATE_lblSearchProgress.Text = "";
+        _showSearchingTimer.Start();
+
+        TextRange? range;
+        try
+        {
+            range = await FindNextInFilesAsync(viaF3, searchBackward, stopSearch.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Stopped by the user, or by another file being shown: the text was not searched for in every file.
+            return null;
+        }
+        finally
+        {
+            if (_multiFileSearch == stopSearch)
+            {
+                _multiFileSearch = null;
+                _showSearchingTimer.Stop();
+                _NO_TRANSLATE_lblSearchProgress.Visible = false;
+                btnStop.Visible = false;
+                CancelButton = btnCancel;
+            }
+        }
+
+        if (range is null && messageIfNotFound is not null)
+        {
+            MessageBoxes.Show(this, messageIfNotFound, " ", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        return range;
+    }
+
+    private async Task<TextRange?> FindNextInFilesAsync(bool viaF3, bool searchBackward, CancellationToken cancellationToken)
+    {
         Validates.NotNull(_editor);
 
         _lastSearchWasBackward = searchBackward;
@@ -149,6 +216,11 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
         FileStatusItem? startItem = null;
         FileStatusItem? currentItem = null;
+
+        // A file that may contain the text but does not, e.g. not as a whole word, makes the loader go on from that file.
+        // The count of files checked goes on too, instead of starting again.
+        int checkedInEarlierLoads = 0;
+        int checkedInThisLoad = 0;
         TextRange? range;
         do
         {
@@ -187,31 +259,24 @@ public partial class FindAndReplaceForm : GitExtensionsForm
                 }
 
                 Validates.NotNull(_fileLoader);
-                if (_fileLoader(searchBackward, true, out FileStatusItem? selectedItem, out Task loadFileContent))
-                {
-                    currentItem = selectedItem;
-                    try
-                    {
-                        await loadFileContent;
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        break;
-                    }
-                }
-                else
-                {
-                    break;
-                }
+                currentItem = await _fileLoader(searchBackward, _search.MayMatchIn, ReportChecked, cancellationToken);
+
+                // The search may be stopped while the file found is shown, after the loader checked it last.
+                cancellationToken.ThrowIfCancellationRequested();
+                checkedInEarlierLoads += checkedInThisLoad;
+                checkedInThisLoad = 0;
             }
         }
         while (range is null && startItem != currentItem && currentItem is not null);
-        if (range is null && messageIfNotFound is not null)
-        {
-            MessageBoxes.Show(this, messageIfNotFound, " ", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
 
         return range;
+
+        void ReportChecked(int checkedCount, int totalCount)
+        {
+            checkedInThisLoad = checkedCount;
+            int checkedInSearch = Math.Min(checkedInEarlierLoads + checkedCount, totalCount);
+            _NO_TRANSLATE_lblSearchProgress.Text = string.Format(_checkedFilesString.Text, checkedInSearch, totalCount);
+        }
     }
 
     private void SelectResult(TextRange range)
@@ -289,6 +354,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         // Prevent dispose, as this form can be re-used
         if (e.CloseReason == CloseReason.UserClosing)
         {
+            _multiFileSearch?.Cancel();
             Owner?.Select(); // prevent another app from being activated instead
 
             e.Cancel = true;
@@ -303,6 +369,11 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     private void btnCancel_Click(object sender, EventArgs e)
     {
         Close();
+    }
+
+    private void btnStop_Click(object sender, EventArgs e)
+    {
+        _multiFileSearch?.Cancel();
     }
 
     private void btnReplace_Click(object sender, EventArgs e)
@@ -402,7 +473,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         UpdateTitleBar();
     }
 
-    internal void SetFileLoader(GetNextFileFnc fileLoader)
+    internal void SetFileLoader(ShowNextFileFnc fileLoader)
     {
         _fileLoader = fileLoader;
     }
@@ -415,6 +486,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     {
         if (disposing)
         {
+            _showSearchingTimer.Dispose();
             _search.Dispose();
             components?.Dispose();
         }
@@ -603,6 +675,17 @@ public sealed class TextEditorSearcher : IDisposable
         }
 
         return result;
+    }
+
+    /// <summary>
+    ///  Tells whether <paramref name="text"/> may contain a match of <see cref="LookFor"/>, as the whole word rule is not applied.
+    /// </summary>
+    /// <param name="text">The text to look in.</param>
+    /// <returns><see langword="false"/> if <see cref="FindNext"/> cannot find a match in a document with this text.</returns>
+    public bool MayMatchIn(string text)
+    {
+        Validates.NotNull(LookFor);
+        return text.Contains(LookFor, MatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool MatchFirstCh(char a, char b, bool matchCase)

@@ -774,13 +774,45 @@ public sealed partial class FileStatusList : GitModuleControl
         TreeNode? GetFirstItem() => FileStatusListView.Items().FirstOrDefault(IsSearchableItem);
 
         TreeNode? GetLastItem() => FileStatusListView.Items().LastOrDefault(IsSearchableItem);
+    }
 
-        static bool IsSearchableItem(TreeNode item)
+    /// <summary>
+    ///  Gets the items that <see cref="SelectNextItem"/> selects one after the other when it loops, the focused item last.
+    /// </summary>
+    /// <param name="backwards">Whether to go to the previous items instead of the next ones.</param>
+    /// <returns>The items, none if no item is focused.</returns>
+    public IReadOnlyList<FileStatusItem> GetNextItems(bool backwards)
+    {
+        TreeNode[] nodes = [.. FileStatusListView.Items()];
+        int focusedIndex = FileStatusListView.FocusedNode is TreeNode focusedNode ? Array.IndexOf(nodes, focusedNode) : -1;
+        if (focusedIndex < 0)
         {
-            return item.Tag is FileStatusItem fileStatusItem
-                && !fileStatusItem.Item.IsStatusOnly
-                && !fileStatusItem.Item.IsRangeDiff;
+            return [];
         }
+
+        TreeNode[] fromFocused = [.. nodes[focusedIndex..], .. nodes[..focusedIndex]];
+        IEnumerable<TreeNode> nextNodes = backwards ? Enumerable.Reverse(fromFocused) : [.. fromFocused[1..], fromFocused[0]];
+        return [.. nextNodes.Where(IsSearchableItem).Select(node => node.Tag).OfType<FileStatusItem>()];
+    }
+
+    /// <summary>
+    ///  Selects <paramref name="item"/> alone, as <see cref="SelectNextItem"/> does.
+    /// </summary>
+    /// <param name="item">The item to select.</param>
+    /// <param name="notify">Whether to raise the selection change events.</param>
+    public void SelectItem(FileStatusItem item, bool notify)
+    {
+        if (FileStatusListView.Items().FirstOrDefault(node => node.Tag == item) is TreeNode node)
+        {
+            SetSelectedItem(node, notify);
+        }
+    }
+
+    private static bool IsSearchableItem(TreeNode item)
+    {
+        return item.Tag is FileStatusItem fileStatusItem
+            && !fileStatusItem.Item.IsStatusOnly
+            && !fileStatusItem.Item.IsRangeDiff;
     }
 
     public void SelectAll()

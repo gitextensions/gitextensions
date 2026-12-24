@@ -60,7 +60,7 @@ public interface IFileViewer
 
     Font Font { get; set; }
 
-    void SetFileLoader(GetNextFileFnc fileLoader);
+    void SetFileLoader(ShowNextFileFnc fileLoader);
 
     /// <summary>
     /// Move the file viewer caret position to the next TextMarker found in the document that matches the AppColor.HighlightAllOccurences.
