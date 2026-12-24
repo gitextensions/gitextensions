@@ -74,7 +74,9 @@ if (-not $alreadyTrusted) {
     Write-Host "Certificate must be trusted in LocalMachine. Requesting UAC elevation..." -ForegroundColor Yellow
     
     # We pass the file path to a new elevated process to handle the import
-    $installCmd = "Import-Certificate -FilePath '$cerPath' -CertStoreLocation '$lmStore'"
+    # The path may contain apostrophes, e.g. from the name of the user profile
+    $escapedCerPath = [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($cerPath)
+    $installCmd = "Import-Certificate -FilePath '$escapedCerPath' -CertStoreLocation '$lmStore'"
     
     try {
         $process = Start-Process powershell -Verb RunAs -Wait -PassThru -ArgumentList "-NoProfile -WindowStyle Hidden -Command $installCmd"
