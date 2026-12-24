@@ -4,7 +4,7 @@
   <!-- COM Registration -->
   <RegistryValue
     Root="HKCR" Key="CLSID\$(var.ShellExCLSID)"
-    Value="GitExtensions Shell Extension" Type="string"/>
+    Value="GitExtensions Shell Extension" Type="string" KeyPath="yes"/>
   <RegistryValue
     Root="HKCR" Key="CLSID\$(var.ShellExCLSID)\InprocServer32"
     Value="[INSTALLDIR]$(var.ShellExFileName)" Type="string"/>
