@@ -318,7 +318,7 @@ public sealed class SettingControlBindingsTests
         passwordBounds.Height.Should().Be(23);
         (passwordBounds.X + passwordBounds.Width).Should().Be(600);
         (userNameBounds.X, userNameBounds.Width, passwordBounds.X, passwordBounds.Width)
-            .Should().Be((73m, 197m, 399m, 201m));
+            .Should().Be((74m, 196m, 400m, 200m));
 
         nodes["pseudoControl"].BoundsDip.Should().Be(new CaptureRectangleF { X = 173, Y = 223, Width = 600, Height = 40 });
     }

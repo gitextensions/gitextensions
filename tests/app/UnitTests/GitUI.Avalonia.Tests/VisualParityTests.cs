@@ -866,7 +866,7 @@ public sealed class VisualParityTests
                 .Single(ancestor => ancestor.GetType().Name == "OverlayPopupHost");
             popupHost.Bounds.Height.Should().Be(148);
             popupHost.Bounds.Width.Should().BeGreaterThanOrEqualTo(firstItem.Bounds.Width);
-            popupHost.Bounds.Width.Should().Be(213);
+            popupHost.Bounds.Width.Should().Be(214);
 
             CaptureSurface capturedPopup = new AvaloniaControlTreeReader(window, renderScale: 1)
                 .ReadSurface(
@@ -907,7 +907,7 @@ public sealed class VisualParityTests
                 .Single(ancestor => ancestor.GetType().Name == "OverlayPopupHost");
             popupHost.Bounds.Height.Should().Be(148);
             popupHost.Bounds.Width.Should().BeGreaterThanOrEqualTo(firstItem.Bounds.Width);
-            popupHost.Bounds.Width.Should().Be(213);
+            popupHost.Bounds.Width.Should().Be(214);
 
             ContentPresenter topLevelHeader = form.fileToolStripMenuItem
                 .GetVisualDescendants()
@@ -1889,7 +1889,7 @@ public sealed class VisualParityTests
 
             Visual popupHost = firstItem.GetVisualAncestors()
                 .Single(ancestor => ancestor.GetType().Name == "OverlayPopupHost");
-            popupHost.Bounds.Width.Should().Be(203);
+            popupHost.Bounds.Width.Should().Be(204);
         }
         finally
         {

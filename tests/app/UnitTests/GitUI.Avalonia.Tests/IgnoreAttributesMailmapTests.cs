@@ -788,8 +788,8 @@ public sealed class IgnoreAttributesMailmapTests
             ignore.GetTestAccessor().Save.Bounds.Size.Should().Be(new Size(160, 27));
             ignore.GetTestAccessor().Save.TabIndex.Should().Be(1);
 
-            AssertEditorDialogLayout(attributes, attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save, attributes.GetTestAccessor().Help, 180);
-            AssertEditorDialogLayout(mailMap, mailMap.GetTestAccessor().Editor, mailMap.GetTestAccessor().Save, mailMap.GetTestAccessor().Help, 257);
+            AssertEditorDialogLayout(attributes, attributes.GetTestAccessor().Editor, attributes.GetTestAccessor().Save, attributes.GetTestAccessor().Help, 182);
+            AssertEditorDialogLayout(mailMap, mailMap.GetTestAccessor().Editor, mailMap.GetTestAccessor().Save, mailMap.GetTestAccessor().Help, 259);
         }
         finally
         {

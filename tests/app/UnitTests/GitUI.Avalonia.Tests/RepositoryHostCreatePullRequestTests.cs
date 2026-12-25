@@ -115,7 +115,7 @@ public sealed class RepositoryHostCreatePullRequestTests
         double yourBranchLabelWidth = form.FindControl<TextBlock>("label4")!.Width;
         double targetBranchLabelWidth = form.FindControl<TextBlock>("label5")!.Width;
         (titleLabelWidth, bodyLabelWidth, yourBranchLabelWidth, targetBranchLabelWidth)
-            .Should().Be((33, 37, 75, 84));
+            .Should().Be((33, 37, 76, 85));
 
         translation.Received(1).AddTranslationItem(
             nameof(CreatePullRequestForm), "$this", "Text", "Create Pull Request");

@@ -8122,8 +8122,8 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [Category("P8.6i.126")]
-    [TestCase(0, 69)]
-    [TestCase(2, 85)]
+    [TestCase(0, 70)]
+    [TestCase(2, 86)]
     [TestCase(10, 92)]
     public void Browse_commit_status_width_should_measure_current_source_text_while_the_overflow_is_closed(int count, int expectedWidth)
     {
@@ -9659,7 +9659,7 @@ public sealed class FormBrowseTests
             MenuItem checkoutItem = flyout.Items.OfType<MenuItem>().First();
             checkoutItem.Width.Should().BeGreaterThan(200,
                 "the branch menu must reserve the complete checkout shortcut column");
-            checkoutItem.Width.Should().Be(277, "the Open Sans branch menu reserves the checkout shortcut at 96 DPI");
+            checkoutItem.Width.Should().Be(279, "the Open Sans branch menu reserves the checkout shortcut at 96 DPI");
 
             flyout.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft,
                 "WinForms aligns the branch menu with the selector's leading edge");
@@ -9816,7 +9816,7 @@ public sealed class FormBrowseTests
                 Math.Ceiling(WinFormsTextMeasurer.MeasureTextRenderer(commitButton, "Commit (2)").Width) + 20);
             commitButton.Width.Should().Be(sourceCommitWidth);
             commitButton.Width.Should().Be(Math.Ceiling(commitButton.Width));
-            commitButton.Width.Should().Be(85);
+            commitButton.Width.Should().Be(86);
 
             if (form.ToolStripMain.GetItemPlacement(commitButton) == NativeToolStripItemPlacement.Overflow)
             {

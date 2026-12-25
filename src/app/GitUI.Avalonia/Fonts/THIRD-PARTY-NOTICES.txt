@@ -7,13 +7,15 @@ Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/ope
 See OpenSans-OFL.txt.
 https://github.com/google/fonts/tree/6d33b6d9290b0199f700beb942fed2518766316b/ofl/opensans
 Static instances made with fontTools 4.69.1 instantiateVariableFont at wdth=100
-and wght=400 or 700, updateFontNames=True and recalcTimestamp=False.
+and recalcTimestamp=False. Bold and bold italic: wght=700, updateFontNames=True.
+Regular and italic: wght=450, updateFontNames=False, with OS/2 usWeightClass set
+to 400, so they keep the regular style names and are selected as the normal weight.
 36643644F318A812AAB2D2ED3BB98F8CF0872527F835FE9398D95FE6B9ADB878  OpenSans[wdth,wght].ttf
 FE269381E992F32E135801740998544D6235061E37C93EC067AD2BE3EDD5B17B  OpenSans-Italic[wdth,wght].ttf
 8BE9C5DDEDD8C85631B6F4CE872FBEBA7DE9E419202766DAEFADCFFA1FA04D99  OpenSans-Bold.ttf
 8C517490553B84708D00F9416FAD70D4907A0CCBC5FD7B5575A73F1548424C7D  OpenSans-BoldItalic.ttf
-3ADC0597072B0095492F309E6478646737ED65F730A7C23D172C974D2135615F  OpenSans-Italic.ttf
-0E1DC009FC3ABDC3D5889128AA559A976BD83334D3F5139F48EBFEB8CFAFA61B  OpenSans-Regular.ttf
+DD8125D2819EA96ADB7FE9246573CF7E093C991977D16C2FD156C27C98664C28  OpenSans-Italic.ttf
+EF1D14946F04AB20B106288C65876323CA6FA3261E4824ED2845E2F75429B8D0  OpenSans-Regular.ttf
 
 Cascadia Mono v2407.24 (static regular, bold and italic)
 Copyright (c) 2019 - Present, Microsoft Corporation. Reserved Font Name Cascadia Code.

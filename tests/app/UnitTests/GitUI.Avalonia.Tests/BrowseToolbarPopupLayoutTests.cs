@@ -51,12 +51,12 @@ public sealed class BrowseToolbarPopupLayoutTests
             {
                 Size expectedSize = (name, points) switch
                 {
-                    ("branchSelect", 9) => new Size(394, 164),
-                    ("branchSelect", 11) => new Size(466, 178),
-                    ("branchSelect", 14) => new Size(577, 220),
-                    ("toolStripButtonPull", 9) => new Size(259, 148),
-                    ("toolStripButtonPull", 11) => new Size(300, 160),
-                    ("toolStripButtonPull", 14) => new Size(367, 196),
+                    ("branchSelect", 9) => new Size(396, 164),
+                    ("branchSelect", 11) => new Size(469, 178),
+                    ("branchSelect", 14) => new Size(580, 220),
+                    ("toolStripButtonPull", 9) => new Size(260, 148),
+                    ("toolStripButtonPull", 11) => new Size(302, 160),
+                    ("toolStripButtonPull", 14) => new Size(369, 196),
                     _ => throw new InvalidOperationException("The native selector matrix must declare its observed source size."),
                 };
                 fixture.Presenter.Bounds.Size.Should().Be(expectedSize,
