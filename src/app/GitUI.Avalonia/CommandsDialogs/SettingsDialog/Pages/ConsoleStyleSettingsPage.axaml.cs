@@ -181,8 +181,8 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
             return;
         }
 
-        consoleFontChangeButton.Content = $"{font.FontFamily.Name}, {(int)(font.Size + 0.5F)}";
-        consoleFontChangeButton.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
+        consoleFontChangeButton.Content = AvaloniaFontSettings.FormatCaption(font);
+        consoleFontChangeButton.FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name);
         consoleFontChangeButton.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         consoleFontChangeButton.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         consoleFontChangeButton.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;

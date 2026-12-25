@@ -30,7 +30,7 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
         _commandInput = new TextBox
         {
             Name = "ConsoleInput",
-            FontFamily = AvaloniaFontSettings.Resolve(font.Name),
+            FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

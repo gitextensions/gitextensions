@@ -120,7 +120,7 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
             WinFormsShims.Font font = AvaloniaFontSettings.MonospaceFont;
             TextBlock probe = new()
             {
-                FontFamily = AvaloniaFontSettings.Resolve(font.Name),
+                FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name),
                 FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
                 FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
                 FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

@@ -540,7 +540,7 @@ public sealed class HotkeyTests
             {
                 IconButton nextChangeButton = viewer.FindControl<IconButton>("nextChangeButton")!;
                 GetTooltipText(nextChangeButton).Should().Be("Next change\u00A0(Alt+Down)");
-                viewer.Font.Name.Should().Be(AppSettings.FixedWidthFont.Name);
+                viewer.Font.Name.Should().Be(BundledFontTests.ExpectedMonospace(AppSettings.FixedWidthFont.Name));
             }
 
             form.CommitInfoTabControl.SelectedItem = form.DiffTabPage;
@@ -549,7 +549,7 @@ public sealed class HotkeyTests
 
             IconButton activeNextChangeButton = form.revisionDiff.FileViewer.FindControl<IconButton>("nextChangeButton")!;
             GetTooltipText(activeNextChangeButton).Should().Be("Next change\u00A0(Alt+Down)");
-            form.revisionDiff.FileViewer.Font.Name.Should().Be(AppSettings.FixedWidthFont.Name);
+            form.revisionDiff.FileViewer.Font.Name.Should().Be(BundledFontTests.ExpectedMonospace(AppSettings.FixedWidthFont.Name));
 
             foreach (FileViewer viewer in new[]
             {

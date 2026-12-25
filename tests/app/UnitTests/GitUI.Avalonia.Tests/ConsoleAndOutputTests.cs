@@ -123,7 +123,7 @@ public sealed class ConsoleAndOutputTests
         {
             TextEditor output = runner.Control.Should().BeAssignableTo<ContentControl>().Which.Content
                 .Should().BeAssignableTo<TextEditor>().Which;
-            output.FontFamily.Name.Should().Be("Courier New");
+            output.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
             output.FontSize.Should().BeApproximately(14 * 96d / 72d, 0.001d);
             output.FontWeight.Should().Be(FontWeight.Bold);
             output.FontStyle.Should().Be(FontStyle.Normal);
@@ -155,11 +155,11 @@ public sealed class ConsoleAndOutputTests
             output.Options.EnableHyperlinks.Should().BeTrue();
             output.Options.EnableEmailHyperlinks.Should().BeTrue();
             output.Options.RequireControlModifierForHyperlinkClick.Should().BeFalse();
-            output.FontFamily.Name.Should().Be("Courier New");
+            output.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
             output.FontSize.Should().BeApproximately(13 * 96d / 72d, 0.001d);
             output.FontWeight.Should().Be(FontWeight.Bold);
             output.FontStyle.Should().Be(FontStyle.Italic);
-            input.FontFamily.Name.Should().Be("Courier New");
+            input.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
             input.FontSize.Should().BeApproximately(13 * 96d / 72d, 0.001d);
             input.FontWeight.Should().Be(FontWeight.Bold);
             input.FontStyle.Should().Be(FontStyle.Italic);
@@ -609,7 +609,7 @@ public sealed class ConsoleAndOutputTests
             host.Show();
             Dispatcher.UIThread.RunJobs();
             TerminalControl terminal = FindTerminal(shell.Control);
-            terminal.FontFamily.Name.Should().Be("Courier New");
+            terminal.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
             terminal.FontSize.Should().BeApproximately(13 * 96d / 72d, 0.001d);
             terminal.FontWeight.Should().Be(FontWeight.Bold);
             terminal.FontStyle.Should().Be(FontStyle.Italic);
@@ -925,7 +925,7 @@ public sealed class ConsoleAndOutputTests
         using IDisposable lifetime = (IDisposable)runner;
         TextEditor output = (TextEditor)((ContentControl)runner.Control).Content!;
 
-        output.FontFamily.Name.Should().Be("Courier New");
+        output.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
         output.FontSize.Should().BeApproximately(17 * 96d / 72d, 0.001d);
         output.FontWeight.Should().Be(FontWeight.Bold);
         output.FontStyle.Should().Be(FontStyle.Italic);
@@ -1266,7 +1266,7 @@ public sealed class ConsoleAndOutputTests
             AppSettings.MonospaceFont = new WinFormsShims.Font("Cascadia Mono", 10);
             OutputHistoryControl control = new();
 
-            control.TextBox.FontFamily.Name.Should().Be("Courier New");
+            control.TextBox.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
             control.TextBox.FontSize.Should().BeApproximately(16 * 96d / 72d, 0.001d);
             control.TextBox.FontWeight.Should().Be(FontWeight.Bold);
             control.TextBox.FontStyle.Should().Be(FontStyle.Italic);

@@ -49,7 +49,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         _editbox = new ThemeAwareTextEditor
         {
             Name = "ConsoleOutput",
-            FontFamily = AvaloniaFontSettings.Resolve(font.Name),
+            FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

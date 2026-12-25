@@ -272,7 +272,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         set
         {
-            TextEditor.FontFamily = AvaloniaFontSettings.Resolve(value.Name);
+            TextEditor.FontFamily = AvaloniaFontSettings.ResolveMonospace(value.Name);
             TextEditor.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(value.Size);
             TextEditor.FontWeight = value.Bold ? FontWeight.Bold : FontWeight.Normal;
             TextEditor.FontStyle = value.Italic ? FontStyle.Italic : FontStyle.Normal;

@@ -66,9 +66,11 @@ public sealed class VisualParityTests
             GetResource<FontStyle>(application, "GitExtensionsUiFontStyle").Should().Be(FontStyle.Italic);
             GetResource<FontWeight>(application, "GitExtensionsUiFontWeight").Should().Be(FontWeight.Bold);
             GetResource<FontFamily>(application, "GitExtensionsCommitFontFamily").Name.Should().Be("Parity Commit");
-            GetResource<FontFamily>(application, "GitExtensionsFixedWidthFontFamily").Name.Should().Be("Parity Diff");
+            // Fixed-width families that are not installed keep their size and use the bundled fixed-pitch face.
+            GetResource<FontFamily>(application, "GitExtensionsFixedWidthFontFamily").Should().BeSameAs(AvaloniaFontSettings.MonoFamily);
             GetResource<double>(application, "GitExtensionsFixedWidthFontSize").Should().BeApproximately(44d / 3d, 0.001);
-            GetResource<FontFamily>(application, "GitExtensionsMonospaceFontFamily").Name.Should().Be("Parity Monospace");
+            GetResource<FontFamily>(application, "GitExtensionsMonospaceFontFamily").Should().BeSameAs(AvaloniaFontSettings.MonoFamily);
+            GetResource<double>(application, "GitExtensionsMonospaceFontSize").Should().BeApproximately(32d / 3d, 0.001);
         }
         finally
         {

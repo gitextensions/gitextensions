@@ -14,7 +14,7 @@ internal sealed partial class OutputHistoryControl : GitExtensionsControl
 
         // AvaloniaEdit exposes the fixed-width font through separate native properties.
         WinFormsShims.Font font = AvaloniaFontSettings.FixedWidthFont;
-        TextBox.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
+        TextBox.FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name);
         TextBox.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         TextBox.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         TextBox.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;
