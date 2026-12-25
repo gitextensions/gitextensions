@@ -60,7 +60,7 @@ internal static class EmbeddedConsoleTheme
         {
             Name = "ConsoleTerminal",
             Process = string.Empty,
-            FontFamily = AvaloniaFontSettings.Resolve(font.Name),
+            FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

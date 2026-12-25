@@ -95,7 +95,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
         // Native list rows apply the original SHA-1 column style to the text control.
         TextBlock sha1 = CreateCell(worktree.Sha1 ?? string.Empty, column: 3, decorations);
-        sha1.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
+        sha1.FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name);
         sha1.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         sha1.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         sha1.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;

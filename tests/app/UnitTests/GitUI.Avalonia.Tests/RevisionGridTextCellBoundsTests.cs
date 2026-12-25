@@ -84,7 +84,7 @@ public sealed class RevisionGridTextCellBoundsTests
 
             TextBlock sourceFont = new()
             {
-                FontFamily = new FontFamily(AppSettings.MonospaceFont.Name),
+                FontFamily = new FontFamily(BundledFontTests.ExpectedMonospace(AppSettings.MonospaceFont.Name)),
                 FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(points),
             };
             int expected = Enumerable.Range(0, ObjectId.Sha1CharCount + 1)

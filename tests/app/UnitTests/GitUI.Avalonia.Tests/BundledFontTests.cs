@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media;
@@ -53,6 +54,67 @@ public sealed class BundledFontTests
             AvaloniaFontSettings.ApplyAppSettings();
         }
     }
+
+    [AvaloniaTest]
+    public void Stored_fixed_width_families_that_are_not_installed_should_use_the_bundled_monospace_face()
+    {
+        // Earlier builds saved every font key, so profiles on Linux hold Consolas. It must not fall back to the proportional UI default.
+        const string Missing = "Git Extensions Missing Mono";
+        try
+        {
+            using AppSettingsTestScope settings = new();
+            AppSettings.FixedWidthFont = new WinFormsShims.Font(Missing, 11, WinFormsShims.FontStyle.Italic);
+            AppSettings.MonospaceFont = new WinFormsShims.Font(Missing, 9, WinFormsShims.FontStyle.Bold);
+            WinFormsShims.Font console = new(Missing, 12);
+            AppSettings.ConEmuConsoleFont = console;
+            AvaloniaFontSettings.ApplyAppSettings();
+
+            CheckConsumers();
+            Face(EmbeddedConsoleTheme.CreateTerminal(new(null, console)).FontFamily).Should().Be(Mono);
+            using PlainTextConsoleCommandRunner runner = new(new(null, console));
+            Face(((TextEditor)runner.Content!).FontFamily).Should().Be(Mono);
+            Avalonia.Application application = Avalonia.Application.Current!;
+            Face((FontFamily)application.Resources["GitExtensionsFixedWidthFontFamily"]!).Should().Be(Mono);
+            Face((FontFamily)application.Resources["GitExtensionsMonospaceFontFamily"]!).Should().Be(Mono);
+            application.Resources["GitExtensionsFixedWidthFontSize"].Should().Be(11 * (96d / 72));
+            application.Resources["GitExtensionsFixedWidthFontStyle"].Should().Be(FontStyle.Italic);
+            application.Resources["GitExtensionsMonospaceFontWeight"].Should().Be(FontWeight.Bold);
+
+            AppearanceFontsSettingsPage page = new();
+            page.LoadSettings();
+            AppearanceFontsSettingsPageTestSupport.Accessor controls = page.GetTestAccessor();
+            controls.DiffFont.Content.Should().Be($"{Missing}, 11");
+            Face(controls.DiffFont.FontFamily).Should().Be(Mono);
+            Face(controls.MonospaceFont.FontFamily).Should().Be(Mono);
+            page.SaveSettings();
+            AppSettings.FixedWidthFont.Name.Should().Be(Missing);
+            AppSettings.MonospaceFont.Name.Should().Be(Missing);
+            AppSettings.ConEmuConsoleFont!.Name.Should().Be(Missing);
+        }
+        finally
+        {
+            AvaloniaFontSettings.ApplyAppSettings();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Settings_should_show_fractional_point_sizes()
+    {
+        using AppSettingsTestScope settings = new();
+        AppearanceFontsSettingsPage page = new();
+        page.LoadSettings();
+        AppearanceFontsSettingsPageTestSupport.Accessor controls = page.GetTestAccessor();
+        controls.ApplicationFont.Content.Should().Be($"{Ui}, {8.5F.ToString(CultureInfo.CurrentCulture)}");
+        controls.DiffFont.Content.Should().Be($"{Mono}, 10");
+    }
+
+    /// <summary>
+    ///  Gets the face a stored fixed-width family renders with: the family itself when it is installed, otherwise Cascadia Mono.
+    /// </summary>
+    internal static string ExpectedMonospace(string storedFamily)
+        => FontManager.Current.SystemFonts.Any(family => string.Equals(family.Name, storedFamily, StringComparison.OrdinalIgnoreCase))
+            ? storedFamily
+            : Mono;
 
     private static void CheckConsumers()
     {
@@ -159,8 +221,9 @@ public sealed class BundledFontTests
         if (OperatingSystem.IsWindows())
         {
             Face(controls.ApplicationFont.FontFamily).Should().Be("Segoe UI");
-            Face(controls.DiffFont.FontFamily).Should().Be("Consolas");
         }
+
+        Face(controls.DiffFont.FontFamily).Should().Be(ExpectedMonospace("Consolas"));
 
         AvaloniaFontSettings.FixedWidthFont.Name.Should().Be("Consolas");
         AppSettings.CommitFont.Name.Should().Be("Tahoma");

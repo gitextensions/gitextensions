@@ -743,7 +743,7 @@ public sealed class WorktreeDialogTests
             TextBlock id = worktrees.GetVisualDescendants().OfType<TextBlock>()
                 .Single(block => block.Text == main.Sha1);
 
-            id.FontFamily.Name.Should().Be("Courier New");
+            id.FontFamily.Name.Should().Be(BundledFontTests.ExpectedMonospace("Courier New"));
             id.FontSize.Should().BeApproximately(20 * 96d / 72d, 0.001d);
             id.FontStyle.Should().Be(FontStyle.Italic);
             id.FontWeight.Should().Be(FontWeight.Bold);

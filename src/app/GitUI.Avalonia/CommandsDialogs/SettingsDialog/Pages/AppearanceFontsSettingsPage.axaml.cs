@@ -131,6 +131,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
     {
         _diffFont = newFont;
         SetFontButtonText(newFont, diffFontChangeButton);
+        diffFontChangeButton.FontFamily = AvaloniaFontSettings.ResolveMonospace(newFont.Name);
     }
 
     private void SetCurrentApplicationFont(WinFormsShims.Font newFont)
@@ -149,11 +150,12 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
     {
         _monospaceFont = newFont;
         SetFontButtonText(newFont, monospaceFontChangeButton);
+        monospaceFontChangeButton.FontFamily = AvaloniaFontSettings.ResolveMonospace(newFont.Name);
     }
 
     private static void SetFontButtonText(WinFormsShims.Font font, Button button)
     {
-        button.Content = $"{font.FontFamily.Name}, {(int)(font.Size + 0.5F)}";
+        button.Content = AvaloniaFontSettings.FormatCaption(font);
         button.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
         button.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         button.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
