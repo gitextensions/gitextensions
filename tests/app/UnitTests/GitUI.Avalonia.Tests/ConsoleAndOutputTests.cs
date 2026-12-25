@@ -875,7 +875,9 @@ public sealed class ConsoleAndOutputTests
         DirectoryInfo destination = _shellHome.CreateSubdirectory("cmd %PATH% directory");
         string initialDirectory = Path.TrimEndingDirectorySeparator(Path.GetTempPath());
         using EmbeddedConsoleShellRunner shell = new(new ConsoleEmulatorSettings(Theme: null, Font: null), PtyProvider.SpawnAsync);
-        Window host = new() { Content = shell.Control, Width = 900, Height = 320 };
+
+        // Keep the complete temporary path and prompt on one Cascadia Mono line.
+        Window host = new() { Content = shell.Control, Width = 1100, Height = 320 };
         Process? child = null;
         try
         {

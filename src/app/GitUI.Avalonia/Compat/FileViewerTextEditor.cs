@@ -64,6 +64,8 @@ internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
                 return;
             }
 
+            // The whole gutter selects a line, including the space outside the number's ink.
+            context.FillRectangle(Brushes.Transparent, new Avalonia.Rect(Bounds.Size));
             IBrush? foreground = GetValue(TextBlock.ForegroundProperty);
             foreach (VisualLine line in view.VisualLines)
             {

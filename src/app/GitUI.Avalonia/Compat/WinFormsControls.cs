@@ -28,6 +28,14 @@ public class Label : TextBlock
 
     protected override Type StyleKeyOverride => typeof(TextBlock);
 
+    // WinForms AutoSize reserves an integral line box. Subtracting the Designer margins
+    // from a fractional line height during arrange can leave less than the measured text.
+    protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
+    {
+        Avalonia.Size measured = base.MeasureOverride(availableSize);
+        return new Avalonia.Size(measured.Width, Math.Ceiling(measured.Height));
+    }
+
     // WinForms AutoSize ignores empty trailing lines while retaining the translation text.
     protected override TextLayout CreateTextLayout(string? text)
         => base.CreateTextLayout(TrimTrailingLineBreaks ? text?.TrimEnd('\r', '\n') : text);

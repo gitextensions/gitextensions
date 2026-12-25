@@ -80,8 +80,13 @@ public sealed class NativeTabHeaderTests
         AccessText text = new() { Text = source };
         NativeTabHeaderPanel panel = new() { Children = { text } };
         panel.Measure(Size.Infinity);
-        panel.DesiredSize.Width.Should().Be(Math.Max(Math.Ceiling(WinFormsTextMeasurer.MeasureSize(text, display).Width),
-            WinFormsTextMeasurer.GetTabCaptionMinimumWidth(text)));
+        double displayWidth = Math.Max(WinFormsTextMeasurer.MeasureSize(text, display).Width, text.DesiredSize.Width);
+        panel.DesiredSize.Width.Should().Be(Math.Max(Math.Ceiling(displayWidth), WinFormsTextMeasurer.GetTabCaptionMinimumWidth(text)));
+        if (source == "_File tree")
+        {
+            panel.DesiredSize.Width.Should().Be(45);
+        }
+
         text.Text.Should().Be(source);
     }
 

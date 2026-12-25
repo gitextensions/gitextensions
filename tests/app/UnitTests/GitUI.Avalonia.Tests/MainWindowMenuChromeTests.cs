@@ -328,7 +328,7 @@ public sealed class MainWindowMenuChromeTests
     [TestCase("custom")]
     public void Top_title_caption_allocation_and_rendered_ink_should_not_move_between_normal_hover_and_open(string theme)
     {
-        using MenuFixture fixture = new(theme);
+        using MenuFixture fixture = new(theme, solidText: true);
         Rect caption = fixture.TitleCaptionBounds;
         SKRectI ink = fixture.CaptureTitleInkBounds();
         fixture.Window.MouseMove(fixture.TitleCentre);
@@ -635,7 +635,7 @@ public sealed class MainWindowMenuChromeTests
         private readonly ThemeSettings _originalSettings;
         private readonly Dictionary<ThemeVariant, IThemeVariantProvider?> _originalResources = [];
 
-        public MenuFixture(string themeName, bool includeSiblingTitles = false)
+        public MenuFixture(string themeName, bool includeSiblingTitles = false, bool solidText = false)
         {
             _application = Application.Current
                 ?? throw new AssertionException("The actual Avalonia test application must be initialized.");
@@ -707,6 +707,13 @@ public sealed class MainWindowMenuChromeTests
                 RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
                 Content = new Canvas { Background = Brushes.White, Children = { menu, Split } },
             };
+            if (solidText)
+            {
+                // At 8.5 pt antialiasing can blend every stroke with the background. Set the mode
+                // before the first frame so exact foreground pixels can be compared in every state.
+                TextOptions.SetTextRenderingMode(Title, TextRenderingMode.Alias);
+            }
+
             menu.Width = Window.Width;
             Window.Show();
             Layout();

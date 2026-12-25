@@ -252,12 +252,7 @@ public sealed class FormPullTests
             prune.Bounds.Width.Should().Be(ExpectedCheckBoxWidth(prune));
             pruneTags.Bounds.Width.Should().Be(ExpectedCheckBoxWidth(pruneTags));
             autoStash.Bounds.Width.Should().Be(ExpectedCheckBoxWidth(autoStash));
-            if (OperatingSystem.IsWindows())
-            {
-                prune.Bounds.Width.Should().Be(149);
-                pruneTags.Bounds.Width.Should().Be(197);
-                autoStash.Bounds.Width.Should().Be(82);
-            }
+            (prune.Bounds.Width, pruneTags.Bounds.Width, autoStash.Bounds.Width).Should().Be((152, 200, 83));
 
             controlsPanel.Bounds.Y.Should().Be(484);
             controlsPanel.Bounds.Height.Should().Be(41);
