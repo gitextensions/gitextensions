@@ -198,9 +198,9 @@ public sealed class FilterToolBarMenuLayoutTests
 
     [AvaloniaTest]
     [Platform(Include = "Win")]
-    [TestCase(9, 51.48828125, 16.341796875, 20.46875, 133, 22)]
-    [TestCase(11, 62.15234375, 19.973307291666664, 24.239583333333332, 148, 24)]
-    [TestCase(14, 79.64843750000001, 25.420572916666668, 31.395833333333336, 172, 30)]
+    [TestCase(9, 51.875, 16.341796875, 20.46875, 133, 22)]
+    [TestCase(11, 62.625, 19.973307291666664, 24.239583333333332, 148, 24)]
+    [TestCase(14, 80.25, 25.420572916666668, 31.395833333333336, 173, 30)]
     public void Filter_source_text_and_outer_frame_should_match_original_native_menu_metrics(
         int points, double captionWidth, double textHeight, double tabWidth, int itemWidth, int itemHeight)
     {

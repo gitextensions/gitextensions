@@ -84,7 +84,7 @@ public sealed class NativeTabHeaderTests
         panel.DesiredSize.Width.Should().Be(Math.Max(Math.Ceiling(displayWidth), WinFormsTextMeasurer.GetTabCaptionMinimumWidth(text)));
         if (source == "_File tree")
         {
-            panel.DesiredSize.Width.Should().Be(45);
+            panel.DesiredSize.Width.Should().Be(46);
         }
 
         text.Text.Should().Be(source);

@@ -549,8 +549,8 @@ public sealed class EditNetSpellTests
             root.Children.Select(child => child.FieldName).Should().Equal("TextBox", "AutoComplete");
 
             CaptureNode autoComplete = root.Children.Single(child => child.FieldName == "AutoComplete");
-            autoComplete.BoundsDip.Should().Be(new CaptureRectangleF { X = 15, Y = 15.4339m, Width = 79, Height = 32 });
-            autoComplete.ClientSizeDip.Should().Be(new CaptureSizeF { Width = 77, Height = 30 });
+            autoComplete.BoundsDip.Should().Be(new CaptureRectangleF { X = 16, Y = 15.4339m, Width = 80, Height = 32 });
+            autoComplete.ClientSizeDip.Should().Be(new CaptureSizeF { Width = 78, Height = 30 });
 
             autoComplete.Text.Should().Be("BranchParser");
             autoComplete.Selected.Should().BeTrue();

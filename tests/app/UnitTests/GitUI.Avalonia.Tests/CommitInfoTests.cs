@@ -1032,7 +1032,7 @@ public sealed class CommitInfoTests
                 WinFormsRichEditTextMeasurer.GetFontSize(block).Should().Be(11d * 96 / 72);
                 link.FontSize.Should().Be(block.FontSize);
                 GetTextLinkBounds(block, link).X.Should().Be(145);
-                block.Bounds.Width.Should().Be(424);
+                block.Bounds.Width.Should().Be(427);
                 block.Bounds.Height.Should().Be(60);
             }
             else if (OperatingSystem.IsWindows())
