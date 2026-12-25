@@ -131,6 +131,11 @@ internal static class WinFormsGraphicsTextMeasurer
     private static bool TryMeasureNativeSize(MeasurementKey key, out Size size, bool measureFontHeight = false)
     {
         size = default;
+        if (AvaloniaFontSettings.IsBundled(key.Family))
+        {
+            return false;
+        }
+
         nint deviceContext = GetDC(0);
         if (deviceContext == 0)
         {

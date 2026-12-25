@@ -13,6 +13,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="Fonts\*.ttf" />
+    <Content Include="Fonts\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Editor\F#.xshd" LogicalName="GitUI.Editor.FSharp.xshd" />
   </ItemGroup>
 

@@ -47,8 +47,9 @@ public sealed partial class XhtmlTextBlock : SelectableTextBlock
     private bool _usesNativeWidthMeasurement;
     private bool _alignLabelColumn;
 
-    // Unix fallback fonts need one measured tab stop for both formatting and layout.
-    internal static bool MeasureHeaderLabels => !AppPlatform.IsWindows;
+    // Embedded and Unix fallback fonts need one measured tab stop for both formatting and layout.
+    internal static bool MeasureHeaderLabels => !AppPlatform.IsWindows
+        || AvaloniaFontSettings.IsBundled(GitCommands.AppSettings.Font.Name);
 
     /// <summary>Initializes the XHTML renderer with source-shaped clipboard semantics.</summary>
     public XhtmlTextBlock()

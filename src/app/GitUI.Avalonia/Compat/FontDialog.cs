@@ -10,7 +10,7 @@ namespace GitUI.Compat;
 [LocalizableProperties]
 public sealed class FontDialog
 {
-    public WinFormsShims.Font Font { get; set; } = new(FontManager.Current.DefaultFontFamily.Name, 9);
+    public WinFormsShims.Font Font { get; set; } = AvaloniaFontSettings.DefaultUiFont;
 
     public bool FixedPitchOnly { get; set; }
 
@@ -30,6 +30,7 @@ public sealed class FontDialog
 
     internal static IReadOnlyList<string> GetSystemFontNames(bool fixedPitchOnly)
         => FontManager.Current.SystemFonts
+            .Concat([AvaloniaFontSettings.UiFamily, AvaloniaFontSettings.MonoFamily])
             .Where(fontFamily => !fixedPitchOnly || IsFixedPitch(fontFamily))
             .Select(fontFamily => fontFamily.Name)
             .Distinct(StringComparer.CurrentCultureIgnoreCase)

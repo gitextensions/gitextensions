@@ -9,7 +9,7 @@ namespace GitUI.Compat;
 public partial class FontDialogWindow : GitExtensionsFormBase
 {
     public FontDialogWindow()
-        : this(new WinFormsShims.Font(FontManager.Current.DefaultFontFamily.Name, 9), fixedPitchOnly: false)
+        : this(AvaloniaFontSettings.DefaultUiFont, fixedPitchOnly: false)
     {
     }
 
@@ -77,7 +77,7 @@ public partial class FontDialogWindow : GitExtensionsFormBase
             familyName = FontManager.Current.DefaultFontFamily.Name;
         }
 
-        float size = (float)(nudFontSize.Value ?? 9);
+        float size = (float)(nudFontSize.Value ?? (decimal)AvaloniaFontSettings.DefaultUiFont.Size);
         WinFormsShims.FontStyle style = WinFormsShims.FontStyle.Regular;
         if (chkBold.IsChecked == true)
         {
@@ -95,7 +95,7 @@ public partial class FontDialogWindow : GitExtensionsFormBase
     private void UpdatePreview()
     {
         WinFormsShims.Font font = CreateSelectedFont();
-        txtPreview.FontFamily = new FontFamily(font.Name);
+        txtPreview.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
         txtPreview.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         txtPreview.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         txtPreview.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;

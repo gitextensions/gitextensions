@@ -15,7 +15,8 @@
   <Border x:Name="tableLayoutPanel3"
           Classes="gitextensions-dialog-main"
           Padding="8">
-    <Grid ColumnDefinitions="200,*"
+    <!-- Translated tree nodes and the search watermark can exceed the original column width. -->
+    <Grid ColumnDefinitions="Auto,*"
           RowDefinitions="40,*,Auto,Auto">
       <!-- The source label is unattached. Keep its catalog key on a collapsed control. -->
       <TextBlock x:Name="label10"
@@ -23,7 +24,7 @@
                  Text="You need to set the correct path to &#13;&#10;git.cmd before you can change&#13;&#10;any global setting.&#13;&#10;" />
       <settings:SettingsTreeViewUserControl x:Name="settingsTreeView"
                                             Grid.RowSpan="2"
-                                            MinWidth="100"
+                                            MinWidth="194"
                                             MinHeight="220"
                                             Margin="3" />
       <ContentControl x:Name="panelCurrentSettingsPage"
@@ -38,7 +39,6 @@
             Margin="3">
         <TextBlock x:Name="labelInstantSaveNotice"
                    Classes="gitextensions-dialog-action-notice"
-                   LineHeight="15"
                    Margin="3,2,3,0"
                    IsVisible="False"
                    Text="Changes on the selected page will be saved instantly. &#10;Therefore the Cancel button does NOT revert any changes made." />

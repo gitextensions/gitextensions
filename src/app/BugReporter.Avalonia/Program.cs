@@ -28,7 +28,6 @@ internal static class Program
             ShimServices.Install(desktop);
         }
 
-        AvaloniaFontSettings.InstallSystemDefaults();
         AvaloniaThemeSettings.ApplyAppSettings();
         AvaloniaFontSettings.ApplyAppSettings();
 

@@ -260,7 +260,8 @@ run_flatpak_routes()
         Git_tools_folder_input_should Filtered_HEAD_should_place_art
     )
     if [[ ${3:-} == smoke ]]; then selectors=(); fi
-    selectors+=(FormProcess_should_honor_the_Flatpak_terminal_setting
+    selectors+=(BundledFontTests FormCommit_should_resolve_the_bundled_message_font Diff_margin_should_match_WinForms_two_column_geometry
+        FormProcess_should_honor_the_Flatpak_terminal_setting
         Flatpak_checklist_should_accept_bundled_Git_without_an_override
         PowerShell_script_should_use_the_selected_transport GitUICommands_should_uninstall_only_its_own_configured_editor
         Gource_plugin_should_reject_invalid_repository_and_reset_missing_settings_only_when_confirmed

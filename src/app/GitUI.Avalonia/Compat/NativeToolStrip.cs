@@ -14,7 +14,6 @@ using Avalonia.Media;
 using Avalonia.Metadata;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using GitExtensions.Platform;
 using Color = Avalonia.Media.Color;
 using Size = Avalonia.Size;
 
@@ -40,8 +39,8 @@ public sealed class NativeToolStrip : Control, IDisposable
     private const int SplitButtonArrowWidth = 11;
     private const int SplitButtonDividerWidth = 1;
     private const int StandardButtonWidth = 23;
-    private const int DefaultMenuFontSize = 12;
-    private static readonly FontFamily DefaultMenuFontFamily = new("Segoe UI");
+    private const double DefaultMenuFontSize = AvaloniaFontSettings.DefaultUiFontSize;
+    private static readonly FontFamily DefaultMenuFontFamily = AvaloniaFontSettings.UiFamily;
     private static readonly Thickness ControlHostMainMargin = new(1, 0, 1, 0);
     private static readonly Thickness ControlHostOverflowMargin = new(2);
 
@@ -110,7 +109,7 @@ public sealed class NativeToolStrip : Control, IDisposable
     public NativeToolStrip()
     {
         // ToolStrip.Font uses ToolStripManager's menu default, not its Form's configured font.
-        // The original Browse's unassigned menu font remains Segoe UI 9pt at every configured
+        // The original Browse's unassigned menu font remains the system menu font at 9pt at every configured
         // form-font size. Avalonia resolves the family normally on each desktop platform.
         SetCurrentValue(FontFamilyProperty, DefaultMenuFontFamily);
         SetCurrentValue(FontSizeProperty, DefaultMenuFontSize);
@@ -543,7 +542,7 @@ public sealed class NativeToolStrip : Control, IDisposable
                     // overhang, unlike the framework Label's natural caption allocation.
                     string display = TranslationCompat.GetConvertMnemonics(label)
                         ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(caption) : caption;
-                    Size measured = WinFormsTextMeasurer.MeasureTextRenderer(label, display);
+                    Size measured = WinFormsTextMeasurer.MeasureDisplayText(label, display);
                     _preferredSizes[item] = new Size(Pixel(measured.Width + label.Padding.Left + label.Padding.Right),
                         Pixel(double.IsNaN(preferredHeight) ? measured.Height + label.Padding.Top + label.Padding.Bottom : preferredHeight));
                 }
@@ -555,9 +554,8 @@ public sealed class NativeToolStrip : Control, IDisposable
                     string text = button.Classes.Contains("gitextensions-icon-only") ? string.Empty : button.Content as string ?? string.Empty;
                     string display = TranslationCompat.GetConvertMnemonics(button)
                         ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text) : text;
-                    string measuredCaption = AppPlatform.IsWindows ? display.Replace("&", "&&", StringComparison.Ordinal) : display;
                     Size measured = display.Length == 0 ? default
-                        : WinFormsTextMeasurer.MeasureTextRenderer(button, measuredCaption);
+                        : WinFormsTextMeasurer.MeasureDisplayText(button, display);
                     double imageSize = button.Icon is null ? 0 : ItemImageSize;
                     _preferredSizes[item] = new Size(Math.Max(StandardButtonWidth, Pixel(measured.Width + imageSize + (2 * ItemBorderSize))),
                         Pixel(Math.Max(measured.Height, imageSize) + (2 * ItemBorderSize)));

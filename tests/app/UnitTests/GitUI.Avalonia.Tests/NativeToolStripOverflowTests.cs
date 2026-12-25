@@ -588,8 +588,8 @@ public sealed class NativeToolStripOverflowTests
         {
             window.Show();
             Settle(window);
-            strip.FontSize.Should().Be(12);
-            split.FontSize.Should().Be(12);
+            strip.FontSize.Should().Be(8.5 * (96d / 72));
+            split.FontSize.Should().Be(8.5 * (96d / 72));
             strip.PreferredSize.Height.Should().Be(25);
             split.Bounds.Height.Should().Be(22);
             strip.FontSize = 22 * 96d / 72;
@@ -597,10 +597,7 @@ public sealed class NativeToolStripOverflowTests
             split.FontSize.Should().Be(strip.FontSize);
             Size actualCaption = WinFormsTextMeasurer.MeasureTextRenderer(split, "Branch");
             strip.PreferredSize.Height.Should().Be(Math.Max(25, Math.Max(16, Math.Ceiling(actualCaption.Height)) + 7));
-            if (OperatingSystem.IsWindows())
-            {
-                strip.PreferredSize.Height.Should().Be(48, "the genuine explicitly assigned native owner probe returns48 at22pt");
-            }
+            strip.PreferredSize.Height.Should().Be(47, "Open Sans at 22pt has a 40 DIP line box before padding");
 
             split.FontSize = 12;
             strip.FontSize = 24;

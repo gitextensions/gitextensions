@@ -63,11 +63,10 @@ public sealed class WorkingDirPopupLayoutTests
             NativeToolStripDropDownLayout.Group layout = accessor.Layout;
             MenuItem[] rows = accessor.Menu.Items.OfType<MenuItem>().Where(item => item != accessor.FilterHost).ToArray();
 
-            rows.Should().OnlyContain(item => item.FontSize == (ownedEleven ? 11 : 9) * 96d / 72,
+            rows.Should().OnlyContain(item => item.FontSize == (ownedEleven ? 11 * 96d / 72 : 8.5 * (96d / 72)),
                 "ToolStrip owns its default font independently of the enclosing Form");
-            accessor.Filter.FontSize.Should().Be(12, "the hosted TextBox does not inherit an explicitly enlarged menu font");
-            accessor.Filter.FontFamily.Name.Should().Be(OperatingSystem.IsWindows()
-                ? "Segoe UI" : FontManager.Current.DefaultFontFamily.Name);
+            accessor.Filter.FontSize.Should().Be(8.5 * (96d / 72), "the hosted TextBox does not inherit an explicitly enlarged menu font");
+            accessor.Filter.FontFamily.Name.Should().Be("Open Sans");
             accessor.Filter.Margin.Should().Be(new Thickness(1));
             accessor.Filter.Padding.Should().Be(default(Thickness));
             accessor.Filter.BorderThickness.Should().Be(new Thickness(2));
@@ -76,11 +75,8 @@ public sealed class WorkingDirPopupLayoutTests
             accessor.Filter.Width.Should().Be(layout.ItemWidth - 60);
             popup.Bounds.Width.Should().Be(layout.ItemWidth + 1);
             rows.Should().OnlyContain(item => item.Bounds.Width == layout.ItemWidth && item.Bounds.Height == layout.ItemHeight);
-            if (OperatingSystem.IsWindows())
-            {
-                layout.ItemHeight.Should().Be(ownedEleven ? 24 : 22, "the native 9/11pt consumer probes retain these source preferred row heights");
-                accessor.Filter.Bounds.Height.Should().Be(23);
-            }
+            layout.ItemHeight.Should().Be(ownedEleven ? 24 : 22);
+            accessor.Filter.Bounds.Height.Should().Be(23);
 
             Point filterOrigin = accessor.Filter.TranslatePoint(default, popup)!.Value;
             double expectedFilterX = rightToLeft
@@ -159,7 +155,7 @@ public sealed class WorkingDirPopupLayoutTests
             retained.IsFocused.Should().BeTrue();
             retained.Text.Should().Be("beta");
             retained.CaretIndex.Should().Be(2);
-            retained.FontSize.Should().Be(12);
+            retained.FontSize.Should().Be(8.5 * (96d / 72));
             retained.Width.Should().Be(originalFilterWidth,
                 "source FillDropDown owns the sixty-pixel assignment, not an already-open font relayout");
             accessor.Menu.Items.OfType<MenuItem>().Where(item => item.Tag is RepositoryHistoryEntry)
@@ -235,10 +231,7 @@ public sealed class WorkingDirPopupLayoutTests
     {
         MenuItem owner = new() { FontFamily = FontManager.Current.DefaultFontFamily, FontSize = 12 };
         Size actual = NativeToolStripDropDownLayout.MeasureSourceText(owner, source);
-        Size expected = OperatingSystem.IsWindows()
-            ? WinFormsTextMeasurer.MeasureTextRenderer(owner, displayed.Replace("&", "&&", StringComparison.Ordinal))
-            : WinFormsTextMeasurer.MeasureSize(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize,
-                displayed, singleLine: true, useTextRendererPadding: true);
+        Size expected = WinFormsTextMeasurer.MeasureTextRenderer(owner, displayed.Replace("&", "&&", StringComparison.Ordinal));
         actual.Should().Be(expected);
     }
 

@@ -235,7 +235,7 @@ public partial class FormVerify : GitModuleForm
             };
             if (monospace)
             {
-                cell.FontFamily = new FontFamily("monospace");
+                cell.FontFamily = AvaloniaFontSettings.MonoFamily;
             }
 
             Grid.SetColumn(cell, column);

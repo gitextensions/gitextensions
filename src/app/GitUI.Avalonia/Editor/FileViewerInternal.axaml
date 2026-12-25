@@ -11,7 +11,7 @@
   </UserControl.Styles>
   <compat:FileViewerTextEditor x:Name="TextEditor"
                                Classes="gitextensions-diff-editor"
-                               FontFamily="Courier New"
+                               FontFamily="{DynamicResource GitExtensionsGenericMonospaceFontFamily}"
                                IsReadOnly="True"
                                ShowLineNumbers="True"
                                HorizontalScrollBarVisibility="Auto"

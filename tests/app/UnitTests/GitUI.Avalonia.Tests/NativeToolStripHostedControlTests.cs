@@ -21,6 +21,8 @@ public sealed class NativeToolStripHostedControlTests
     [TestCase(9, true)]
     [TestCase(11, false)]
     [TestCase(11, true)]
+    [TestCase(12, false)]
+    [TestCase(12, true)]
     public void Control_hosts_should_keep_menu_fonts_current_preferred_size_and_actual_controls_through_width_cycles(int points, bool rightToLeft)
     {
         using NativeToolStrip strip = new()
@@ -48,11 +50,7 @@ public sealed class NativeToolStripHostedControlTests
             window.Show();
             Settle(window);
             Size sourcePreferred = strip.PreferredSize;
-            if (OperatingSystem.IsWindows())
-            {
-                sourcePreferred.Height.Should().Be(points == 9 ? 25 : 27,
-                    "the actual native standalone owner probes distinguish the assigned9/11pt font heights");
-            }
+            sourcePreferred.Height.Should().Be(points switch { 9 => 25, 11 => 27, 12 => 29, _ => throw new ArgumentOutOfRangeException(nameof(points)) });
 
             branchLabel.Bounds.Width.Should().Be(Math.Ceiling(WinFormsTextMeasurer.MeasureTextRenderer(branchLabel, "Branches:").Width));
             revisionLabel.Bounds.Width.Should().Be(Math.Ceiling(WinFormsTextMeasurer.MeasureTextRenderer(revisionLabel, "Filter:").Width));
@@ -70,8 +68,8 @@ public sealed class NativeToolStripHostedControlTests
                     "native current-parent margins contribute to preferred sizing even when the overflow is closed");
                 foreach (ToolbarComboBox host in hosts)
                 {
-                    host.FontFamily.Name.Should().Be("Segoe UI");
-                    host.FontSize.Should().Be(12);
+                    host.FontFamily.Name.Should().Be("Open Sans");
+                    host.FontSize.Should().Be(8.5 * (96d / 72));
                     host.FontStyle.Should().Be(FontStyle.Normal);
                     host.FontWeight.Should().Be(FontWeight.Normal);
                     host.SelectedIndex.Should().Be(0);
@@ -190,7 +188,7 @@ public sealed class NativeToolStripHostedControlTests
         {
             window.Show();
             Settle(window);
-            removed.FontSize.Should().Be(12);
+            removed.FontSize.Should().Be(8.5 * (96d / 72));
             removed.Margin.Should().Be(new Thickness(2));
             strip.ShowOverflow();
             Settle(window);

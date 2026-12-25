@@ -645,6 +645,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270104/report.md",
             "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261229/platform-routes.json",
             "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
@@ -655,7 +656,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "Reviewed 8 new or previously unresolved platform sites alongside 9 prior witnesses. The route record separates direct tests, metadata, OS guards, confined behavior and intercepted process requests."
+          "note": "D13 accepts embedded Open Sans and Cascadia Mono on every platform including Windows. Only font choice differs by agreement. Layout and clipping still require review. Reviewed 8 new or previously unresolved platform sites alongside 9 prior witnesses. The route record separates direct tests, metadata, OS guards, confined behavior and intercepted process requests."
         }
       }
     },
@@ -20421,6 +20422,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "cd4031960cbd38cd25a283ae56763569df68051f",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270104/report.md",
             "eng/avalonia/parity-evidence/gates/20261214-155746-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261214-155746-exit/windows-smoke/smoke.json",
             "eng/avalonia/parity-evidence/gates/20261214-155746-exit/linux-runtime/x11/smoke.json",
@@ -20439,7 +20441,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from the Linux suite and the Windows, X11, Wayland and Flatpak runtime smokes. Windows and WSL headless build gates do not prove Windows, Wayland, X11, Flatpak, and macOS runtime parity."
+          "note": "D13 accepts embedded Open Sans and Cascadia Mono on every platform including Windows. Only font choice differs by agreement. Layout and clipping still require review. Verified by composition from the Linux suite and the Windows, X11, Wayland and Flatpak runtime smokes. Windows and WSL headless build gates do not prove Windows, Wayland, X11, Flatpak, and macOS runtime parity."
         }
       }
     },
@@ -33040,6 +33042,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270104/report.md",
             "eng/avalonia/parity-evidence/run-20261228/platform-proof.json"
           ],
           "platforms": [
@@ -33048,7 +33051,7 @@
             "flatpak"
           ],
           "findingCount": 0,
-          "note": "20 of 20 platform sites covered. 3 require confined execution. Site witnesses identify tests by system and index. Guard evaluation is required on both desktops and a guarded body only on its target OS."
+          "note": "D13 accepts embedded Open Sans and Cascadia Mono on every platform including Windows. Only font choice differs by agreement. Layout and clipping still require review. 20 of 20 platform sites covered. 3 require confined execution. Site witnesses identify tests by system and index. Guard evaluation is required on both desktops and a guarded body only on its target OS."
         }
       }
     },

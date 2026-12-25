@@ -1771,6 +1771,15 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    public void FormCommit_should_resolve_the_bundled_message_font()
+    {
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+        TextBox editor = form.GetTestAccessor().Message.FindControl<TextBox>("TextBox")!;
+        new Avalonia.Media.Typeface(editor.FontFamily, editor.FontStyle, editor.FontWeight)
+            .GlyphTypeface.FamilyName.Should().Be("Open Sans");
+    }
+
+    [AvaloniaTest]
     public void FormCommit_should_apply_commit_font_auto_wrap_and_second_line_indentation()
     {
         WinFormsShims.Font commitFont = AppSettings.CommitFont;

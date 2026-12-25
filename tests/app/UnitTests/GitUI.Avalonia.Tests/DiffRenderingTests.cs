@@ -350,6 +350,7 @@ public sealed class DiffRenderingTests
     [AvaloniaTest]
     public void Diff_margin_should_match_WinForms_two_column_geometry_and_monospace_markers()
     {
+        using AppSettingsTestScope settings = new();
         FileViewer viewer = new();
         viewer.ViewPatch("@@ -100 +100 @@\n-old\n+new\n");
         Window window = new()
@@ -361,13 +362,7 @@ public sealed class DiffRenderingTests
         window.Show();
         try
         {
-            // The isolated test window does not run the app startup hook that maps
-            // the WinForms Consolas default to the platform monospace family.
-            if (!OperatingSystem.IsWindows())
-            {
-                viewer.TextEditor.FontFamily = new FontFamily(OperatingSystem.IsMacOS() ? "Menlo" : "DejaVu Sans Mono");
-            }
-
+            new Typeface(viewer.TextEditor.FontFamily).GlyphTypeface.FamilyName.Should().Be("Cascadia Mono");
             Dispatcher.UIThread.RunJobs();
 
             TextEditor editor = viewer.TextEditor;

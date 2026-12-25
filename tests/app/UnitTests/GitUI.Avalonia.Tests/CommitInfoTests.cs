@@ -931,10 +931,8 @@ public sealed class CommitInfoTests
     [AvaloniaTest]
     public void CommitInfoHeader_should_realign_translated_labels_when_the_portable_font_changes()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Ignore("Windows uses the native RichEdit tab interval.");
-        }
+        using AppSettingsTestScope settings = new();
+        XhtmlTextBlock.MeasureHeaderLabels.Should().BeTrue();
 
         CommitInfoHeader header = new();
         XhtmlTextBlock block = header.GetRevisionHeader();
@@ -946,7 +944,7 @@ public sealed class CommitInfoTests
                 "Author:\t<a href='gitext://author'>Ada Example</a>\n"
                 + "Parents:\t<a href='gitext://parent'>first parent</a>\n"
                 + "Révisions parentes et références liées &amp; importées:\t<a href='gitext://other'>second parent</a>",
-                alignLabelColumn: true);
+                alignLabelColumn: XhtmlTextBlock.MeasureHeaderLabels);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             double firstOrigin = AssertAlignedValueColumn();
 
@@ -1007,7 +1005,9 @@ public sealed class CommitInfoTests
 
     [AvaloniaTest]
     [Category("P8.6i.126")]
-    public void CommitInfoHeader_should_keep_each_RTF_run_font_and_paragraph_tab_origin_at_eleven_points()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void CommitInfoHeader_should_keep_each_RTF_run_font_and_paragraph_tab_origin_at_eleven_points(bool bundled)
     {
         const string author = "Parity Capture <parity@example.invalid>";
         const string hash = "ceaece927abc97012d5cc36ea9dfba32321e9704";
@@ -1020,13 +1020,22 @@ public sealed class CommitInfoTests
         try
         {
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            block.FontFamily = bundled ? AvaloniaFontSettings.UiFamily : new FontFamily("Segoe UI");
             // Resolve the AXAML font resource before exercising a live font change.
             // An unattached DynamicResource has not supplied its initial value yet.
             block.FontSize = (11d * 96) / 72;
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             block.FontSize.Should().Be((11d * 96) / 72);
             XhtmlLinkRun link = GetTextLinks(block).Single();
-            if (OperatingSystem.IsWindows())
+            if (bundled)
+            {
+                WinFormsRichEditTextMeasurer.GetFontSize(block).Should().Be(11d * 96 / 72);
+                link.FontSize.Should().Be(block.FontSize);
+                GetTextLinkBounds(block, link).X.Should().Be(145);
+                block.Bounds.Width.Should().Be(424);
+                block.Bounds.Height.Should().Be(60);
+            }
+            else if (OperatingSystem.IsWindows())
             {
                 // The native fixture has 225-twip plain text. SelectedRtf serializes its
                 // author as \fs23, producing 230 twips; the two author tabs reach 144px.

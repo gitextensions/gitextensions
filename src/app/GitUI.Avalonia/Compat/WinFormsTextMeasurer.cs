@@ -110,6 +110,10 @@ internal static class WinFormsTextMeasurer
         return Math.Max(sourceWidth, Math.Ceiling(text.WidthIncludingTrailingWhitespace) + padding.Left + padding.Right);
     }
 
+    /// <summary>Measures a displayed caption after its mnemonic has already been removed.</summary>
+    internal static AvaloniaSize MeasureDisplayText(TemplatedControl owner, string display)
+        => MeasureTextRenderer(owner, display.Replace("&", "&&", StringComparison.Ordinal));
+
     public static AvaloniaSize MeasureTextRenderer(TemplatedControl owner, string value, double renderScaling = 1)
         => MeasureSize(
             owner.FontFamily,
@@ -225,15 +229,21 @@ internal static class WinFormsTextMeasurer
             return size;
         }
 
+        // DrawTextEx parses mnemonic prefixes on the padded route. FormattedText treats them literally.
+        if (useTextRendererPadding && measuredValue.Contains('&'))
+        {
+            measuredValue = RemoveMeasurePrefixes(measuredValue);
+        }
+
         Typeface typeface = new(fontFamily, fontStyle, fontWeight);
         FormattedText formattedText = new(
-            measuredValue,
+            measuredValue.Length == 0 ? "0" : measuredValue,
             CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight,
             typeface,
             fontSize,
             foreground: null);
-        double width = formattedText.WidthIncludingTrailingWhitespace;
+        double width = measuredValue.Length == 0 ? 0 : formattedText.WidthIncludingTrailingWhitespace;
         if (useTextRendererPadding)
         {
             double overhangPadding = formattedText.Height / 6;
@@ -258,6 +268,14 @@ internal static class WinFormsTextMeasurer
     {
         textPadding = default;
         fontMetrics = default;
+
+        // GDI silently substitutes a system font for embedded families. Measure with the rendering engine instead.
+        if (AvaloniaFontSettings.IsBundled(fontFamily.Name))
+        {
+            size = default;
+            return false;
+        }
+
         const int defaultCharset = 1;
         const int outDefaultPrecision = 0;
         const int clipDefaultPrecision = 0;

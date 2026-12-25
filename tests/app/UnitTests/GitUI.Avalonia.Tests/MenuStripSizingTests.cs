@@ -414,7 +414,7 @@ public sealed class MenuStripSizingTests
 
     private static double GetExpectedWidth(MenuItem item, string display, double imageWidth = 0)
     {
-        string measured = OperatingSystem.IsWindows() ? display.Replace("&", "&&", StringComparison.Ordinal) : display;
+        string measured = display.Replace("&", "&&", StringComparison.Ordinal);
         Thickness padding = SourceControls.MenuStripEx.GetNativeItemPadding(item);
         return Math.Ceiling(Math.Max(item.MinWidth, WinFormsTextMeasurer.MeasureTextRenderer(item, measured).Width + imageWidth + 4 + padding.Left + padding.Right));
     }

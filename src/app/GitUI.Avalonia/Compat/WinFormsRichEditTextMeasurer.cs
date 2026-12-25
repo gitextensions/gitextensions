@@ -77,6 +77,11 @@ internal static class WinFormsRichEditTextMeasurer
         height = 0;
         advances = [];
         nativeEmSize = 0;
+        if (AvaloniaFontSettings.IsBundled(owner.FontFamily.Name))
+        {
+            return false;
+        }
+
         nint deviceContext = GetDC(0);
         if (deviceContext == 0)
         {

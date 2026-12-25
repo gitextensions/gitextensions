@@ -87,7 +87,7 @@ public sealed class FilterToolBarOverflowTests
             original.Select(item => item.Name).Should().Equal(SourceItemNames);
             original.Should().OnlyContain(item => NativeToolStrip.GetItemOverflow(item) == NativeToolStripItemOverflow.AsNeeded);
             strip.Bounds.Width.Should().Be(800);
-            strip.FontSize.Should().Be(12, "the source ToolStrip menu font does not inherit its Form's configured font");
+            strip.FontSize.Should().Be(8.5 * (96d / 72), "the source ToolStrip menu font does not inherit its Form's configured font");
             strip.PreferredSize.Height.Should().Be(25);
             strip.HasOverflow.Should().BeFalse();
             original.Should().OnlyContain(item => strip.GetCurrentParent(item) == strip);
@@ -143,6 +143,8 @@ public sealed class FilterToolBarOverflowTests
     [TestCase(true, 9)]
     [TestCase(false, 11)]
     [TestCase(true, 11)]
+    [TestCase(false, 12)]
+    [TestCase(true, 12)]
     public void Explicit_owner_font_should_change_native_preferred_height_but_not_the_hosted_combo_font(bool rightToLeft, int points)
     {
         FilterToolBar toolbar = NewToolbar(out _);
@@ -159,18 +161,15 @@ public sealed class FilterToolBarOverflowTests
             branches.FontSize.Should().Be(toolbar.FontSize);
             double textHeight = Math.Ceiling(WinFormsTextMeasurer.MeasureTextRenderer(branches, "All branches").Height);
             strip.PreferredSize.Height.Should().Be(Math.Max(25, Math.Max(16, textHeight) + 7));
-            if (OperatingSystem.IsWindows())
-            {
-                strip.PreferredSize.Height.Should().Be(points == 9 ? 25 : 27);
-            }
+            strip.PreferredSize.Height.Should().Be(points switch { 9 => 25, 11 => 27, 12 => 29, _ => throw new ArgumentOutOfRangeException(nameof(points)) });
 
-            toolbar.GetTestAccessor().tscboBranchFilter.FontSize.Should().Be(12);
-            toolbar.GetTestAccessor().tstxtRevisionFilter.FontSize.Should().Be(12);
+            toolbar.GetTestAccessor().tscboBranchFilter.FontSize.Should().Be(8.5 * (96d / 72));
+            toolbar.GetTestAccessor().tstxtRevisionFilter.FontSize.Should().Be(8.5 * (96d / 72));
             toolbar.GetTestAccessor().tscboBranchFilter.Bounds.Height.Should().Be(23);
             toolbar.GetTestAccessor().tstxtRevisionFilter.Bounds.Height.Should().Be(23);
             toolbar.ClearValue(TemplatedControl.FontSizeProperty);
             Settle(window);
-            strip.FontSize.Should().Be(12);
+            strip.FontSize.Should().Be(8.5 * (96d / 72));
             strip.PreferredSize.Height.Should().Be(25);
         }
         finally
@@ -222,7 +221,7 @@ public sealed class FilterToolBarOverflowTests
             toolbar.FontStyle.Should().Be(FontStyle.Italic);
             toolbar.FontWeight.Should().Be(FontWeight.Bold);
             strip.FontFamily.Should().Be(nativeFamily);
-            strip.FontSize.Should().Be(12);
+            strip.FontSize.Should().Be(8.5 * (96d / 72));
             strip.FontStyle.Should().Be(FontStyle.Normal);
             strip.FontWeight.Should().Be(FontWeight.Normal);
         }
