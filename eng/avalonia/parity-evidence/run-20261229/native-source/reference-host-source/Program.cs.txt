@@ -1,0 +1,574 @@
+// parity-scaffolding: isolated native dialog and event capture.
+using System.Reflection;
+using System.Runtime.Loader;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        try
+        {
+            string runtime = AppContext.BaseDirectory;
+            AssemblyLoadContext.Default.Resolving += (_, request) =>
+            {
+                string path = Path.Combine(runtime, request.Name + ".dll");
+                return File.Exists(path) ? AssemblyLoadContext.Default.LoadFromAssemblyPath(path) : null;
+            };
+
+            Assembly tools = Assembly.Load("WinFormsParityCapture");
+            Type profileType = tools.GetType("WinFormsParityCapture.CaptureSettingsProfile", throwOnError: true);
+            object profile = profileType.GetMethod("Load").Invoke(null, [Path.Combine(runtime, "Profiles", "reference.settings.json")]);
+            Type planType = Assembly.Load("ParityCaptureSchema").GetType("GitExtensions.ParityCapture.CaptureThemePlan", throwOnError: true);
+            object theme = Activator.CreateInstance(planType);
+            (string id, string file) = Environment.GetEnvironmentVariable("WALK_WINDOWS_THEME") switch
+            {
+                "dark" => ("dark", "dark.css"),
+                "custom" => ("run-20261212-custom", "run-20261212-custom.css"),
+                _ => ("light", "invariant.css"),
+            };
+            planType.GetProperty("Id").SetValue(theme, id);
+            planType.GetProperty("Kind").SetValue(theme, "builtin");
+            planType.GetProperty("File").SetValue(theme, file);
+            planType.GetProperty("IsBuiltin").SetValue(theme, true);
+
+            Type bootstrapType = tools.GetType("WinFormsParityCapture.WinFormsBootstrap", throwOnError: true);
+            string repository = args.Length > 1 && !args[1].StartsWith('-') ? args[1] : Environment.CurrentDirectory;
+            using IDisposable bootstrap = (IDisposable)bootstrapType.GetMethod("Create").Invoke(null, [repository, profile, theme, runtime]);
+            object commands = bootstrapType.GetProperty("Commands").GetValue(bootstrap);
+            string action = Environment.GetEnvironmentVariable("WALK_WINDOWS_VIEWER");
+            if (action is "compare" or "blame" or "settings-direct")
+            {
+                if (action == "settings-direct")
+                {
+                    if (Environment.GetEnvironmentVariable("WALK_SETTINGS_BINDING_FIXTURE_ROOT") is { Length: > 0 })
+                    {
+                        Type plugins = Assembly.Load("GitUI").GetType("GitUI.PluginRegistry", throwOnError: true)!;
+                        plugins.GetMethod("InitializeAll")!.Invoke(null, null);
+                    }
+
+                    Type gitVersion = Assembly.Load("GitCommands").GetType("GitCommands.Git.GitVersion", throwOnError: true);
+                    gitVersion.GetMethod("ResetVersion").Invoke(null, null);
+                    object current = gitVersion.GetProperty("Current").GetValue(null);
+                    Console.Error.WriteLine($"WinForms Git version {current}, rebase update refs {current.GetType().GetProperty("SupportUpdateRefs").GetValue(current)}.");
+                }
+
+                string[] arguments = action switch
+                {
+                    "compare" => ["ReferenceWalk", "compare", "HEAD~1", "HEAD"],
+                    "blame" => ["ReferenceWalk", "blame", "portal.txt"],
+                    _ => ["ReferenceWalk", "settings"],
+                };
+                bool completed = (bool)commands.GetType().GetMethod("RunCommand").Invoke(commands, [arguments]);
+                bootstrapType.GetMethod("ThrowIfThreadException").Invoke(bootstrap, null);
+                return completed ? 0 : 1;
+            }
+            string captureCommand = Environment.GetEnvironmentVariable("WALK_WINDOWS_DIALOG_HOOK_COMMAND");
+            if (captureCommand is "find-and-replace" or "spell-input")
+            {
+                string ownerType = captureCommand == "find-and-replace" ? "GitUI.CommandsDialogs.FormEditor" : "GitUI.CommandsDialogs.FormCommit";
+                MenuMessages captureMessages = null;
+                EventHandler register = null;
+                register = (_, _) =>
+                {
+                    Form owner = Application.OpenForms.Cast<Form>().SingleOrDefault(form => form.GetType().FullName == ownerType);
+                    if (owner is { Visible: true })
+                    {
+                        Application.Idle -= register;
+                        captureMessages = new MenuMessages(owner);
+                        captureMessages.AssignHandle(owner.Handle);
+                    }
+                };
+                Application.Idle += register;
+                string[] commandArgs = captureCommand == "find-and-replace"
+                    ? ["ReferenceWalk", "fileeditor", "portal.txt"]
+                    : ["ReferenceWalk", "commit"];
+                bool completed = (bool)commands.GetType().GetMethod("RunCommand").Invoke(commands, [commandArgs]);
+                GC.KeepAlive(captureMessages);
+                bootstrapType.GetMethod("ThrowIfThreadException").Invoke(bootstrap, null);
+                return completed ? 0 : 1;
+            }
+            Type browseType = Assembly.Load("GitUI").GetType("GitUI.CommandsDialogs.FormBrowse", throwOnError: true);
+            Type argumentsType = Assembly.Load("GitExtensions.Extensibility").GetType("GitExtensions.Extensibility.BrowseArguments", throwOnError: true);
+            object browseArguments = Activator.CreateInstance(argumentsType);
+            if (Environment.GetEnvironmentVariable("WALK_WINDOWS_HISTORY_REF") is { Length: > 0 } &&
+                args.FirstOrDefault(arg => arg.StartsWith("-commit=", StringComparison.Ordinal)) is string commit)
+            {
+                PropertyInfo selected = argumentsType.GetProperty("SelectedId");
+                object objectId = selected.PropertyType.GetMethod("Parse", [typeof(string)]).Invoke(null, [commit[8..]]);
+                selected.SetValue(browseArguments, objectId);
+            }
+
+            using Form view = (Form)Activator.CreateInstance(browseType, [commands, browseArguments]);
+            if (int.TryParse(Environment.GetEnvironmentVariable("WALK_WINDOWS_WIDTH"), out int width)
+                && int.TryParse(Environment.GetEnvironmentVariable("WALK_WINDOWS_HEIGHT"), out int height))
+            {
+                view.Size = new Size(width, height);
+            }
+            MenuMessages messages = new(view);
+            view.Shown += (_, _) => messages.AssignHandle(view.Handle);
+            if (Environment.GetEnvironmentVariable("WALK_PROBE_AVATAR_ORIGINAL") == "1")
+            {
+                view.Shown += (_, _) => view.BeginInvoke(() =>
+                {
+                    try
+                    {
+                        Control avatar = view.Controls.Find("_avatarImage", searchAllChildren: true).First().Parent;
+                        foreach (string handler in new[] { "avatarProviderToolStripMenuItem_DropDownOpening", "OnDefaultImageDropDownOpening" })
+                        {
+                            try
+                            {
+                                avatar.GetType().GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)
+                                    .Invoke(avatar, [avatar, EventArgs.Empty]);
+                                Console.Error.WriteLine($"Avatar original {handler} completed.");
+                            }
+                            catch (TargetInvocationException ex)
+                            {
+                                Console.Error.WriteLine($"Avatar original {handler}: {ex.InnerException}");
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Avatar original probe: {ex}");
+                    }
+                });
+            }
+
+            Application.Run(view);
+            bootstrapType.GetMethod("ThrowIfThreadException").Invoke(bootstrap, null);
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+
+    private sealed class MenuMessages(Form browse) : NativeWindow
+    {
+        protected override void WndProc(ref Message message)
+        {
+            const int invokeMenuItem = 0x832d;
+            if (message.Msg != invokeMenuItem)
+            {
+                base.WndProc(ref message);
+                return;
+            }
+
+            if ((int)message.WParam == 19)
+            {
+                Control avatar = browse.Controls.Find("_avatarImage", searchAllChildren: true).Single();
+                ContextMenuStrip context = avatar.ContextMenuStrip;
+                foreach (string name in new[] { "avatarProviderToolStripMenuItem", "fallbackAvatarStyleToolStripMenuItem" })
+                {
+                    try
+                    {
+                        ToolStripMenuItem submenu = (ToolStripMenuItem)context.Items.Find(name, searchAllChildren: false).Single();
+                        submenu.ShowDropDown();
+                        Console.Error.WriteLine($"Avatar original {name} opened successfully.");
+                        submenu.HideDropDown();
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.Error.WriteLine($"Avatar original {name}: {ex}");
+                    }
+                }
+
+                return;
+            }
+            if ((int)message.WParam == 25 && Environment.GetEnvironmentVariable("WALK_WINDOWS_HISTORY_TARGET") is string history)
+            {
+                Control grid = browse.Controls.Find("RevisionGrid", searchAllChildren: true).Single();
+                MethodInfo select = grid.GetType().GetMethod("SetSelectedRevision")!;
+                Type idType = select.GetParameters()[0].ParameterType;
+                object id = idType.GetMethod("Parse", [typeof(string)])!.Invoke(null, [history])!;
+                bool selected = (bool)select.Invoke(grid, [id, false, true])!;
+                Console.Error.WriteLine($"WinForms selected {history} after outer-window sizing: {selected}.");
+                message.Result = new IntPtr(selected ? 1 : 0);
+                return;
+            }
+
+            if ((int)message.WParam == 26)
+            {
+                string[] controls = ["RevisionInfo", "rtbRevisionHeader", "rtbxCommitMessage", "_gridView"];
+                var bounds = controls
+                    .SelectMany(name => browse.Controls.Find(name, searchAllChildren: true))
+                    .Where(control => control.Visible)
+                    .Select(control =>
+                    {
+                        Rectangle client = control.RectangleToScreen(control.ClientRectangle);
+                        return new { Control = control.Name, client.X, client.Y, client.Width, client.Height, Dpi = control.DeviceDpi };
+                    });
+                Console.Error.WriteLine("Commit Info native client: " + System.Text.Json.JsonSerializer.Serialize(bounds));
+                return;
+            }
+
+            if ((int)message.WParam == 308 && Environment.GetEnvironmentVariable("GE_CAPTURE_COPY_PATHS") == "1")
+            {
+                if (Control.FromHandle(message.LParam) is ToolStripDropDown { Visible: true } copyMenu)
+                {
+                    ToolStripDropDownItem copy = copyMenu.Items.OfType<ToolStripDropDownItem>()
+                        .SingleOrDefault(item => item.Available && item.Enabled && item.Name == "CopyPathsToolStripMenuItem");
+                    copy?.ShowDropDown();
+                }
+
+                return;
+            }
+
+            if ((int)message.WParam == 306 && Environment.GetEnvironmentVariable("GE_CAPTURE_REVISION_COPY") == "1")
+            {
+                object grid = browse.GetType().GetProperty("RevisionGridControl")!.GetValue(browse)!;
+                var native = (DataGridView)grid.GetType().GetField("_gridView", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(grid)!;
+                var selected = (System.Collections.IEnumerable)grid.GetType().GetMethod("GetSelectedRevisions")!.Invoke(grid, [null])!;
+                object revision = selected.Cast<object>().Single();
+                string subject = (string)revision.GetType().GetProperty("Subject")!.GetValue(revision)!;
+                DataGridViewColumn? author = native.Columns.Cast<DataGridViewColumn>()
+                    .SingleOrDefault(column => column.Visible && column.Tag?.GetType().Name == "AuthorNameColumnProvider");
+                if (native.CurrentCell is { Displayed: true } cell && author is not null && subject == "Prepare release notes for the next update")
+                {
+                    Rectangle target = native.RectangleToScreen(native.GetCellDisplayRectangle(author.Index, cell.RowIndex, cutOverflow: true));
+                    Console.Error.WriteLine($"Original revision selection: {target.Left},{target.Top},{target.Width},{target.Height}.");
+                }
+
+                return;
+            }
+
+            if ((int)message.WParam == 304 && Environment.GetEnvironmentVariable("GE_FILE_TAB_ONLY") == "1")
+            {
+                var result = browse.Controls.Find("txtCommitGpgInfo", searchAllChildren: true).SingleOrDefault();
+                message.Result = new IntPtr(result is { Visible: true, Text: "Commit is not signed" } ? 1 : 0);
+                return;
+            }
+
+            if ((int)message.WParam == 305 && Environment.GetEnvironmentVariable("GE_FILE_TAB_ONLY") == "1")
+            {
+                var trees = browse.Controls.Find("FileStatusListView", searchAllChildren: true).OfType<TreeView>();
+                TreeView tree = trees.SingleOrDefault(candidate => candidate.Visible && candidate.IsHandleCreated && candidate.Enabled);
+                string path = Environment.GetEnvironmentVariable("WALK_WINDOWS_FILE_PREVIEW");
+                if (tree is not null && DescendantNodes(tree.Nodes).FirstOrDefault(node => node.Text == path) is { } row)
+                {
+                    tree.SelectedNode = row;
+                    row.EnsureVisible();
+                    message.Result = new IntPtr(1);
+                }
+                return;
+            }
+
+            if ((int)message.WParam is 300 or 301 or 302 or 303 or 310 or 311 && Environment.GetEnvironmentVariable("GE_FILE_TAB_ONLY") == "1")
+            {
+                TabControl tabs = (TabControl)browse.Controls.Find("CommitInfoTabControl", searchAllChildren: true).Single();
+                int fileTabOperation = (int)message.WParam;
+                string tabName = fileTabOperation switch
+                {
+                    300 or 310 => "TreeTabPage",
+                    302 => "GpgInfoTabPage",
+                    303 => "OutputHistoryTab",
+                    _ => "DiffTabPage",
+                };
+                if (fileTabOperation < 310)
+                {
+                    if (!tabs.TabPages.ContainsKey(tabName))
+                    {
+                        Console.Error.WriteLine($"Original Browse file tab is unavailable: {tabName}.");
+                        return;
+                    }
+
+                    tabs.SelectTab(tabName);
+                    Console.Error.WriteLine($"Original Browse file tab: {tabs.SelectedTab?.Name}.");
+                }
+
+                Control fileList = tabs.SelectedTab?.Controls.Find("FileStatusListView", searchAllChildren: true)
+                    .SingleOrDefault(control => control.Visible && control.IsHandleCreated);
+                if (fileTabOperation >= 310)
+                {
+                    if (tabs.SelectedTab?.Name == tabName && fileList is TreeView tree
+                        && DescendantNodes(tree.Nodes).FirstOrDefault(node => node.Text == "portal.txt") is { } row && row.IsVisible)
+                    {
+                        Rectangle rowBounds = tree.RectangleToScreen(row.Bounds);
+                        Console.Error.WriteLine($"Original Browse file target {tabName}: {rowBounds.Left},{rowBounds.Top},{rowBounds.Width},{rowBounds.Height}.");
+                    }
+                    return;
+                }
+
+                if (fileList is not null)
+                {
+                    Rectangle bounds = fileList.RectangleToScreen(fileList.ClientRectangle);
+                    Console.Error.WriteLine($"Original Browse file list {tabName}: {bounds.Left},{bounds.Top},{bounds.Width},{bounds.Height}.");
+                }
+
+                return;
+            }
+
+            if ((int)message.WParam >= 100 && Environment.GetEnvironmentVariable("WALK_WINDOWS_TOOLBAR_FIELDS") is string fields)
+            {
+                string[] names = fields.Split('|');
+                int index = (int)message.WParam - 100;
+                if (index >= names.Length)
+                {
+                    return;
+                }
+
+                string name = names[index];
+                foreach (Control control in SelfAndChildren(browse))
+                {
+                    object field = control.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(control);
+                    ToolStripDropDownItem dropDown = field as ToolStripDropDownItem
+                        ?? (control as ToolStrip)?.Items.Find(name, searchAllChildren: true).OfType<ToolStripDropDownItem>().FirstOrDefault();
+                    if (dropDown is { Visible: true, Enabled: true })
+                    {
+                        if (Environment.GetEnvironmentVariable("GE_PHYSICAL_WINFORMS_TOOLBAR") == "1")
+                        {
+                            ToolStrip parent = dropDown.GetCurrentParent();
+                            Rectangle itemBounds = dropDown.Bounds;
+                            Rectangle target = dropDown is ToolStripSplitButton split ? split.DropDownButtonBounds : new Rectangle(Point.Empty, itemBounds.Size);
+                            if (parent is not null && new Rectangle(Point.Empty, itemBounds.Size).Contains(target) && !target.IsEmpty)
+                            {
+                                target.Offset(itemBounds.Location);
+                                Rectangle screen = parent.RectangleToScreen(target);
+                                Console.Error.WriteLine($"Original toolbar {name}: target={screen.Left},{screen.Top},{screen.Width},{screen.Height}.");
+                            }
+                            else
+                            {
+                                Console.Error.WriteLine($"Original toolbar {name}: visible item has no pointer target.");
+                            }
+
+                            return;
+                        }
+
+                        dropDown.ShowDropDown();
+                        Console.Error.WriteLine($"Original toolbar {name}: visible={dropDown.DropDown.Visible} items={dropDown.DropDownItems.Count}.");
+                        return;
+                    }
+                }
+
+                Console.Error.WriteLine($"Original toolbar {name}: no visible dropdown control.");
+                return;
+            }
+
+            if ((int)message.WParam is 46 or 47)
+            {
+                object grid = browse.GetType().GetProperty("RevisionGridControl")!.GetValue(browse)!;
+                string gridCommand = (int)message.WParam == 46 ? "ShowRevisionFilterDialog" : "RenameRef";
+                grid.GetType().GetMethod(gridCommand, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(grid, null);
+                return;
+            }
+
+            if ((int)message.WParam == 57)
+            {
+                string fixtureCommand = Environment.GetEnvironmentVariable("WALK_WINDOWS_DIALOG_HOOK_COMMAND");
+                if (!string.IsNullOrEmpty(fixtureCommand) && browse.Enabled && browse.Visible)
+                {
+                    StartupHook.RunCommand(browse, fixtureCommand);
+                }
+
+                return;
+            }
+
+            if ((int)message.WParam == 58 && Environment.GetEnvironmentVariable("WALK_IMPACT_CAPTURE_REPORT") is not null)
+            {
+                if (Control.FromHandle(message.LParam) is Form { Visible: true, Enabled: true } impact &&
+                    impact.GetType().FullName == "GitExtensions.Plugins.GitImpact.FormImpact")
+                {
+                    _ = StartupHook.RecordImpactAsync(impact);
+                }
+
+                return;
+            }
+
+            if ((int)message.WParam is 55 or 56 && Environment.GetEnvironmentVariable("WALK_WINDOWS_EXPECT_EMPTY_REPOSITORY") == "1")
+            {
+                var grid = (Control)browse.GetType().GetProperty("RevisionGridControl")!.GetValue(browse)!;
+                Type gridType = grid.GetType();
+                object refreshing = gridType.GetField("_isRefreshingRevisions", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(grid);
+                object filtered = gridType.GetMethod("FilterIsApplied", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(grid, null);
+                string children = string.Join(",", grid.Controls.Cast<Control>().Select(child => child.GetType().Name));
+                Console.Error.WriteLine($"Original empty repository state: refreshing={refreshing} filterApplied={filtered} children={children}.");
+
+                if ((int)message.WParam == 56 && grid.Controls.Find("lblEmptyRepository", searchAllChildren: true).Length == 0)
+                {
+                    Type empty = gridType.Assembly.GetType("GitUI.UserControls.RevisionGrid.EmptyRepoControl", throwOnError: true)!;
+                    var component = (Control)Activator.CreateInstance(empty, [false])!;
+                    gridType.GetMethod("SetPage", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(grid, [component]);
+                    Console.Error.WriteLine($"Original empty repository component mounted for capture. bgcolor={component.BackColor.ToArgb():X8}; "
+                        + $"font={component.Font.Name} {component.Font.Size}; client={component.ClientSize.Width}x{component.ClientSize.Height}.");
+                }
+
+                return;
+            }
+
+            if ((int)message.WParam is 53 or 54)
+            {
+                string name = (int)message.WParam == 53 ? "FormRecentReposSettings" : "DashboardControl.FormDashboardCategoryTitle";
+                Type view = browse.GetType().Assembly.GetType($"GitUI.CommandsDialogs.BrowseDialog.{name}", throwOnError: true)!;
+                using Form dialog = (Form)Activator.CreateInstance(view)!;
+                dialog.ShowDialog(browse);
+                return;
+            }
+
+            if ((int)message.WParam == 52)
+            {
+                Type updates = browse.GetType().Assembly.GetType("GitUI.CommandsDialogs.BrowseDialog.FormUpdates", throwOnError: true)!;
+                using IDisposable dialog = (IDisposable)Activator.CreateInstance(updates, [new Version(33, 33, 33)])!;
+                updates.GetMethod("DisplayNetRuntimeLink", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(dialog, ["Required: .NET {0} Desktop Runtime {1} or later {2}.x", new Version(99, 0, 2)]);
+                MethodInfo show = updates.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                    .Single(method => method.Name == "ShowDialog" && !method.IsGenericMethod &&
+                        method.GetParameters() is [ParameterInfo parameter] && parameter.ParameterType.IsInstanceOfType(browse));
+                show.Invoke(dialog, [browse]);
+                return;
+            }
+
+            if ((int)message.WParam == 51)
+            {
+                object processCommands = browse.GetType().GetProperty("UICommands")!.GetValue(browse)!;
+                Type process = browse.GetType().Assembly.GetType("GitUI.HelperDialogs.FormProcess", throwOnError: true)!;
+                MethodInfo show = process.GetMethods(BindingFlags.Static | BindingFlags.Public)
+                    .Single(method => method.Name == "ShowDialog" && method.GetParameters().Length == 7);
+                Type argumentType = show.GetParameters()[2].ParameterType;
+                object processArgument = argumentType.GetMethod("op_Implicit", [typeof(string)])!.Invoke(null, ["cat-file --batch"])!;
+                show.Invoke(null, [browse, processCommands, processArgument, Environment.CurrentDirectory, null, false, null]);
+                return;
+            }
+
+            if ((int)message.WParam == 50)
+            {
+                object grid = browse.GetType().GetProperty("RevisionGridControl")!.GetValue(browse)!;
+                object resetCommands = browse.GetType().GetProperty("UICommands")!.GetValue(browse)!;
+                var selected = (System.Collections.IEnumerable)grid.GetType().GetMethod("GetSelectedRevisions")!.Invoke(grid, [null])!;
+                object revision = selected.Cast<object>().Single();
+                Type form = browse.GetType().Assembly.GetType("GitUI.HelperDialogs.FormResetAnotherBranch", throwOnError: true)!;
+                using Form dialog = (Form)form.GetMethod("Create", BindingFlags.Static | BindingFlags.Public)!.Invoke(null, [resetCommands, revision])!;
+                dialog.ShowDialog(browse);
+                return;
+            }
+
+            if ((int)message.WParam is >= 35 and <= 37)
+            {
+                object commands = browse.GetType().GetProperty("UICommands")!.GetValue(browse)!;
+                string commandName;
+                object argument;
+                if ((int)message.WParam == 35)
+                {
+                    commandName = "StartRenameDialog";
+                    argument = "main";
+                }
+                else if ((int)message.WParam == 36)
+                {
+                    commandName = "StartDeleteRemoteBranchDialog";
+                    argument = "origin/display/release";
+                }
+                else
+                {
+                    commandName = "StartRevertCommitDialog";
+                    object grid = browse.GetType().GetProperty("RevisionGridControl")!.GetValue(browse)!;
+                    var selected = (System.Collections.IEnumerable)grid.GetType().GetMethod("GetSelectedRevisions")!.Invoke(grid, [null])!;
+                    argument = selected.Cast<object>().Single();
+                }
+
+                Console.Error.WriteLine($"Native Browse command: {commandName}.");
+                commands.GetType().GetMethod(commandName)!.Invoke(commands, [browse, argument]);
+                return;
+            }
+
+            string item = (int)message.WParam switch
+            {
+                1 => "openToolStripMenuItem",
+                2 => "gitcommandLogToolStripMenuItem",
+                3 => "EditSettings",
+                4 => "editgitignoreToolStripMenuItem1",
+                5 => "editGitAttributesToolStripMenuItem",
+                6 => "editmailmapToolStripMenuItem",
+                7 => "manageSubmodulesToolStripMenuItem",
+                8 => "bisectToolStripMenuItem",
+                9 => "formatPatchToolStripMenuItem",
+                14 => "manageRemoteRepositoriesToolStripMenuItem1",
+                15 => "commitToolStripMenuItem",
+                16 => "toolStripMenuItemReflog",
+                20 => "branchToolStripMenuItem",
+                21 => "mergeBranchToolStripMenuItem",
+                22 => "rebaseToolStripMenuItem",
+                23 => "stashToolStripMenuItem",
+                24 => "applyPatchToolStripMenuItem",
+                30 => "archiveToolStripMenuItem",
+                31 => "deleteBranchToolStripMenuItem",
+                32 => "deleteTagToolStripMenuItem",
+                33 => "menuitemSparse",
+                34 => "recoverLostObjectsToolStripMenuItem",
+                38 => "changelogToolStripMenuItem",
+                39 => "donateToolStripMenuItem",
+                40 => "checkForUpdatesToolStripMenuItem",
+                45 => "GotoCommit",
+                48 => "manageWorktreeToolStripMenuItem",
+                49 => "closeToolStripMenuItem",
+                59 => "refreshDashboardToolStripMenuItem",
+                17 => "pushToolStripMenuItem",
+                18 => "pullToolStripMenuItem",
+                _ => "",
+            };
+            MenuStrip menu = browse.Controls.Find("mainMenuStrip", searchAllChildren: true).OfType<MenuStrip>().Single();
+            string pluginCaption = (int)message.WParam switch
+            {
+                10 => "Release Notes Generator",
+                11 => "Find large files",
+                12 => "Create local tracking branches",
+                13 => "Delete obsolete branches",
+                41 => "Impact Graph",
+                42 => "Statistics",
+                43 => "Gource",
+                44 => "Proxy Switcher",
+                _ => null,
+            };
+            if (pluginCaption is not null)
+            {
+                ToolStripMenuItem plugins = menu.Items.Find("pluginsToolStripMenuItem", searchAllChildren: false).OfType<ToolStripMenuItem>().Single();
+                ToolStripItem plugin = plugins.DropDownItems.Cast<ToolStripItem>()
+                    .FirstOrDefault(candidate => candidate.Text?.Replace("&", string.Empty) == pluginCaption);
+                if (plugin is { Enabled: true })
+                {
+                    plugin.PerformClick();
+                }
+                else
+                {
+                    Console.Error.WriteLine($"The original plugin menu did not expose {pluginCaption}.");
+                }
+
+                return;
+            }
+
+            ToolStripItem command = menu.Items.Find(item, searchAllChildren: true).FirstOrDefault() ?? browse.Controls.Find("ToolStripMain", searchAllChildren: true).OfType<ToolStrip>().SelectMany(strip => strip.Items.Find(item, searchAllChildren: true)).FirstOrDefault();
+            if (command is null)
+            {
+                Console.Error.WriteLine($"The original menu item '{item}' was not found.");
+                return;
+            }
+
+            command.PerformClick();
+        }
+
+        private static IEnumerable<Control> SelfAndChildren(Control control)
+        {
+            yield return control;
+            foreach (Control child in control.Controls)
+            {
+                foreach (Control descendant in SelfAndChildren(child))
+                {
+                    yield return descendant;
+                }
+            }
+        }
+
+        private static IEnumerable<TreeNode> DescendantNodes(TreeNodeCollection nodes)
+        {
+            foreach (TreeNode node in nodes)
+            {
+                yield return node;
+                foreach (TreeNode child in DescendantNodes(node.Nodes))
+                {
+                    yield return child;
+                }
+            }
+        }
+    }
+}

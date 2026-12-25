@@ -1,0 +1,49 @@
+using System;
+using System.Linq;
+using System.Threading;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Avalonia.Data;
+public class StartupHook {
+ public static void Initialize() {
+   Environment.SetEnvironmentVariable("DOTNET_STARTUP_HOOKS", null);
+   new Thread(() => { Thread.Sleep(4500); Probe(); }){IsBackground=true}.Start();
+ }
+ static void Probe() {
+   Dispatcher.UIThread.Post(() => {
+    var win = ((IClassicDesktopStyleApplicationLifetime)Application.Current.ApplicationLifetime).MainWindow;
+    var mode = Environment.GetEnvironmentVariable("PROBE");
+    Console.WriteLine($"Probe {mode} {win.GetType().FullName} {win.IsVisible}");
+    var controls = win.GetVisualDescendants().OfType<Control>().Where(c=>c.IsEffectivelyVisible && c.IsEffectivelyEnabled && (c is ComboBox || c is MenuItem));
+    foreach(var c in controls) Console.WriteLine($"{c.GetType().Name} {c.Name}");
+    Control owner = controls.First(c=>mode=="menu" ? c is MenuItem m && m.HasSubMenu : c is ComboBox);
+    var popup = owner.GetVisualDescendants().OfType<Popup>().First(p=>p.Name=="PART_Popup");
+    if(mode=="legacy") popup.Bind(Popup.IsOpenProperty, new TemplateBinding(ComboBox.IsDropDownOpenProperty){ Mode=BindingMode.TwoWay });
+    int opens=0;
+    void Dismiss(object sender, EventArgs args) {
+       if(++opens<=3) Console.WriteLine($"Opened {owner.Name} {opens}");
+       popup.SetCurrentValue(Popup.IsOpenProperty,false);
+    }
+    owner.Focus();
+    popup.Opened+=Dismiss;
+    void Toggle(bool value) {
+       if(owner is ComboBox cb) cb.SetCurrentValue(ComboBox.IsDropDownOpenProperty,value);
+       else ((MenuItem)owner).SetCurrentValue(MenuItem.IsSubMenuOpenProperty,value);
+    }
+    Toggle(true);
+    popup.Opened-=Dismiss;
+    Console.WriteLine($"After synchronous dismissal count={opens} popup={popup.IsOpen}");
+    if(opens!=1 || popup.IsOpen) Environment.Exit(2);
+    Toggle(true);
+    Console.WriteLine($"Reopen {popup.IsOpen}");
+    if(!popup.IsOpen) Environment.Exit(3);
+    Toggle(false);
+    Console.WriteLine($"Closed {!popup.IsOpen}");
+    Environment.Exit(popup.IsOpen?4:0);
+   });
+ }
+}

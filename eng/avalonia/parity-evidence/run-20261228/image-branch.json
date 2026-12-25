@@ -1,0 +1,40 @@
+{
+  "variant": "image-preview",
+  "head": "bd3a106163454aef1845a441f4212316373cd4a0",
+  "refs": [
+    "fa23cd08b38a2daa812e77ad79a82953aa2ecd24 refs/heads/history/imported",
+    "6db42d3d0a9b71cfd9a28cb7ee2b2c42f17bce25 refs/heads/image-preview",
+    "6ce10fd12ee59c859b3c574369640fb7ee8a1429 refs/heads/linked-checkout",
+    "c9480e3e4409307a01da0954d6bf2c3a4c44c12f refs/heads/long-lived/left",
+    "4a8bd63c0a0314bf42c06084ad6bd1b9d6f63a92 refs/heads/long-lived/right",
+    "bd3a106163454aef1845a441f4212316373cd4a0 refs/heads/main",
+    "bd3a106163454aef1845a441f4212316373cd4a0 refs/heads/review/release",
+    "d9697b0a780f805d74c23098bbad3c3e5f83031d refs/heads/topics/long-reference-name-long-reference-name-long-reference-name-long-reference-name-end",
+    "023fcf0f9de70d8fbc532249922abe6d7ebc433a refs/heads/topics/\u65e5\u672c\u8a9e/\u0645\u0631\u062d\u0628\u0627",
+    "9ab76efc54c38bc3d8c440ddef1fa8aec94f9f1d refs/heads/tracking/ahead-behind",
+    "171640a11c849ab88252dd6fdc0bc447b3426eca refs/heads/tracking/gone-upstream",
+    "40d7808db274abacb63823d095b343bdff1e5ebf refs/notes/commits",
+    "bd3a106163454aef1845a441f4212316373cd4a0 refs/remotes/origin/display/release",
+    "8a12c0146f48ce6d6538790564c8759c534a2e61 refs/remotes/origin/main",
+    "436ac7aa27db7242e880315e2c455ce9a61b1d53 refs/remotes/origin/tracking/ahead-behind",
+    "6c47be7b56d8f21b43d1fa591271be13ff9121c1 refs/stash",
+    "117ea9338a55c09035a1f8d66391be6ed6e2c50a refs/tags/v1.0",
+    "e4ca906733612710e957db92b1cfd6fc6a10decc refs/tags/v1.1"
+  ],
+  "index": [
+    "100644 b77d87a9f964be4f241e95fa5280cd022b842142 0\t.gitattributes",
+    "100644 b1df8d79b97067987a5b4437f7aac9bcd2296c51 0\t.gitmodules",
+    "100644 99fde009fd02f53721bb8a6d30cbd8447f50f8ab 0\tREADME.md",
+    "100644 c86626638e0bc8cf47ca49bb1525b40e9737ee64 0\tbinary.bin",
+    "100644 ed9081ef5ae9990b21586d8910a48583c71f316c 0\tconflict.txt",
+    "100644 e87ce6590fea19a06fe2b687f11d90a540099386 0\tdelete-me.txt",
+    "100644 039e4d0069c5c26909f86c505b9de66182e6d1f3 0\tmode-change.sh",
+    "160000 d1a53aefc8111ae9d6e6ef97f5ef76c76e83a511 0\tmodules/clean",
+    "160000 d1a53aefc8111ae9d6e6ef97f5ef76c76e83a511 0\tmodules/dirty",
+    "100644 38d977f4dc143c95816d27454410e81bea5b9a30 0\tportal.txt",
+    "100644 460cd73179333242bfe45c3f5a85c7ef868e60e6 0\trename-me.txt",
+    "100644 8772455dc13b794e9c6d9ffdcf6d077c3f7a4e0e 0\tstaged.txt",
+    "100644 f62923e0fbcf39d1466f9f7266e2bf25c947c7fb 0\tunstaged.txt"
+  ],
+  "status": []
+}

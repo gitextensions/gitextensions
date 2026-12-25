@@ -1,0 +1,1625 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Headless.NUnit;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using GitExtensions.ParityCapture;
+using GitUI.Compat;
+using GitUI.UserControls;
+using NSubstitute;
+using AvaloniaEllipse = Avalonia.Controls.Shapes.Ellipse;
+using AvaloniaPath = Avalonia.Controls.Shapes.Path;
+using WinFormsShims = GitExtensions.Shims.WinForms;
+
+namespace GitExtensionsTests;
+
+[TestFixture]
+[Category("P1_7")]
+public sealed class FrameworkControlParityTests
+{
+    [AvaloniaTest]
+    public void Native_dialog_surfaces_should_keep_their_own_palette_and_input_states([Values] bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox system = new() { ItemsSource = new[] { "Selected" }, SelectedIndex = 0, Classes = { "gitextensions-system-combo" } };
+        ComboBox flat = new() { IsEditable = true, Classes = { "gitextensions-flat-combo" } };
+        ComboBox picker = new() { IsEditable = true, Classes = { "gitextensions-branch-picker" } };
+        HyperlinkButton link = new() { Content = "Documentation", Classes = { "gitextensions-native-link-label" } };
+        ProgressBar progress = new() { Value = 65 };
+        TabItem page = new() { Header = "Selected", Classes = { "gitextensions-dialog-tab" } };
+        TabControl tabs = new() { Items = { page }, Classes = { "gitextensions-native-tabs" } };
+        Window host = Show(theme, new StackPanel { Children = { system, flat, picker, link, progress, tabs } });
+        try
+        {
+            GetColor(Chrome(system).Background).Should().Be(GetResourceColor("GitExtensionsNativeComboFaceBrush", theme));
+            GetColor(system.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "ContentPresenter").Foreground)
+                .Should().Be(GetResourceColor("GitExtensionsNativeComboTextBrush", theme));
+            system.IsEditable = true;
+            system.Height = 21;
+            host.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Chrome(system).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            TextBox inner = Find<TextBox>(system, "PART_EditableTextBox");
+            inner.Margin.Should().Be(new Thickness(1, 1, 0, 1));
+            Point origin = inner.TranslatePoint(default, system)!.Value;
+            origin.Y.Should().BeGreaterThanOrEqualTo(1);
+            (origin.Y + inner.Bounds.Height).Should().BeLessThanOrEqualTo(system.Bounds.Height - 1);
+            GetColor(inner.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            GetColor(progress.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeProgressForegroundBrush", theme));
+            if (dark)
+            {
+                GetColor(progress.Foreground).Should().Be(GetResourceColor("GitExtensionsWindowTextBrush", theme));
+                GetColor(page.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_LayoutRoot").Background)
+                    .Should().Be(GetResourceColor("GitExtensionsNativeTabSelectedBackgroundBrush", theme));
+            }
+
+            link.GetVisualDescendants().OfType<TextBlock>().Single().TextDecorations.Should().ContainSingle()
+                .Which.Location.Should().Be(TextDecorationLocation.Underline);
+            ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
+            caption.BorderThickness.Should().Be(new Thickness(0, 0, 0, 1));
+            caption.CornerRadius.Should().Be(new CornerRadius(0));
+            GetColor(caption.BorderBrush).Should().Be(GetColor(caption.Foreground));
+            Chrome(flat).BorderThickness.Should().Be(new Thickness(0));
+            Find<TextBox>(flat, "PART_EditableTextBox").Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            Chrome(flat).BorderThickness.Should().NotBe(new Thickness(0));
+            Find<TextBox>(picker, "PART_EditableTextBox").Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Chrome(picker).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+            Chrome(flat).BorderThickness.Should().Be(new Thickness(0));
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        static Border Chrome(ComboBox control) => control.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Background");
+    }
+
+    [AvaloniaTest]
+    public void Native_multiline_edit_should_reserve_requested_scrollbars([Values] bool both)
+    {
+        TextBox edit = new()
+        {
+            AcceptsReturn = true,
+            Classes = { both ? "gitextensions-scroll-both" : "gitextensions-scroll-vertical" },
+            Height = 64,
+            Width = 160,
+        };
+        Window host = Show(ThemeVariant.Light, edit);
+        try
+        {
+            ScrollViewer viewer = edit.GetVisualDescendants().OfType<ScrollViewer>().Single();
+            ScrollBar[] bars = [.. viewer.GetVisualDescendants().OfType<ScrollBar>()];
+            foreach (string text in new[] { string.Empty, "Short", string.Join(Environment.NewLine, Enumerable.Repeat(new string('x', 80), 12)) })
+            {
+                edit.Text = text;
+                host.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                bars.Single(bar => bar.Orientation == Orientation.Vertical).IsEffectivelyVisible.Should().BeTrue();
+                bars.Single(bar => bar.Orientation == Orientation.Horizontal).IsEffectivelyVisible.Should().Be(both);
+                viewer.Viewport.Width.Should().BeLessThan(edit.Bounds.Width - 16);
+            }
+
+            viewer.ScrollToEnd();
+            host.UpdateLayout();
+            viewer.Offset.Y.Should().BePositive();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("Hide help", 58)]
+    [TestCase("Show options", 0)]
+    [TestCase("Gource project", 0)]
+    public void Native_link_should_exclude_the_extra_label_width_from_its_rule(string text, int fixedWidth)
+    {
+        HyperlinkButton link = new()
+        {
+            Classes = { "gitextensions-native-link-label" },
+            Content = text,
+            Padding = new Thickness(0),
+        };
+        if (fixedWidth == 0)
+        {
+            WinFormsAutoSizeContentControl.Attach(link, 7, 15);
+        }
+        else
+        {
+            link.Width = fixedWidth;
+        }
+
+        Window host = Show(ThemeVariant.Light, new StackPanel { Orientation = Orientation.Horizontal, Children = { link } });
+        try
+        {
+            ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
+            TextBlock label = caption.GetVisualDescendants().OfType<TextBlock>().Single();
+            caption.Bounds.Width.Should().BeApproximately(label.TextLayout.Width, 1);
+            caption.Bounds.Width.Should().BeLessThan(link.Bounds.Width);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Stretched_link_should_underline_only_its_caption([Values(HorizontalAlignment.Left, HorizontalAlignment.Center)] HorizontalAlignment alignment)
+    {
+        HyperlinkButton link = new()
+        {
+            Classes = { "gitextensions-native-link-label" },
+            Content = "Git Extensions",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = alignment,
+            Padding = new Thickness(0),
+        };
+        Window host = Show(ThemeVariant.Light, link);
+        try
+        {
+            ContentPresenter caption = Find<ContentPresenter>(link, "PART_ContentPresenter");
+            TextBlock text = caption.GetVisualDescendants().OfType<TextBlock>().Single();
+            caption.Bounds.Width.Should().BeApproximately(text.DesiredSize.Width, 1);
+            caption.Bounds.Width.Should().BeLessThan(link.Bounds.Width);
+            double offset = alignment == HorizontalAlignment.Left ? 0 : (link.Bounds.Width - caption.Bounds.Width) / 2;
+            caption.TranslatePoint(default, link)!.Value.X.Should().BeApproximately(offset, 1);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_dialog_should_prefer_the_first_command_link_unless_a_default_is_explicit([Values] bool explicitDefault)
+    {
+        TaskDialogCommandLinkButton command = new("Open");
+        TaskDialogPage page = new()
+        {
+            Buttons = { TaskDialogButton.Cancel, command },
+            DefaultButton = explicitDefault ? TaskDialogButton.Cancel : null,
+        };
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            Button selected = window.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault);
+            selected.Classes.Contains("gitextensions-command-link").Should().Be(!explicitDefault);
+            selected.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        });
+        TaskDialogButton result = TaskDialog.ShowDialog(null, page);
+        observer.Failure.Should().BeNull();
+        observer.Count.Should().Be(1);
+        result.Should().BeSameAs(explicitDefault ? TaskDialogButton.Cancel : command);
+    }
+
+    [AvaloniaTest]
+    public void Native_dialog_should_skip_the_menu_and_not_replay_a_detached_file_focus_request()
+    {
+        using JoinableTaskContextTestScope context = new();
+        MenuItem title = new() { Header = "_Start" };
+        Menu menu = new() { TabIndex = 0, Items = { title } };
+        TextBox editor = new() { TabIndex = 1 };
+        using GitUI.FileStatusList files = new();
+        files.Focus();
+        using ShellTestWindow host = new()
+        {
+            Content = new StackPanel { Children = { menu, editor, files } },
+        };
+        host.Show();
+        Dispatcher.UIThread.RunJobs();
+        editor.IsFocused.Should().BeTrue();
+        title.IsSelected.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void Exception_details_grid_should_follow_both_live_column_widths()
+    {
+        BugReporter.ExceptionDetails details = new() { Width = 580, Height = 370 };
+        Window host = Show(ThemeVariant.Light, details);
+        try
+        {
+            ListBox list = details.GetTestAccessor().ExceptionDetailsListView;
+            Check(101, 350);
+            details.PropertyColumnWidth = 148;
+            Check(148, 350);
+            details.InformationColumnWidth = 240;
+            Check(148, 240);
+
+            void Check(double property, double information)
+            {
+                Dispatcher.UIThread.RunJobs();
+                host.UpdateLayout();
+                Canvas grid = (Canvas)AdornerLayer.GetAdorner(list)!;
+                grid.Children.Where(line => line.Bounds.Width == 1).Select(Canvas.GetLeft)
+                    .Should().Equal(property - 1, property + information - 1);
+                grid.Children.Should().Contain(line => line.Bounds.Height == 1 && line.Bounds.Width > 450);
+            }
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void List_grid_lines_should_follow_columns_and_the_empty_viewport(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("60,*,50"), Height = 22 };
+        ListGridLines.AddColumnDividers(row);
+        ListBox list = new() { Height = 132, Width = 240 };
+        ListGridLines.SetColumns(list, [70, 80]);
+        Window host = Show(theme, new StackPanel { Children = { row, list } });
+        try
+        {
+            row.Children.OfType<Border>().Select(Grid.GetColumn).Should().Equal(0, 1);
+            foreach (Border divider in row.Children.OfType<Border>())
+            {
+                GetColor(divider.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme));
+                divider.IsHitTestVisible.Should().BeFalse();
+                divider.Bounds.Height.Should().Be(row.Bounds.Height);
+            }
+
+            Canvas columns = (Canvas)AdornerLayer.GetAdorner(list)!;
+            columns.Children.Select(Canvas.GetLeft).Should().Equal(69, 149);
+            columns.Children.Should().OnlyContain(line => line.Bounds.Height > 100 && !line.IsHitTestVisible);
+            Color column = GetColor(((Border)columns.Children[0]).Background);
+            column.Should().Be(GetResourceColor("GitExtensionsListColumnDividerBrush", theme));
+            column.Should().Be(Color.Parse(dark ? "#495663" : "#E5F0FF"));
+            ListGridLines.SetColumns(list, [100], gridLines: true);
+            Dispatcher.UIThread.RunJobs();
+            Canvas grid = (Canvas)AdornerLayer.GetAdorner(list)!;
+            grid.Children.Should().Contain(line => line.Bounds.Height == 1 && line.Bounds.Width > 200);
+            grid.Children.Should().Contain(line => Canvas.GetLeft(line) == 99 && line.Bounds.Height > 100);
+            Color gridColor = GetColor(((Border)grid.Children[0]).Background);
+            gridColor.Should().Be(GetResourceColor("GitExtensionsListGridLineBrush", theme));
+            gridColor.Should().Be(dark ? Color.Parse("#D7D7D7") : GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
+            list.Height = 66;
+            host.UpdateLayout();
+            grid.Children.Should().OnlyContain(line => line.Bounds.Bottom <= 66);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_disabled_caption_should_use_the_same_theme_role_as_the_disabled_checkbox(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBlock caption = new() { Classes = { "gitextensions-dialog-label", "gitextensions-native-disabled-caption" }, Text = "Specific Key Id" };
+        StackPanel parent = new() { Children = { caption } };
+        Window host = Show(theme, parent);
+        try
+        {
+            Color enabled = GetColor(caption.Foreground);
+            parent.IsEnabled = false;
+            GetColor(caption.Foreground).Should().Be(GetResourceColor("GitExtensionsKnownColorControlDarkBrush", theme));
+            parent.IsEnabled = true;
+            GetColor(caption.Foreground).Should().Be(enabled);
+            caption.IsEnabled = false;
+            GetColor(caption.Foreground).Should().Be(GetResourceColor("GitExtensionsKnownColorControlDarkBrush", theme));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void CheckBox_and_RadioButton_should_use_compact_WinForms_glyphs_and_state_colors()
+    {
+        foreach (ThemeVariant themeVariant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            CheckBox checkBox = new()
+            {
+                Content = "Check",
+                IsThreeState = true,
+            };
+            RadioButton radioButton = new()
+            {
+                Content = "Radio",
+            };
+            Window window = Show(themeVariant, new StackPanel { Children = { checkBox, radioButton } });
+            try
+            {
+                Border checkIndicator = Find<Border>(checkBox, "PART_Indicator");
+                AvaloniaPath checkGlyph = Find<AvaloniaPath>(checkBox, "PART_CheckGlyph");
+                Border indeterminateGlyph = Find<Border>(checkBox, "PART_IndeterminateGlyph");
+                ContentPresenter checkContent = checkBox.GetVisualDescendants().OfType<ContentPresenter>().Single();
+                Border radioIndicator = Find<Border>(radioButton, "PART_Indicator");
+                AvaloniaEllipse radioGlyph = Find<AvaloniaEllipse>(radioButton, "PART_CheckedGlyph");
+
+                checkBox.Bounds.Height.Should().Be(19);
+                radioButton.Bounds.Height.Should().Be(19);
+                checkIndicator.Bounds.Size.Should().Be(new Size(13, 13));
+                radioIndicator.Bounds.Size.Should().Be(new Size(13, 13));
+                checkContent.Margin.Should().Be(new Thickness(1.5, 0, -1.5, 0));
+                checkContent.Padding.Should().Be(new Thickness(1.5, 0, 1.5, 0));
+                radioIndicator.CornerRadius.Should().Be(new CornerRadius(7));
+                checkGlyph.IsVisible.Should().BeFalse();
+                indeterminateGlyph.IsVisible.Should().BeFalse();
+                radioGlyph.IsVisible.Should().BeFalse();
+                Color nativeBorder = Color.Parse(themeVariant == ThemeVariant.Light ? "#696969" : "#969696");
+                GetColor(checkIndicator.BorderBrush).Should().Be(nativeBorder);
+                GetColor(radioIndicator.BorderBrush).Should().Be(nativeBorder);
+
+                using (AvaloniaControlStateDriver.Apply(radioButton, new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed }))
+                {
+                    radioButton.IsChecked.Should().BeFalse();
+                    radioGlyph.IsVisible.Should().BeTrue();
+                    GetColor(radioGlyph.Fill).Should().Be(GetResourceColor("GitExtensionsNativeRadioInactiveCenterBrush", themeVariant));
+                }
+
+                radioGlyph.IsVisible.Should().BeFalse();
+
+                checkBox.IsChecked = true;
+                radioButton.IsChecked = true;
+                Dispatcher.UIThread.RunJobs();
+                checkGlyph.IsVisible.Should().BeTrue();
+                radioGlyph.IsVisible.Should().BeTrue();
+                Color nativeSelected = Color.Parse(themeVariant == ThemeVariant.Light ? "#005FB8" : "#60CDFF");
+                GetColor(checkIndicator.Background).Should().Be(nativeSelected);
+                GetColor(radioIndicator.Background).Should().Be(nativeSelected);
+
+                foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+                {
+                    TemplatedControl.GetIsTemplateFocusTarget(Find<Border>(toggle, "PART_Indicator")).Should().BeFalse();
+                    TemplatedControl.GetIsTemplateFocusTarget(toggle.GetVisualDescendants().OfType<ContentPresenter>().Single()).Should().BeTrue();
+                    using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover }))
+                    {
+                        GetColor(toggle.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleSelectedHoverBrush", themeVariant));
+                    }
+
+                    using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed }))
+                    {
+                        GetColor(toggle.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleSelectedPressedBrush", themeVariant));
+                    }
+                }
+
+                checkBox.IsChecked = null;
+                Dispatcher.UIThread.RunJobs();
+                checkGlyph.IsVisible.Should().BeFalse();
+                indeterminateGlyph.IsVisible.Should().BeTrue();
+                GetColor(checkIndicator.Background).Should().Be(nativeSelected);
+
+                checkBox.IsEnabled = false;
+                radioButton.IsEnabled = false;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(checkBox.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
+                GetColor(checkBox.Foreground).Should().Be(themeVariant == ThemeVariant.Dark ? Color.Parse("#101010") : Color.Parse("#6D6D6D"));
+                GetColor(radioButton.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
+                GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledFillBrush", themeVariant));
+
+                radioButton.IsChecked = false;
+                Dispatcher.UIThread.RunJobs();
+                radioGlyph.IsVisible.Should().BeFalse();
+                GetColor(radioIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeRadioUncheckedDisabledBrush", themeVariant));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Toggle_focus_cues_should_follow_the_window_after_keyboard_navigation()
+    {
+        CheckBox checkBox = new() { Content = "Check" };
+        RadioButton radioButton = new() { Content = "Radio" };
+        Button other = new() { Content = "Other" };
+        Window window = Show(ThemeVariant.Light, new StackPanel { Children = { other, checkBox, radioButton } });
+        try
+        {
+            foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+            {
+                ContentPresenter caption = Find<ContentPresenter>(toggle, "PART_ToggleCaption");
+                caption.Padding.Left.Should().BeGreaterThan(1, "the focus cue has room to surround the caption");
+                caption.Padding.Right.Should().Be(caption.Padding.Left);
+                (caption.Margin.Left + caption.Padding.Left).Should().Be(3, "the caption keeps its original text origin");
+                (caption.Margin.Left + caption.Margin.Right + caption.Padding.Left + caption.Padding.Right)
+                    .Should().Be(3, "the focus cue does not enlarge the original caption width");
+                toggle.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                AdornerLayer.GetAdorner(caption).Should().BeOfType<WinFormsFocusAdorner>()
+                    .Which.IsVisible.Should().BeFalse("a fresh pointer focus leaves the native focus cue hidden");
+            }
+
+            other.Focus(Avalonia.Input.NavigationMethod.Tab).Should().BeTrue();
+            WinFormsKeyboardCues.GetVisible(window).Should().BeTrue();
+
+            foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+            {
+                ContentPresenter caption = Find<ContentPresenter>(toggle, "PART_ToggleCaption");
+                toggle.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                WinFormsFocusAdorner adorner = AdornerLayer.GetAdorner(caption).Should().BeOfType<WinFormsFocusAdorner>().Subject;
+                adorner.IsVisible.Should().BeTrue("the window keeps its focus cues after keyboard navigation");
+                AdornerLayer.GetIsClipEnabled(adorner).Should().BeFalse("the label's focus cue extends beyond the layout width");
+                other.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+                AdornerLayer.GetAdorner(caption).Should().BeNull();
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Newly_displayed_toggle_views_should_keep_their_own_focus_cues()
+    {
+        CheckBox first = new() { Content = "First" };
+        RadioButton second = new() { Content = "Second" };
+        UserControl firstView = new() { Content = first };
+        ContentControl host = new() { Content = firstView };
+        Window window = Show(ThemeVariant.Light, host);
+        try
+        {
+            first.Focus(Avalonia.Input.NavigationMethod.Tab).Should().BeTrue();
+            WinFormsKeyboardCues.GetVisible(firstView).Should().BeTrue();
+            WinFormsKeyboardCues.GetVisible(window).Should().BeTrue();
+
+            UserControl secondView = new() { Content = second };
+            host.Content = secondView;
+            Dispatcher.UIThread.RunJobs();
+            second.Focus(Avalonia.Input.NavigationMethod.Pointer).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+
+            ContentPresenter caption = Find<ContentPresenter>(second, "PART_ToggleCaption");
+            WinFormsKeyboardCues.GetVisible(secondView).Should().BeFalse();
+            AdornerLayer.GetAdorner(caption).Should().BeOfType<WinFormsFocusAdorner>().Which.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Process_output_should_use_the_native_edit_frame(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        AvaloniaEdit.TextEditor output = new() { Classes = { "gitextensions-plain-console-output" } };
+        Window host = Show(theme, new Panel { Classes = { "gitextensions-process-output" }, Children = { output } });
+        try
+        {
+            GetColor(output.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            output.BorderThickness.Should().Be(new Thickness(1));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Patch_headers_should_share_grid_lines(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        GitUI.PatchGrid grid = new();
+        Window host = Show(theme, grid);
+        try
+        {
+            Border[] headers = [.. grid.FindControl<Grid>("columnsGrid")!.Children.OfType<Border>()];
+            headers.Should().HaveCount(7);
+            Color line = GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme);
+            foreach (Border header in headers)
+            {
+                GetColor(header.BorderBrush).Should().Be(line);
+                header.BorderThickness.Should().Be(header == headers[0] ? new Thickness(1) : new Thickness(0, 1, 1, 1));
+            }
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Grid_current_header_and_row_divider_should_track_selection(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        Border first = new() { Classes = { "gitextensions-list-header-cell" } };
+        GitUI.Compat.WinFormsControls.DataGridViewTextBoxColumn column = new() { Classes = { "gitextensions-list-header-cell" } };
+        Border second = new() { Classes = { "gitextensions-list-header-cell" } };
+        ListBox rows = new() { Classes = { "gitextensions-data-grid-rows" }, Items = { "main", "origin" } };
+        GitUI.Compat.WinFormsControls.DataGridView.TrackCurrentColumn(rows, first);
+        Window host = Show(theme, new StackPanel { Children = { first, column, second, rows } });
+        try
+        {
+            Color normal = GetResourceColor("GitExtensionsNativeListHeaderBackgroundBrush", theme);
+            Color current = GetResourceColor("GitExtensionsDataGridViewCurrentHeaderBrush", theme);
+            GetColor(first.Background).Should().Be(normal);
+            rows.SelectedIndex = 0;
+            GitUI.Compat.WinFormsControls.DataGridView.TrackCurrentColumn(rows, column);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(first.Background).Should().Be(current);
+            GetColor(column.Background).Should().Be(current);
+            GetColor(second.Background).Should().Be(normal);
+            ListBoxItem row = (ListBoxItem)rows.ContainerFromIndex(0)!;
+            ContentPresenter cell = Find<ContentPresenter>(row, "PART_ContentPresenter");
+            GetColor(cell.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewSelectionBackgroundBrush", theme));
+            GetColor(cell.BorderBrush).Should().Be(GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme));
+            cell.BorderThickness.Should().Be(new Thickness(0, 0, 0, 1));
+            rows.SelectedIndex = 1;
+            GetColor(first.Background).Should().Be(current);
+            rows.SelectedIndex = -1;
+            GetColor(first.Background).Should().Be(normal);
+            GetColor(column.Background).Should().Be(normal);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Framed_edits_should_keep_their_fill_and_leave_embedded_frames_to_the_owner(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBox text = new() { IsReadOnly = true, Text = "Branch" };
+        ComboBox combo = new() { IsEditable = true };
+        TextBox borderless = new() { BorderThickness = default };
+        Window host = Show(theme, new StackPanel { Children = { text, combo, borderless } });
+        try
+        {
+            Border chrome = Find<Border>(text, "PART_BorderElement");
+            text.Focus().Should().BeTrue();
+            GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsReadOnlyTextInputBackgroundBrush", theme));
+            GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditFocusBorderBrush", theme));
+            GetColor(chrome.Child.Should().BeOfType<Border>().Which.Background).Should().Be(Color.Parse("#0078D4"));
+            text.IsReadOnly = false;
+            GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+
+            TextBox embedded = Find<TextBox>(combo, "PART_EditableTextBox");
+            embedded.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            Find<Border>(embedded, "PART_BorderElement").Child.Should().BeNull();
+            GetColor(Find<Border>(combo, "Background").BorderBrush).Should().Be(
+                GetResourceColor(dark ? "GitExtensionsNativeEditBorderBrush" : "GitExtensionsHighlightBackgroundBrush", theme));
+            chrome.Child.Should().BeNull();
+            GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            borderless.Focus().Should().BeTrue();
+            Find<Border>(borderless, "PART_BorderElement").Child.Should().BeNull();
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_edit_should_show_selection_and_the_focused_border_in_source_system_colors(bool isPassword)
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Control edit = isPassword ? new PasswordInput() : new TextBox { Classes = { "gitextensions-native-edit" } };
+            TextBox input = edit is PasswordInput password ? password.Password : (TextBox)edit;
+            input.Text = "Selected text";
+            Button other = new() { Content = "Other" };
+            Window host = Show(theme, new StackPanel { Children = { edit, other } });
+            try
+            {
+                input.Focus().Should().BeTrue();
+                input.SelectAll();
+                input.SelectedText.Should().Be("Selected text");
+                GetColor(input.SelectionBrush).Should().Be(Color.Parse("#0078D7"));
+                GetColor(input.SelectionForegroundBrush).Should().Be(Colors.White);
+
+                Border chrome = Find<Border>(input, "PART_BorderElement");
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditFocusBorderBrush", theme));
+                chrome.BorderThickness.Should().Be(new Thickness(1, 1, 1, 0));
+                Border underline = chrome.Child.Should().BeOfType<Border>().Which;
+                underline.IsHitTestVisible.Should().BeFalse();
+                underline.Height.Should().Be(2);
+                GetColor(underline.Background).Should().Be(Color.Parse("#0078D4"));
+
+                other.Focus().Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                chrome.Child.Should().BeNull();
+                input.SelectedText.Should().Be("Selected text");
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Native_edit_should_handle_selection_and_clipboard_actions_from_its_context_menu()
+    {
+        TextBox input = new() { Text = "Selected text" };
+        Window host = Show(ThemeVariant.Light, input);
+        IClipboard clipboard = host.Clipboard!;
+        string? previousClipboardText = await clipboard.TryGetTextAsync();
+        try
+        {
+            MenuFlyout menu = input.ContextFlyout.Should().BeOfType<NativeTextBoxContextFlyout>().Which;
+            input.Focus();
+            ClickMenuItem("Select all");
+            input.SelectedText.Should().Be("Selected text");
+
+            ClickMenuItem("Copy");
+            (await clipboard.TryGetTextAsync()).Should().Be("Selected text");
+            input.Text.Should().Be("Selected text");
+
+            ClickMenuItem("Cut");
+            input.Text.Should().BeEmpty();
+            (await clipboard.TryGetTextAsync()).Should().Be("Selected text");
+
+            ClickMenuItem("Paste");
+            input.Text.Should().Be("Selected text");
+
+            input.SelectAll();
+            ClickMenuItem("Delete");
+            input.Text.Should().BeEmpty();
+
+            input.Text = "Read-only text";
+            input.IsReadOnly = true;
+            input.SelectAll();
+            menu.ShowAt(input);
+            menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Delete")).IsEnabled.Should().BeFalse();
+            menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, "Copy")).IsEnabled.Should().BeTrue();
+
+            void ClickMenuItem(string caption)
+            {
+                menu.ShowAt(input);
+                MenuItem item = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, caption));
+                item.IsEnabled.Should().BeTrue();
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                menu.Hide();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        finally
+        {
+            if (previousClipboardText is null)
+            {
+                await clipboard.ClearAsync();
+            }
+            else
+            {
+                await clipboard.SetTextAsync(previousClipboardText);
+            }
+
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Editable_lists_should_paint_the_list_surface_until_the_editor_takes_focus()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ComboBox combo = new() { IsEditable = true, Classes = { "gitextensions-native-editable-list" } };
+            Button other = new();
+            Window host = Show(theme, new StackPanel { Children = { other, combo } });
+            try
+            {
+                Border chrome = Find<Border>(combo, "Background");
+                other.Focus().Should().BeTrue();
+                GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+                Find<TextBox>(combo, "PART_EditableTextBox").Focus().Should().BeTrue();
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboFocusBorderBrush", theme));
+                other.Focus().Should().BeTrue();
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_progress_should_use_the_visual_style_or_dark_highlight()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ProgressBar progress = new() { IsIndeterminate = true };
+            Window host = Show(theme, progress);
+            try
+            {
+                Color expected = theme == ThemeVariant.Dark
+                    ? GetResourceColor("GitExtensionsHighlightBackgroundBrush", theme)
+                    : Color.Parse("#0F7B0F");
+                GetColor(progress.Foreground).Should().Be(expected);
+                GetColor(progress.Background).Should().Be(theme == ThemeVariant.Dark
+                    ? GetResourceColor("GitExtensionsPanelBackgroundBrush", theme)
+                    : Color.Parse("#E6E6E6"));
+                progress.GetVisualDescendants().OfType<Border>().Should().Contain(
+                    part => part.Background is ISolidColorBrush && GetColor(part.Background) == expected);
+
+                progress.IsIndeterminate = false;
+                progress.Value = 65;
+                host.UpdateLayout();
+                GetColor(progress.Foreground).Should().Be(theme == ThemeVariant.Dark
+                    ? GetResourceColor("GitExtensionsWindowTextBrush", theme)
+                    : Color.Parse("#0F7B0F"));
+                progress.IsIndeterminate = true;
+                GetColor(progress.Foreground).Should().Be(expected);
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("gitextensions-native-dialog-action")]
+    [TestCase("gitextensions-dialog-action")]
+    public void Native_dialog_button_should_use_the_native_default_and_disabled_colors(string actionClass)
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Button button = new() { Content = "Confirm", Classes = { actionClass } };
+            TextBox input = new() { Text = "Pending value" };
+            Window host = Show(theme, new StackPanel { Children = { input, button } });
+            try
+            {
+                input.Focus().Should().BeTrue();
+                Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeButtonBorderBrush", theme));
+                GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsNativeButtonBackgroundBrush", theme));
+
+                button.IsDefault = true;
+                Dispatcher.UIThread.RunJobs();
+                input.IsFocused.Should().BeTrue();
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#0078D4"));
+
+                button.IsEnabled = false;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#E9E9E9"));
+                GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
+                GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#6D6D6D"));
+
+                button.IsDefault = false;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeSecondaryButtonDisabledForegroundBrush", theme));
+                GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#A0A0A0"));
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Button_should_resolve_normal_hover_pressed_default_focus_and_disabled_states()
+    {
+        Button button = new()
+        {
+            Name = "btnState",
+            Content = "Action",
+            Width = 100,
+            Height = 30,
+            IsDefault = true,
+        };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            GetColor(button.Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", ThemeVariant.Light));
+            button.BorderThickness.Should().Be(new Thickness(2));
+            button.FocusAdorner.Should().NotBeNull();
+
+            using (AvaloniaControlStateDriver.Apply(
+                       window,
+                       new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover, TargetField = "btnState" }))
+            {
+                GetColor(button.Background).Should().Be(GetResourceColor("GitExtensionsControlPointerOverBackgroundBrush", ThemeVariant.Light));
+            }
+
+            using (AvaloniaControlStateDriver.Apply(
+                       window,
+                       new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed, TargetField = "btnState" }))
+            {
+                GetColor(button.Background).Should().Be(GetResourceColor("GitExtensionsControlPressedBackgroundBrush", ThemeVariant.Light));
+            }
+
+            button.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsDisabledForegroundBrush", ThemeVariant.Light));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Toolbar_buttons_should_resolve_native_ToolStrip_hover_colors_in_both_themes()
+    {
+        foreach (ThemeVariant themeVariant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Button button = new()
+            {
+                Name = "btnToolbar",
+                Classes = { "gitextensions-toolbar-button" },
+                Content = "Commit",
+            };
+            SplitButton splitButton = new()
+            {
+                Name = "btnBranch",
+                Classes = { "gitextensions-toolbar-button" },
+                Content = "main",
+            };
+            Window window = Show(themeVariant, new StackPanel { Children = { button, splitButton } });
+            try
+            {
+                using (AvaloniaControlStateDriver.Apply(
+                           window,
+                           new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover, TargetField = "btnToolbar" }))
+                {
+                    GetColor(button.Background).Should().Be(Colors.Transparent);
+                    GetColor(button.BorderBrush).Should().Be(Colors.Transparent);
+                    button.BorderThickness.Should().Be(new Thickness(1));
+                    ContentPresenter presenter = Find<ContentPresenter>(button, "PART_ContentPresenter");
+                    GetColor(presenter.Background).Should().Be(Colors.Transparent);
+                    NativeToolStripButtonChrome chrome = Find<NativeToolStripButtonChrome>(button, "PART_NativeToolStripButtonChrome");
+                    chrome.IsSelected.Should().BeTrue();
+                    GetColor(chrome.SelectedBrush).Should().Be(GetResourceColor("GitExtensionsNativeToolStripButtonSelectedBrush", themeVariant));
+                    GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeToolStripButtonBorderBrush", themeVariant));
+                }
+
+                using (AvaloniaControlStateDriver.Apply(
+                           window,
+                           new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover, TargetField = "btnBranch" }))
+                {
+                    GetColor(splitButton.BorderBrush).Should().Be(GetResourceColor("GitExtensionsHighlightBackgroundBrush", themeVariant));
+                    splitButton.BorderThickness.Should().Be(new Thickness(1));
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Pressed_state_cleanup_should_release_outside_without_invoking_the_button()
+    {
+        int clickCount = 0;
+        Button button = new()
+        {
+            Name = "btnClose",
+            Content = "Close",
+        };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            button.Click += (_, _) => clickCount++;
+            using AvaloniaControlStateDriver driver = AvaloniaControlStateDriver.Apply(
+                window,
+                new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed, TargetField = "btnClose" });
+
+            clickCount.Should().Be(0);
+            window.IsVisible.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_dialog_button_should_not_scale_its_source_bounds_when_pressed()
+    {
+        Button button = new()
+        {
+            Name = "btnNative",
+            Classes = { "gitextensions-native-dialog-action" },
+            Content = "Action",
+            Width = 100,
+            Height = 30,
+        };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+            ContentPresenter presenter = chrome.GetVisualDescendants().OfType<ContentPresenter>().Single();
+            button.HorizontalContentAlignment.Should().Be(HorizontalAlignment.Center);
+            button.VerticalContentAlignment.Should().Be(VerticalAlignment.Center);
+            presenter.HorizontalAlignment.Should().Be(HorizontalAlignment.Center);
+            presenter.VerticalAlignment.Should().Be(VerticalAlignment.Center);
+            Point normalOrigin = button.TranslatePoint(default, window)!.Value;
+            using (AvaloniaControlStateDriver.Apply(
+                       window,
+                       new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover, TargetField = "btnNative" }))
+            {
+                GetColor(chrome.Background).Should().Be(
+                    GetResourceColor("GitExtensionsNativeButtonPointerOverBackgroundBrush", ThemeVariant.Light));
+                GetColor(chrome.BorderBrush).Should().Be(
+                    GetResourceColor("GitExtensionsNativeButtonPointerOverBorderBrush", ThemeVariant.Light));
+            }
+
+            button.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(chrome.BorderBrush).Should().Be(
+                GetResourceColor("GitExtensionsNativeButtonFocusBorderBrush", ThemeVariant.Light));
+
+            using (AvaloniaControlStateDriver.Apply(
+                       window,
+                       new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed, TargetField = "btnNative" }))
+            {
+                Dispatcher.UIThread.RunJobs();
+                button.TranslatePoint(default, window).Should().Be(normalOrigin);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_dark_dialog_button_should_keep_the_neutral_border_when_focused()
+    {
+        Button button = new() { Classes = { "gitextensions-native-dialog-action" }, Content = "Action" };
+        Window window = Show(ThemeVariant.Dark, button);
+        try
+        {
+            Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+            Color neutral = GetColor(chrome.BorderBrush);
+            button.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(chrome.BorderBrush).Should().Be(neutral);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void Native_dialog_button_should_fit_an_apply_patch_caption_at_Windows_scaling(double renderScaling)
+    {
+        Button button = new()
+        {
+            Classes = { "gitextensions-native-dialog-action" },
+            Content = "Apply patch",
+            Width = 125,
+            Height = 25,
+        };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            window.SetRenderScaling(renderScaling);
+            window.UpdateLayout();
+            Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+            AccessText caption = chrome.GetVisualDescendants().OfType<AccessText>().Single();
+            caption.Measure(Size.Infinity);
+            double contentHeight = chrome.Bounds.Height - chrome.Padding.Top - chrome.Padding.Bottom
+                - chrome.BorderThickness.Top - chrome.BorderThickness.Bottom;
+            contentHeight.Should().BeGreaterThanOrEqualTo(caption.DesiredSize.Height);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_combo_box_should_open_on_pointer_press_without_intercepting_the_edit(bool editable)
+    {
+        ComboBox combo = new() { Width = 180, Height = 23, IsEditable = editable, ItemsSource = new[] { "first", "second" }, SelectedIndex = 0 };
+        ThemeVariant theme = editable ? ThemeVariant.Dark : ThemeVariant.Light;
+        Window window = Show(theme, combo);
+        try
+        {
+            Point body = combo.TranslatePoint(new Point(8, 10), window)!.Value;
+            if (editable)
+            {
+                window.MouseDown(body, Avalonia.Input.MouseButton.Left);
+                window.MouseUp(body, Avalonia.Input.MouseButton.Left);
+                combo.IsDropDownOpen.Should().BeFalse();
+                Find<TextBox>(combo, "PART_EditableTextBox").IsFocused.Should().BeTrue();
+                GetColor(Find<Border>(combo, "Background").Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            }
+
+            Point trigger = editable ? combo.TranslatePoint(new Point(combo.Bounds.Width - 7, 10), window)!.Value : body;
+            window.MouseDown(trigger, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+            window.MouseUp(trigger, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Combo_box_rows_should_fit_the_full_line_for_selected_and_unselected_items()
+    {
+        ComboBox combo = new() { Width = 220, FontSize = 22, ItemsSource = new[] { "repository", "packaging" }, SelectedIndex = 0 };
+        Window window = Show(ThemeVariant.Light, combo);
+        try
+        {
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            for (int index = 0; index < 2; index++)
+            {
+                ComboBoxItem item = (ComboBoxItem)combo.ContainerFromIndex(index)!;
+                TextBlock caption = item.GetVisualDescendants().OfType<TextBlock>().Single();
+                caption.TextLayout.Height.Should().BeGreaterThan(15);
+                caption.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.TextLayout.Height);
+                item.Bounds.Height.Should().BeGreaterThanOrEqualTo(caption.Bounds.Height);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_combo_box_should_use_desktop_arrow_and_popup_selection_chrome(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox comboBox = new()
+        {
+            Width = 200,
+            Height = 23,
+            ItemsSource = new[] { "first", "second" },
+            SelectedIndex = 0,
+        };
+        Window window = Show(theme, comboBox);
+        try
+        {
+            Border overlay = Find<Border>(comboBox, "DropDownOverlay");
+            PathIcon glyph = Find<PathIcon>(comboBox, "DropDownGlyph");
+            overlay.Width.Should().Be(17);
+            glyph.Width.Should().Be(7);
+            glyph.Height.Should().Be(4);
+
+            comboBox.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            ComboBoxItem selected = comboBox.ContainerFromIndex(0) as ComboBoxItem
+                ?? throw new AssertionException("The selected ComboBox row was not materialized.");
+            ContentPresenter selectedPresenter = selected.GetVisualDescendants().OfType<ContentPresenter>().Single();
+            Popup popup = Find<Popup>(comboBox, "PART_Popup");
+            Border popupBorder = popup.Child as Border
+                ?? throw new AssertionException("The ComboBox popup border was not materialized.");
+            popupBorder.Name.Should().Be("PopupBorder");
+            GetColor(popupBorder.Background).Should().Be(
+                GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+            GetColor(popupBorder.BorderBrush).Should().Be(
+                GetResourceColor("GitExtensionsWindowTextBrush", theme));
+            GetColor(selected.Background).Should().Be(
+                GetResourceColor("GitExtensionsNativeListBoxSelectionBackgroundBrush", theme));
+            GetColor(selected.Foreground).Should().Be(
+                GetResourceColor("GitExtensionsNativeListBoxSelectionForegroundBrush", theme));
+            GetColor(selectedPresenter.Background).Should().Be(
+                GetResourceColor("GitExtensionsNativeListBoxSelectionBackgroundBrush", theme));
+            GetColor(selectedPresenter.Foreground).Should().Be(
+                GetResourceColor("GitExtensionsNativeListBoxSelectionForegroundBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_data_grid_should_use_its_source_empty_background()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ListBox grid = new() { Classes = { "gitextensions-data-grid-rows" } };
+            Window window = Show(theme, grid);
+            try
+            {
+                Border border = Find<Border>(grid, "border");
+                GetColor(border.Background).Should().Be(GetResourceColor("GitExtensionsKnownColorControlDarkBrush", theme));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Focus_underline_should_clear_for_spinners_and_read_only_multiline_viewers(bool dark)
+    {
+        NumericUpDown spinner = new() { Value = 42 };
+        TextBox text = new() { AcceptsReturn = true, Text = "Two lines\nwith text" };
+        Window window = Show(dark ? ThemeVariant.Dark : ThemeVariant.Light, new StackPanel { Children = { spinner, text } });
+        try
+        {
+            TextBox edit = Find<TextBox>(spinner, "PART_TextBox");
+            edit.Focus();
+            edit.IsFocused.Should().BeTrue();
+            Find<Border>(edit, "PART_BorderElement").Child.Should().BeNull();
+
+            text.Focus();
+            text.IsFocused.Should().BeTrue();
+            Border frame = Find<Border>(text, "PART_BorderElement");
+            frame.Child.Should().BeOfType<Border>();
+            text.IsReadOnly = true;
+            frame.Child.Should().BeNull();
+            text.IsReadOnly = false;
+            frame.Child.Should().BeOfType<Border>();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_numeric_edit_should_ignore_invalid_keys_and_accept_culture_specific_numbers()
+    {
+        NumericUpDown spinner = new() { Value = 123, NumberFormat = CultureInfo.GetCultureInfo("de-DE").NumberFormat };
+        Window window = Show(ThemeVariant.Light, spinner);
+        try
+        {
+            TextBox edit = Find<TextBox>(spinner, "PART_TextBox");
+            edit.Focus();
+            edit.SelectAll();
+            window.KeyTextInput("x");
+            edit.Text.Should().Be("123");
+            edit.SelectedText.Should().Be("123");
+
+            window.KeyTextInput("-12,5");
+            edit.Text.Should().Be("-12,5");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Compact_lists_should_have_native_edges_and_reversed_checks_should_keep_caption_spacing()
+    {
+        foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            ListBox list = new() { Classes = { "gitextensions-compact-list", "gitextensions-settings-list-frame" } };
+            CheckBox check = new() { FlowDirection = Avalonia.Media.FlowDirection.RightToLeft, Content = "Enable regex" };
+            Window window = Show(theme, new StackPanel { Children = { list, check } });
+            try
+            {
+                GetColor(Find<Border>(list, "border").BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+                Find<ContentPresenter>(check, "PART_ToggleCaption").Margin.Left.Should().Be(4.5);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_list_should_keep_focus_on_the_selected_row_without_a_container_frame()
+    {
+        ListBox list = new()
+        {
+            Classes = { "gitextensions-native-list-items" },
+            ItemsSource = new[] { "selected" },
+            SelectedIndex = 0,
+        };
+        Window window = Show(ThemeVariant.Light, list);
+        try
+        {
+            ListBoxItem item = list.ContainerFromIndex(0) as ListBoxItem
+                ?? throw new AssertionException("The selected native-list row was not materialized.");
+            list.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            ContentPresenter presenter = item.GetVisualDescendants().OfType<ContentPresenter>().Single();
+
+            list.FocusAdorner.Should().BeNull();
+            item.FocusAdorner.Should().BeNull();
+            presenter.BorderThickness.Should().Be(new Thickness(1));
+            GetColor(presenter.BorderBrush).Should().Be(
+                GetResourceColor("GitExtensionsHighlightBackgroundBrush", ThemeVariant.Light));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Scrollbars_splitters_and_tooltips_should_use_desktop_chrome_metrics()
+    {
+        ScrollBar vertical = new() { Orientation = Avalonia.Layout.Orientation.Vertical };
+        ScrollBar horizontal = new() { Orientation = Avalonia.Layout.Orientation.Horizontal };
+        GridSplitter splitter = new();
+        Button target = new() { Content = "Hover" };
+        ToolTip toolTip = new() { Content = "Line one\nLine two" };
+        Window window = Show(
+            ThemeVariant.Light,
+            new StackPanel { Children = { vertical, horizontal, splitter, target } });
+        try
+        {
+            vertical.Width.Should().Be(17);
+            horizontal.Height.Should().Be(17);
+            vertical.AllowAutoHide.Should().BeFalse();
+            horizontal.AllowAutoHide.Should().BeFalse();
+            GetColor(splitter.Background).Should().Be(Colors.Transparent);
+            target.GetValue(ToolTip.ShowDelayProperty).Should().Be(500);
+            target.GetValue(ToolTip.BetweenShowDelayProperty).Should().Be(100);
+            target.GetValue(ToolTip.PlacementProperty).Should().Be(PlacementMode.Pointer);
+            ToolTip.SetTip(target, toolTip);
+            ToolTip.SetIsOpen(target, true);
+            Dispatcher.UIThread.RunJobs();
+            toolTip.IsAttachedToVisualTree().Should().BeTrue();
+            toolTip.MaxWidth.Should().Be(500);
+            toolTip.Padding.Should().Be(new Thickness(4, 2));
+            toolTip.CornerRadius.Should().Be(new CornerRadius(0));
+            GetColor(toolTip.Background).Should().Be(GetResourceColor("GitExtensionsToolTipBackgroundBrush", ThemeVariant.Light));
+            GetColor(toolTip.Foreground).Should().Be(GetResourceColor("GitExtensionsToolTipForegroundBrush", ThemeVariant.Light));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Grid_checks_should_keep_native_colors_inside_the_themed_frame(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        CheckBox check = new() { Classes = { "gitextensions-grid-check" } };
+        Border frame = new() { Classes = { "gitextensions-grid-frame" }, Child = check };
+        Window window = Show(theme, frame);
+        try
+        {
+            frame.BorderThickness.Should().Be(new Thickness(1));
+            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            GetColor(check.Background).Should().Be(Colors.White);
+            check.IsChecked = true;
+            GetColor(check.Background).Should().Be(GetResourceColor("GitExtensionsGridCheckSelectedBrush", theme));
+            check.IsChecked = null;
+            GetColor(check.Background).Should().Be(GetResourceColor("GitExtensionsGridCheckSelectedBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("Valid", "Soft")]
+    [TestCase("Invalid", "Hard")]
+    [TestCase("Warning", "Mixed")]
+    public void Checklist_status_should_follow_the_original_palette_across_theme_changes(string status, string palette)
+    {
+        Button button = new() { Classes = { "checklist-status", "gitextensions-setting-" + status.ToLowerInvariant() } };
+        Window window = Show(ThemeVariant.Light, button);
+        try
+        {
+            foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                window.RequestedThemeVariant = theme;
+                Dispatcher.UIThread.RunJobs();
+                GetColor(button.Background).Should().Be(GetResourceColor($"GitExtensionsReset{palette}BackgroundBrush", theme));
+                GetColor(button.Foreground).Should().Be(GetResourceColor($"GitExtensionsReset{palette}ForegroundBrush", theme));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Settings_input_templates_should_use_native_disabled_colors(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBox text = new() { Text = "ssh.exe", IsEnabled = false };
+        Button browse = new() { Content = "Browse", IsEnabled = false };
+        ContentControl page = new()
+        {
+            Classes = { "gitextensions-settings-scope" },
+            Content = new StackPanel { Children = { text, browse } },
+        };
+        Window window = Show(theme, page);
+        try
+        {
+            Border textBorder = Find<Border>(text, "PART_BorderElement");
+            ContentPresenter buttonFace = Find<ContentPresenter>(browse, "PART_ContentPresenter");
+            GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledEditBackgroundBrush", theme));
+            GetColor(textBorder.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeDisabledEditBorderBrush", theme));
+            GetColor(buttonFace.Background).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledBackgroundBrush", theme));
+            GetColor(buttonFace.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledBorderBrush", theme));
+            GetColor(buttonFace.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
+
+            text.IsEnabled = true;
+            browse.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            GetColor(buttonFace.Background).Should().NotBe(GetResourceColor("GitExtensionsNativeButtonDisabledBackgroundBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Capture_reader_should_emit_framework_neutral_resolved_color_roles()
+    {
+        Window window = Show(ThemeVariant.Light, new TextBlock { Text = "capture" });
+        try
+        {
+            CaptureSurface surface = new AvaloniaControlTreeReader(window, renderScale: 1)
+                .ReadPrimary(window, new PixelSize(300, 200));
+            IReadOnlyDictionary<string, string> roles = surface.Root.Colors.Additional
+                .Where(pair => pair.Key.StartsWith("semantic.", StringComparison.Ordinal))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+
+            roles.Should().HaveCount(20);
+            roles.Keys.Should().Contain(
+                "semantic.app.panel.background",
+                "semantic.app.revision.alternating.background",
+                "semantic.app.revision.authored.background",
+                "semantic.app.selection.background",
+                "semantic.system.control.background",
+                "semantic.system.highlight.background",
+                "semantic.system.inactiveSelection.background",
+                "semantic.system.tooltip.background",
+                "semantic.app.reset.hard.background");
+            roles.Values.Should().OnlyContain(color => System.Text.RegularExpressions.Regex.IsMatch(color, "^#[0-9A-F]{8}$"));
+            CaptureNode text = surface.Root.Children.Should().ContainSingle().Which;
+            surface.Root.Colors.Background.Should().Be("#FFF0F0F0");
+            text.Colors.Background.Should().Be(surface.Root.Colors.Background);
+            text.Colors.Foreground.Should().Be("#FF000000");
+            text.Colors.DisabledForeground.Should().Be("#FF6D6D6D");
+            text.Colors.DisabledBackground.Should().Be(surface.Root.Colors.Background);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Category("P8_6h")]
+    public void Capture_reader_should_keep_absolute_screen_bounds_and_emit_owner_relative_popup_bounds()
+    {
+        ContextMenu popup = new();
+        Window window = Show(ThemeVariant.Light, new TextBlock { Text = "owner" });
+        try
+        {
+            CaptureSurface surface = new AvaloniaControlTreeReader(
+                window,
+                renderScale: 1.25,
+                primaryScreenOrigin: new PixelPoint(100, 50))
+                .ReadSurface(popup, "popup:0", new PixelRect(140, 80, 100, 50));
+
+            surface.ScreenBoundsPx.X.Should().Be(140);
+            surface.ScreenBoundsPx.Y.Should().Be(80);
+            surface.Root.BoundsPx.X.Should().Be(40);
+            surface.Root.BoundsPx.Y.Should().Be(30);
+            surface.Root.BoundsDip.X.Should().Be(32);
+            surface.Root.BoundsDip.Y.Should().Be(24);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Test]
+    public void TaskDialog_model_should_preserve_command_descriptions_and_expanders()
+    {
+        TaskDialogCommandLinkButton command = new("Report", "Open the issue form");
+        TaskDialogCommandLinkButton persistentCommand = new("Open folder", allowCloseDialog: false);
+        TaskDialogPage page = new()
+        {
+            Buttons = { command },
+            Expander = new TaskDialogExpander
+            {
+                CollapsedButtonText = "See details",
+                ExpandedButtonText = "Hide details",
+                Position = TaskDialogExpanderPosition.AfterFootnote,
+                Text = "details",
+            },
+        };
+
+        command.DescriptionText.Should().Be("Open the issue form");
+        persistentCommand.AllowCloseDialog.Should().BeFalse();
+        page.Expander.Should().NotBeNull();
+        page.Expander!.ExpandedButtonText.Should().Be("Hide details");
+        page.Expander.Text.Should().Be("details");
+    }
+
+    [AvaloniaTest]
+    public void Bug_report_button_should_open_the_fork_issue_form_through_the_real_dialog()
+    {
+        System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
+            "_osShell", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousShell = shellField.GetValue(null);
+        System.Reflection.FieldInfo messageField = typeof(WinFormsShims.ShimHost).GetField(
+            "_messageBoxHost", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        object? previousMessages = messageField.GetValue(null);
+        WinFormsShims.IMessageBoxHost messages = NSubstitute.Substitute.For<WinFormsShims.IMessageBoxHost>();
+        messages.Show(NSubstitute.Arg.Any<WinFormsShims.IWin32Window?>(), NSubstitute.Arg.Any<string>(),
+            NSubstitute.Arg.Any<string>(), NSubstitute.Arg.Any<WinFormsShims.MessageBoxButtons>(),
+            NSubstitute.Arg.Any<WinFormsShims.MessageBoxIcon>(), NSubstitute.Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
+            .Returns(WinFormsShims.DialogResult.Yes);
+        WinFormsShims.IOsShell shell = NSubstitute.Substitute.For<WinFormsShims.IOsShell>();
+        string? launchedUrl = null;
+        shell.TryLaunch(NSubstitute.Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri)
+            .Returns(call =>
+            {
+                launchedUrl = call.ArgAt<string>(0);
+                return true;
+            });
+        using GitUI.HelperDialogs.FormBuildServerCredentials owner = new("Test owner");
+        Exception? observationFailure = null;
+        int reports = 0;
+        using IDisposable subscription = Window.WindowOpenedEvent.AddClassHandler<Window>((dialog, _) =>
+        {
+            if (dialog is not BugReporter.BugReportForm)
+            {
+                return;
+            }
+
+            reports++;
+            Dispatcher.UIThread.Post(() =>
+            {
+                try
+                {
+                    dialog.Owner.Should().BeSameAs(owner);
+                    dialog.FindControl<TextBox>("descriptionTextBox")!.Text = "Open the repository, then refresh.";
+                    Button report = dialog.FindControl<Button>("sendAndQuitButton")!;
+                    using Avalonia.Media.Imaging.WriteableBitmap? frame = dialog.CaptureRenderedFrame();
+                    frame.Should().NotBeNull();
+                    if (Environment.GetEnvironmentVariable("GITEXT_REPORT_EVIDENCE") is { Length: > 0 } evidence)
+                    {
+                        Directory.CreateDirectory(evidence);
+                        frame!.Save(Path.Combine(evidence, "report-dialog.png"), Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+                    }
+
+                    Point point = report.TranslatePoint(new Point(report.Bounds.Width / 2, report.Bounds.Height / 2), dialog)!.Value;
+                    dialog.MouseMove(point);
+                    dialog.MouseDown(point, Avalonia.Input.MouseButton.Left);
+                    dialog.MouseUp(point, Avalonia.Input.MouseButton.Left);
+                }
+                catch (Exception exception)
+                {
+                    observationFailure = exception;
+                    dialog.Close();
+                }
+            });
+        });
+        try
+        {
+            WinFormsShims.ShimHost.OsShell = shell;
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            owner.Show();
+            WinFormsShims.DialogResult result = new AvaloniaBugReportLauncher().Show(
+                owner, new InvalidOperationException("failure details"), "Command: git", "OS: test",
+                canIgnore: true, showIgnore: true, focusDetails: false);
+
+            observationFailure.Should().BeNull();
+            reports.Should().Be(1);
+            result.Should().Be(WinFormsShims.DialogResult.Abort);
+            shell.Received(1).TryLaunch(NSubstitute.Arg.Any<string>(), WinFormsShims.OsShellLaunchKind.OpenUri);
+            launchedUrl.Should().NotBeNull();
+            new Uri(launchedUrl!).GetLeftPart(UriPartial.Path).Should().Be("https://github.com/begota98/gitextensions/issues/new");
+            Uri.UnescapeDataString(launchedUrl!).Should().Contain("failure details").And.Contain("Command: git").And.Contain("OS: test");
+        }
+        finally
+        {
+            subscription.Dispose();
+            owner.Close();
+            shellField.SetValue(null, previousShell);
+            messageField.SetValue(null, previousMessages);
+        }
+    }
+
+    [Test]
+    public void Bug_report_boundary_should_build_the_native_GitHub_issue_payload()
+    {
+        InvalidOperationException exception = new("failure details");
+
+        string url = new BugReporter.GitHubUrlBuilder(new BugReporter.ErrorReportUrlBuilder()).Build(
+            "https://github.com/begota98/gitextensions/issues/new", new BugReporter.Serialization.SerializableException(exception),
+            "Command: git", "OS: test", additionalInfo: null)!;
+
+        url.Should().StartWith("https://github.com/begota98/gitextensions/issues/new?");
+        url.Should().Contain("template=bug_report.yml");
+        url.Should().Contain(Uri.EscapeDataString("[NBug] failure details"));
+        url.Should().Contain(Uri.EscapeDataString("Command: git"));
+        url.Should().Contain(Uri.EscapeDataString("OS: test"));
+    }
+
+    [Test]
+    public void Message_box_should_preserve_button_order_default_and_close_results()
+    {
+        AvaloniaMessageBoxHost.TestAccessor.GetChoices(WinFormsShims.MessageBoxButtons.AbortRetryIgnore)
+            .Should().Equal(
+                WinFormsShims.DialogResult.Abort,
+                WinFormsShims.DialogResult.Retry,
+                WinFormsShims.DialogResult.Ignore);
+        AvaloniaMessageBoxHost.TestAccessor.GetChoices(WinFormsShims.MessageBoxButtons.YesNoCancel)
+            .Should().Equal(
+                WinFormsShims.DialogResult.Yes,
+                WinFormsShims.DialogResult.No,
+                WinFormsShims.DialogResult.Cancel);
+        AvaloniaMessageBoxHost.TestAccessor.GetDefaultIndex(WinFormsShims.MessageBoxDefaultButton.Button3, buttonCount: 3)
+            .Should().Be(2);
+        AvaloniaMessageBoxHost.TestAccessor.GetCancelResult(WinFormsShims.MessageBoxButtons.YesNo)
+            .Should().Be(WinFormsShims.DialogResult.No);
+        AvaloniaMessageBoxHost.TestAccessor.GetCancelResult(WinFormsShims.MessageBoxButtons.OKCancel)
+            .Should().Be(WinFormsShims.DialogResult.Cancel);
+    }
+
+    private static T Find<T>(Control root, string name)
+        where T : Control
+        => root.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
+
+    private static Color GetColor(IBrush? brush)
+        => brush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color;
+
+    private static Color GetResourceColor(string key, ThemeVariant themeVariant)
+    {
+        Application application = Application.Current
+            ?? throw new InvalidOperationException("The Avalonia application was not created.");
+        application.TryGetResource(key, themeVariant, out object? resource).Should().BeTrue();
+        return resource.Should().BeOfType<SolidColorBrush>().Which.Color;
+    }
+
+    private static Window Show(ThemeVariant themeVariant, Control content)
+    {
+        Window window = new()
+        {
+            Width = 400,
+            Height = 300,
+            RequestedThemeVariant = themeVariant,
+            Content = content,
+        };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+}

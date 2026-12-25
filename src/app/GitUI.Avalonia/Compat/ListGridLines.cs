@@ -1,0 +1,207 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+
+namespace GitUI.Compat;
+
+/// <summary>
+///  Supplies the cell rules missing from Avalonia list templates. Data grids stop at the
+///  last row, while ListView column dividers continue through the unused viewport.
+/// </summary>
+public static class ListGridLines
+{
+    /// <summary>
+    ///  Adds the inner column borders without taking space from the data or handling input.
+    /// </summary>
+    public static void AddColumnDividers(Grid row)
+    {
+        for (int column = 0; column + 1 < row.ColumnDefinitions.Count; column++)
+        {
+            Border line = CreateLine("GitExtensionsDataGridViewGridLineBrush");
+            line.Width = 1;
+            line.HorizontalAlignment = HorizontalAlignment.Right;
+            Grid.SetColumn(line, column);
+            row.Children.Add(line);
+        }
+    }
+
+    /// <summary>
+    ///  Tracks the current column for a DataGridView with cell selection. The ListBox owns the row.
+    /// </summary>
+    public static Action<Grid> TrackCellSelection(ListBox list)
+    {
+        int column = 0;
+        list.Classes.Add("gitextensions-cell-select");
+        list.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e.Source is Visual visual && visual.FindAncestorOfType<ListBoxItem>() is { } item
+                && item.GetVisualDescendants().OfType<Grid>().FirstOrDefault(IsDataRow) is { } row)
+            {
+                double x = e.GetPosition(row).X;
+                for (int index = 0; index < row.ColumnDefinitions.Count; index++)
+                {
+                    x -= row.ColumnDefinitions[index].ActualWidth;
+                    if (x < 0)
+                    {
+                        SelectColumn(index);
+                        break;
+                    }
+                }
+            }
+        }, RoutingStrategies.Tunnel);
+        list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Left or Key.Right
+                && list.SelectedIndex >= 0 && list.ContainerFromIndex(list.SelectedIndex) is ListBoxItem item
+                && item.GetVisualDescendants().OfType<Grid>().FirstOrDefault(IsDataRow) is { } row)
+            {
+                SelectColumn(Math.Clamp(column + (e.Key == Key.Left ? -1 : 1), 0, row.ColumnDefinitions.Count - 1));
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+        return row =>
+        {
+            row.Classes.Add("gitextensions-cell-row");
+            Border highlight = new() { IsHitTestVisible = false, Classes = { "gitextensions-cell-highlight" } };
+            row.Children.Insert(0, highlight);
+            row.AttachedToVisualTree += (_, _) => Update(row);
+            Update(row);
+        };
+
+        static bool IsDataRow(Grid row) => row.Classes.Contains("gitextensions-cell-row");
+
+        void SelectColumn(int index)
+        {
+            column = index;
+            foreach (Grid row in list.GetVisualDescendants().OfType<Grid>().Where(IsDataRow))
+            {
+                Update(row);
+            }
+        }
+
+        void Update(Grid row)
+        {
+            Grid.SetColumn(row.Children[0], column);
+            foreach (TextBlock text in row.Children.OfType<TextBlock>())
+            {
+                text.Classes.Set("gitextensions-current-cell", Grid.GetColumn(text) == column);
+            }
+        }
+    }
+
+    // The DataGridView row header defaults to 41 DIPs. The current row marker follows
+    // selection in the single-select grids even when their list containers are recycled.
+    internal static void AddRowHeader(Grid row)
+    {
+        Border header = new()
+        {
+            Classes = { "gitextensions-grid-row-header" },
+            Child = new PathIcon
+            {
+                Width = 6,
+                Height = 10,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Data = Geometry.Parse("M0,0 L6,5 L0,10 Z"),
+            },
+        };
+        row.Children.Add(header);
+    }
+
+    // Keep the glyph outside the header content so translation and auto-sizing still see the source label.
+    internal static void ShowSortGlyph(Grid headers, Border? current, bool ascending)
+    {
+        PathIcon? glyph = headers.Children.OfType<PathIcon>().FirstOrDefault(child => child.Classes.Contains("gitextensions-grid-sort"));
+        if (current is null)
+        {
+            if (glyph is not null)
+            {
+                headers.Children.Remove(glyph);
+            }
+
+            return;
+        }
+
+        if (glyph is null)
+        {
+            glyph = new PathIcon
+            {
+                Classes = { "gitextensions-grid-sort" },
+                Width = 7,
+                Height = 4,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 5, 0),
+                IsHitTestVisible = false,
+            };
+            headers.Children.Add(glyph);
+        }
+
+        Grid.SetColumn(glyph, Grid.GetColumn(current));
+        glyph.Data = Geometry.Parse(ascending ? "M0,4 L3.5,0 L7,4 Z" : "M0,0 L3.5,4 L7,0 Z");
+    }
+
+    internal static void SetColumns(ListBox list, IReadOnlyList<double> widths, bool gridLines = false)
+    {
+        // An adorner follows the viewport independently of item recycling and empty rows.
+        Canvas overlay = new() { IsHitTestVisible = false, ClipToBounds = true, Margin = list.BorderThickness };
+        string brush = gridLines ? "GitExtensionsListGridLineBrush" : "GitExtensionsListColumnDividerBrush";
+        double defaultHeight = WinFormsTextMeasurer.MeasureSize(list, "Ag").Height + 4;
+        overlay.SizeChanged += (_, _) => Update();
+        overlay.Loaded += (_, _) => Update();
+        overlay.AttachedToVisualTree += (_, _) => list.AddHandler(ScrollViewer.ScrollChangedEvent, OnScroll);
+        overlay.DetachedFromVisualTree += (_, _) => list.RemoveHandler(ScrollViewer.ScrollChangedEvent, OnScroll);
+        AdornerLayer.SetAdorner(list, overlay);
+
+        void OnScroll(object? sender, ScrollChangedEventArgs args) => Update();
+
+        void Update()
+        {
+            ScrollViewer? viewer = list.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+            Vector offset = viewer?.Offset ?? default;
+            double height = Math.Min(overlay.Bounds.Height, viewer?.Viewport.Height ?? overlay.Bounds.Height);
+            double width = Math.Min(overlay.Bounds.Width, viewer?.Viewport.Width ?? overlay.Bounds.Width);
+            overlay.Children.Clear();
+            double x = -offset.X;
+            foreach (double column in widths)
+            {
+                x += column;
+                if (x > 0 && x <= width)
+                {
+                    Border line = CreateLine(brush);
+                    line.Width = 1;
+                    line.Height = height;
+                    Canvas.SetLeft(line, x - 1);
+                    overlay.Children.Add(line);
+                }
+            }
+
+            if (gridLines)
+            {
+                double row = list.GetRealizedContainers().FirstOrDefault()?.Bounds.Height ?? 0;
+                double step = row > 0 ? row : Math.Max(1, defaultHeight);
+                for (double y = step - (offset.Y % step); y <= height; y += step)
+                {
+                    Border line = CreateLine(brush);
+                    line.Height = 1;
+                    line.Width = width;
+                    Canvas.SetTop(line, y - 1);
+                    overlay.Children.Add(line);
+                }
+            }
+        }
+    }
+
+    private static Border CreateLine(string key)
+    {
+        Border line = new() { IsHitTestVisible = false };
+        line[!Border.BackgroundProperty] = new DynamicResourceExtension(key);
+        return line;
+    }
+}

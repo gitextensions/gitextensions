@@ -1,0 +1,21 @@
+<settings:AutoLayoutSettingsPage xmlns="https://github.com/avaloniaui"
+                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                  xmlns:layout="using:GitUI.Compat.WinFormsControls"
+                                  xmlns:compat="using:GitUI.Compat"
+                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Plugins.PluginSettingsPage">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <layout:TableLayoutPanel x:Name="tableLayoutPanel1"
+          compat:TranslationCompat.TranslateText="False"
+          Margin="0,0,8,0"
+          RowDefinitions="30,Auto,40">
+      <TextBlock x:Name="labelNoSettings"
+                 Height="30"
+                 HorizontalAlignment="Stretch"
+                 VerticalAlignment="Center"
+                 TextAlignment="Center"
+                 Text="There are no settings available for this plugin." />
+    </layout:TableLayoutPanel>
+  </ScrollViewer>
+</settings:AutoLayoutSettingsPage>

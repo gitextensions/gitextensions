@@ -1,0 +1,118 @@
+// parity-scaffolding: isolated native dialog and event capture.
+using System.Reflection;
+
+public class RepositoryHostFixture : DispatchProxy
+{
+    private Func<MethodInfo, object?> _call = null!;
+
+    public static object Create(Type hostType, object objectId)
+    {
+        Assembly assembly = hostType.Assembly;
+        Type Resolve(string name) => assembly.GetType($"GitExtensions.Extensibility.Plugins.{name}", throwOnError: true)!;
+        Type protocolType = Resolve("GitProtocol");
+        object protocol = Enum.Parse(protocolType, "Https");
+        Type branchType = Resolve("IHostedBranch");
+        Type repositoryType = Resolve("IHostedRepository");
+        Type remoteType = Resolve("IHostedRemote");
+        Type requestType = Resolve("IPullRequestInformation");
+        object main = CreateProxy(branchType, method => method.Name switch
+        {
+            "get_Name" => "main",
+            "get_Sha" => objectId,
+            _ => Unexpected(method),
+        });
+        object release = CreateProxy(branchType, method => method.Name switch
+        {
+            "get_Name" => "review/release",
+            "get_Sha" => objectId,
+            _ => Unexpected(method),
+        });
+        object? request = null;
+        object Repository(string owner, bool mine) => CreateProxy(repositoryType, method => method.Name switch
+        {
+            "get_Owner" => owner,
+            "get_Name" => "portal",
+            "get_Description" => "Representative portal repository",
+            "get_IsMine" or "get_IsAFork" => mine,
+            "get_IsPrivate" => false,
+            "get_Forks" => 2,
+            "get_Homepage" or "get_CloneUrl" => $"https://127.0.0.1/{owner}/portal.git",
+            "get_ParentUrl" => mine ? "https://127.0.0.1/upstream/portal.git" : null,
+            "get_ParentOwner" => mine ? "upstream" : null,
+            "get_CloneProtocol" => protocol,
+            "set_CloneProtocol" or "set_SupportedCloneProtocols" => null,
+            "get_SupportedCloneProtocols" => MakeList(protocolType, protocol),
+            "GetBranches" => MakeList(branchType, main, release),
+            "GetDefaultBranch" => "main",
+            "GetPullRequests" => request is null ? MakeList(requestType) : MakeList(requestType, request),
+            _ => Unexpected(method),
+        });
+        object local = Repository("contributor", true);
+        object upstream = Repository("upstream", false);
+        request = CreateProxy(requestType, method => method.Name switch
+        {
+            "get_Title" => "Review the portal release notes",
+            "get_Body" => "Native capture fixture for the portal repository.",
+            "get_Owner" => "contributor",
+            "get_Created" => new DateTime(2026, 10, 5, 10, 30, 0, DateTimeKind.Utc),
+            "get_BaseRepo" => upstream,
+            "get_HeadRepo" => local,
+            "get_BaseSha" or "get_HeadSha" => objectId.ToString(),
+            "get_BaseRef" => "main",
+            "get_HeadRef" => "review/release",
+            "get_Id" => "27",
+            "get_DetailedInfo" => "#27 Review the portal release notes",
+            "get_FetchBranch" => "refs/pull/27/head",
+            "GetDiffDataAsync" => Task.FromResult(string.Empty),
+            "GetDiscussion" => CreateProxy(Resolve("IPullRequestDiscussion"), entry => entry.Name == "get_Entries"
+                ? Activator.CreateInstance(entry.ReturnType) : Unexpected(entry)),
+            _ => Unexpected(method),
+        });
+        object Remote(string name, string owner, bool mine, object repository) => CreateProxy(remoteType, method => method.Name switch
+        {
+            "get_Name" => name,
+            "get_Data" or "get_DisplayData" => $"{owner}/portal",
+            "get_IsOwnedByMe" => mine,
+            "get_Owner" => owner,
+            "get_RemoteRepositoryName" => "portal",
+            "get_RemoteUrl" => $"https://127.0.0.1/{owner}/portal.git",
+            "get_CloneProtocol" => protocol,
+            "GetHostedRepository" => repository,
+            _ => Unexpected(method),
+        });
+        object origin = Remote("origin", "upstream", false, upstream);
+        object fork = Remote("fork", "contributor", true, local);
+        return CreateProxy(hostType, method => method.Name switch
+        {
+            "get_Name" => "Parity host",
+            "get_OwnerLogin" => "contributor",
+            "get_ConfigurationOk" or "GitModuleIsRelevantToMe" => true,
+            "GetMyRepos" or "GetRepositoriesOfUser" or "SearchForRepository" => MakeList(repositoryType, local),
+            "GetRepository" => upstream,
+            "GetHostedRemotesForModule" => MakeList(remoteType, origin, fork),
+            _ => Unexpected(method),
+        });
+    }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => _call(targetMethod!);
+
+    private static object CreateProxy(Type type, Func<MethodInfo, object?> call)
+    {
+        var proxy = (RepositoryHostFixture)DispatchProxy.Create(type, typeof(RepositoryHostFixture));
+        proxy._call = call;
+        return proxy;
+    }
+
+    private static Array MakeList(Type itemType, params object[] items)
+    {
+        Array result = Array.CreateInstance(itemType, items.Length);
+        for (int i = 0; i < items.Length; i++)
+        {
+            result.SetValue(items[i], i);
+        }
+
+        return result;
+    }
+
+    private static object Unexpected(MethodInfo method) => throw new InvalidOperationException($"Unexpected repository fixture call: {method.Name}");
+}

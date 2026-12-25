@@ -1,0 +1,90 @@
+<settings:SettingsPageWithHeader xmlns="https://github.com/avaloniaui"
+                                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                                 xmlns:compat="using:GitUI.Compat"
+                                 xmlns:wf="using:GitUI.Compat.WinFormsEvents"
+                                 xmlns:layout="using:GitUI.Compat.WinFormsControls"
+                                 xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
+                                 x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.GeneralSettingsPage"
+                                 Text="General">
+  <ScrollViewer Classes="gitextensions-compact-checkboxes"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="tlpnlMain"
+                Margin="8"
+                Spacing="6">
+      <GroupBox x:Name="groupBoxPerformance" Header="Performance">
+        <layout:TableLayoutPanel x:Name="tlpnlPerformance"
+              Margin="8,4,8,8"
+              ColumnDefinitions="Auto,Auto,*"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <wf:CheckBox x:Name="chkShowGitStatusInToolbar" Grid.ColumnSpan="2" Content="Show number of changed files on commit button" />
+          <wf:CheckBox x:Name="chkShowGitStatusForArtificialCommits" Grid.Row="1" Grid.ColumnSpan="2" Content="Show number of changed files for artificial commits" />
+          <CheckBox x:Name="chkShowSubmoduleStatusInBrowse" Grid.Row="2" Content="Show submodule status in browse menu" />
+          <CheckBox x:Name="chkShowStashCountInBrowseWindow" Grid.Row="3" Content="Show stash count on status bar in browse window" />
+          <CheckBox x:Name="chkShowAheadBehindDataInBrowseWindow" Grid.Row="4" Content="Show ahead and behind information on status bar in browse window" />
+          <CheckBox x:Name="chkCheckForUncommittedChangesInCheckoutBranch" Grid.Row="5" Content="Check for uncommitted changes in checkout branch dialog" />
+          <wf:CheckBox x:Name="lblCommitsLimit" Grid.Row="6" VerticalAlignment="Center" Content="Limit number of commits to be loaded" />
+          <NumericUpDown x:Name="_NO_TRANSLATE_MaxCommits"
+                         Grid.Row="6"
+                         Grid.Column="1"
+                         Classes="gitextensions-number-with-grouping"
+                         Width="85"
+                         Margin="3"
+                         HorizontalAlignment="Left"
+                         Increment="10000"
+                         Maximum="1000000"
+                         Minimum="0"
+                         Value="1000" />
+        </layout:TableLayoutPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="groupBoxBehaviour" Header="Behaviour">
+        <layout:TableLayoutPanel x:Name="tlpnlBehaviour"
+              Margin="8,4,8,8"
+              ColumnDefinitions="Auto,*,Auto"
+              RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+          <CheckBox x:Name="chkCloseProcessDialog" Content="Close Process dialog when process succeeds" />
+          <CheckBox x:Name="chkShowGitCommandLine" Grid.Row="1" Content="Show console window when executing git process" />
+          <CheckBox x:Name="chkUseHistogramDiffAlgorithm" Grid.Row="2" Content="Use histogram diff algorithm" />
+          <CheckBox x:Name="chkStashUntrackedFiles" Grid.Row="3" Content="Include untracked files in autostash" />
+          <CheckBox x:Name="chkUpdateModules" Grid.Row="4" IsThreeState="True" Content="Update submodules on checkout" />
+          <CheckBox x:Name="chkFollowRenamesInFileHistory" Grid.Row="5" Content="Follow renames in file history" />
+          <CheckBox x:Name="chkFollowRenamesInFileHistoryExact" Grid.Row="5" Grid.Column="1" Margin="3" Content="Follow exact renames and copies only" />
+          <CheckBox x:Name="chkStartWithRecentWorkingDir" Grid.Row="6" Content="Open last working directory on startup" />
+
+          <TextBlock x:Name="lblDefaultCloneDestination" Grid.Row="7" Margin="3" VerticalAlignment="Center" Text="Default clone destination" />
+          <compat:DirectoryComboBox x:Name="cbDefaultCloneDestination" Grid.Row="7" Grid.Column="1" Margin="3" HorizontalAlignment="Stretch" IsEditable="True" />
+          <Button x:Name="btnDefaultDestinationBrowse" Grid.Row="7" Grid.Column="2" Classes="gitextensions-native-dialog-action" MinWidth="52" Margin="3" Content="Browse" />
+
+          <TextBlock x:Name="lblDefaultPullAction" Grid.Row="8" Margin="3" VerticalAlignment="Center" Text="Default pull action" />
+          <ComboBox x:Name="cboDefaultPullAction" compat:TranslationCompat.TranslateText="False" Grid.Row="8" Grid.Column="1" Width="121" Margin="3" HorizontalAlignment="Left" />
+          <TextBlock x:Name="lblQuickSearchTimeout" Grid.Row="9" Margin="3" VerticalAlignment="Center" Text="Revision grid quick search timeout [ms]" />
+          <NumericUpDown x:Name="RevisionGridQuickSearchTimeout"
+                         Grid.Row="9"
+                         Grid.Column="1"
+                         Classes="gitextensions-number-with-grouping"
+                         Width="85"
+                         Margin="3"
+                         HorizontalAlignment="Left"
+                         Increment="100"
+                         Maximum="1000000"
+                         Minimum="100"
+                         Value="1000" />
+        </layout:TableLayoutPanel>
+      </GroupBox>
+
+      <GroupBox x:Name="groupBoxTelemetry" Header="Telemetry">
+        <layout:TableLayoutPanel x:Name="tlpnlTelemetry"
+              Margin="8,4,8,8"
+              ColumnDefinitions="Auto,*">
+          <CheckBox x:Name="chkTelemetry" Content="Yes, I allow telemetry!" />
+          <HyperlinkButton x:Name="llblTelemetryPrivacyLink"
+                           Grid.Column="1"
+                           Margin="3,0"
+                           HorizontalAlignment="Left"
+                           Content="Why and what is captured?" />
+        </layout:TableLayoutPanel>
+      </GroupBox>
+    </StackPanel>
+  </ScrollViewer>
+</settings:SettingsPageWithHeader>
