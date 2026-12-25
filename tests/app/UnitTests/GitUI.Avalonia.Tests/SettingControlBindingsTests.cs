@@ -311,25 +311,14 @@ public sealed class SettingControlBindingsTests
         CaptureRectangleF userNameBounds = nodes["userNameTextBox"].BoundsDip;
         userNameBounds.Y.Should().Be(0);
         userNameBounds.Height.Should().Be(23);
-        // Equal percentage columns retain a half-DIP boundary with the native Linux label widths.
-        (userNameBounds.X + userNameBounds.Width).Should().Be(OperatingSystem.IsWindows() ? 269 : 268.5m);
-        if (OperatingSystem.IsWindows())
-        {
-            // The AutoSize column begins at the real WinForms TextRenderer width on Windows;
-            // other platforms retain their native UI font while preserving the fill boundary.
-            userNameBounds.X.Should().Be(71);
-            userNameBounds.Width.Should().Be(198);
-        }
+        (userNameBounds.X + userNameBounds.Width).Should().Be(270);
 
         CaptureRectangleF passwordBounds = nodes["passwordTextBox"].BoundsDip;
         passwordBounds.Y.Should().Be(0);
         passwordBounds.Height.Should().Be(23);
         (passwordBounds.X + passwordBounds.Width).Should().Be(600);
-        if (OperatingSystem.IsWindows())
-        {
-            passwordBounds.X.Should().Be(398);
-            passwordBounds.Width.Should().Be(202);
-        }
+        (userNameBounds.X, userNameBounds.Width, passwordBounds.X, passwordBounds.Width)
+            .Should().Be((73m, 197m, 399m, 201m));
 
         nodes["pseudoControl"].BoundsDip.Should().Be(new CaptureRectangleF { X = 173, Y = 223, Width = 600, Height = 40 });
     }

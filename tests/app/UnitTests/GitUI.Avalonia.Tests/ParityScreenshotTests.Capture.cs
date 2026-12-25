@@ -608,7 +608,7 @@ public sealed partial class ParityScreenshotTests
                 .ReadSurface(control, "popup:submenu", new PixelRect(0, 0, 320, 160)))
             .Single(surface => surface.Root.Type.Contains("OverlayPopupHost", StringComparison.Ordinal));
         submenuSurface.Root.Font!.Family.Should().Be(command.FontFamily.Name);
-        submenuSurface.Root.Font.SizePoints.Should().Be(9);
+        submenuSurface.Root.Font.SizePoints.Should().Be(8.5m);
         submenuSurface.Root.Colors.Background.Should().NotBeNull();
         submenuSurface.Root.Colors.DisabledForeground.Should().NotBeNull();
         Flatten(submenuSurface.Root).Should().ContainSingle(node => node.Name == "dynamicCommand");

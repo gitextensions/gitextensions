@@ -1890,6 +1890,8 @@ public sealed class FormBrowseTests
         HotkeyCommand mapping = mappings.Items.Cast<HotkeyCommand>().Single(candidate => candidate.CommandCode == (int)command);
         mappings.ScrollIntoView(mapping);
         await WaitUntilAsync(() => mappings.ContainerFromItem(mapping) is { IsEffectivelyVisible: true });
+        // The virtual row can be realized before its scroll offset is arranged.
+        form.UpdateLayout();
         form.ClickControl(mappings.ContainerFromItem(mapping)!);
         mappings.SelectedItem.Should().BeSameAs(mapping);
         return (editor, mapping);
@@ -3045,7 +3047,7 @@ public sealed class FormBrowseTests
                 Grid layout = page.FindControl<Grid>("tableLayoutPanel1")!;
                 Button[] fontButtons = fonts.Select(font => page.FindControl<Button>(font.Button)!).ToArray();
                 fontButtons.Select(button => button.Bounds.Width).Distinct().Should().ContainSingle();
-                fontButtons[0].Bounds.Width.Should().BeLessThan(220);
+                fontButtons[0].Bounds.Width.Should().Be(230.5, "the widest button previews Cascadia Mono at 16 points");
                 CheckBox eolGlyph = page.FindControl<CheckBox>("ShowEolMarkerAsGlyph")!;
                 eolGlyph.TranslatePoint(default, layout)!.Value.X.Should().BeGreaterThan(fontButtons[0].Bounds.Right);
                 eolGlyph.IsChecked.Should().BeTrue();
@@ -8120,10 +8122,10 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [Category("P8.6i.126")]
-    [TestCase(0, 71)]
-    [TestCase(2, 88)]
-    [TestCase(10, 94)]
-    public void Browse_commit_status_width_should_measure_current_source_text_while_the_overflow_is_closed(int count, int nativeWidth)
+    [TestCase(0, 69)]
+    [TestCase(2, 85)]
+    [TestCase(10, 92)]
+    public void Browse_commit_status_width_should_measure_current_source_text_while_the_overflow_is_closed(int count, int expectedWidth)
     {
         using FormBrowse form = new() { Width = 360, Height = 573 };
         form.Show();
@@ -8145,10 +8147,7 @@ public sealed class FormBrowseTests
             command.Content.Should().Be(caption);
             double preferred = Math.Max(23, Math.Ceiling(WinFormsTextMeasurer.MeasureTextRenderer(command, caption).Width) + 20);
             command.Width.Should().Be(preferred);
-            if (OperatingSystem.IsWindows())
-            {
-                command.Width.Should().Be(nativeWidth, "actual original default-font ToolStripButton preferred sizes compose the current caption and image");
-            }
+            command.Width.Should().Be(expectedWidth, "the default Open Sans button includes the current caption and image");
 
             update.Invoke(form, [null, true]);
             form.UpdateLayout();
@@ -9660,11 +9659,7 @@ public sealed class FormBrowseTests
             MenuItem checkoutItem = flyout.Items.OfType<MenuItem>().First();
             checkoutItem.Width.Should().BeGreaterThan(200,
                 "the branch menu must reserve the complete checkout shortcut column");
-            if (OperatingSystem.IsWindows())
-            {
-                checkoutItem.Width.Should().Be(268,
-                    "the Windows capture measured the native branch menu at 96 DPI");
-            }
+            checkoutItem.Width.Should().Be(277, "the Open Sans branch menu reserves the checkout shortcut at 96 DPI");
 
             flyout.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft,
                 "WinForms aligns the branch menu with the selector's leading edge");
@@ -9821,10 +9816,7 @@ public sealed class FormBrowseTests
                 Math.Ceiling(WinFormsTextMeasurer.MeasureTextRenderer(commitButton, "Commit (2)").Width) + 20);
             commitButton.Width.Should().Be(sourceCommitWidth);
             commitButton.Width.Should().Be(Math.Ceiling(commitButton.Width));
-            if (OperatingSystem.IsWindows())
-            {
-                commitButton.Width.Should().Be(88);
-            }
+            commitButton.Width.Should().Be(85);
 
             if (form.ToolStripMain.GetItemPlacement(commitButton) == NativeToolStripItemPlacement.Overflow)
             {

@@ -51,14 +51,17 @@ public sealed class FileViewerLineSpacingTests
     }
 
     [AvaloniaTest]
-    [TestCase(1.0, 3)]
-    [TestCase(1.25, 10)]
-    [TestCase(1.5, 101)]
-    public void FileViewer_should_size_the_source_number_gutter_and_preserve_line_selection(double scale, int lineCount)
+    [TestCase(1.0, 3, false)]
+    [TestCase(1.25, 10, false)]
+    [TestCase(1.5, 101, false)]
+    [TestCase(1.0, 3, true)]
+    [TestCase(1.25, 10, true)]
+    [TestCase(1.5, 101, true)]
+    public void FileViewer_should_size_the_source_number_gutter_and_preserve_line_selection(double scale, int lineCount, bool bundled)
     {
         FileViewerTextEditor editor = new()
         {
-            FontFamily = new FontFamily("Consolas"),
+            FontFamily = bundled ? AvaloniaFontSettings.MonoFamily : new FontFamily("Consolas"),
             FontSize = 40.0 / 3,
             Text = string.Join('\n', Enumerable.Repeat("select this line", lineCount)),
             ShowLineNumbers = true,

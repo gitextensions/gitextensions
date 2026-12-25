@@ -104,9 +104,11 @@ public partial class ViewPullRequestsForm : GitModuleForm
             supportsRecycling: false);
 
         // The native discussion uses the system message-box font specified by the source stylesheet.
+        // The source discussion stylesheet separates entries by one em.
         WinFormsShims.Font messageBoxFont = WinFormsShims.SystemFonts.MessageBoxFont!;
         _discussionWB.FontFamily = AvaloniaFontSettings.Resolve(messageBoxFont.Name);
         _discussionWB.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(messageBoxFont.Size);
+        _discussionWB.Resources["DiscussionRowMargin"] = new Avalonia.Thickness(0, 0, 0, _discussionWB.FontSize);
         _discussionWB.FontStyle = FontStyle.Normal;
         _discussionWB.FontWeight = FontWeight.Normal;
         _discussionWB.ItemTemplate = new FuncDataTemplate<DiscussionRow>(

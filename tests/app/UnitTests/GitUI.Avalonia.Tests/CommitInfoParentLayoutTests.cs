@@ -134,11 +134,25 @@ public sealed class CommitInfoParentLayoutTests
             window.Width = 240;
             RunLayout(window);
             AssertParentLayout(control);
+            ScrollViewer scroll = control.GetVisualDescendants().OfType<ScrollViewer>().First();
+            if (scroll.Extent.Height > scroll.Viewport.Height)
+            {
+                // A missing 22 pt system face can fall back to a taller embedded font at this width.
+                ScrollBar vertical = scroll.GetVisualDescendants().OfType<ScrollBar>().Single(bar => bar.Orientation == Orientation.Vertical);
+                vertical.Bounds.Width.Should().Be(17);
+                accessor.TableLayout.Bounds.Width.Should().Be(223);
+                scroll.Extent.Width.Should().Be(scroll.Viewport.Width);
+                AssertSelection(accessor.CommitMessage);
+                window.Height = 1400;
+                RunLayout(window);
+                AssertParentLayout(control);
+            }
+
             accessor.TableLayout.Bounds.Width.Should().Be(240);
             GetLayout(accessor.CommitMessage).TextLines.Count.Should().BeGreaterThan(wideRows);
             AssertSelection(accessor.CommitMessage);
-            ScrollViewer scroll = control.GetVisualDescendants().OfType<ScrollViewer>().First();
             scroll.Extent.Width.Should().Be(scroll.Viewport.Width);
+            window.Height = 900;
 
             window.Width = 912;
             RunLayout(window);

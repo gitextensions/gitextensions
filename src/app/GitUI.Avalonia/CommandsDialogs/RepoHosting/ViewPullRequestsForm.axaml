@@ -27,7 +27,7 @@
     </Style>
     <Style Selector="ListBox.repository-host-discussion ListBoxItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0,0,0,12" />
+      <Setter Property="Margin" Value="{DynamicResource DiscussionRowMargin}" />
       <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
       <Setter Property="Focusable" Value="False" />
     </Style>

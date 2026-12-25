@@ -364,10 +364,7 @@ public sealed class SmallControlParityTests
             Dispatcher.UIThread.RunJobs();
 
             accessor.CheckBox.Bounds.Height.Should().Be(19);
-            if (OperatingSystem.IsWindows())
-            {
-                accessor.CheckBox.Bounds.Width.Should().Be(101);
-            }
+            accessor.CheckBox.Bounds.Width.Should().Be(104);
 
             accessor.PictureBox.Bounds.Size.Should().Be(new Avalonia.Size(19, 18));
         }
