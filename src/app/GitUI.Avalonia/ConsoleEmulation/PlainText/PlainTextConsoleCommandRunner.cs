@@ -45,11 +45,11 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
 
     internal PlainTextConsoleCommandRunner(ConsoleEmulatorSettings settings)
     {
-        WinFormsShims.Font font = settings.Font ?? AppSettings.MonospaceFont;
+        WinFormsShims.Font font = settings.Font ?? AvaloniaFontSettings.MonospaceFont;
         _editbox = new ThemeAwareTextEditor
         {
             Name = "ConsoleOutput",
-            FontFamily = settings.Font is null ? AvaloniaFontSettings.GetMonospaceFontFamily(font.Name) : new FontFamily(font.Name),
+            FontFamily = AvaloniaFontSettings.Resolve(font.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

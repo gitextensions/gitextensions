@@ -5,7 +5,6 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
-using GitExtensions.Platform;
 
 namespace GitUI.Compat.WinFormsControls;
 
@@ -513,14 +512,9 @@ public class MenuStripEx : MenuStrip
                 if (item.Header is null or string)
                 {
                     string text = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(item.Header as string ?? string.Empty);
-                    if (AppPlatform.IsWindows)
-                    {
-                        text = text.Replace("&", "&&", StringComparison.Ordinal);
-                    }
-
                     Avalonia.Thickness padding = GetNativeItemPadding(item);
                     double imageWidth = item.Icon is null ? 0 : NativeItemImageWidth;
-                    width = WinFormsTextMeasurer.MeasureTextRenderer(item, text).Width
+                    width = WinFormsTextMeasurer.MeasureDisplayText(item, text).Width
                         + imageWidth + (NativeItemBorderWidth * 2) + padding.Left + padding.Right;
                 }
 

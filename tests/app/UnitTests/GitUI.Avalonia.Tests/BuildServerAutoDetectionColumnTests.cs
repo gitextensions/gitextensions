@@ -292,9 +292,8 @@ public sealed class BuildServerAutoDetectionColumnTests
                     cell.FontSize.Should().Be(16);
                     cell.FontStyle.Should().Be(FontStyle.Normal);
                     cell.FontWeight.Should().Be(FontWeight.Normal);
-                    cell.FontFamily.Name.Should().Be(OperatingSystem.IsWindows()
-                        ? "Courier New"
-                        : OperatingSystem.IsMacOS() ? "Menlo" : "DejaVu Sans Mono");
+                    cell.FontFamily.Name.Should().Be("Cascadia Mono");
+                    new Typeface(cell.FontFamily, cell.FontStyle, cell.FontWeight).GlyphTypeface.FamilyName.Should().Be("Cascadia Mono");
                 }
             }
 

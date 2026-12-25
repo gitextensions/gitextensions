@@ -324,7 +324,7 @@ public sealed class FilterToolBarInteractionTests
             item.Classes.Should().Contain("gitextensions-filter-menu");
             item.FontFamily.Should().Be(owner.FontFamily);
             item.FontSize.Should().Be(owner.FontSize);
-            item.FontSize.Should().Be(12, "the source ToolStrip's default menu font is independent of the ambient eleven-point Form font");
+            item.FontSize.Should().Be(8.5 * (96d / 72), "the source ToolStrip's default menu font is independent of the ambient eleven-point Form font");
             item.Bounds.Width.Should().Be(sourceMetrics.ItemWidth);
             item.Bounds.Height.Should().Be(sourceMetrics.ItemHeight);
             item.FlowDirection.Should().Be(owner.FlowDirection);
@@ -657,7 +657,7 @@ public sealed class FilterToolBarInteractionTests
         combo.ItemsSource = new[] { caption };
         combo.ResizeDropDownWidth();
         fixture.Settle();
-        combo.FontSize.Should().Be(12);
+        combo.FontSize.Should().Be(8.5 * (96d / 72));
         double originalWidth = combo.DropDownWidth;
         combo.FontSize = 16;
         fixture.Settle();

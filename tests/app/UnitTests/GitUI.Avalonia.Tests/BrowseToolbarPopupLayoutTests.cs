@@ -49,18 +49,18 @@ public sealed class BrowseToolbarPopupLayoutTests
             AssertSourceLayout(fixture);
             if (OperatingSystem.IsWindows())
             {
-                Size expectedNativeSize = (name, points) switch
+                Size expectedSize = (name, points) switch
                 {
-                    ("branchSelect", 9) => new Size(361, 164),
-                    ("branchSelect", 11) => new Size(439, 178),
-                    ("branchSelect", 14) => new Size(543, 220),
-                    ("toolStripButtonPull", 9) => new Size(237, 148),
-                    ("toolStripButtonPull", 11) => new Size(281, 160),
-                    ("toolStripButtonPull", 14) => new Size(342, 196),
+                    ("branchSelect", 9) => new Size(394, 164),
+                    ("branchSelect", 11) => new Size(466, 178),
+                    ("branchSelect", 14) => new Size(577, 220),
+                    ("toolStripButtonPull", 9) => new Size(259, 148),
+                    ("toolStripButtonPull", 11) => new Size(300, 160),
+                    ("toolStripButtonPull", 14) => new Size(367, 196),
                     _ => throw new InvalidOperationException("The native selector matrix must declare its observed source size."),
                 };
-                fixture.Presenter.Bounds.Size.Should().Be(expectedNativeSize,
-                    "independent native96 Browse probes establish the same captions, explicit shortcuts and owner fonts in both directions");
+                fixture.Presenter.Bounds.Size.Should().Be(expectedSize,
+                    "Open Sans at 96 DPI must size the same captions and explicit shortcuts in both directions");
             }
 
             fixture.Menu.Items.Should().Equal(retained, "the adapter must retain its supplied source command objects");

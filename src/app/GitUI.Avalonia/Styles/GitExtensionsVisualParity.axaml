@@ -14,8 +14,6 @@
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateForegroundBrush" Color="#6D6D6D" />
       <!-- WinForms stores fonts in points; these defaults are the equivalent Avalonia
            device-independent-pixel sizes until AppSettings replaces them at startup. -->
-      <FontFamily x:Key="GitExtensionsUiFontFamily">Segoe UI</FontFamily>
-      <x:Double x:Key="GitExtensionsUiFontSize">12</x:Double>
       <!-- Raw ToolStripRenderer system text colors do not consume custom CSS's
            configurable HighlightText/GrayText/ControlDark resources. -->
       <SolidColorBrush x:Key="GitExtensionsWorkingDirectorySelectedForegroundBrush" Color="#FFFFFF" />
@@ -23,19 +21,14 @@
       <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionForegroundBrush" Color="#FFFFFF" />
       <FontStyle x:Key="GitExtensionsUiFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsUiFontWeight">Normal</FontWeight>
-      <FontFamily x:Key="GitExtensionsCommitFontFamily">Segoe UI</FontFamily>
-      <x:Double x:Key="GitExtensionsCommitFontSize">12</x:Double>
       <FontStyle x:Key="GitExtensionsCommitFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsCommitFontWeight">Normal</FontWeight>
-      <FontFamily x:Key="GitExtensionsFixedWidthFontFamily">Consolas</FontFamily>
       <x:Double x:Key="GitExtensionsFixedWidthFontSize">13.333333333333334</x:Double>
       <FontStyle x:Key="GitExtensionsFixedWidthFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsFixedWidthFontWeight">Normal</FontWeight>
-      <FontFamily x:Key="GitExtensionsMonospaceFontFamily">Consolas</FontFamily>
       <x:Double x:Key="GitExtensionsMonospaceFontSize">12</x:Double>
       <FontStyle x:Key="GitExtensionsMonospaceFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsMonospaceFontWeight">Normal</FontWeight>
-      <FontFamily x:Key="GitExtensionsGenericMonospaceFontFamily">Courier New</FontFamily>
       <!-- System.Windows.Forms.TreeView.Indent defaults to 19 at 96 DPI. FileStatusList
            overrides this resource with its source-authored 14-DIP indent. -->
       <x:Double x:Key="GitExtensionsTreeViewItemIndent">19</x:Double>
@@ -3194,12 +3187,14 @@
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="MinHeight" Value="25" />
-    <Setter Property="MaxHeight" Value="30" />
     <Setter Property="Padding" Value="6,0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.checklist-status /template/ ContentPresenter#PART_ContentPresenter, CheckBox.checklist-startup /template/ ContentPresenter">
+    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
   <Style Selector="Button.checklist-status.gitextensions-setting-valid">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsValidSettingBackgroundBrush}" />

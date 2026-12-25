@@ -260,6 +260,17 @@ The command-line `reset` and `revert` commands accept file and directory paths.
 A file argument matches its literal Git path.
 A directory argument selects files in that directory and its descendants.
 
+### Fonts
+
+Git Extensions bundles Open Sans at 8.5 pt for the interface and commit messages and Cascadia Mono for
+fixed-width text, including diff and blame. The font pickers list these alongside installed
+fonts. Explicit choices take precedence. Leaving the defaults untouched keeps the corresponding
+shared settings unset, so the Windows Forms application can use its own defaults.
+
+Install system fonts for scripts outside the bundled families, including Chinese and Japanese.
+The application uses the system fallback fonts available to it, including inside Flatpak.
+The Fonts directory contains the licenses, release versions and checksums.
+
 ### Embedded Console
 
 The Browse Console tab starts the configured shell in the repository's working directory using a

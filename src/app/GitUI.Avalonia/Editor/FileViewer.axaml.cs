@@ -1045,7 +1045,7 @@ public partial class FileViewer : GitModuleControl
 
         ReloadHotkeys();
 
-        Font = AppSettings.FixedWidthFont;
+        Font = AvaloniaFontSettings.FixedWidthFont;
 
         string[] encodings = [.. GetAvailableEncodings().Select(encoding => encoding.EncodingName)];
         encodingToolStripComboBox.ItemsSource = encodings;

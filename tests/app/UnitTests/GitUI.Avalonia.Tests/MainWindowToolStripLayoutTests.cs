@@ -76,7 +76,7 @@ public sealed class MainWindowToolStripLayoutTests
 
             owners.Select(owner => owner.Bounds.Width).Should().Equal(expectedWidths);
             scripts.PreferredSize.Should().Be(new Size(102, 25));
-            branch.FontSize.Should().Be(explicitOwnerFont ? points * 96d / 72 : 12);
+            branch.FontSize.Should().Be(explicitOwnerFont ? points * 96d / 72 : 8.5 * (96d / 72));
             mainHost.Bounds.X.Should().Be(7);
             filterHost.Bounds.X.Should().Be(mainHost.Bounds.Right);
             scripts.Bounds.X.Should().Be(filterHost.Bounds.Right);
@@ -118,9 +118,9 @@ public sealed class MainWindowToolStripLayoutTests
             NativeToolStrip scripts = form.FindControl<NativeToolStrip>("ToolStripScripts")!;
             SourceControls.ToolStripPanel top = form.FindControl<SourceControls.ToolStripPanel>("_topPanel")!;
             Grid body = form.FindControl<Grid>("_contentPanel")!;
-            main.FontSize.Should().Be(12);
-            filters.Strip.FontSize.Should().Be(12);
-            scripts.FontSize.Should().Be(12);
+            main.FontSize.Should().Be(8.5 * (96d / 72));
+            filters.Strip.FontSize.Should().Be(8.5 * (96d / 72));
+            scripts.FontSize.Should().Be(8.5 * (96d / 72));
             top.Bounds.Height.Should().Be(new[] { main.PreferredSize.Height, filters.Strip.PreferredSize.Height, scripts.PreferredSize.Height }.Max());
             body.Bounds.Y.Should().Be(top.Bounds.Height);
             form.toolStripFiltersHost.Bounds.Height.Should().Be(filters.Strip.PreferredSize.Height);
@@ -164,7 +164,7 @@ public sealed class MainWindowToolStripLayoutTests
             Settle(window);
             AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(branch.Content as string ?? string.Empty).Should().Be(displayed);
             (branch.Content as string).Should().Be(AvaloniaTranslationUtils.ToAvaloniaMnemonics(source));
-            Size caption = WinFormsTextMeasurer.MeasureTextRenderer(branch, OperatingSystem.IsWindows() ? source : displayed);
+            Size caption = WinFormsTextMeasurer.MeasureTextRenderer(branch, source);
             branch.Bounds.Width.Should().Be(Math.Ceiling(caption.Width) + 32);
             if (OperatingSystem.IsWindows() && nativeWidth != 0)
             {
@@ -265,7 +265,7 @@ public sealed class MainWindowToolStripLayoutTests
             Settle(window);
             string displayed = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(script.Content as string ?? string.Empty);
             Size text = caption.Length == 0 ? default
-                : WinFormsTextMeasurer.MeasureTextRenderer(script, OperatingSystem.IsWindows() ? caption : displayed);
+                : WinFormsTextMeasurer.MeasureTextRenderer(script, displayed.Replace("&", "&&", StringComparison.Ordinal));
             double preferredWidth = Math.Max(23, Math.Ceiling(text.Width) + (hasImage ? 16 : 0) + 4);
             strip.PreferredSize.Width.Should().Be(preferredWidth + 7);
             script.Bounds.Width.Should().Be(preferredWidth);
@@ -329,7 +329,7 @@ public sealed class MainWindowToolStripLayoutTests
             hosts.Should().OnlyContain(host => host.Margin == new Thickness(2));
             strip.PreferredSize.Should().Be(new Size(215, 27),
                 "source GetPreferredSizeHorizontal includes current overflow margins even when the popup is closed");
-            hosts.Should().OnlyContain(host => host.FontSize == 12,
+            hosts.Should().OnlyContain(host => host.FontSize == 8.5 * (96d / 72),
                 "native ComboBox control fonts stay at the default menu font independently of the owner font");
             strip.Width = double.NaN;
             Settle(window);

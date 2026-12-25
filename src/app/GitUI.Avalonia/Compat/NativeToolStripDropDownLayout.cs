@@ -7,7 +7,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using GitExtensions.Platform;
 using Size = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -40,9 +39,9 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
 
         // ToolStrip has its own default menu font, not the enclosing Form's ambient font.
         // A real native-strip owner or an authored local/conditional font still takes precedence.
-        FontFamily defaultFamily = AppPlatform.IsWindows ? new FontFamily("Segoe UI") : FontManager.Current.DefaultFontFamily;
-        _defaultFontValues = SetFont(owner, defaultFamily, 12, FontStyle.Normal, FontWeight.Normal);
-        _defaultFontValues.AddRange(SetFont(filter, defaultFamily, 12, FontStyle.Normal, FontWeight.Normal));
+        FontFamily defaultFamily = AvaloniaFontSettings.UiFamily;
+        _defaultFontValues = SetFont(owner, defaultFamily, AvaloniaFontSettings.DefaultUiFontSize, FontStyle.Normal, FontWeight.Normal);
+        _defaultFontValues.AddRange(SetFont(filter, defaultFamily, AvaloniaFontSettings.DefaultUiFontSize, FontStyle.Normal, FontWeight.Normal));
         owner.PropertyChanged += OnPropertyChanged;
         filter.PropertyChanged += OnPropertyChanged;
     }
@@ -148,25 +147,7 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
     }
 
     internal static Size MeasureSourceText(TemplatedControl owner, string text)
-    {
-        if (AppPlatform.IsWindows)
-        {
-            return WinFormsTextMeasurer.MeasureTextRenderer(owner, text);
-        }
-
-        // The native padded route parses '&' prefixes. The portable measurer's
-        // FormattedText fallback is literal, so normalize only its measurement input.
-        string displayed = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(AvaloniaTranslationUtils.ToAvaloniaMnemonics(text));
-        if (text.Length > 0 && displayed.Length == 0)
-        {
-            Size height = WinFormsTextMeasurer.MeasureSize(owner, "0");
-            double overhang = height.Height / 6;
-            return new Size(Math.Ceiling(overhang) + Math.Ceiling(overhang * 1.5), height.Height);
-        }
-
-        return WinFormsTextMeasurer.MeasureSize(owner.FontFamily, owner.FontStyle, owner.FontWeight,
-            owner.FontSize, displayed, singleLine: true, useTextRendererPadding: true);
-    }
+        => WinFormsTextMeasurer.MeasureTextRenderer(owner, text);
 
     private void AddGroup(TemplatedControl owner, Control[] items, bool root)
     {

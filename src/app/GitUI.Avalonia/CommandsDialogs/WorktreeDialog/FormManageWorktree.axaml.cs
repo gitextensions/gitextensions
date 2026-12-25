@@ -4,7 +4,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
-using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitUI.Compat;
@@ -48,7 +47,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
     {
         // The Avalonia row list and its column headers are separate controls.
         Compat.WinFormsControls.DataGridView.TrackCurrentColumn(Worktrees, Path);
-        WinFormsShims.Font font = AppSettings.MonospaceFont;
+        WinFormsShims.Font font = AvaloniaFontSettings.MonospaceFont;
         Worktrees.ItemTemplate = new FuncDataTemplate<GitWorktree>(
             (worktree, _) => CreateWorktreeRow(worktree, font),
             supportsRecycling: false);
@@ -96,7 +95,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
         // Native list rows apply the original SHA-1 column style to the text control.
         TextBlock sha1 = CreateCell(worktree.Sha1 ?? string.Empty, column: 3, decorations);
-        sha1.FontFamily = AvaloniaFontSettings.GetMonospaceFontFamily(font.Name);
+        sha1.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
         sha1.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         sha1.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         sha1.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;

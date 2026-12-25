@@ -31,7 +31,7 @@
                    VerticalAlignment="Center">
           <TextBlock x:Name="label1"
                      MinWidth="96"
-                     Height="15"
+                     MinHeight="15"
                      Margin="3,0"
                      TabIndex="0"
                      VerticalAlignment="Center"

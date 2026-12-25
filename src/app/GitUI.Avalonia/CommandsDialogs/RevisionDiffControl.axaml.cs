@@ -5,6 +5,7 @@ using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtUtils;
+using GitUI.Compat;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
@@ -470,7 +471,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     {
         base.OnRuntimeLoad();
         DiffText.SetFileLoader(GetNextPatchFile);
-        DiffText.Font = AppSettings.FixedWidthFont;
+        DiffText.Font = AvaloniaFontSettings.FixedWidthFont;
 
         ReloadHotkeys();
         LoadCustomDifftools();

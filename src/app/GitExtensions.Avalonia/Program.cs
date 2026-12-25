@@ -131,7 +131,8 @@ internal static class Program
         where T : Avalonia.Application
     {
         AppBuilder builder = AppBuilder.Configure(createApplication)
-            .UsePlatformDetect();
+            .UsePlatformDetect()
+            .UseBundledFonts();
 
         if (AppPlatform.IsLinux)
         {
@@ -187,8 +188,6 @@ internal static class Program
             e.ExceptionObject as Exception ?? new InvalidOperationException($"Unhandled object: {e.ExceptionObject}"),
             e.IsTerminating);
         Application.ThreadException += (_, e) => ReportUnhandledException(e.Exception, isTerminating: false);
-
-        AvaloniaFontSettings.InstallSystemDefaults();
 
         // Cross-platform constraint: portable plugins are isolated from WinForms-only user plugins.
         string? userPluginsPath = UserPluginsDirectory.GetPath(AppSettings.LocalApplicationDataPath.Value);

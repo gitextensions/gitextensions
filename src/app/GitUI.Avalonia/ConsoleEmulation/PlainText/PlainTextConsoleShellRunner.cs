@@ -26,18 +26,16 @@ internal sealed class PlainTextConsoleShellRunner : IConsoleShellRunner, IDispos
         _commandRunner = new PlainTextConsoleCommandRunner(settings) { IsInteractiveShell = true };
         _commandRunner.CommandOutputReceived += CommandRunner_CommandOutputReceived;
         _commandRunner.CommandProcessExited += CommandRunner_CommandProcessExited;
+        var font = settings.Font ?? AvaloniaFontSettings.MonospaceFont;
         _commandInput = new TextBox
         {
             Name = "ConsoleInput",
-            FontFamily = new FontFamily(settings.Font?.Name ?? "monospace"),
+            FontFamily = AvaloniaFontSettings.Resolve(font.Name),
+            FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
+            FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
+            FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,
             Margin = new Avalonia.Thickness(0),
         };
-        if (settings.Font is not null)
-        {
-            _commandInput.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(settings.Font.Size);
-            _commandInput.FontStyle = settings.Font.Italic ? FontStyle.Italic : FontStyle.Normal;
-            _commandInput.FontWeight = settings.Font.Bold ? FontWeight.Bold : FontWeight.Normal;
-        }
 
         _commandInput.KeyDown += CommandInput_KeyDown;
 

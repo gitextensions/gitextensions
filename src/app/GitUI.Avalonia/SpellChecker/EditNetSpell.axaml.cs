@@ -88,7 +88,7 @@ public partial class EditNetSpell : GitModuleControl
         set
         {
             _textBoxFont = value;
-            TextBox.FontFamily = new FontFamily(value.Name);
+            TextBox.FontFamily = AvaloniaFontSettings.Resolve(value.Name);
             TextBox.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(value.Size);
             TextBox.FontStyle = value.Italic || _isWatermarkShowing
                 ? Avalonia.Media.FontStyle.Italic
@@ -107,7 +107,7 @@ public partial class EditNetSpell : GitModuleControl
         SpellCheckContextMenu.Items.Clear();
         SpellCheckContextMenu.ItemsSource = _spellCheckContextMenuItems;
 
-        _textBoxFont = WinFormsShims.SystemFonts.DefaultFont ?? new WinFormsShims.Font("Segoe UI", 9F);
+        _textBoxFont = WinFormsShims.SystemFonts.DefaultFont ?? AvaloniaFontSettings.DefaultUiFont;
         TextBoxFont = _textBoxFont;
         MistakeFont = new WinFormsShims.Font(
             _textBoxFont.FontFamily,

@@ -37,7 +37,7 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
 
     private int GetCharLengthForColumnWidth(double width)
     {
-        WinFormsShims.Font font = AppSettings.MonospaceFont;
+        WinFormsShims.Font font = AvaloniaFontSettings.MonospaceFont;
         double renderScaling = WinFormsTextMeasurer.GetRenderScaling(_grid);
         string key = $"{font.Name}\0{font.Size}\0{font.Bold}\0{font.Italic}\0{renderScaling}";
         if (!_widthByLengthByFont.TryGetValue(key, out double[]? widthByLength))
@@ -117,10 +117,10 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
     {
         try
         {
-            WinFormsShims.Font font = AppSettings.MonospaceFont;
+            WinFormsShims.Font font = AvaloniaFontSettings.MonospaceFont;
             TextBlock probe = new()
             {
-                FontFamily = new FontFamily(font.Name),
+                FontFamily = AvaloniaFontSettings.Resolve(font.Name),
                 FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
                 FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
                 FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

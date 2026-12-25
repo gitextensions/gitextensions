@@ -233,12 +233,16 @@ public sealed class SettingsDialogTests
 
             FormSettingsTestSupport.Accessor accessor = form.GetTestAccessor();
             form.ClientSize.Should().Be(new Avalonia.Size(958, 746));
-            accessor.SettingsTreeView.Bounds.Should().Be(new Avalonia.Rect(3, 3, 194, 686));
+            // The two-line notice grows with the embedded 8.5 pt Open Sans line height.
+            const double NoticeHeight = 30.867838541666664;
+            const double PageHeight = 716 - NoticeHeight;
+            accessor.InstantSaveNotice.Bounds.Height.Should().Be(NoticeHeight);
+            accessor.SettingsTreeView.Bounds.Should().Be(new Avalonia.Rect(3, 3, 194, PageHeight));
 
             ContentControl pageHost = form.FindControl<ContentControl>("panelCurrentSettingsPage")!;
-            pageHost.Bounds.Should().Be(new Avalonia.Rect(203, 3, 736, 686));
+            pageHost.Bounds.Should().Be(new Avalonia.Rect(203, 3, 736, PageHeight));
             Grid footer = form.FindControl<Grid>("flowLayoutPanel4")!;
-            footer.Bounds.Height.Should().Be(32);
+            footer.Bounds.Height.Should().Be(NoticeHeight + 2);
             footer.Bounds.Right.Should().Be(939);
             Avalonia.Point buttonOrigin = accessor.OkButton.TranslatePoint(default, footer)!.Value;
             accessor.InstantSaveNotice.Bounds.Right.Should().BeLessThanOrEqualTo(buttonOrigin.X);
@@ -246,7 +250,7 @@ public sealed class SettingsDialogTests
             SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
             header.FindControl<Grid>("HeaderPanel")!.Bounds.Should().Be(new Avalonia.Rect(0, 0, 736, 58));
             header.FindControl<Border>("linePanel")!.Bounds.Should().Be(new Avalonia.Rect(3, 43, 730, 4));
-            header.FindControl<ContentControl>("settingsPagePanel")!.Bounds.Should().Be(new Avalonia.Rect(0, 58, 736, 624));
+            header.FindControl<ContentControl>("settingsPagePanel")!.Bounds.Should().Be(new Avalonia.Rect(0, 58, 736, PageHeight - 62));
 
             ChecklistSettingsPage checklist = header.GetTestAccessor().Page.Should().BeOfType<ChecklistSettingsPage>().Subject;
             checklist.FindControl<TextBlock>("label11")!.Bounds.Height.Should().Be(23);
@@ -259,6 +263,26 @@ public sealed class SettingsDialogTests
             gitRepair.Bounds.Size.Should().Be(new Avalonia.Size(85, 30));
             checklist.FindControl<Button>("Rescan")!.Bounds.Size.Should().Be(new Avalonia.Size(150, 30));
             checklist.FindControl<Button>("Rescan")!.GetVisualDescendants().OfType<Border>().Should().ContainSingle(border => border.Name == "PART_NativeButtonChrome");
+
+            Button rescan = checklist.FindControl<Button>("Rescan")!;
+            rescan.Content = "Save all current settings and scan again";
+            gitRepair.Content = "Repair this installation";
+            gitStatus.Content = string.Concat(Enumerable.Repeat("Extended translated status message ", 10));
+            TextBlock source = header.FindControl<TextBlock>("label1")!;
+            source.FontSize = 16;
+            TextBlock navigation = accessor.SettingsTreeView.GetVisualDescendants().OfType<TextBlock>().First(block => block.Text == "Git Extensions");
+            navigation.Text = "Git Extensions with a longer translated page title";
+            form.Width = 1400;
+            Dispatcher.UIThread.RunJobs();
+            source.Bounds.Height.Should().BeGreaterThanOrEqualTo(source.TextLayout.Height);
+            rescan.Bounds.Width.Should().BeGreaterThan(150);
+            gitRepair.Bounds.Width.Should().BeGreaterThan(85);
+            gitStatus.Bounds.Height.Should().BeGreaterThan(30);
+            gitRepair.TranslatePoint(default, checklist)!.Value.X.Should()
+                .BeLessThanOrEqualTo(checklist.Bounds.Width - gitRepair.Bounds.Width);
+            accessor.SettingsTreeView.Bounds.Width.Should().BeGreaterThan(194);
+            navigation.TranslatePoint(default, accessor.SettingsTreeView)!.Value.X.Should()
+                .BeLessThanOrEqualTo(accessor.SettingsTreeView.Bounds.Width - navigation.TextLayout.Width);
         }
         finally
         {

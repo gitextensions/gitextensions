@@ -39,9 +39,9 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
     protected override void SettingsToPage()
     {
         SetCurrentApplicationFont(AppSettings.Font);
-        SetCurrentDiffFont(AppSettings.FixedWidthFont);
+        SetCurrentDiffFont(AvaloniaFontSettings.FixedWidthFont);
         SetCurrentCommitFont(AppSettings.CommitFont);
-        SetCurrentMonospaceFont(AppSettings.MonospaceFont);
+        SetCurrentMonospaceFont(AvaloniaFontSettings.MonospaceFont);
         ShowEolMarkerAsGlyph.IsChecked = AppSettings.ShowEolMarkerAsGlyph;
 
         base.SettingsToPage();
@@ -49,14 +49,31 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        AppSettings.FixedWidthFont = _diffFont
-            ?? throw new InvalidOperationException("The code font was not loaded.");
-        AppSettings.Font = _applicationFont
-            ?? throw new InvalidOperationException("The application font was not loaded.");
-        AppSettings.CommitFont = _commitFont
-            ?? throw new InvalidOperationException("The commit font was not loaded.");
-        AppSettings.MonospaceFont = _monospaceFont
-            ?? throw new InvalidOperationException("The monospace font was not loaded.");
+        // Shared settings must retain absent keys. Accepting a picker creates a distinct font even at the default size.
+        if (_diffFont != AvaloniaFontSettings.DefaultFixedWidthFont)
+        {
+            AppSettings.FixedWidthFont = _diffFont
+                ?? throw new InvalidOperationException("The code font was not loaded.");
+        }
+
+        if (_applicationFont != AvaloniaFontSettings.DefaultUiFont)
+        {
+            AppSettings.Font = _applicationFont
+                ?? throw new InvalidOperationException("The application font was not loaded.");
+        }
+
+        if (_commitFont != AvaloniaFontSettings.DefaultUiFont)
+        {
+            AppSettings.CommitFont = _commitFont
+                ?? throw new InvalidOperationException("The commit font was not loaded.");
+        }
+
+        if (_monospaceFont != AvaloniaFontSettings.DefaultMonospaceFont)
+        {
+            AppSettings.MonospaceFont = _monospaceFont
+                ?? throw new InvalidOperationException("The monospace font was not loaded.");
+        }
+
         AppSettings.ShowEolMarkerAsGlyph.Value = ShowEolMarkerAsGlyph.IsChecked == true;
 
         base.PageToSettings();
@@ -137,7 +154,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
     private static void SetFontButtonText(WinFormsShims.Font font, Button button)
     {
         button.Content = $"{font.FontFamily.Name}, {(int)(font.Size + 0.5F)}";
-        button.FontFamily = new FontFamily(font.Name);
+        button.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
         button.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         button.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         button.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;

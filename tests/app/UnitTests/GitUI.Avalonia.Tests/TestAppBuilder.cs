@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using GitExtensionsTests;
 using GitUI;
+using GitUI.Compat;
 using GitUI.NBugReports;
 using NSubstitute;
 
@@ -21,6 +22,7 @@ public static class TestAppBuilder
 
     public static AppBuilder BuildAvaloniaApp()
         => AppBuilder.Configure<HeadlessApplication>()
+            .UseBundledFonts()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions
             {

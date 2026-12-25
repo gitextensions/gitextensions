@@ -500,6 +500,8 @@ public sealed class HotkeyTests
     [Category("P8.6i.126")]
     public void Browse_diff_and_blame_editors_should_load_runtime_settings_with_their_tab()
     {
+        using AppSettingsTestScope settings = new();
+        AppSettings.FixedWidthFont = new WinFormsShims.Font("Consolas", 10);
         (FormBrowse form, _, _) = CreateBrowseForm(
             browseHotkeys: [],
             revisionHotkeys: [],
@@ -523,7 +525,7 @@ public sealed class HotkeyTests
             {
                 IconButton nextChangeButton = viewer.FindControl<IconButton>("nextChangeButton")!;
                 GetTooltipText(nextChangeButton).Should().Be("Next change");
-                viewer.Font.Name.Should().Be("Courier New");
+                viewer.Font.Name.Should().Be("Cascadia Mono");
             }
 
             form.CommitInfoTabControl.SelectedItem = form.TreeTabPage;
@@ -557,7 +559,7 @@ public sealed class HotkeyTests
             {
                 IconButton nextChangeButton = viewer.FindControl<IconButton>("nextChangeButton")!;
                 GetTooltipText(nextChangeButton).Should().Be("Next change");
-                viewer.Font.Name.Should().Be("Courier New");
+                viewer.Font.Name.Should().Be("Cascadia Mono");
             }
         }
         finally

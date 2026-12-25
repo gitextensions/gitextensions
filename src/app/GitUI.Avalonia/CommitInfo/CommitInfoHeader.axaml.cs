@@ -64,7 +64,7 @@ public partial class CommitInfoHeader : GitModuleControl
 
             rtbRevisionHeader.Clear();
 
-            // Non-Windows text shaping uses one measured tab stop for the translated labels.
+            // Portable text shaping uses one measured tab stop for the translated labels.
             rtbRevisionHeader.SetXHTMLText(header, alignLabelColumn: XhtmlTextBlock.MeasureHeaderLabels);
             rtbRevisionHeader.SelectionStart = 0; // scroll up
             rtbRevisionHeader.SelectionEnd = 0;   // scroll up

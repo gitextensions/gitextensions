@@ -5,7 +5,6 @@ using Avalonia.Data;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Styling;
-using GitCommands;
 using GitUI.Compat;
 using Iciclecreek.Terminal;
 using XTerm.Options;
@@ -54,14 +53,14 @@ internal static class EmbeddedConsoleTheme
 
     internal static TerminalControl CreateTerminal(ConsoleEmulatorSettings settings)
     {
-        WinFormsShims.Font font = settings.Font ?? AppSettings.MonospaceFont;
+        WinFormsShims.Font font = settings.Font ?? AvaloniaFontSettings.MonospaceFont;
 
         // The embedded runners own PTY startup and attach the requested session.
         TerminalControl terminal = new()
         {
             Name = "ConsoleTerminal",
             Process = string.Empty,
-            FontFamily = settings.Font is null ? AvaloniaFontSettings.GetMonospaceFontFamily(font.Name) : new FontFamily(font.Name),
+            FontFamily = AvaloniaFontSettings.Resolve(font.Name),
             FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size),
             FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal,
             FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal,

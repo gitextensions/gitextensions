@@ -156,7 +156,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
 
     private void consoleFontChangeButton_Click(object? sender, EventArgs e)
     {
-        consoleFontDialog.Font = _consoleFont ?? new WinFormsShims.Font("Consolas", 12);
+        consoleFontDialog.Font = _consoleFont ?? new WinFormsShims.Font(AvaloniaFontSettings.MonoFamily.Name, 12);
         consoleFontDialog.Text = GetTitle();
         WinFormsShims.DialogResult result = consoleFontDialog.ShowDialog(
             ApplicationForms.FindTopLevel(this) as WinFormsShims.IWin32Window);
@@ -182,7 +182,7 @@ public partial class ConsoleStyleSettingsPage : SettingsPageWithHeader
         }
 
         consoleFontChangeButton.Content = $"{font.FontFamily.Name}, {(int)(font.Size + 0.5F)}";
-        consoleFontChangeButton.FontFamily = new FontFamily(font.Name);
+        consoleFontChangeButton.FontFamily = AvaloniaFontSettings.Resolve(font.Name);
         consoleFontChangeButton.FontSize = AvaloniaFontSettings.ToDeviceIndependentPixels(font.Size);
         consoleFontChangeButton.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         consoleFontChangeButton.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;
