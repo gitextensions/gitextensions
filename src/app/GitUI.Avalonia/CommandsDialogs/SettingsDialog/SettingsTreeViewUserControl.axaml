@@ -21,7 +21,7 @@
              PlaceholderText="Type to find..." />
     <Border Grid.Row="0" />
     <TreeView x:Name="treeView1"
-              Classes="gitextensions-native-tree"
+              Classes="gitextensions-native-tree gitextensions-explorer-tree gitextensions-hot-track-tree"
               Grid.Row="3"
               Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
               BorderBrush="{DynamicResource GitExtensionsControlBorderBrush}"

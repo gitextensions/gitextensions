@@ -445,6 +445,12 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsTagRefBrush", ResolveAppColor(settings, AppColor.Tag));
         SetBrush(resources, "GitExtensionsOtherRefBrush", ResolveAppColor(settings, AppColor.OtherTag));
         SetBrush(resources, "GitExtensionsTreeConnectorBrush", treeConnector);
+        resources["GitExtensionsTreeUseClassicGlyph"] = !isDark;
+
+        // Explorer supplies separate glyphs for closed, open and hot tree buttons.
+        SetBrush(resources, "GitExtensionsTreeCollapsedBrush", isDark ? DrawingColor.FromArgb(217, 217, 217) : DrawingColor.FromArgb(139, 139, 139));
+        SetBrush(resources, "GitExtensionsTreeExpandedBrush", isDark ? DrawingColor.White : DrawingColor.FromArgb(27, 27, 27));
+        SetBrush(resources, "GitExtensionsTreeExpandedHoverBrush", isDark ? DrawingColor.FromArgb(217, 217, 217) : DrawingColor.FromArgb(106, 106, 106));
         SetBrush(resources, "GitExtensionsInactiveSelectionBackgroundBrush", ResolveAppColor(settings, AppColor.InactiveSelectionHighlight));
 
         SetBrush(resources, "GitExtensionsSelectionBackgroundBrush", selection);
@@ -473,6 +479,7 @@ internal static class AvaloniaThemeResources
         // Dialog trees retain the standard Windows selection in light mode and the dark Explorer theme.
         SetBrush(resources, "GitExtensionsNativeDialogTreeSelectionBackgroundBrush", isDark ? treeSelection.Background : ToMediaColor(highlight));
         SetBrush(resources, "GitExtensionsNativeDialogTreeSelectionForegroundBrush", isDark ? treeSelection.Foreground : ToMediaColor(highlightText));
+        SetBrush(resources, "GitExtensionsNativeTreeHotBackgroundBrush", isDark ? DrawingColor.FromArgb(77, 77, 77) : DrawingColor.FromArgb(229, 243, 255));
         SetBrush(resources, "GitExtensionsNativeTreeSelectionBackgroundBrush", treeSelection.Background);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionForegroundBrush", treeSelection.Foreground);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionBorderBrush", treeSelection.Border);

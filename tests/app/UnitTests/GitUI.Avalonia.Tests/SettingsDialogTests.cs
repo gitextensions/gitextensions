@@ -315,6 +315,87 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Settings_tree_should_hot_track_only_the_unselected_icon_and_label_and_keep_selection_when_focus_leaves()
+    {
+        SettingsTreeViewUserControl control = new();
+        TestPage group = new("General");
+        control.AddSettingsPage(group, parentPageReference: null, icon: GitUI.Properties.Images.Settings);
+        control.AddSettingsPage(new TestPage("Details"), group.PageReference, icon: null);
+        TreeView tree = control.FindControl<TreeView>("treeView1")!;
+        TreeViewItem parent = (TreeViewItem)tree.Items[0]!;
+        TreeViewItem child = (TreeViewItem)parent.Items[0]!;
+        Window window = new() { Content = control, Width = 300, Height = 250, RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light };
+        try
+        {
+            window.Show();
+            parent.IsExpanded = true;
+            tree.SelectedItem = null;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            Border parentBorder = SelectionBorder(parent);
+            Border childBorder = SelectionBorder(child);
+            StackPanel header = (StackPanel)parent.Header!;
+            NativeTreeTextBlock caption = header.Children.OfType<NativeTreeTextBlock>().Single();
+            caption.Padding.Should().Be(new Thickness(2, 0));
+            Point label = Center(caption);
+            NativeTreeExpander arrow = parent.GetVisualDescendants().OfType<NativeTreeExpander>()
+                .Single(toggle => toggle.TemplatedParent == parent);
+            ISolidColorBrush hot = Brush("GitExtensionsNativeTreeHotBackgroundBrush");
+            hot.Color.Should().Be(Color.Parse("#E5F3FF"));
+
+            Move(Center(header.Children.OfType<Image>().Single()));
+            parentBorder.Background.Should().BeSameAs(hot);
+            Move(label);
+            parentBorder.Background.Should().BeSameAs(hot);
+            Move(Center(arrow));
+            arrow.IsPointerOver.Should().BeTrue();
+            AssertClear(parentBorder);
+            Move(new Point(tree.TranslatePoint(new Point(tree.Bounds.Width - 32, 0), window)!.Value.X, label.Y));
+            AssertClear(parentBorder);
+            Move(Center((Control)child.Header!));
+            childBorder.Background.Should().BeSameAs(hot);
+            AssertClear(parentBorder);
+
+            Move(label);
+            window.MouseDown(label, MouseButton.Left);
+            window.MouseUp(label, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            tree.SelectedItem.Should().BeSameAs(parent);
+            tree.IsKeyboardFocusWithin.Should().BeTrue();
+            parentBorder.Background.Should().BeSameAs(Brush("GitExtensionsNativeTreeSelectionBackgroundBrush"));
+            AssertClear(childBorder);
+            control.FindControl<TextBox>("textBoxFind")!.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            tree.SelectedItem.Should().BeSameAs(parent);
+            parentBorder.Background.Should().BeSameAs(Brush("GitExtensionsNativeTreeInactiveSelectionBackgroundBrush"));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static Border SelectionBorder(TreeViewItem item) => item.GetVisualDescendants().OfType<Border>()
+            .Single(border => border.TemplatedParent == item && border.Name == "PART_NativeSelectionBorder");
+
+        static void AssertClear(Border border) => (border.Background is null or ISolidColorBrush { Color.A: 0 }).Should().BeTrue();
+
+        Point Center(Control target) => target.TranslatePoint(new Avalonia.Rect(target.Bounds.Size).Center, window)!.Value;
+
+        void Move(Point point)
+        {
+            window.MouseMove(point, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        ISolidColorBrush Brush(string key)
+        {
+            tree.TryFindResource(key, tree.ActualThemeVariant, out object? resource).Should().BeTrue();
+            return resource.Should().BeAssignableTo<ISolidColorBrush>().Which;
+        }
+    }
+
+    [AvaloniaTest]
     public void Settings_tree_search_should_follow_tree_order_through_collapsed_pages()
     {
         SettingsTreeViewUserControl control = new();

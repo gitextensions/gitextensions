@@ -85,7 +85,9 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
             Children =
             {
                 new Image { Width = 16, Height = 16, Source = icon, IsVisible = icon is not null },
-                new TextBlock { Text = page.GetTitle(), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
+
+                // NativeTreeView includes its text insets in the hot and selected label bounds.
+                new NativeTreeTextBlock { UsesAmbientFont = true, Text = page.GetTitle(), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
             },
         };
         TreeViewItem node = new NativeTreeViewItem { Header = header };

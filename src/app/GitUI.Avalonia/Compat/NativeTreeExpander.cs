@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 
@@ -8,6 +9,9 @@ namespace GitUI.Compat;
 /// </summary>
 internal sealed class NativeTreeExpander : ToggleButton
 {
+    public static readonly StyledProperty<bool> UseClassicGlyphProperty =
+        AvaloniaProperty.Register<NativeTreeExpander, bool>(nameof(UseClassicGlyph));
+
     /// <summary>
     ///  Initializes a new instance of the <see cref="NativeTreeExpander"/> class.
     /// </summary>
@@ -15,7 +19,14 @@ internal sealed class NativeTreeExpander : ToggleButton
     {
     }
 
-    protected override Type StyleKeyOverride => typeof(ToggleButton);
+    /// <summary>
+    ///  Gets or sets whether the source tree uses standard plus/minus buttons instead of Explorer chevrons.
+    /// </summary>
+    public bool UseClassicGlyph
+    {
+        get => GetValue(UseClassicGlyphProperty);
+        set => SetValue(UseClassicGlyphProperty, value);
+    }
 
     protected override void Toggle()
     {

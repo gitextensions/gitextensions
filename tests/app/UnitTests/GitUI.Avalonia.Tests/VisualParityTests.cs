@@ -1261,9 +1261,9 @@ public sealed class VisualParityTests
         [.. TreeConnectorControl.GetCurrentItemLines(x: 10, top: 0, bottom: 18, middle: 9, hasChevron: true)];
 
         lines.Should().Equal(
-            (new Point(10, 0), new Point(10, 3)),
-            (new Point(10, 15), new Point(10, 18)),
-            (new Point(16, 9), new Point(20, 9)));
+            (new Point(10, 0), new Point(10, 1)),
+            (new Point(10, 17), new Point(10, 18)),
+            (new Point(18, 9), new Point(20, 9)));
     }
 
     [AvaloniaTest]
@@ -2110,6 +2110,12 @@ public sealed class VisualParityTests
             .Should().Be(Color.Parse(isDark ? "#959595" : "#858585"));
         GetResourceBrushColor(application, "GitExtensionsTreeConnectorBrush", themeVariant)
             .Should().Be(Color.Parse("#6D6D6D"));
+        GetResourceBrushColor(application, "GitExtensionsTreeCollapsedBrush", themeVariant)
+            .Should().Be(Color.Parse(isDark ? "#D9D9D9" : "#8B8B8B"));
+        GetResourceBrushColor(application, "GitExtensionsTreeExpandedBrush", themeVariant)
+            .Should().Be(Color.Parse(isDark ? "#FFFFFF" : "#1B1B1B"));
+        GetResourceBrushColor(application, "GitExtensionsTreeExpandedHoverBrush", themeVariant)
+            .Should().Be(Color.Parse(isDark ? "#D9D9D9" : "#6A6A6A"));
         GetResourceBrushColor(application, "GitExtensionsRevisionAuthoredBrush", themeVariant)
             .Should().Be(ToMediaColor(AvaloniaThemeResources.ResolveAppColor(settings, AppColor.AuthoredHighlight)));
         GetResourceBrushColor(application, "GitExtensionsRevisionSelectedSubjectBrush", themeVariant)

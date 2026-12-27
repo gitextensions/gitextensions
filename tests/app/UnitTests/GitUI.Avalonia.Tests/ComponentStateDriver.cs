@@ -1200,17 +1200,44 @@ internal sealed class ComponentStateDriver(Window host)
         Focus(item, () => Brush("tree focus frame", frame.Background, "Transparent"));
         Hover(frame, () => Brush("tree hover frame", frame.Background, "Transparent"),
             () => Brush("tree pressed frame", frame.Background, "Transparent"));
-        if (toggle.IsEffectivelyVisible && item.ItemCount > 0)
+        bool visible = toggle.IsEffectivelyVisible && item.ItemCount > 0;
+        if (visible && toggle.UseClassicGlyph)
         {
-            Brush("chevron glyph", Part<Avalonia.Controls.Shapes.Path>(toggle, "ChevronPath").Fill, WindowText);
-            Hover(toggle, () => Brush("chevron hover", frame.Background, "Transparent"),
-                () => Brush("chevron pressed", frame.Background, "Transparent"));
+            Border plus = Part<Border>(toggle, "PART_Plus");
+            Border minus = Part<Border>(toggle, "PART_Minus");
+            Require(plus.IsVisible != item.IsExpanded, "classic tree expansion indicator");
+            Brush("classic tree plus", plus.Background, "TreePlus");
+            Brush("classic tree minus", minus.Background, "TreeMinus");
+            Hover(toggle, () => Brush("classic tree hover", minus.Background, "TreeMinus"),
+                () => Brush("classic tree pressed", minus.Background, "TreeMinus"));
+        }
+
+        PathShape? glyph = visible && !toggle.UseClassicGlyph ? Part<PathShape>(toggle, "ChevronPath") : null;
+        if (glyph is not null)
+        {
+            string normal = item.IsExpanded ? "TreeExpanded" : "TreeCollapsed";
+            string hot = item.IsExpanded ? "TreeExpandedHover" : "TreeExpanded";
+            Brush("chevron glyph", glyph.Fill, normal);
+            Hover(toggle, () =>
+            {
+                Brush("chevron hover", frame.Background, "Transparent");
+                Brush("chevron hover glyph", glyph.Fill, hot);
+            }, () =>
+            {
+                Brush("chevron pressed", frame.Background, "Transparent");
+                Brush("chevron pressed glyph", glyph.Fill, hot);
+            });
+            Brush("chevron after leave", glyph.Fill, normal);
         }
 
         Disable(item, () =>
         {
             Require(!toggle.IsEffectivelyEnabled && !frame.IsEffectivelyEnabled, "disabled tree parts");
             Brush("tree disabled frame", frame.Background, "Transparent");
+            if (glyph is not null)
+            {
+                Brush("disabled chevron glyph", glyph.Fill, "NativeGrayText");
+            }
         });
         _measuredItems.Add(frame);
         _measuredItems.Add(toggle);
