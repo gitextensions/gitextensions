@@ -352,11 +352,12 @@ public sealed class FrameworkControlParityTests
                 radioIndicator.Bounds.Size.Should().Be(new Size(13, 13));
                 checkContent.Margin.Should().Be(new Thickness(1.5, 0, -1.5, 0));
                 checkContent.Padding.Should().Be(new Thickness(1.5, 0, 1.5, 0));
+                checkIndicator.CornerRadius.Should().Be(new CornerRadius(3));
                 radioIndicator.CornerRadius.Should().Be(new CornerRadius(7));
                 checkGlyph.IsVisible.Should().BeFalse();
                 indeterminateGlyph.IsVisible.Should().BeFalse();
                 radioGlyph.IsVisible.Should().BeFalse();
-                Color nativeBorder = Color.Parse(themeVariant == ThemeVariant.Light ? "#696969" : "#969696");
+                Color nativeBorder = Color.Parse(themeVariant == ThemeVariant.Light ? "#626262" : "#AAAAAA");
                 GetColor(checkIndicator.BorderBrush).Should().Be(nativeBorder);
                 GetColor(radioIndicator.BorderBrush).Should().Be(nativeBorder);
 
@@ -364,7 +365,8 @@ public sealed class FrameworkControlParityTests
                 {
                     radioButton.IsChecked.Should().BeFalse();
                     radioGlyph.IsVisible.Should().BeTrue();
-                    GetColor(radioGlyph.Fill).Should().Be(GetResourceColor("GitExtensionsNativeRadioInactiveCenterBrush", themeVariant));
+                    GetColor(radioGlyph.Fill).Should().Be(GetResourceColor("GitExtensionsNativeRadioPressedCenterBrush", themeVariant));
+                    GetColor(radioGlyph.Fill).Should().Be(themeVariant == ThemeVariant.Light ? Colors.White : Colors.Black);
                 }
 
                 radioGlyph.IsVisible.Should().BeFalse();
@@ -380,16 +382,21 @@ public sealed class FrameworkControlParityTests
 
                 foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
                 {
-                    TemplatedControl.GetIsTemplateFocusTarget(Find<Border>(toggle, "PART_Indicator")).Should().BeFalse();
+                    Border indicator = Find<Border>(toggle, "PART_Indicator");
+                    TemplatedControl.GetIsTemplateFocusTarget(indicator).Should().BeFalse();
                     TemplatedControl.GetIsTemplateFocusTarget(toggle.GetVisualDescendants().OfType<ContentPresenter>().Single()).Should().BeTrue();
                     using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover }))
                     {
                         GetColor(toggle.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleSelectedHoverBrush", themeVariant));
+                        GetColor(indicator.Background).Should().Be(Color.Parse(themeVariant == ThemeVariant.Light ? "#196EBF" : "#5BBDE9"));
+                        GetColor(indicator.BorderBrush).Should().Be(GetColor(indicator.Background));
                     }
 
                     using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed }))
                     {
                         GetColor(toggle.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleSelectedPressedBrush", themeVariant));
+                        GetColor(indicator.Background).Should().Be(Color.Parse(themeVariant == ThemeVariant.Light ? "#327EC5" : "#55ACD4"));
+                        GetColor(indicator.BorderBrush).Should().Be(GetColor(indicator.Background));
                     }
                 }
 
@@ -403,10 +410,18 @@ public sealed class FrameworkControlParityTests
                 radioButton.IsEnabled = false;
                 Dispatcher.UIThread.RunJobs();
                 GetColor(checkBox.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
-                GetColor(checkBox.Foreground).Should().Be(themeVariant == ThemeVariant.Dark ? Color.Parse("#101010") : Color.Parse("#6D6D6D"));
+                GetColor(checkBox.Foreground).Should().Be(Color.Parse(themeVariant == ThemeVariant.Light ? "#555555" : "#111111"));
                 GetColor(radioButton.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledTextBrush", themeVariant));
                 GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledFillBrush", themeVariant));
+                GetColor(radioGlyph.Fill).Should().Be(GetResourceColor("GitExtensionsNativeRadioInactiveCenterBrush", themeVariant));
+                checkBox.IsChecked = true;
+                GetColor(checkIndicator.Background).Should().Be(Color.Parse(themeVariant == ThemeVariant.Light ? "#C3C3C3" : "#4A4A4A"));
+                GetColor(checkIndicator.BorderBrush).Should().Be(GetColor(checkIndicator.Background));
+                GetColor(checkGlyph.Stroke).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledGlyphBrush", themeVariant));
 
+                checkBox.IsChecked = false;
+                GetColor(checkIndicator.Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", themeVariant));
+                GetColor(checkIndicator.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeToggleDisabledBorderBrush", themeVariant));
                 radioButton.IsChecked = false;
                 Dispatcher.UIThread.RunJobs();
                 radioGlyph.IsVisible.Should().BeFalse();
@@ -416,6 +431,51 @@ public sealed class FrameworkControlParityTests
             {
                 window.Close();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    public void CheckBox_and_RadioButton_should_refresh_unchecked_colors_on_theme_change()
+    {
+        CheckBox checkBox = new() { Content = "Check" };
+        RadioButton radioButton = new() { Content = "Radio" };
+        Window window = Show(ThemeVariant.Light, new StackPanel { Children = { checkBox, radioButton } });
+        try
+        {
+            foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                window.RequestedThemeVariant = theme;
+                Dispatcher.UIThread.RunJobs();
+                bool dark = theme == ThemeVariant.Dark;
+                Color fill = Color.Parse(dark ? "#242424" : "#F3F3F3");
+                Color border = Color.Parse(dark ? "#AAAAAA" : "#626262");
+                foreach (ToggleButton toggle in new ToggleButton[] { checkBox, radioButton })
+                {
+                    Border indicator = Find<Border>(toggle, "PART_Indicator");
+                    GetColor(indicator.Background).Should().Be(fill);
+                    GetColor(indicator.BorderBrush).Should().Be(border);
+
+                    using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "hover", Kind = CaptureStateKind.Hover }))
+                    {
+                        GetColor(indicator.Background).Should().Be(Color.Parse(dark ? "#313131" : "#EAEAEA"));
+                        GetColor(indicator.BorderBrush).Should().Be(border);
+                    }
+
+                    using (AvaloniaControlStateDriver.Apply(toggle, new CaptureStatePlan { Id = "pressed", Kind = CaptureStateKind.Pressed }))
+                    {
+                        GetColor(indicator.Background).Should().Be(Color.Parse(dark ? "#373737" : "#E2E2E2"));
+                        GetColor(indicator.BorderBrush).Should().Be(Color.Parse(dark ? "#4A4A4A" : "#C3C3C3"));
+                    }
+
+                    toggle.IsChecked.Should().BeFalse();
+                    GetColor(indicator.Background).Should().Be(fill);
+                    GetColor(indicator.BorderBrush).Should().Be(border);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
         }
     }
 
@@ -603,8 +663,9 @@ public sealed class FrameworkControlParityTests
             Find<Border>(embedded, "PART_BorderElement").Child.Should().BeNull();
             GetColor(Find<Border>(combo, "Background").BorderBrush).Should().Be(
                 Color.Parse(dark ? "#FFFFFF" : "#0078D4"));
-            chrome.Child.Should().BeNull();
-            GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            chrome.Child.Should().BeOfType<NativeSingleLineEditChrome>();
+            GetColor(Find<Border>(text, "NativeFrame").BorderBrush).Should().Be(Color.Parse("#ECECEC"));
+            GetColor(Find<Border>(text, "NativeUnderline").Background).Should().Be(Color.Parse("#838383"));
             borderless.Focus().Should().BeTrue();
             Find<Border>(borderless, "PART_BorderElement").Child.Should().BeNull();
         }
@@ -1489,6 +1550,7 @@ public sealed class FrameworkControlParityTests
         {
             frame.BorderThickness.Should().Be(new Thickness(1));
             GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            Find<Border>(check, "PART_Indicator").CornerRadius.Should().Be(new CornerRadius(0));
             GetColor(check.Background).Should().Be(Colors.White);
             check.IsChecked = true;
             GetColor(check.Background).Should().Be(GetResourceColor("GitExtensionsGridCheckSelectedBrush", theme));

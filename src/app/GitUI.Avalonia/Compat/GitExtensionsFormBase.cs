@@ -43,6 +43,8 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
         Icon = Images.ApplicationIcon;
         Activated += GitExtensionsFormBase_Activated;
         Deactivated += (_, e) => OnDeactivate(e);
+        AddHandler(GotFocusEvent, UpdateDefaultButtonCue, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(LostFocusEvent, UpdateDefaultButtonCue, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(KeyDownEvent, (_, e) =>
         {
             // Avalonia activates a focused CheckBox on Enter before the form can invoke its default button.
@@ -58,6 +60,25 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
                 e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
             }
         }, RoutingStrategies.Tunnel);
+    }
+
+    private void UpdateDefaultButtonCue(object? sender, FocusChangedEventArgs e)
+    {
+        if (e.Source is not Button button
+            || (!button.Classes.Contains("gitextensions-dialog-action") && !button.Classes.Contains("gitextensions-native-dialog-action")))
+        {
+            return;
+        }
+
+        // WinForms transfers the default outline to the focused push button without changing AcceptButton.
+        bool transfer = false;
+        if (e.RoutedEvent == GotFocusEvent && !button.IsDefault)
+        {
+            Button? accept = AcceptButton ?? this.GetLogicalDescendants().OfType<Button>().FirstOrDefault(candidate => candidate.IsDefault);
+            transfer = accept is not null && !accept.Classes.Contains("gitextensions-enter-action");
+        }
+
+        Classes.Set("gitextensions-secondary-action-focused", transfer);
     }
 
     /// <summary>The window title, under its WinForms name so ported code compiles unchanged.</summary>

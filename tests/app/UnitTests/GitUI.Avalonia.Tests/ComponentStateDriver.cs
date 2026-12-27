@@ -323,7 +323,9 @@ internal sealed class ComponentStateDriver(Window host)
             {
                 if (native)
                 {
-                    Brush("focused", BorderBrush(), button.IsDefault ? "NativeDefaultButtonBorder" : "NativeButtonFocusBorder");
+                    bool hasDefault = TopLevel.GetTopLevel(button) is ResourceManager.GitExtensionsFormBase dialog
+                        && dialog.GetLogicalDescendants().OfType<Button>().Any(candidate => candidate.IsDefault && !candidate.Classes.Contains("gitextensions-enter-action"));
+                    Brush("focused", BorderBrush(), button.IsDefault || hasDefault ? "NativeDefaultButtonBorder" : "NativeButtonFocusBorder");
                 }
                 else
                 {
@@ -1692,9 +1694,9 @@ internal sealed class ComponentStateDriver(Window host)
             {
                 Brush("focus", text.BorderBrush, activeBorder);
                 Brush("focus fill", border.Background, background);
-                if (search)
+                if (search || border.Child is NativeSingleLineEditChrome)
                 {
-                    Brush("focus rim", border.BorderBrush, "NativeSearchRim");
+                    Brush("focus rim", Part<Border>(text, "NativeFrame").BorderBrush, "NativeSearchRim");
                     Brush("focus underline", Part<Border>(text, "NativeUnderline").Background, "NativeSearchFocusedUnderline");
                 }
                 else if (text.TemplatedParent is NumericUpDown)
@@ -1709,7 +1711,7 @@ internal sealed class ComponentStateDriver(Window host)
                 }
             });
             Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown || editor is not null ? "Transparent" : "ControlBorder");
-            if (search)
+            if (search || border.Child is NativeSingleLineEditChrome)
             {
                 Brush("unfocused underline", Part<Border>(text, "NativeUnderline").Background, "NativeSearchUnderline");
             }
@@ -1800,7 +1802,7 @@ internal sealed class ComponentStateDriver(Window host)
                 bool mixedList = value is null && toggle.FindAncestorOfType<ListBox>()?.Classes.Contains("gitextensions-native-checked-list") == true;
                 bool grid = toggle.Classes.Contains("gitextensions-grid-check");
                 string selected = grid ? "GridCheckSelected" : "NativeToggleSelected";
-                string fill = marked ? selected : grid ? "GridCheckBackground" : ControlBackground;
+                string fill = marked ? selected : grid ? "GridCheckBackground" : "NativeToggleBackground";
                 Brush("indicator", indicator.Background, fill);
                 Brush("border", indicator.BorderBrush, marked ? selected : "NativeToggleBorder");
                 string? surface = toggle.Classes.Contains("gitextensions-reset-soft") ? "ResetSoft"

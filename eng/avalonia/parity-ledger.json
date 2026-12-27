@@ -62791,14 +62791,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/button-states.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The common form route now distinguishes unassigned/modifier-only input from assigned shortcuts on Windows and Linux. The earlier state review predates the new input or refresh route."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The common form route now distinguishes unassigned/modifier-only input from assigned shortcuts on Windows and Linux. The earlier state review predates the new input or refresh route. The Clone and Worktrees focus samples cover transfer of the default outline to a secondary push button, including a disabled accept button. The broader review remains open."
         },
         "platform": {
           "status": "verified",

@@ -522,6 +522,60 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormManageWorktree_should_move_the_default_outline_without_changing_the_accept_button(bool dark)
+    {
+        using AppSettingsTestScope settings = new();
+        GitWorktree main = new(Path.Combine(Path.GetTempPath(), "main"), GitWorktreeHeadType.Branch, "1111111", "main", IsDeleted: false);
+        GitWorktree linked = new(Path.Combine(Path.GetTempPath(), "linked"), GitWorktreeHeadType.Branch, "2222222", "linked", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(main.Path);
+        module.GetWorktrees().Returns([main, linked]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormManageWorktree form = new(commands)
+        {
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        accessor.txtWorktreeFilter.IsKeyboardFocusWithin.Should().BeTrue();
+        accessor.Open.IsEnabled.Should().BeFalse();
+        CheckBorders("NativeDisabledDefaultButtonBorder", "NativeButtonBorder");
+
+        accessor.Create.Focus(NavigationMethod.Pointer).Should().BeTrue();
+        CheckBorders("NativeButtonDisabledBorder", "NativeDefaultButtonBorder");
+        accessor.Worktrees.SelectedItem = linked;
+        accessor.Open.IsEnabled.Should().BeTrue();
+        CheckBorders("NativeButtonBorder", "NativeDefaultButtonBorder");
+
+        accessor.txtWorktreeFilter.Focus().Should().BeTrue();
+        CheckBorders("NativeDefaultButtonBorder", "NativeButtonBorder");
+        accessor.Create.Focus(NavigationMethod.Tab).Should().BeTrue();
+        CheckBorders("NativeButtonBorder", "NativeDefaultButtonBorder");
+        accessor.Open.Focus(NavigationMethod.Tab).Should().BeTrue();
+        CheckBorders("NativeDefaultButtonBorder", "NativeButtonBorder");
+
+        void CheckBorders(string open, string create)
+        {
+            form.AcceptButton.Should().BeSameAs(accessor.Open);
+            accessor.Open.IsDefault.Should().BeTrue();
+            accessor.Create.IsDefault.Should().BeFalse();
+            CheckBorder(accessor.Open, open);
+            CheckBorder(accessor.Create, create);
+        }
+
+        void CheckBorder(Button button, string role)
+        {
+            form.TryFindResource($"GitExtensions{role}Brush", form.ActualThemeVariant, out object? brush).Should().BeTrue();
+            Border chrome = button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonChrome");
+            chrome.BorderBrush.Should().BeSameAs(brush);
+        }
+    }
+
+    [AvaloniaTest]
     public void FormManageWorktree_should_size_the_fill_column_without_breaking_the_object_id_across_lines()
     {
         using FormManageWorktree form = new();
