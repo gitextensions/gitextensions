@@ -70,7 +70,7 @@ internal sealed class MenuCommand
             ToggleType = menuCommand.IsCheckedFunc is null ? MenuItemToggleType.None : MenuItemToggleType.CheckBox,
         };
         WinFormsToolStripMenuSizer.SetShortcutDisplayString(toolStripMenuItem, menuCommand.ShortcutKeyDisplayString);
-        if (menuCommand.IsCheckedFunc is not null)
+        if (menuCommand.IsCheckedFunc is not null && menuCommand.Image is null)
         {
             toolStripMenuItem.Classes.Add("gitextensions-menu-command-toggle");
         }
@@ -173,8 +173,11 @@ internal sealed class MenuCommand
             {
                 item.IsChecked = isChecked;
 
-                // Avalonia reserves separate toggle and image columns; ToolStrip uses one shared image/check gutter.
-                item.Icon = isChecked ? CreateCheckIcon() : CreateIcon(Image);
+                // ToolStrip keeps the original image in the shared gutter and draws a check only if no image exists.
+                if (Image is null)
+                {
+                    item.Icon = isChecked ? CreateCheckIcon() : null;
+                }
             }
         }
 

@@ -30,6 +30,7 @@ internal static class WinFormsToolStripMenuSizer
     private const string SystemRendererClass = "gitextensions-filter-menu-system-renderer";
     private static readonly ConditionalWeakTable<MenuItem, ShortcutDisplay> ShortcutDisplays = new();
     private static readonly ConditionalWeakTable<MenuFlyout, ToolbarDropDownScope> ToolbarDropDowns = new();
+    private static readonly ConditionalWeakTable<Control, DisabledRowSelection> DisabledRows = new();
 
     /// <summary>
     ///  Lets a caption use the shared shortcut column when the row has no shortcut text.
@@ -119,10 +120,23 @@ internal static class WinFormsToolStripMenuSizer
         // ToolStripDropDownMenu.ShowImageMargin defaults to true. Its layout always reserves
         // one measured tab before the shortcut column, even when an item's shortcut is empty.
         double tabWidth = MeasureText(owner, "\t");
-        double maximumTextAndShortcutWidth = menuItems.Max(item =>
-            MeasureText(item, GetDisplayText(item.Header))
-            + tabWidth
-            + GetShortcutWidth(item));
+        double maximumTextAndShortcutWidth = 0;
+        int textHeight = 0;
+        foreach (MenuItem item in menuItems)
+        {
+            // ToolStripDropDownMenu uses the widest line and the tallest caption for the whole group.
+            Avalonia.Size caption = WinFormsTextMeasurer.MeasureSize(
+                item.FontFamily, item.FontStyle, item.FontWeight, item.FontSize, GetDisplayText(item.Header), singleLine: false);
+            maximumTextAndShortcutWidth = Math.Max(maximumTextAndShortcutWidth,
+                caption.Width + TextRendererOverhang + tabWidth + GetShortcutWidth(item));
+            textHeight = Math.Max(textHeight, (int)Math.Ceiling(caption.Height));
+            if (item.Header is string text && text.Contains('\n'))
+            {
+                textHeight = Math.Max(textHeight, NativeToolStripDropDownLayout.Group.MeasureCaptionHeight(item));
+            }
+        }
+
+        int itemHeight = NativeToolStripDropDownLayout.Group.GetItemHeight(textHeight, out _);
 
         // ToolStripDropDownMenu reserves 46 DIPs for the two margins and adds its border.
         bool showCheckMargin = owner is WinFormsControls.ToolStripDropDownItem { ShowCheckMargin: true };
@@ -138,6 +152,7 @@ internal static class WinFormsToolStripMenuSizer
         foreach (MenuItem item in menuItems)
         {
             item.Width = itemWidth;
+            item.Height = itemHeight;
             item.Classes.Set("gitextensions-separate-check-margin", showCheckMargin);
 
             if (ShortcutDisplays.TryGetValue(item, out ShortcutDisplay? display))
@@ -157,9 +172,7 @@ internal static class WinFormsToolStripMenuSizer
 
     private static double GetShortcutWidth(MenuItem item)
     {
-        string? shortcut = ShortcutDisplays.TryGetValue(item, out ShortcutDisplay? display)
-            ? display.Value
-            : item.InputGesture?.ToString();
+        string shortcut = NativeToolStripDropDownLayout.Group.GetShortcut(item);
         return string.IsNullOrEmpty(shortcut) ? 0 : MeasureText(item, shortcut);
     }
 
@@ -205,6 +218,133 @@ internal static class WinFormsToolStripMenuSizer
         public string Value { get; } = value;
     }
 
+    // MenuFlyoutPresenter can also be the presenter of an opted-in toolbar. Both routes
+    // use the same tracker so retiring the toolbar scope clears its current selection.
+    internal static IDisposable TrackDisabledRows(SelectingItemsControl owner, Control surface)
+        => DisabledRows.GetValue(surface, target => new DisabledRowSelection(owner, target));
+
+    private sealed class DisabledRowSelection : IDisposable
+    {
+        private readonly SelectingItemsControl _owner;
+        private readonly Control _surface;
+        private MenuItem? _selected;
+        private bool _tracking;
+        private bool _disposed;
+
+        public DisabledRowSelection(SelectingItemsControl owner, Control surface)
+        {
+            _owner = owner;
+            _surface = surface;
+            surface.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
+            surface.PointerExited += OnPointerExited;
+            surface.DetachedFromVisualTree += OnDetached;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            DisabledRows.Remove(_surface);
+            _surface.RemoveHandler(InputElement.PointerMovedEvent, OnPointerMoved);
+            _surface.PointerExited -= OnPointerExited;
+            _surface.DetachedFromVisualTree -= OnDetached;
+            ClearSelection();
+        }
+
+        private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e) => Dispose();
+
+        private void OnPointerExited(object? sender, PointerEventArgs e) => ClearSelection();
+
+        private void OnPointerMoved(object? sender, PointerEventArgs e)
+        {
+            if (_disposed || _tracking || e.Source is not Visual source
+                || (!ReferenceEquals(source, _surface) && !_surface.IsVisualAncestorOf(source)))
+            {
+                return;
+            }
+
+            // ToolStripMenuItem supports disabled hot tracking. Avalonia excludes disabled
+            // rows from pointer hit testing, so use their actual bounds in this popup only.
+            MenuItem? disabled = null;
+            foreach (object? entry in _owner.Items)
+            {
+                if (entry is MenuItem { IsEffectivelyEnabled: false, IsVisible: true } item
+                    && _surface.IsVisualAncestorOf(item)
+                    && new Rect(item.Bounds.Size).Contains(e.GetPosition(item)))
+                {
+                    disabled = item;
+                    break;
+                }
+            }
+
+            if (ReferenceEquals(disabled, _selected))
+            {
+                return;
+            }
+
+            _tracking = true;
+            try
+            {
+                ClearSelection();
+                if (!_disposed && disabled is { IsEffectivelyEnabled: false, IsVisible: true }
+                    && _owner.Items.Contains(disabled) && _surface.IsVisualAncestorOf(disabled))
+                {
+                    _selected = disabled;
+                    disabled.DetachedFromVisualTree += OnItemDetached;
+                    disabled.PropertyChanged += OnItemChanged;
+                    _owner.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, disabled);
+                    if (!ReferenceEquals(_selected, disabled) && ReferenceEquals(_owner.SelectedItem, disabled))
+                    {
+                        // Selection notifications can remove the item or close the popup
+                        // before the container finishes publishing its new selection.
+                        _owner.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, null);
+                    }
+                }
+            }
+            finally
+            {
+                _tracking = false;
+            }
+        }
+
+        private void OnItemDetached(object? sender, VisualTreeAttachmentEventArgs e) => ClearSelection();
+
+        private void OnItemChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+        {
+            if ((e.Property == Control.IsVisibleProperty && _selected is { IsVisible: false })
+                || (e.Property == InputElement.IsEffectivelyEnabledProperty && _selected is { IsEffectivelyEnabled: true }))
+            {
+                ClearSelection();
+            }
+        }
+
+        private void ClearSelection()
+        {
+            if (_selected is not MenuItem disabled)
+            {
+                return;
+            }
+
+            _selected = null;
+            disabled.DetachedFromVisualTree -= OnItemDetached;
+            disabled.PropertyChanged -= OnItemChanged;
+            if (ReferenceEquals(_owner.SelectedItem, disabled))
+            {
+                _owner.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, null);
+            }
+
+            // A removed self-container can retain its selected bit after the popup has detached.
+            if (disabled.IsSelected && (disabled.Parent is null || ReferenceEquals(disabled.Parent, _owner)))
+            {
+                disabled.SetCurrentValue(MenuItem.IsSelectedProperty, false);
+            }
+        }
+    }
+
     private sealed class ToolbarDropDownScope : IDisposable
     {
         private readonly MenuFlyout _flyout;
@@ -213,14 +353,13 @@ internal static class WinFormsToolStripMenuSizer
         private readonly bool _hadPresenterClass;
         private MenuFlyoutPresenter? _presenter;
         private IDisposable? _transientEscape;
-        private MenuItem? _disabledSelection;
+        private IDisposable? _disabledSelection;
         private IDisposable? _showModeValue;
         private Key? _handledOpenKey;
         private (FontFamily Family, double Size, FontStyle Style, FontWeight Weight, FlowDirection Direction)? _font;
         private bool _updating;
         private bool _queued;
         private bool _disposed;
-        private bool _trackingPointer;
         private bool _keyboardOpening;
 
         public ToolbarDropDownScope(MenuFlyout flyout, TemplatedControl owner)
@@ -304,8 +443,7 @@ internal static class WinFormsToolStripMenuSizer
             {
                 DetachPresenter();
                 _presenter = presenter;
-                presenter.AddHandler(InputElement.PointerMovedEvent, OnPointerMoved, RoutingStrategies.Bubble, handledEventsToo: true);
-                presenter.PointerExited += OnPointerExited;
+                _disabledSelection = TrackDisabledRows(presenter, presenter);
 
                 if (_flyout.ShowMode == FlyoutShowMode.Transient)
                 {
@@ -409,89 +547,17 @@ internal static class WinFormsToolStripMenuSizer
             }
         }
 
-        private void OnPointerMoved(object? sender, PointerEventArgs args)
-        {
-            if (_disposed || _trackingPointer || !_flyout.IsOpen || _presenter is not MenuFlyoutPresenter presenter)
-            {
-                return;
-            }
-
-            _trackingPointer = true;
-            try
-            {
-                MenuItem? disabled = _items.Keys.FirstOrDefault(item => !item.IsEffectivelyEnabled
-                    && item.IsVisible && _flyout.Items.Contains(item)
-                    && new Rect(item.Bounds.Size).Contains(args.GetPosition(item)));
-                if (ReferenceEquals(disabled, _disabledSelection))
-                {
-                    return;
-                }
-
-                ClearDisabledSelection();
-                if (!_disposed && _flyout.IsOpen && ReferenceEquals(_presenter, presenter)
-                    && disabled is not null && _items.ContainsKey(disabled) && _flyout.Items.Contains(disabled))
-                {
-                    // ToolStripMenuItem supports disabled hot tracking. Avalonia excludes
-                    // disabled rows from pointer hit testing, so select the real row through
-                    // its menu's normal selection container without inventing pointer state.
-                    _disabledSelection = disabled;
-                    presenter.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, disabled);
-                    if ((_disposed || !_flyout.IsOpen || !ReferenceEquals(_presenter, presenter)
-                        || !_items.ContainsKey(disabled) || !_flyout.Items.Contains(disabled))
-                        && ReferenceEquals(presenter.SelectedItem, disabled))
-                    {
-                        // Selection notifications may retire this scope before the
-                        // container finishes publishing its new selected item.
-                        presenter.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, null);
-                    }
-                }
-            }
-            finally
-            {
-                _trackingPointer = false;
-            }
-        }
-
-        private void OnPointerExited(object? sender, PointerEventArgs args) => ClearDisabledSelection();
-
-        private void ClearDisabledSelection()
-        {
-            MenuItem? disabled = _disabledSelection;
-            _disabledSelection = null;
-            if (disabled is not null && _presenter is MenuFlyoutPresenter presenter && ReferenceEquals(presenter.SelectedItem, disabled))
-            {
-                presenter.SetCurrentValue(SelectingItemsControl.SelectedItemProperty, null);
-            }
-
-            if (disabled is not null && (!_flyout.IsOpen || !_flyout.Items.Contains(disabled)) && disabled.IsSelected)
-            {
-                // Removing a self-container or hiding the popup detaches containers
-                // before selection is cleared. Retire only the hot-tracked row we owned.
-                disabled.SetCurrentValue(MenuItem.IsSelectedProperty, false);
-            }
-        }
-
         private void DetachPresenter()
         {
             _transientEscape?.Dispose();
             _transientEscape = null;
-
-            ClearDisabledSelection();
-            if (_presenter is MenuFlyoutPresenter presenter)
-            {
-                _presenter = null;
-                presenter.RemoveHandler(InputElement.PointerMovedEvent, OnPointerMoved);
-                presenter.PointerExited -= OnPointerExited;
-            }
+            _disabledSelection?.Dispose();
+            _disabledSelection = null;
+            _presenter = null;
         }
 
         private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs args)
         {
-            if (_disabledSelection is not null && !_flyout.Items.Contains(_disabledSelection))
-            {
-                ClearDisabledSelection();
-            }
-
             foreach (MenuItem removed in _items.Keys.Where(item => !_flyout.Items.Contains(item)).ToArray())
             {
                 if (_items.Remove(removed, out ItemScope? scope))

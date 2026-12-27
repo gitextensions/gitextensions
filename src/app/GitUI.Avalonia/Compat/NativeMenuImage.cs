@@ -54,6 +54,21 @@ public static class NativeMenuImage
         });
     }
 
+    // The two controls cannot share a visual parent. Each ToolStrip menu row presents the original image source.
+    internal static Image? GetToolbarItemIcon(Control toolbarItem)
+    {
+        IImage? image = toolbarItem switch
+        {
+            IconButton button => button.Icon,
+            IconToggleButton button => button.Icon,
+            IconSplitButton button => button.Icon,
+            IconDropDownButton button => button.Icon,
+            ContentControl { Content: Image content } => content.Source,
+            _ => null,
+        };
+        return image is null ? null : new Image { Source = image, Width = 16, Height = 16 };
+    }
+
     /// <summary>
     ///  Gets whether the icon uses the source disabled-image renderer.
     /// </summary>

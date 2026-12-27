@@ -119,6 +119,141 @@ public sealed class FormBrowseToolbarTests
     }
 
     [AvaloniaTest]
+    public void Checked_view_command_should_keep_the_original_image_in_the_check_box()
+    {
+        bool selected = true;
+        MenuCommand command = new()
+        {
+            Name = "ShowAllBranches",
+            Text = "Show all branches",
+            Image = GitUI.Properties.Images.BranchLocal,
+            IsCheckedFunc = () => selected,
+        };
+        Menu main = new();
+        MenuItem repository = new();
+        main.Items.Add(repository);
+        using FormBrowseMenus menus = new(main);
+        menus.AddMenuCommandSet(MainMenuItem.NavigateMenu, []);
+        menus.AddMenuCommandSet(MainMenuItem.ViewMenu, [command]);
+        menus.InsertRevisionGridMainMenuItems(repository);
+        menus.SetVisible(true);
+        Window window = new() { Content = main };
+        try
+        {
+            window.Show();
+            menus.ViewMenuItem.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem row = menus.ViewMenuItem.Items.OfType<MenuItem>().Single();
+            Image image = row.Icon.Should().BeOfType<Image>().Subject;
+            image.Source.Should().BeSameAs(command.Image);
+            AssertMenuImage(row, image, isChecked: true);
+
+            selected = false;
+            command.SetCheckForRegisteredMenuItems();
+            row.Icon.Should().BeSameAs(image);
+            AssertMenuImage(row, image, isChecked: false);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Toolbar_visibility_rows_should_keep_their_images_and_the_full_multiline_tooltip(bool context)
+    {
+        Image original = new() { Source = GitUI.Properties.Images.ReloadRevisions };
+        Button refresh = new() { Name = "RefreshForTest", Content = original };
+        GitUI.CommandsDialogs.Menus.WorkingDirectoryToolStripSplitButton picker = new();
+        string instructions = ToolTip.GetTip(picker).Should().BeOfType<string>().Subject;
+        ToolTip.SetTip(refresh, "Refresh");
+        StackPanel toolbar = new() { Children = { refresh, picker } };
+        Menu main = new();
+        MenuItem repository = new();
+        main.Items.Add(repository);
+        using FormBrowseMenus menus = new(main);
+        menus.CreateToolbarsMenus((toolbar, "Standard"));
+        menus.AddMenuCommandSet(MainMenuItem.NavigateMenu, []);
+        menus.AddMenuCommandSet(MainMenuItem.ViewMenu, []);
+        menus.InsertRevisionGridMainMenuItems(repository);
+        menus.SetVisible(true);
+        Window window = new() { Content = new StackPanel { Children = { main, toolbar } } };
+        try
+        {
+            window.Show();
+            MenuItem group;
+            if (context)
+            {
+                menus.ToolStripContextMenu.Open(toolbar);
+                group = menus.ToolStripContextMenu.Items.OfType<MenuItem>().Single();
+            }
+            else
+            {
+                menus.ViewMenuItem.IsSubMenuOpen = true;
+                Dispatcher.UIThread.RunJobs();
+                MenuItem toolbars = menus.ViewMenuItem.Items.OfType<MenuItem>().Single();
+                toolbars.IsSubMenuOpen = true;
+                group = toolbars.Items.OfType<MenuItem>().Single();
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            group.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem[] rows = [.. group.Items.OfType<MenuItem>()];
+            Image first = rows[0].Icon.Should().BeOfType<Image>().Subject;
+            first.Should().NotBeSameAs(original);
+            first.Source.Should().BeSameAs(original.Source);
+            AssertMenuImage(rows[0], first, isChecked: true);
+            Image second = rows[1].Icon.Should().BeOfType<Image>().Subject;
+            second.Source.Should().BeSameAs(picker.Icon);
+            AssertMenuImage(rows[1], second, isChecked: true);
+            rows[1].Header.Should().Be(instructions);
+            rows[0].Bounds.Size.Should().Be(rows[1].Bounds.Size);
+
+            TopLevel popup = TopLevel.GetTopLevel(rows[1])!;
+            Rect bounds = rows[1].Bounds;
+            popup.MouseMove(rows[1].TranslatePoint(new Rect(bounds.Size).Center, popup)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            rows[1].IsPointerOver.Should().BeTrue();
+            rows[1].Bounds.Should().Be(bounds);
+            ContentPresenter caption = rows[1].GetVisualDescendants().OfType<ContentPresenter>()
+                .Single(part => part.Name == "PART_HeaderPresenter");
+            TextBlock text = caption.GetVisualDescendants().OfType<TextBlock>().Single();
+            text.Text.Should().Be(instructions);
+            text.TextLayout.TextLines.Should().HaveCount(4);
+            text.TextLayout.TextLines[^1].FirstTextSourceIndex.Should().Be(instructions.LastIndexOf('\n') + 1);
+            text.TextLayout.TextLines[^1].Width.Should().BeGreaterThan(0);
+            text.Bounds.Height.Should().BeGreaterThanOrEqualTo(text.TextLayout.Height);
+            text.Bounds.Width.Should().BeGreaterThanOrEqualTo(text.TextLayout.Width);
+            Border selection = rows[1].GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeSelectionBorder");
+            selection.IsVisible.Should().BeTrue();
+            selection.Bounds.Height.Should().Be(bounds.Height);
+        }
+        finally
+        {
+            menus.ToolStripContextMenu.Close();
+            window.Close();
+        }
+    }
+
+    private static void AssertMenuImage(MenuItem row, Image image, bool isChecked)
+    {
+        row.IsChecked.Should().Be(isChecked);
+        image.IsEffectivelyVisible.Should().BeTrue();
+        image.Bounds.Size.Should().Be(new Size(16, 16));
+        ContentControl tick = row.GetVisualDescendants().OfType<ContentControl>().Single(part => part.Name == "PART_ToggleIconPresenter");
+        tick.IsVisible.Should().BeFalse();
+        Border check = row.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeCheckBackground");
+        check.IsVisible.Should().Be(isChecked);
+        if (isChecked)
+        {
+            image.TranslatePoint(new Rect(image.Bounds.Size).Center, check).Should().Be(new Rect(check.Bounds.Size).Center);
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Browse_menu_commands_should_share_state_and_unregister_only_their_own_presentations(bool dispose)

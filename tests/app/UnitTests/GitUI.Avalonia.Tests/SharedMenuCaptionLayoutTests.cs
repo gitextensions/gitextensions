@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Converters;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -9,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitExtensions.Platform;
 using GitUI.Compat;
 using ContextMenuStrip = GitUI.Compat.WinFormsControls.ContextMenuStrip;
 
@@ -53,6 +55,70 @@ public sealed class SharedMenuCaptionLayoutTests
             checkBackground.Bounds.Center.Should().Be(check.Bounds.Center);
             checkedItem.IsChecked = false;
             checkBackground.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void ContextMenuStrip_should_preserve_the_OEM_shortcut_caption_on_hover_and_reassignment()
+    {
+        KeyGesture increase = new(Key.OemPlus, KeyModifiers.Control);
+        MenuItem item = new() { Header = "Increase the number of lines of context", InputGesture = increase };
+        ContextMenuStrip menu = new()
+        {
+            Classes = { "gitextensions-toolstrip-context-menu" },
+            Items = { item },
+        };
+        Button target = new() { Content = "Editor", ContextMenu = menu };
+        Window window = new() { Content = target, Width = 800, Height = 300 };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Point location = target.TranslatePoint(new Rect(target.Bounds.Size).Center, window)!.Value;
+            window.MouseDown(location, MouseButton.Right);
+            window.MouseUp(location, MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            menu.IsOpen.Should().BeTrue();
+
+            TextBlock shortcut = item.GetVisualDescendants().OfType<TextBlock>().Single(part => part.Name == "PART_InputGestureText");
+            AssertShortcut(increase, "Ctrl+Oemplus");
+            TopLevel popup = TopLevel.GetTopLevel(item)!;
+            popup.MouseMove(item.TranslatePoint(new Rect(item.Bounds.Size).Center, popup)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            item.IsPointerOver.Should().BeTrue();
+            AssertShortcut(increase, "Ctrl+Oemplus");
+
+            KeyGesture decrease = new(Key.OemMinus, KeyModifiers.Control);
+            item.InputGesture = decrease;
+            AssertShortcut(decrease, "Ctrl+OemMinus");
+            KeyGesture custom = new(Key.OemMinus, KeyModifiers.Shift | KeyModifiers.Alt);
+            item.InputGesture = custom;
+            AssertShortcut(custom, "Shift+Alt+OemMinus");
+
+            KeyGesture meta = new(Key.OemPlus, KeyModifiers.Meta);
+            item.InputGesture = meta;
+            shortcut.Text.Should().Be(PlatformKeyGestureConverter.ToPlatformString(meta));
+            item.InputGesture = null;
+            shortcut.Text.Should().BeNullOrEmpty();
+
+            item.InputGesture = increase;
+            WinFormsToolStripMenuSizer.SetShortcutDisplayString(item, "Ctrl+Oemplus, Alt+F2");
+            WinFormsToolStripMenuSizer.Apply(menu);
+            shortcut.Text.Should().Be("Ctrl+Oemplus, Alt+F2");
+            NativeToolStripDropDownLayout.Group.GetShortcut(item).Should().Be(shortcut.Text);
+            item.InputGesture.Should().Be(increase);
+
+            void AssertShortcut(KeyGesture gesture, string source)
+            {
+                item.InputGesture.Should().Be(gesture);
+                shortcut.Text.Should().Be(AppPlatform.IsWindows ? source : PlatformKeyGestureConverter.ToPlatformString(gesture));
+                NativeToolStripDropDownLayout.Group.GetShortcut(item).Should().Be(AppPlatform.IsWindows ? source : gesture.ToString());
+            }
         }
         finally
         {

@@ -555,8 +555,9 @@ internal static class AvaloniaThemeResources
         // MenuStrip and ContextMenuStrip default to Professional, even when a
         // neighbouring toolbar uses System. Their paint uses native system colors,
         // not configurable CSS Highlight; the item foreground still honors CSS.
-        SetBrush(resources, "GitExtensionsNativeMenuSelectedBackgroundBrush", BlendNativeColors(nativeWindow, nativeHighlight, 30));
-        SetBrush(resources, "GitExtensionsNativeMenuSelectedBorderBrush", nativeHighlight);
+        DrawingColor menuHighlight = isDark ? nativeHighlight : ResolveNativeSystemColor(false, KnownColor.MenuHighlight);
+        SetBrush(resources, "GitExtensionsNativeMenuSelectedBackgroundBrush", BlendNativeColors(nativeWindow, menuHighlight, 30));
+        SetBrush(resources, "GitExtensionsNativeMenuSelectedBorderBrush", menuHighlight);
         resources["GitExtensionsNativeMenuOpenBackgroundBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBrush"];
         resources["GitExtensionsNativeMenuOpenBorderBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBorderBrush"];
         SetBrush(resources, "GitExtensionsRevisionAlternatingRowBrush", alternatingRow);

@@ -16,6 +16,7 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
     : DefaultMenuInteractionHandler(isContextMenu), IMenuInteractionHandler
 {
     private MenuBase? _menu;
+    private IDisposable? _disabledSelection;
     private KeyModifiers _modifiers;
     private string? _handledText;
     private TopLevel? _titleInputRoot;
@@ -29,6 +30,12 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         menu.AddHandler(InputElement.KeyDownEvent, PreviewKeyDown, RoutingStrategies.Tunnel);
         menu.AddHandler(InputElement.KeyUpEvent, PreviewKeyUp, RoutingStrategies.Tunnel);
         menu.AddHandler(InputElement.TextInputEvent, PreviewTextInput, RoutingStrategies.Tunnel);
+        menu.AddHandler(MenuItem.SubmenuOpenedEvent, OnSubmenuOpened);
+        if (menu is ContextMenu or MenuFlyoutPresenter)
+        {
+            _disabledSelection = WinFormsToolStripMenuSizer.TrackDisabledRows(menu, menu);
+        }
+
         if (menu is Menu && TopLevel.GetTopLevel(menu) is { } root)
         {
             _titleInputRoot = root;
@@ -46,6 +53,9 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         menu.RemoveHandler(InputElement.KeyDownEvent, PreviewKeyDown);
         menu.RemoveHandler(InputElement.KeyUpEvent, PreviewKeyUp);
         menu.RemoveHandler(InputElement.TextInputEvent, PreviewTextInput);
+        menu.RemoveHandler(MenuItem.SubmenuOpenedEvent, OnSubmenuOpened);
+        _disabledSelection?.Dispose();
+        _disabledSelection = null;
         if (_titleInputRoot is { } root)
         {
             root.RemoveHandler(InputElement.PointerReleasedEvent, PreviewTitleReleased);
@@ -60,6 +70,16 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
         _menu = null;
         _modifiers = KeyModifiers.None;
         _handledText = null;
+    }
+
+    private static void OnSubmenuOpened(object? sender, RoutedEventArgs e)
+    {
+        // A submenu's rows render in its popup, outside the menu title's hit-test area.
+        if (e.Source is MenuItem { IsSubMenuOpen: true } owner
+            && owner.GetVisualDescendants().OfType<Popup>().FirstOrDefault(popup => ReferenceEquals(popup.TemplatedParent, owner))?.Child is { } surface)
+        {
+            _ = WinFormsToolStripMenuSizer.TrackDisabledRows(owner, surface);
+        }
     }
 
     private void PreviewTitlePressed(object? sender, PointerPressedEventArgs e)

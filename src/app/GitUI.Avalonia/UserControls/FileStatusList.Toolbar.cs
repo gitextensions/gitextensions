@@ -321,7 +321,7 @@ partial class FileStatusList
                     IsChecked = AppSettings.GetBool(settingsKey, defaultValue: true),
                     IsEnabled = !ReferenceEquals(toolbarItem, btnSettings),
                     Header = GetToolbarItemText(itemIndex, toolbarItem),
-                    Icon = GetToolbarItemIcon(toolbarItem),
+                    Icon = NativeMenuImage.GetToolbarItemIcon(toolbarItem),
                 };
                 menuItem.Click += (_, _) =>
                 {
@@ -342,18 +342,6 @@ partial class FileStatusList
         }
 
         return;
-
-        object? GetToolbarItemIcon(Control toolbarItem)
-        {
-            Avalonia.Media.IImage? image = toolbarItem switch
-            {
-                IconSplitButton button => button.Icon,
-                IconDropDownButton button => button.Icon,
-                Button { Content: Avalonia.Controls.Image content } => content.Source,
-                _ => null,
-            };
-            return image is null ? null : new Avalonia.Controls.Image { Source = image };
-        }
 
         string GetToolbarItemText(int itemIndex, Control toolbarItem)
         {

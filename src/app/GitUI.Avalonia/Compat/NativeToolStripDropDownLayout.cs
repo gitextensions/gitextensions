@@ -275,12 +275,8 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
                 textWidth = Math.Max(textWidth, (int)Math.Ceiling(caption.Width + tabWidth + shortcut.Width));
                 textHeight = Math.Max(textHeight, (int)Math.Ceiling(Math.Max(caption.Height, shortcut.Height)));
 
-                // GDI's text rectangle can be shorter than the line Avalonia actually draws.
-                TextBlock label = CreateFontMetrics(item);
-                label.Text = item.Header as string;
-                label.Measure(Size.Infinity);
-                textHeight = Math.Max(textHeight, (int)Math.Ceiling(label.DesiredSize.Height));
-                _itemTextPadding.Add(item, WinFormsTextMeasurer.GetTextRendererPadding(label));
+                textHeight = Math.Max(textHeight, MeasureCaptionHeight(item));
+                _itemTextPadding.Add(item, WinFormsTextMeasurer.GetTextRendererPadding(item));
                 _shortcutHeights.Add(item, (int)Math.Ceiling(shortcut.Height));
             }
 
@@ -293,11 +289,9 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
 
             // The source has a 16px default check/image, image padding 2, text padding
             // (8,1,9,1), a 10px arrow with 8 trailing pixels, and a 25px image gutter.
-            int height = Math.Max(textHeight + 2, 16 + 4);
-            int textRectangleHeight = height - 2;
-            height += height % 2;
             ItemWidth = 25 + 8 + textWidth + 9 + 10 + 8;
-            ItemHeight = height + 2;
+            ItemHeight = GetItemHeight(textHeight, out int textRectangleHeight);
+            int height = ItemHeight - 2;
             int textX = 25 + 8;
             if (RightToLeft)
             {
@@ -343,8 +337,27 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
             return new Thickness(padding.Left, Math.Max(0, ((int)TextRectangle.Height - _shortcutHeights[item]) / 2), padding.Right, 0);
         }
 
+        internal static int MeasureCaptionHeight(MenuItem item)
+        {
+            // GDI's text rectangle can be shorter than the lines Avalonia actually draws.
+            TextBlock label = CreateFontMetrics(item);
+            label.Text = item.Header as string;
+            label.Measure(Size.Infinity);
+            return (int)Math.Ceiling(label.DesiredSize.Height);
+        }
+
+        internal static int GetItemHeight(int textHeight, out int textRectangleHeight)
+        {
+            int height = Math.Max(textHeight + 2, 16 + 4);
+            textRectangleHeight = height - 2;
+            return height + (height % 2) + 2;
+        }
+
         internal static string GetShortcut(MenuItem item)
-            => WinFormsToolStripMenuSizer.GetShortcutDisplayString(item) ?? item.InputGesture?.ToString() ?? string.Empty;
+            => WinFormsToolStripMenuSizer.GetShortcutDisplayString(item)
+                ?? ToolStripKeyGestureConverter.GetWindowsShortcut(item.InputGesture)
+                ?? item.InputGesture?.ToString()
+                ?? string.Empty;
 
         private static TextBlock CreateFontMetrics(TemplatedControl owner)
             => new()

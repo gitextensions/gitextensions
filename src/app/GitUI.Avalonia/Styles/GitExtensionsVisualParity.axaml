@@ -104,7 +104,7 @@
       <compat:NativeTextBoxContextFlyout x:Key="GitExtensionsTextBoxContextFlyout" />
       <!-- Toggle focus extends into the native caption clearance without changing layout. -->
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsToggleFocusAdorner" Inset="0.5" IsClipEnabled="False" />
-      <converters:PlatformKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
+      <compat:ToolStripKeyGestureConverter x:Key="GitExtensionsMenuKeyGestureConverter" />
 
       <SolidColorBrush x:Key="GitExtensionsTaskHeadingBrush" Color="#003399" />
       <!-- TaskDialog uses a command button and immediately reveals its details in the same window. -->
@@ -601,8 +601,8 @@
           <SolidColorBrush x:Key="GitExtensionsMenuBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBackgroundBrush" Color="#FDFDFD" />
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBorderBrush" Color="#808080" />
-          <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBackgroundBrush" Color="#B3D7F2" />
-          <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBackgroundBrush" Color="#B3D7F3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBorderBrush" Color="#0078D7" />
           <LinearGradientBrush x:Key="GitExtensionsNativeMenuOpenBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
             <GradientStop Color="#FCFCFC" Offset="0" />
             <GradientStop Color="#F8F8F8" Offset="1" />
@@ -3696,13 +3696,16 @@
          separate leading/top layout inset. -->
     <Setter Property="Margin" Value="-1,1,0,1" />
   </Style>
-  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
+  <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin) /template/ ContentControl#PART_ToggleIconPresenter,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
                    FlyoutPresenter.gitextensions-toolstrip-flyout MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
                    MenuItem.gitextensions-filter-menu /template/ ContentControl#PART_ToggleIconPresenter">
     <!-- The default ToolStripDropDownMenu uses its image margin for checks as well as icons. -->
     <Setter Property="Grid.Column" Value="1" />
   </Style>
-  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
+  <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin) /template/ ContentControl#PART_IconPresenter,
+                   Menu MenuItem:not(.gitextensions-separate-check-margin) /template/ ContentControl#PART_ToggleIconPresenter,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
                    ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_IconPresenter,
                    FlyoutPresenter.gitextensions-toolstrip-flyout MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
                    FlyoutPresenter.gitextensions-toolstrip-flyout MenuItem /template/ ContentControl#PART_IconPresenter,
@@ -3714,12 +3717,15 @@
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="RenderTransform" Value="{x:Null}" />
   </Style>
-  <Style Selector="FlyoutPresenter.gitextensions-toolstrip-flyout MenuItem /template/ Border#PART_NativeImageMargin,
+  <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin) /template/ Border#PART_NativeImageMargin,
+                   FlyoutPresenter.gitextensions-toolstrip-flyout MenuItem /template/ Border#PART_NativeImageMargin,
                    MenuItem.gitextensions-filter-menu /template/ Border#PART_NativeImageMargin">
     <!-- The source reserves the image margin even when none of the items has a check or icon. -->
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:toggle:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
+  <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin):checked:toggle:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
+                   Menu MenuItem:not(.gitextensions-separate-check-margin):checked:radio:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:toggle:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
                    ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:radio:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
                    FlyoutPresenter.gitextensions-toolstrip-flyout[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false] MenuItem:checked:toggle:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
                    FlyoutPresenter.gitextensions-toolstrip-flyout[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false] MenuItem:checked:radio:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground,
@@ -3728,7 +3734,8 @@
     <!-- ProfessionalRenderer draws the check background in the image margin. -->
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
+  <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin):checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
                    MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter">
     <!-- The Professional renderer draws the checked item's own image over the check background. -->
     <Setter Property="IsVisible" Value="False" />

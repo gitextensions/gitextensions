@@ -31,7 +31,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
     /// <summary>
     /// The context menu that be shown to allow toggle visibility of toolbars in <see cref="FormBrowse"/>.
     /// </summary>
-    private readonly ContextMenuStrip _toolStripContextMenu = new();
+    private readonly ContextMenuStrip _toolStripContextMenu = new() { Classes = { "gitextensions-toolstrip-context-menu" } };
     private List<MenuCommand>? _navigateMenuCommands;
     private List<MenuCommand>? _viewMenuCommands;
 
@@ -148,7 +148,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
 
         static MenuItem CreateItem(Control toolStrip, string text)
         {
-            MenuItem toolStripItem = new()
+            SourceControls.ToolStripMenuItem toolStripItem = new()
             {
                 Header = text,
                 IsChecked = toolStrip.IsVisible,
@@ -226,6 +226,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
                 Header = text,
                 IsChecked = visible,
                 Tag = toolbarItem,
+                Icon = NativeMenuImage.GetToolbarItemIcon(toolbarItem),
                 ToggleType = MenuItemToggleType.CheckBox,
                 StaysOpenOnClick = true,
             };
@@ -438,7 +439,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
             IsVisible = false,
         };
 
-        _toolbarsMenuItem ??= new MenuItem
+        _toolbarsMenuItem ??= new SourceControls.ToolStripMenuItem
         {
             Name = "toolbarsMenuItem",
             Header = "_Toolbars",
