@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 namespace GitUI.Compat;
@@ -14,11 +15,48 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
     static NativeComboBoxInteraction()
     {
         InputElement.PointerPressedEvent.AddClassHandler<ComboBox>(OnPointerPressed, RoutingStrategies.Tunnel);
+        InputElement.IsPointerOverProperty.Changed.AddClassHandler<ComboBoxItem>(OnItemPointerOverChanged);
+        ItemsControl.ItemsSourceProperty.Changed.AddClassHandler<ComboBox>(OnItemsSourceChanged);
+        ComboBox.IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>((comboBox, _) =>
+        {
+            // Closing a native popup can detach the hovered item before it receives PointerExited.
+            if (!comboBox.IsDropDownOpen)
+            {
+                comboBox.Classes.Remove("gitextensions-combo-row-hover");
+            }
+        });
     }
 
     public static bool GetOpenOnPress(ComboBox comboBox) => comboBox.GetValue(OpenOnPressProperty);
 
     public static void SetOpenOnPress(ComboBox comboBox, bool value) => comboBox.SetValue(OpenOnPressProperty, value);
+
+    private static void OnItemPointerOverChanged(ComboBoxItem item, AvaloniaPropertyChangedEventArgs change)
+    {
+        // Avalonia keeps the committed selection while the native list highlights only the hovered row.
+        if (ItemsControl.ItemsControlFromItemContainer(item) is ComboBox comboBox && GetOpenOnPress(comboBox))
+        {
+            comboBox.Classes.Set("gitextensions-combo-row-hover", item.IsPointerOver);
+        }
+    }
+
+    private static void OnItemsSourceChanged(ComboBox comboBox, AvaloniaPropertyChangedEventArgs change)
+    {
+        if (!comboBox.IsEditable || !comboBox.IsDropDownOpen || !GetOpenOnPress(comboBox))
+        {
+            return;
+        }
+
+        // Replacing an open list clears Avalonia's edit selection. The owner restores the text after assigning the items.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (comboBox.IsDropDownOpen && comboBox.Text is { Length: > 0 } text && comboBox.Items.Contains(text))
+            {
+                comboBox.GetVisualDescendants().OfType<TextBox>()
+                    .FirstOrDefault(editor => editor is { Name: "PART_EditableTextBox", IsFocused: true })?.SelectAll();
+            }
+        });
+    }
 
     private static void OnPointerPressed(ComboBox comboBox, PointerPressedEventArgs args)
     {
@@ -30,9 +68,16 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
             return;
         }
 
-        // The native edit remains available for caret placement and text selection.
-        if (comboBox.IsEditable && source.FindAncestorOfType<TextBox>(includeSelf: true) is { Name: "PART_EditableTextBox" })
+        // The native edit selects its value on entry, then accepts caret placement and text selection.
+        if (comboBox.IsEditable && source.FindAncestorOfType<TextBox>(includeSelf: true) is { Name: "PART_EditableTextBox" } editor)
         {
+            if (!editor.IsFocused && editor.Focus(NavigationMethod.Pointer, args.KeyModifiers))
+            {
+                editor.SelectAll();
+                args.Pointer.Capture(comboBox);
+                args.Handled = true;
+            }
+
             return;
         }
 

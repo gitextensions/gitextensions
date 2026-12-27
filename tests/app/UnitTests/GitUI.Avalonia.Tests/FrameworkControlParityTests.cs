@@ -602,7 +602,7 @@ public sealed class FrameworkControlParityTests
             Dispatcher.UIThread.RunJobs();
             Find<Border>(embedded, "PART_BorderElement").Child.Should().BeNull();
             GetColor(Find<Border>(combo, "Background").BorderBrush).Should().Be(
-                GetResourceColor(dark ? "GitExtensionsNativeEditBorderBrush" : "GitExtensionsHighlightBackgroundBrush", theme));
+                Color.Parse(dark ? "#FFFFFF" : "#0078D4"));
             chrome.Child.Should().BeNull();
             GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
             borderless.Focus().Should().BeTrue();
@@ -1050,7 +1050,8 @@ public sealed class FrameworkControlParityTests
                 window.MouseUp(body, Avalonia.Input.MouseButton.Left);
                 combo.IsDropDownOpen.Should().BeFalse();
                 Find<TextBox>(combo, "PART_EditableTextBox").IsFocused.Should().BeTrue();
-                GetColor(Find<Border>(combo, "Background").Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+                GetColor(Find<Border>(combo, "Background").Background).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBackgroundBrush", theme));
+                GetColor(Find<Border>(combo, "EditInset").Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
             }
 
             Point trigger = editable ? combo.TranslatePoint(new Point(combo.Bounds.Width - 7, 10), window)!.Value : body;
@@ -1062,6 +1063,75 @@ public sealed class FrameworkControlParityTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_combo_box_should_select_on_entry_then_allow_caret_placement_and_drag()
+    {
+        const string value = "origin/long-branch";
+        ComboBox combo = new() { Width = 220, IsEditable = true, ItemsSource = new[] { value }, SelectedIndex = 0 };
+        Button other = new() { Content = "Other" };
+        Window host = Show(ThemeVariant.Light, new StackPanel { Children = { combo, other } });
+        try
+        {
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            Point start = combo.TranslatePoint(new Point(13, 11), host)!.Value;
+            Point end = start + new Vector(36, 0);
+            other.Focus().Should().BeTrue();
+            host.MouseDown(start, Avalonia.Input.MouseButton.Left);
+            editor.SelectedText.Should().Be(value);
+            host.MouseMove(end, Avalonia.Input.RawInputModifiers.LeftMouseButton);
+            host.MouseUp(end, Avalonia.Input.MouseButton.Left);
+            editor.IsFocused.Should().BeTrue();
+            editor.SelectedText.Should().Be(value);
+            combo.IsDropDownOpen.Should().BeFalse();
+
+            host.MouseDown(end, Avalonia.Input.MouseButton.Left);
+            host.MouseUp(end, Avalonia.Input.MouseButton.Left);
+            editor.SelectedText.Should().BeNullOrEmpty();
+            editor.CaretIndex.Should().BeInRange(1, value.Length - 1);
+            host.MouseDown(start, Avalonia.Input.MouseButton.Left);
+            host.MouseMove(end, Avalonia.Input.RawInputModifiers.LeftMouseButton);
+            host.MouseUp(end, Avalonia.Input.MouseButton.Left);
+            editor.SelectedText.Should().NotBeNullOrEmpty().And.NotBe(value);
+
+            other.Focus().Should().BeTrue();
+            host.MouseDown(start, Avalonia.Input.MouseButton.Left);
+            host.MouseUp(start, Avalonia.Input.MouseButton.Left);
+            editor.SelectedText.Should().Be(value);
+            combo.Text.Should().Be(value);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_combo_box_should_keep_the_edit_selection_when_populating_the_open_list()
+    {
+        const string value = "(default: remote HEAD)";
+        ComboBox combo = new() { Width = 220, IsEditable = true, ItemsSource = new[] { value }, SelectedIndex = 0 };
+        Window host = Show(ThemeVariant.Light, combo);
+        try
+        {
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            editor.Focus().Should().BeTrue();
+            editor.SelectAll();
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            editor.SelectedText.Should().Be(value);
+
+            combo.ItemsSource = new[] { value, "main", "release" };
+            combo.Text = value;
+            Dispatcher.UIThread.RunJobs();
+            combo.IsDropDownOpen.Should().BeTrue();
+            editor.SelectedText.Should().Be(value);
+        }
+        finally
+        {
+            host.Close();
         }
     }
 
@@ -1123,7 +1193,8 @@ public sealed class FrameworkControlParityTests
             GetColor(popupBorder.Background).Should().Be(
                 GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
             GetColor(popupBorder.BorderBrush).Should().Be(
-                GetResourceColor("GitExtensionsWindowTextBrush", theme));
+                GetResourceColor("GitExtensionsNativeListBoxSelectionBackgroundBrush", theme));
+            GetColor(popupBorder.BorderBrush).Should().Be(Color.Parse("#0078D7"));
             GetColor(selected.Background).Should().Be(
                 GetResourceColor("GitExtensionsNativeListBoxSelectionBackgroundBrush", theme));
             GetColor(selected.Foreground).Should().Be(
@@ -1136,6 +1207,113 @@ public sealed class FrameworkControlParityTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_combo_box_should_paint_the_list_button_or_edit_and_arrow([Values] bool dark, [Values] bool editable)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox combo = new() { Width = 200, IsEditable = editable, ItemsSource = new[] { "first", "second" }, SelectedIndex = 0 };
+        Button other = new() { Content = "Other" };
+        Window host = Show(theme, new StackPanel { Children = { combo, other } });
+        try
+        {
+            other.Focus().Should().BeTrue();
+            Border frame = Find<Border>(combo, "Background");
+            Border arrow = Find<Border>(combo, "DropDownOverlay");
+            Color outer = Color.Parse(editable ? dark ? "#383838" : "#FFFFFF" : dark ? "#333333" : "#FDFDFD");
+            Color hover = Color.Parse(dark ? "#454545" : "#E5F1FB");
+            Color open = Color.Parse(dark ? "#666666" : "#CCE4F7");
+            GetColor(frame.Background).Should().Be(outer);
+            GetColor(frame.BorderBrush).Should().Be(Color.Parse(dark ? "#9B9B9B" : editable ? "#8D8D8D" : "#D2D2D2"));
+
+            Move(20);
+            GetColor(frame.Background).Should().Be(editable ? outer : hover);
+            GetColor(frame.BorderBrush).Should().Be(editable ? Color.Parse(dark ? "#C8C8C8" : "#8D8D8D") : Color.Parse(dark ? "#9B9B9B" : "#0078D4"));
+            if (editable)
+            {
+                GetColor(arrow.Background).A.Should().Be(0);
+                Find<TextBox>(combo, "PART_EditableTextBox").Focus().Should().BeTrue();
+                Move(combo.Bounds.Width - 6);
+                arrow.IsPointerOver.Should().BeTrue();
+                GetColor(arrow.Background).Should().Be(hover);
+                GetColor(frame.BorderBrush).Should().Be(Color.Parse(dark ? "#FFFFFF" : "#0078D4"));
+            }
+
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(frame.Background).Should().Be(editable ? outer : open);
+            GetColor(editable ? arrow.Background : frame.Background).Should().Be(open);
+            GetColor(frame.BorderBrush).Should().Be(editable ? Color.Parse(dark ? "#FFFFFF" : "#0078D4") : Color.Parse(dark ? "#9B9B9B" : "#005FB7"));
+            combo.IsDropDownOpen = false;
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        void Move(double x)
+        {
+            host.MouseMove(combo.TranslatePoint(new Point(x, combo.Bounds.Height / 2), host)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            combo.IsPointerOver.Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_combo_box_should_move_the_popup_highlight_without_committing_the_hovered_row([Values] bool dark, [Values] bool editable)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox combo = new()
+        {
+            Width = 200,
+            IsEditable = editable,
+            ItemsSource = new[] { "first", "second", "third" },
+            SelectedIndex = 0,
+        };
+        Window window = Show(theme, combo);
+        try
+        {
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            CheckHighlight(0);
+            foreach (int index in new[] { 1, 2, 0, 2 })
+            {
+                ComboBoxItem row = (ComboBoxItem)combo.ContainerFromIndex(index)!;
+                TopLevel root = TopLevel.GetTopLevel(row)!;
+                root.MouseMove(row.TranslatePoint(new Point(row.Bounds.Width / 2, row.Bounds.Height / 2), root)!.Value);
+                Dispatcher.UIThread.RunJobs();
+                row.IsPointerOver.Should().BeTrue();
+                CheckHighlight(index);
+            }
+
+            combo.IsDropDownOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            window.MouseMove(new Point(8, 8));
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            CheckHighlight(0);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void CheckHighlight(int highlighted)
+        {
+            combo.SelectedIndex.Should().Be(0);
+            for (int index = 0; index < combo.ItemCount; index++)
+            {
+                ComboBoxItem row = (ComboBoxItem)combo.ContainerFromIndex(index)!;
+                ContentPresenter presenter = Find<ContentPresenter>(row, "PART_ContentPresenter");
+                Color fill = GetResourceColor(index == highlighted ? "GitExtensionsNativeListBoxSelectionBackgroundBrush" : "GitExtensionsWindowBackgroundBrush", theme);
+                Color text = GetResourceColor(index == highlighted ? "GitExtensionsNativeListBoxSelectionForegroundBrush" : "GitExtensionsWindowTextBrush", theme);
+                GetColor(row.Background).Should().Be(fill, "row {0} is selected={1} and hovered={2} when highlighting {3}", index, row.IsSelected, row.IsPointerOver, highlighted);
+                GetColor(row.Foreground).Should().Be(text);
+                GetColor(presenter.Background).Should().Be(fill);
+                GetColor(presenter.Foreground).Should().Be(text);
+            }
         }
     }
 

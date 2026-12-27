@@ -10,6 +10,7 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using GitExtensions.Platform.Desktop;
@@ -19,9 +20,12 @@ using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.CommandsDialogs.CommitDialog;
+using GitUI.CommandsDialogs.WorktreeDialog;
 using GitUI.Compat;
 using GitUI.Theming;
+using GitUI.UserControls.RevisionGrid;
 using ResourceManager;
+using SkiaSharp;
 using ColorHelper = GitExtUtils.GitUI.Theming.ColorHelper;
 using DrawingColor = System.Drawing.Color;
 
@@ -248,6 +252,69 @@ public sealed class WindowAndDialogBaseTests
                 _ => null,
             };
             return (brush as ISolidColorBrush)?.Color;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(nameof(FormCreateBranch))]
+    [TestCase(nameof(FormManageWorktree))]
+    [TestCase(nameof(FormCreateWorktree))]
+    [TestCase(nameof(FormRevisionFilter))]
+    [TestCase(nameof(FormUpdates))]
+    public void GitExtensionsDialog_should_paint_one_full_width_divider_at_the_footer_boundary(string name)
+    {
+        using JoinableTaskContextTestScope context = new();
+        using GitExtensionsDialog dialog = name switch
+        {
+            nameof(FormCreateBranch) => new FormCreateBranch(),
+            nameof(FormManageWorktree) => new FormManageWorktree(),
+            nameof(FormCreateWorktree) => new FormCreateWorktree(),
+            nameof(FormRevisionFilter) => new FormRevisionFilter(),
+            _ => new FormUpdates(),
+        };
+        if (dialog is FormUpdates)
+        {
+            dialog.FindControl<Button>("btnUpdateNow")!.IsVisible = true;
+        }
+
+        Control main = dialog.FindControl<Control>("MainPanel")!;
+        Control footer = dialog.FindControl<Control>("ControlsPanel")!;
+        dialog.Resources["GitExtensionsDialogFooterDividerBrush"] = Avalonia.Media.Brushes.Magenta;
+        dialog.Show();
+        CheckDivider();
+
+        if (dialog is FormManageWorktree)
+        {
+            double originalTop = main.Bounds.Bottom;
+            dialog.Width += 100;
+            dialog.Height += 60;
+            CheckDivider();
+            main.Bounds.Bottom.Should().BeGreaterThan(originalTop);
+
+            double resizedTop = main.Bounds.Bottom;
+            footer.MinHeight = footer.Bounds.Height + 12;
+            CheckDivider();
+            main.Bounds.Bottom.Should().BeLessThan(resizedTop);
+        }
+
+        void CheckDivider()
+        {
+            Dispatcher.UIThread.RunJobs();
+            dialog.UpdateLayout();
+            using WriteableBitmap frame = dialog.CaptureRenderedFrame()
+                ?? throw new AssertionException("The dialog did not render.");
+            using MemoryStream stream = new();
+            frame.Save(stream, PngBitmapEncoderOptions.Default);
+            stream.Position = 0;
+            using SKBitmap pixels = SKBitmap.Decode(stream)
+                ?? throw new AssertionException("The dialog frame could not be decoded.");
+
+            int y = (int)Math.Round(main.Bounds.Bottom, MidpointRounding.AwayFromZero);
+            pixels.GetPixel(0, y).Should().Be(SKColors.Magenta, "the main panel ends at {0} and the footer starts at {1}", main.Bounds.Bottom, footer.Bounds.Top);
+            Enumerable.Range(0, pixels.Width).Select(x => pixels.GetPixel(x, y)).Should().OnlyContain(
+                color => color == SKColors.Magenta, "the divider spans the entire footer above the button margins");
+            pixels.Pixels.Count(color => color == SKColors.Magenta).Should().Be(
+                pixels.Width, "neither an existing frame nor a resized button panel should get a second line");
         }
     }
 

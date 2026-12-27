@@ -8984,11 +8984,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "The native pair covers the filter face, the editable combo boxes and hover on all three filter entries and twelve visible branch entries. The branch popup fits the long ref. Full layout review remains open."
         },
         "themingAndColor": {
           "status": "partial",
@@ -9006,11 +9009,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised."
+          "note": "The native pair covers popup highlights and editable-field focus. Selecting Blobless with recursive initialization enables the submodule option. The full state matrix remains open."
         },
         "platform": {
           "status": "partial",
@@ -29194,11 +29200,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "The native pair covers the footer boundary and selected and unselected grid rows, including hover across every visible column. WinForms grows three image buttons more at 150%. Full layout review remains open."
         },
         "themingAndColor": {
           "status": "partial",
@@ -29216,11 +29225,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised."
+          "note": "The two-row fixture covers hover, selection, filtering, empty results, disabled actions and a cancelled Create press. The full state matrix remains open."
         },
         "platform": {
           "status": "partial",
@@ -72253,11 +72265,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "The native pair covers the session filter and all four visible terminal rows, including the button and popup borders. Full layout review remains open."
         },
         "themingAndColor": {
           "status": "partial",
@@ -72275,11 +72290,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
-            "eng/avalonia/parity-evidence/run-20270105/report.md"
+            "eng/avalonia/parity-evidence/run-20270105/report.md",
+            "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised."
+          "note": "The settings sample covers all seven checks, terminal selection and hover, edit focus and the history spinner. The full state matrix remains open."
         },
         "platform": {
           "status": "verified",

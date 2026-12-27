@@ -464,12 +464,21 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeComboTextBrush", ResolveNativeSystemColor(false, KnownColor.WindowText));
         SetBrush(resources, "GitExtensionsNativeComboFocusBorderBrush", isDark ? windowText : highlight);
         SetBrush(resources, "GitExtensionsNativeComboIdleBorderBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDarkDark) : controlDark);
+        DrawingColor comboEditBorder = isDark ? nativeButtonBorder : DrawingColor.FromArgb(141, 141, 141);
+        SetBrush(resources, "GitExtensionsNativeComboEditBackgroundBrush", isDark ? DrawingColor.FromArgb(56, 56, 56) : window);
+        SetBrush(resources, "GitExtensionsNativeComboEditBorderBrush", comboEditBorder);
+        SetBrush(resources, "GitExtensionsNativeComboEditHoverBorderBrush", isDark ? DrawingColor.FromArgb(200, 200, 200) : comboEditBorder);
+        SetBrush(resources, "GitExtensionsNativeComboEditFocusBorderBrush", isDark ? DrawingColor.White : ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsNativeComboListBorderBrush", isDark ? nativeButtonBorder : DrawingColor.FromArgb(210, 210, 210));
+        SetBrush(resources, "GitExtensionsNativeComboHoverBackgroundBrush", isDark ? DrawingColor.FromArgb(69, 69, 69) : DrawingColor.FromArgb(229, 241, 251));
+        SetBrush(resources, "GitExtensionsNativeComboHoverBorderBrush", isDark ? nativeButtonBorder : ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsNativeComboOpenBorderBrush", isDark ? nativeButtonBorder : DrawingColor.FromArgb(0, 95, 183));
         SetBrush(resources, "GitExtensionsNativeEditFocusUnderlineBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsNativeEditSelectionForegroundBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
         SetBrush(resources, "GitExtensionsNativeEditFocusBorderBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.WindowText : KnownColor.ControlLight));
         SetBrush(resources, "GitExtensionsNativeSelectionBackgroundBrush", highlight);
         SetBrush(resources, "GitExtensionsNativeSelectionForegroundBrush", highlightText);
-        SetBrush(resources, "GitExtensionsNativeListBoxSelectionBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsNativeListBoxSelectionBackgroundBrush", DrawingColor.FromArgb(0, 120, 215));
         SetBrush(resources, "GitExtensionsNativeListBoxSelectionForegroundBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
 
         // Native Explorer's image-based TREEVIEW selection is separate from CSS Highlight.

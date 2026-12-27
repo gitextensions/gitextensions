@@ -509,6 +509,15 @@ public sealed class WorktreeDialogTests
             row.Children.OfType<Border>().Should().HaveCount(3).And.OnlyContain(line => line.Background == rule);
             row.Children.OfType<TextBlock>().Should().HaveCount(4).And.OnlyContain(cell =>
                 cell.Margin == new Thickness(3, 0) && cell.TextDecorations == decorations);
+
+            string key = index == 0 ? "GitExtensionsDataGridViewSelectionBackgroundBrush" : "GitExtensionsWindowBackgroundBrush";
+            item.TryFindResource(key, item.ActualThemeVariant, out object? background).Should().BeTrue();
+            presenter.Background.Should().BeSameAs(background);
+            form.MouseMove(item.TranslatePoint(new Point(16, item.Bounds.Height / 2), form)!.Value, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            item.IsPointerOver.Should().BeTrue();
+            accessor.Worktrees.SelectedIndex.Should().Be(0);
+            presenter.Background.Should().BeSameAs(background);
         }
     }
 

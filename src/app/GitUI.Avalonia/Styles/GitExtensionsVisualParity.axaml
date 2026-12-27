@@ -17,7 +17,7 @@
       <!-- Raw ToolStripRenderer system text colors do not consume custom CSS's
            configurable HighlightText/GrayText/ControlDark resources. -->
       <SolidColorBrush x:Key="GitExtensionsWorkingDirectorySelectedForegroundBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionBackgroundBrush" Color="#0078D4" />
+      <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionBackgroundBrush" Color="#0078D7" />
       <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionForegroundBrush" Color="#FFFFFF" />
       <FontStyle x:Key="GitExtensionsUiFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsUiFontWeight">Normal</FontWeight>
@@ -197,6 +197,12 @@
                                 Content="{TemplateBinding SelectionBoxItem}"
                                 ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                 IsVisible="{TemplateBinding IsEditable, Converter={x:Static BoolConverters.Not}}" />
+                <Border x:Name="EditInset"
+                        Grid.Column="0"
+                        Margin="2"
+                        Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
+                        IsHitTestVisible="False"
+                        IsVisible="False" />
                 <TextBox x:Name="PART_EditableTextBox"
                          Grid.Column="0"
                          Padding="{TemplateBinding Padding}"
@@ -247,7 +253,7 @@
                           Padding="0"
                           HorizontalAlignment="Stretch"
                           Background="{DynamicResource GitExtensionsWindowBackgroundBrush}"
-                          BorderBrush="{DynamicResource GitExtensionsWindowTextBrush}"
+                          BorderBrush="{DynamicResource GitExtensionsNativeListBoxSelectionBackgroundBrush}"
                           BorderThickness="{DynamicResource ComboBoxDropdownBorderThickness}"
                           CornerRadius="0">
                     <ScrollViewer HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
@@ -466,6 +472,14 @@
           <SolidColorBrush x:Key="GitExtensionsNativeEditBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboFocusBorderBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboIdleBorderBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditBorderBrush" Color="#8D8D8D" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditHoverBorderBrush" Color="#8D8D8D" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditFocusBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboListBorderBrush" Color="#D2D2D2" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboHoverBackgroundBrush" Color="#E5F1FB" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboHoverBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboOpenBorderBrush" Color="#005FB7" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
                            Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
@@ -743,6 +757,14 @@
           <SolidColorBrush x:Key="GitExtensionsNativeEditBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboFocusBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboIdleBorderBrush" Color="#5A5A5A" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditBackgroundBrush" Color="#383838" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditHoverBorderBrush" Color="#C8C8C8" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboEditFocusBorderBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboListBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboHoverBackgroundBrush" Color="#454545" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboHoverBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboOpenBorderBrush" Color="#9B9B9B" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionBackgroundBrush"
                            Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
@@ -1254,6 +1276,21 @@
     <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
     <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
   </Style>
+  <!-- A native DropDownList paints its whole face as a button while the popup owns the pointer. -->
+  <Style Selector="ComboBox[IsEditable=False]:not(:disabled):not(.gitextensions-system-combo):not(.gitextensions-toolbar-input)">
+    <Style Selector="^ /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboListBorderBrush}" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboHoverBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboHoverBorderBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#Background, ^[IsDropDownOpen=True] /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonPressedBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboOpenBorderBrush}" />
+    </Style>
+  </Style>
   <!-- The system drop-down face excludes the nested text edit. Keep its own theme and input states. -->
   <Style Selector="ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboFaceBrush}" />
@@ -1287,6 +1324,28 @@
   </Style>
   <Style Selector="ComboBox.gitextensions-branch-picker:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
+  </Style>
+  <!-- An editable DropDown has an inset edit and an independently hot arrow button. -->
+  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-toolbar-input):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker):not(.gitextensions-native-editable-list)">
+    <Style Selector="^ /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboEditBorderBrush}" />
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboEditBackgroundBrush}" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboEditHoverBorderBrush}" />
+    </Style>
+    <Style Selector="^:focus-within /template/ Border#Background, ^[IsDropDownOpen=True] /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboEditFocusBorderBrush}" />
+    </Style>
+    <Style Selector="^ /template/ Border#EditInset, ^ /template/ Border#DropDownOverlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^ /template/ Border#DropDownOverlay:pointerover">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboHoverBackgroundBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#DropDownOverlay, ^[IsDropDownOpen=True] /template/ Border#DropDownOverlay">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonPressedBackgroundBrush}" />
+    </Style>
   </Style>
   <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter,
                    Button:pressed /template/ ContentPresenter#PART_ContentPresenter,
@@ -1418,10 +1477,6 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
   </Style>
-  <Style Selector="ComboBoxItem:not(:pointerover):not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
-  </Style>
   <!-- WinForms uses the native list-box selection palette for the popup, even in the dark theme. -->
   <Style Selector="ComboBoxItem:pointerover,
                    ComboBoxItem:selected,
@@ -1434,6 +1489,15 @@
                    ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeListBoxSelectionBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeListBoxSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-combo-row-hover ComboBoxItem:selected:not(:pointerover)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+  <Style Selector="ComboBoxItem:not(:pointerover):not(:selected) /template/ ContentPresenter#PART_ContentPresenter,
+                   ComboBox.gitextensions-combo-row-hover ComboBoxItem:selected:not(:pointerover) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
   <Style Selector="ComboBox /template/ ListBox">
     <Setter Property="Margin" Value="0" />
@@ -2569,6 +2633,10 @@
     <Setter Property="Margin" Value="3,2" />
   </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
+    <!-- DataGridView keeps the cell background when the pointer moves across a row. -->
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
   </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">

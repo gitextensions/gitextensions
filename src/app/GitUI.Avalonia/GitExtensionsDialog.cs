@@ -117,14 +117,43 @@ public class GitExtensionsDialog : GitModuleForm
         SetPanelBackground(this.FindControl<Control>("MainPanel"), "GitExtensionsPanelBackgroundBrush");
 
         // Draw a separator line at the top of the footer panel, similar to what Task Dialog does
+        const string dividerBrush = "GitExtensionsDialogFooterDividerBrush";
+        if (controlsPanel.Parent is Border { BorderThickness: { Left: 0, Top: > 0, Right: 0, Bottom: 0 } } frame)
+        {
+            // A native footer frame already draws the divider outside the inset button stack.
+            frame[!Border.BorderBrushProperty] = new DynamicResourceExtension(dividerBrush);
+            return;
+        }
+
         Border divider = new()
         {
             Height = 1,
+            UseLayoutRounding = true,
             VerticalAlignment = VerticalAlignment.Top,
             IsHitTestVisible = false,
         };
-        divider[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsDialogFooterDividerBrush");
-        AdornerLayer.SetAdorner(controlsPanel, divider);
+        divider[!Border.BackgroundProperty] = new DynamicResourceExtension(dividerBrush);
+        if (controlsPanel.Parent is DockPanel footerDock &&
+            (controlsPanel.Margin != default || controlsPanel.HorizontalAlignment != HorizontalAlignment.Stretch))
+        {
+            // The native dock paints the full footer. Its button panel can be inset or right-aligned.
+            PositionDivider();
+            controlsPanel.PropertyChanged += (_, change) =>
+            {
+                if (change.Property == BoundsProperty || change.Property == MarginProperty)
+                {
+                    PositionDivider();
+                }
+            };
+            AdornerLayer.SetAdorner(footerDock, divider);
+
+            void PositionDivider()
+                => divider.Margin = new Thickness(0, controlsPanel.Bounds.Top - controlsPanel.Margin.Top, 0, 0);
+        }
+        else
+        {
+            AdornerLayer.SetAdorner(controlsPanel, divider);
+        }
     }
 
     private static void SetPanelBackground(Control? control, string resourceKey)
