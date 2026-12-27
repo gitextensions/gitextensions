@@ -112,6 +112,7 @@ public sealed class FormBrowseTests
         ObjectId head = module.GetCurrentCheckout();
         GitUICommands commands = new(_serviceContainer, module);
         AppSettings.RevisionFilterDropdowns = [];
+        AppSettings.ShowGitStatusInBrowseToolbar.Value = true;
         using (FormBrowse browse = await OpenAsync())
         {
             FilterToolBar toolbar = browse.FindControl<FilterToolBar>("ToolStripFilters")!;
@@ -121,33 +122,38 @@ public sealed class FormBrowseTests
             Button primary = advanced.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
             Button arrow = advanced.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "PART_SecondaryButton");
 
-            // Revision loading can finish before the toolbar has its final hit target. Send a single
-            // click to the rendered primary, without pumping layout again between the probe and press.
-            Point point = default;
-            Visual? target = null;
-            await WaitUntilAsync(() =>
-            {
-                using WriteableBitmap? frame = browse.CaptureRenderedFrame();
-                if (!primary.IsEffectivelyEnabled || !primary.IsEffectivelyVisible || primary.Bounds.Width <= 0
-                    || primary.TranslatePoint(new Rect(primary.Bounds.Size).Center, browse) is not Point center)
-                {
-                    return false;
-                }
-
-                browse.MouseMove(center);
-                point = center;
-                target = browse.InputHitTest(point) as Visual;
-                return ReferenceEquals(target, primary) || (target is not null && primary.IsVisualAncestorOf(target));
-            }, () => $"Advanced Filter primary should be under the pointer at {point}, hit {target}");
             menu.Items.OfType<MenuItem>().Single(item => item.Name == "tsmiResetAllFilters").IsEnabled.Should().BeFalse();
             int clicks = 0;
             advanced.Click += (_, _) => clicks++;
             await EditAdvancedAsync(() =>
             {
+                using WriteableBitmap? frame = browse.CaptureRenderedFrame();
+                browse.toolStripButtonCommit.Bounds.Width.Should().Be(browse.toolStripButtonCommit.Width);
+                primary.IsEffectivelyEnabled.Should().BeTrue();
+                primary.IsEffectivelyVisible.Should().BeTrue();
+                Rect bounds = PrimaryBounds();
+                bounds.Width.Should().BeGreaterThan(0);
+                Point point = bounds.Center;
+                browse.MouseMove(point);
+                Visual? target = browse.InputHitTest(point) as Visual;
+                (ReferenceEquals(target, primary) || (target is not null && primary.IsVisualAncestorOf(target)))
+                    .Should().BeTrue($"Advanced Filter primary should be under the pointer at {point}, hit {target}");
+
                 browse.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
-                browse.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+                try
+                {
+                    advanced.ButtonPressed.Should().BeTrue();
+                    PrimaryBounds().Should().Be(bounds, "the filter strip should stay in place through the first press");
+                }
+                finally
+                {
+                    browse.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+                }
+
                 clicks.Should().Be(1, "one primary click should reach Advanced Filter");
                 menu.IsOpen.Should().BeFalse("the empty filter opens the editor directly");
+
+                Rect PrimaryBounds() => new(primary.TranslatePoint(default, browse)!.Value, primary.Bounds.Size);
             }, expected: string.Empty, text: discarded, approve: false);
             status.Text.Should().Be("2 revisions");
             AppSettings.RevisionFilterDropdowns.Should().NotContain(discarded);
@@ -241,8 +247,13 @@ public sealed class FormBrowseTests
         {
             FormBrowse form = new(commands, new BrowseArguments()) { Width = 1650, Height = 880 };
             form.Show();
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+
+            // The status monitor can widen Commit and move the filter strip after the grid has loaded both revisions.
             await WaitUntilAsync(() => form.RevisionGrid.SelectedRevision?.ObjectId == head
-                && form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text == "2 revisions");
+                && form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text == "2 revisions"
+                && form.toolStripButtonCommit.Content is "Commit (0)",
+                () => $"the clean two-commit repository should have loaded its toolbar status, got {form.toolStripButtonCommit.Content}");
             form.UpdateLayout();
             return form;
         }
