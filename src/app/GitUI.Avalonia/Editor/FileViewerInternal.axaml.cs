@@ -503,6 +503,11 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public int GetSelectionPosition() => TextEditor.SelectionStart;
 
+    /// <summary>
+    /// Gets the caret offset, which may be at either end of a selection.
+    /// </summary>
+    public int GetCaretPosition() => TextEditor.CaretOffset;
+
     public int GetSelectionLength() => TextEditor.SelectionLength;
 
     public void EnableScrollBars(bool enable)

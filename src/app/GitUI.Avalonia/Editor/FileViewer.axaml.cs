@@ -268,7 +268,10 @@ public partial class FileViewer : GitModuleControl
 
         stageSelectedLinesToolStripMenuItem.Click += stageSelectedLinesToolStripMenuItem_Click;
         unstageSelectedLinesToolStripMenuItem.Click += unstageSelectedLinesToolStripMenuItem_Click;
+        stageHunkToolStripMenuItem.Click += stageHunkToolStripMenuItem_Click;
+        unstageHunkToolStripMenuItem.Click += unstageHunkToolStripMenuItem_Click;
         resetSelectedLinesToolStripMenuItem.Click += resetSelectedLinesToolStripMenuItem_Click;
+        resetHunkToolStripMenuItem.Click += resetHunkToolStripMenuItem_Click;
         copyToolStripMenuItem.Click += CopyToolStripMenuItemClick;
         copyPatchToolStripMenuItem.Click += CopyPatchToolStripMenuItemClick;
         copyNewVersionToolStripMenuItem.Click += copyNewVersionToolStripMenuItem_Click;
@@ -332,9 +335,6 @@ public partial class FileViewer : GitModuleControl
                 return;
             }
 
-            stageSelectedLinesToolStripMenuItem.IsEnabled = AllowLinePatching;
-            unstageSelectedLinesToolStripMenuItem.IsEnabled = AllowLinePatching;
-            resetSelectedLinesToolStripMenuItem.IsEnabled = AllowLinePatching;
             replaceToolStripMenuItem.IsVisible = !TextEditor.IsReadOnly;
             goToLineToolStripMenuItem.IsEnabled = MaxLineNumber > 0;
         };
@@ -574,7 +574,10 @@ public partial class FileViewer : GitModuleControl
         LoadHotkeys(HotkeySettingsName);
         stageSelectedLinesToolStripMenuItem.InputGesture = GetGesture(Command.StageLines);
         unstageSelectedLinesToolStripMenuItem.InputGesture = GetGesture(Command.UnstageLines);
+        stageHunkToolStripMenuItem.InputGesture = GetGesture(Command.StageHunk);
+        unstageHunkToolStripMenuItem.InputGesture = GetGesture(Command.UnstageHunk);
         resetSelectedLinesToolStripMenuItem.InputGesture = GetGesture(Command.ResetLines);
+        resetHunkToolStripMenuItem.InputGesture = GetGesture(Command.ResetHunk);
         ignoreAllWhitespaceChangesToolStripMenuItem.InputGesture = GetGesture(Command.IgnoreAllWhitespace);
         increaseNumberOfLinesToolStripMenuItem.InputGesture = GetGesture(Command.IncreaseNumberOfVisibleLines);
         decreaseNumberOfLinesToolStripMenuItem.InputGesture = GetGesture(Command.DecreaseNumberOfVisibleLines);
@@ -705,6 +708,11 @@ public partial class FileViewer : GitModuleControl
 
     /// <summary>Gets the selected range length.</summary>
     public int GetSelectionLength() => internalFileViewer.GetSelectionLength();
+
+    /// <summary>
+    ///  Gets the caret offset, which may be at either end of a selection.
+    /// </summary>
+    public int GetCaretPosition() => internalFileViewer.GetCaretPosition();
 
     /// <summary>
     ///  Moves the caret to the given one-based line and scrolls it into view.
@@ -1136,8 +1144,12 @@ public partial class FileViewer : GitModuleControl
         // For the user it looks the same and they expect the same menu item (and hotkey)
         bool isIndex = ViewItemStagedStatus() == StagedStatus.Index;
         stageSelectedLinesToolStripMenuItem.IsVisible = SupportLinePatching && !isIndex;
-        unstageSelectedLinesToolStripMenuItem.IsVisible = SupportLinePatching && isIndex;
+        bool supportLinePatchingWithIndex = SupportLinePatching && isIndex;
+        unstageSelectedLinesToolStripMenuItem.IsVisible = supportLinePatchingWithIndex;
+        stageHunkToolStripMenuItem.IsVisible = SupportLinePatching && !isIndex;
+        unstageHunkToolStripMenuItem.IsVisible = supportLinePatchingWithIndex;
         resetSelectedLinesToolStripMenuItem.IsVisible = SupportLinePatching;
+        resetHunkToolStripMenuItem.IsVisible = SupportLinePatching;
 
         // RangeDiff patch is undefined, could be new/old commit or to parents
         bool canCopyVersions = viewMode.IsNormalDiffView()
@@ -1346,8 +1358,9 @@ public partial class FileViewer : GitModuleControl
         string? fullPath = hasModule ? _fullPathResolver.Resolve(fileName) : null;
         SupportLinePatching =
 
-            // Diffs, currently requires that the file to update exists
-            ((_viewMode.IsNormalDiffView()
+            // Diffs, currently requires that the file to update exists.
+            // Combined diffs (merge commits, "@@@" headers) are display-only and cannot be applied.
+            ((_viewMode.IsNormalDiffView() && _viewMode != ViewMode.CombinedDiff
                     && (text?.Contains("@@", StringComparison.Ordinal) ?? false)
                     && AppSettings.DiffDisplayAppearance != DiffDisplayAppearance.GitWordDiff
                     && File.Exists(fullPath))
@@ -1686,6 +1699,21 @@ public partial class FileViewer : GitModuleControl
         UnstageSelectedLines();
     }
 
+    private void stageHunkToolStripMenuItem_Click(object? sender, EventArgs e)
+    {
+        StageHunk();
+    }
+
+    private void unstageHunkToolStripMenuItem_Click(object? sender, EventArgs e)
+    {
+        UnstageHunk();
+    }
+
+    private void resetHunkToolStripMenuItem_Click(object? sender, EventArgs e)
+    {
+        ResetHunk();
+    }
+
     private void resetSelectedLinesToolStripMenuItem_Click(object? sender, EventArgs e)
     {
         ResetSelectedLines();
@@ -1776,6 +1804,38 @@ public partial class FileViewer : GitModuleControl
         return true;
     }
 
+    private bool StageHunk()
+    {
+        StagedStatus stagedStatus = ViewItemStagedStatus();
+        if (!SupportLinePatching || stagedStatus == StagedStatus.Index)
+        {
+            // Hotkey executed when menu is disabled
+            return false;
+        }
+
+        if (stagedStatus == StagedStatus.WorkTree)
+        {
+            StageSelectedLines(stage: true, hunk: true);
+            return true;
+        }
+
+        // Commits and stashes: apply the hunk to the index and worktree, like "Stage selected lines"
+        ApplySelectedLines(allFile: false, reverse: false, hunk: true);
+        return true;
+    }
+
+    private bool UnstageHunk()
+    {
+        if (!SupportLinePatching || ViewItemStagedStatus() != StagedStatus.Index)
+        {
+            // Hotkey executed when menu is disabled
+            return false;
+        }
+
+        StageSelectedLines(stage: false, hunk: true);
+        return true;
+    }
+
     private bool ResetSelectedLines()
     {
         if (!SupportLinePatching)
@@ -1796,15 +1856,40 @@ public partial class FileViewer : GitModuleControl
         return true;
     }
 
+    private bool ResetHunk()
+    {
+        if (!SupportLinePatching)
+        {
+            // Hotkey executed when menu is disabled
+            return false;
+        }
+
+        if (ViewItemStagedStatus() is StagedStatus.WorkTree or StagedStatus.Index)
+        {
+            ResetNoncommittedSelectedLines(hunk: true);
+            return true;
+        }
+
+        ApplySelectedLines(allFile: false, reverse: true, hunk: true);
+        return true;
+    }
+
     /// <summary>
     /// Stage lines in WorkTree or Unstage lines in Index.
     /// </summary>
     /// <param fileName="stage"><see langword="true"/> if current commit is worktree and the lines are to be staged, <see langword="false"/> otherwise.</param>
-    public void StageSelectedLines(bool stage)
+    /// <param fileName="hunk"><see langword="true"/> to (un)stage the whole hunk at the caret instead of the selected lines, like "Stage Hunk" in git gui.</param>
+    public void StageSelectedLines(bool stage, bool hunk = false)
     {
         if (!AllowLinePatching || _viewItem is null)
         {
             // reload not completed
+            return;
+        }
+
+        string text = GetText();
+        if (GetPatchRange(text, hunk) is not (int selectionPosition, int selectionLength))
+        {
             return;
         }
 
@@ -1816,9 +1901,9 @@ public partial class FileViewer : GitModuleControl
             patch = PatchManager.GetSelectedLinesAsNewPatch(
                 Module,
                 _viewItem.Item.Name,
-                GetText(),
-                GetSelectionPosition(),
-                GetSelectionLength(),
+                text,
+                selectionPosition,
+                selectionLength,
                 Encoding,
                 reset: false,
                 filePreamble,
@@ -1827,9 +1912,9 @@ public partial class FileViewer : GitModuleControl
         else
         {
             patch = PatchManager.GetSelectedLinesAsPatch(
-                GetText(),
-                GetSelectionPosition(),
-                GetSelectionLength(),
+                text,
+                selectionPosition,
+                selectionLength,
                 isIndex: !stage,
                 Encoding,
                 reset: false,
@@ -1853,9 +1938,28 @@ public partial class FileViewer : GitModuleControl
     }
 
     /// <summary>
+    /// Gets the text range to patch: the selected lines, or the whole hunk at the caret.
+    /// </summary>
+    /// <returns>The range, or <see langword="null"/> if <paramref name="hunk"/> is set and the caret is not in a hunk.</returns>
+    private (int Position, int Length)? GetPatchRange(string text, bool hunk)
+    {
+        if (!hunk)
+        {
+            return (GetSelectionPosition(), GetSelectionLength());
+        }
+
+        // A new file is shown as its content only, i.e. a single hunk.
+        // Use the caret, not the selection start: the caret may be at either end of a selection.
+        return _viewItem?.Item.IsNew is true
+            ? (0, text.Length)
+            : PatchManager.GetHunkRange(text, GetCaretPosition());
+    }
+
+    /// <summary>
     /// Reset lines in Index or Worktree.
     /// </summary>
-    public void ResetNoncommittedSelectedLines()
+    /// <param fileName="hunk"><see langword="true"/> to reset the whole hunk at the caret instead of the selected lines.</param>
+    public void ResetNoncommittedSelectedLines(bool hunk = false)
     {
         // reload not completed
         if (!AllowLinePatching || _viewItem is not { } viewItem)
@@ -1865,11 +1969,18 @@ public partial class FileViewer : GitModuleControl
 
         IGitModule module = Module;
         ITextSourceVersion reviewedVersion = TextEditor.Document.Version;
-        int selectionPosition = GetSelectionPosition();
-        int selectionLength = GetSelectionLength();
+        string text = GetText();
+        if (GetPatchRange(text, hunk) is not (int selectionPosition, int selectionLength))
+        {
+            return;
+        }
+
         Encoding encoding = Encoding;
 
         // Reset only on an explicit confirmation, so that cancelling declines the destructive action
+        _NO_TRANSLATE_resetSelectedLinesConfirmationDialog.Text = hunk
+            ? TranslatedStrings.ResetHunkConfirmation
+            : TranslatedStrings.ResetSelectedLinesConfirmation;
         if (TaskDialog.ShowDialog(GetOwner(), _NO_TRANSLATE_resetSelectedLinesConfirmationDialog) != TaskDialogButton.Yes)
         {
             return;
@@ -1895,7 +2006,7 @@ public partial class FileViewer : GitModuleControl
             patch = PatchManager.GetSelectedLinesAsNewPatch(
                 module,
                 viewItem.Item.Name,
-                GetText(),
+                text,
                 selectionPosition,
                 selectionLength,
                 encoding,
@@ -1906,7 +2017,7 @@ public partial class FileViewer : GitModuleControl
         else if (currentItemStaged)
         {
             patch = PatchManager.GetSelectedLinesAsPatch(
-                GetText(),
+                text,
                 selectionPosition,
                 selectionLength,
                 isIndex: true,
@@ -1918,7 +2029,7 @@ public partial class FileViewer : GitModuleControl
         else
         {
             patch = PatchManager.GetResetWorkTreeLinesAsPatch(
-                GetText(),
+                text,
                 selectionPosition,
                 selectionLength,
                 encoding);
@@ -1941,7 +2052,8 @@ public partial class FileViewer : GitModuleControl
     /// Cherry-pick/revert patches (not worktree).
     /// </summary>
     /// <param name="reverse"><see langword="true"/> if patches is to be reversed; otherwise <see langword="false"/>.</param>.
-    private void ApplySelectedLines(bool allFile, bool reverse)
+    /// <param name="hunk"><see langword="true"/> to apply the whole hunk at the caret instead of the selected lines.</param>
+    private void ApplySelectedLines(bool allFile, bool reverse, bool hunk = false)
     {
         if (!AllowLinePatching || _viewItem is null)
         {
@@ -1949,9 +2061,9 @@ public partial class FileViewer : GitModuleControl
             return;
         }
 
-        int selectionStart = allFile ? 0 : GetSelectionPosition();
-        int selectionLength = allFile ? GetText().Length : GetSelectionLength();
-        if (allFile && selectionLength == 0)
+        string text = GetText();
+        (int Position, int Length)? range = allFile ? (0, text.Length) : GetPatchRange(text, hunk);
+        if (range is not (int selectionStart, int selectionLength) || (allFile && selectionLength == 0))
         {
             return;
         }
@@ -1966,7 +2078,7 @@ public partial class FileViewer : GitModuleControl
             patch = PatchManager.GetSelectedLinesAsNewPatch(
                 Module,
                 _viewItem.Item.Name,
-                GetText(),
+                text,
                 selectionStart,
                 selectionLength,
                 Encoding,
@@ -1977,7 +2089,7 @@ public partial class FileViewer : GitModuleControl
         else if (!reverse)
         {
             patch = PatchManager.GetSelectedLinesAsPatch(
-                GetText(),
+                text,
                 selectionStart,
                 selectionLength,
                 isIndex: false,
@@ -1989,7 +2101,7 @@ public partial class FileViewer : GitModuleControl
         else
         {
             patch = PatchManager.GetResetWorkTreeLinesAsPatch(
-                GetText(),
+                text,
                 selectionStart,
                 selectionLength,
                 Encoding);
@@ -2227,6 +2339,9 @@ public partial class FileViewer : GitModuleControl
         UnstageLines = 13,
         ResetLines = 14,
         IgnoreAllWhitespace = 15,
+        StageHunk = 20,
+        UnstageHunk = 21,
+        ResetHunk = 22,
     }
 
     protected override bool ExecuteCommand(int cmd)
@@ -2281,8 +2396,14 @@ public partial class FileViewer : GitModuleControl
                 return StageSelectedLines();
             case Command.UnstageLines:
                 return UnstageSelectedLines();
+            case Command.StageHunk:
+                return StageHunk();
+            case Command.UnstageHunk:
+                return UnstageHunk();
             case Command.ResetLines:
                 return ResetSelectedLines();
+            case Command.ResetHunk:
+                return ResetHunk();
             case Command.IgnoreAllWhitespace:
                 return PerformClickIfAvailable(ignoreAllWhitespaceChangesToolStripMenuItem);
             default:

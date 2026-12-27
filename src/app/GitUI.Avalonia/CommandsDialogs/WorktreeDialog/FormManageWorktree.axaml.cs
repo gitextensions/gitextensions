@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -26,15 +27,18 @@ public partial class FormManageWorktree : GitExtensionsDialog
     }
 
     public FormManageWorktree(IGitUICommands commands)
-        : base(commands, enablePositionRestore: false)
+        : base(commands, enablePositionRestore: true)
     {
         InitializeComponent();
         WireControls();
 
-        // Worktrees.Select() takes effect when the native list is attached.
-        ActiveControl = Worktrees;
         AcceptButton = buttonOpenSelectedWorktree;
         InitializeComplete();
+
+        // Styled and filtered as the branch grid of the push dialog
+        // Avalonia queues TextChanged. TextChanging updates the selected action synchronously.
+        txtWorktreeFilter.TextChanging += (_, _) => ShowWorktrees();
+        ActiveControl = txtWorktreeFilter;
     }
 
     /// <summary>
@@ -43,10 +47,12 @@ public partial class FormManageWorktree : GitExtensionsDialog
     /// </summary>
     public string? PreselectRemoteOnLoad { get; set; }
 
+    private GitWorktree? SelectedWorktree => Worktrees.SelectedItem as GitWorktree;
+
     private void WireControls()
     {
         // The Avalonia row list and its column headers are separate controls.
-        Compat.WinFormsControls.DataGridView.TrackCurrentColumn(Worktrees, Path);
+        ListGridLines.TrackFillColumn(Sha1);
         WinFormsShims.Font font = AvaloniaFontSettings.MonospaceFont;
         Worktrees.ItemTemplate = new FuncDataTemplate<GitWorktree>(
             (worktree, _) => CreateWorktreeRow(worktree, font),
@@ -88,6 +94,8 @@ public partial class FormManageWorktree : GitExtensionsDialog
             return row;
         }
 
+        // Reserve the native text overhang and single cell border when measuring AllCells columns.
+        Thickness overhang = WinFormsTextMeasurer.GetTextRendererPadding(Worktrees);
         TextDecorationCollection? decorations = worktree.IsDeleted ? TextDecorations.Strikethrough : null;
         row.Children.Add(CreateCell(worktree.Path, column: 0, decorations));
         row.Children.Add(CreateCell(worktree.HeadType.ToString(), column: 1, decorations));
@@ -100,16 +108,21 @@ public partial class FormManageWorktree : GitExtensionsDialog
         sha1.FontStyle = font.Italic ? FontStyle.Italic : FontStyle.Normal;
         sha1.FontWeight = font.Bold ? FontWeight.Bold : FontWeight.Normal;
         sha1.TextWrapping = TextWrapping.Wrap;
+
+        // WinForms word wrapping keeps an unbroken object ID on one line. Avalonia splits it between digits.
+        sha1.MaxLines = 1;
+        sha1.TextTrimming = TextTrimming.None;
         row.Children.Add(sha1);
-        ListGridLines.AddColumnDividers(row);
+        ListGridLines.AddColumnDividers(row, "GitExtensionsKnownColorControlDarkBrush");
         return row;
 
-        static TextBlock CreateCell(string text, int column, TextDecorationCollection? textDecorations)
+        TextBlock CreateCell(string text, int column, TextDecorationCollection? textDecorations)
         {
             TextBlock cell = new()
             {
                 Text = text,
                 Classes = { "gitextensions-data-grid-cell" },
+                Padding = new Thickness(overhang.Left + 1, 0, overhang.Right + 1, 0),
                 TextDecorations = textDecorations,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             };
@@ -121,17 +134,42 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void Initialize()
     {
-        string? selectedPath = (Worktrees.SelectedItem as GitWorktree)?.Path;
-        ApplyWorktrees(Module.GetWorktrees(), selectedPath);
+        _worktrees = Module.GetWorktrees();
+
+        ShowWorktrees();
+
+        buttonPruneWorktrees.IsEnabled = _worktrees.Skip(1).Any(w => w.IsDeleted || w.IsPrunable);
     }
 
-    private void ApplyWorktrees(IReadOnlyList<GitWorktree> worktrees, string? selectedPath = null)
+    /// <summary>
+    ///  Matches a literal substring of the path or the branch, ignoring case.
+    /// </summary>
+    private static bool MatchesFilter(GitWorktree worktree, string filter)
+        => worktree.Path.Contains(filter, StringComparison.OrdinalIgnoreCase)
+            || worktree.Branch?.Contains(filter, StringComparison.OrdinalIgnoreCase) is true;
+
+    /// <summary>
+    ///  Shows the worktrees that match the filter. Keeps the selected worktree selected while it is shown;
+    ///  otherwise selects the open worktree, or else the first one shown.
+    /// </summary>
+    private void ShowWorktrees()
     {
-        _worktrees = worktrees;
-        Worktrees.ItemsSource = worktrees;
-        Worktrees.SelectedItem = worktrees.FirstOrDefault(worktree => WorktreePath.AreEqual(worktree.Path, selectedPath))
-            ?? worktrees.FirstOrDefault();
-        buttonPruneWorktrees.IsEnabled = worktrees.Skip(1).Any(worktree => worktree.IsDeleted || worktree.IsPrunable);
+        if (_worktrees is null)
+        {
+            return;
+        }
+
+        GitWorktree? selected = SelectedWorktree;
+        string filter = txtWorktreeFilter.Text ?? string.Empty;
+        IReadOnlyList<GitWorktree> rows = filter.Length == 0
+            ? _worktrees
+            : _worktrees.Where(worktree => MatchesFilter(worktree, filter)).ToList();
+
+        // Avalonia selects a model directly and applies strikeout in its row template.
+        Worktrees.ItemsSource = rows;
+        Worktrees.SelectedItem = rows.FirstOrDefault(worktree => worktree == selected)
+            ?? rows.FirstOrDefault(IsCurrentlyOpenedWorktree)
+            ?? rows.FirstOrDefault();
         UpdateActionState();
     }
 
@@ -145,7 +183,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void buttonDeleteSelectedWorktree_Click(object? sender, EventArgs e)
     {
-        if (!CanActOnSelectedWorkspace(out GitWorktree? workTree) || Worktrees.SelectedIndex == 0)
+        if (!CanActOnSelectedWorkspace(out GitWorktree? workTree) || workTree == _worktrees![0])
         {
             return;
         }
@@ -203,13 +241,13 @@ public partial class FormManageWorktree : GitExtensionsDialog
     }
 
     private bool CanDeleteSelectedWorkspace()
-        => CanActOnSelectedWorkspace(out _) && Worktrees.SelectedIndex != 0;
+        => CanActOnSelectedWorkspace(out GitWorktree? workTree) && workTree != _worktrees![0];
 
     private bool CanActOnSelectedWorkspace([NotNullWhen(true)] out GitWorktree? workTree)
     {
         workTree = null;
 
-        if (_worktrees is null or { Count: <= 1 } || Worktrees.SelectedItem is not GitWorktree selectedWorktree)
+        if (_worktrees is null or { Count: <= 1 } || SelectedWorktree is not GitWorktree selectedWorktree)
         {
             return false;
         }
@@ -259,6 +297,32 @@ public partial class FormManageWorktree : GitExtensionsDialog
         if (!string.IsNullOrEmpty(text) && header.Child is TextBlock textBlock)
         {
             textBlock.Text = text;
+        }
+    }
+
+    // parity-scaffolding: Expose the native worktree rows and filter to dialog and capture tests.
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(FormManageWorktree form)
+    {
+        public TextBox txtWorktreeFilter => form.txtWorktreeFilter;
+        public Label lblWorktreeFilter => form.lblWorktreeFilter;
+        public ListBox Worktrees => form.Worktrees;
+        public Button Create => form.buttonCreateNewWorktree;
+        public Button Delete => form.buttonDeleteSelectedWorktree;
+        public Button Open => form.buttonOpenSelectedWorktree;
+        public Button Prune => form.buttonPruneWorktrees;
+
+        public void SetWorktrees(IReadOnlyList<GitWorktree> worktrees, string? selectedPath = null)
+        {
+            form._worktrees = worktrees;
+            form.ShowWorktrees();
+            if (selectedPath is not null)
+            {
+                form.Worktrees.SelectedItem = worktrees.First(worktree => WorktreePath.AreEqual(worktree.Path, selectedPath));
+            }
+
+            form.buttonPruneWorktrees.IsEnabled = worktrees.Skip(1).Any(w => w.IsDeleted || w.IsPrunable);
         }
     }
 }

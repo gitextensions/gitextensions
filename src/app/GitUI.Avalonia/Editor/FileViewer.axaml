@@ -36,8 +36,20 @@
               Header="Unstage selected line(s)">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Unstage}" /></MenuItem.Icon>
           </MenuItem>
+          <MenuItem x:Name="stageHunkToolStripMenuItem"
+              Header="Stage hunk">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Stage}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="unstageHunkToolStripMenuItem"
+              Header="Unstage hunk">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.Unstage}" /></MenuItem.Icon>
+          </MenuItem>
           <MenuItem x:Name="resetSelectedLinesToolStripMenuItem"
               Header="Reset selected line(s)">
+            <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ResetWorkingDirChanges}" /></MenuItem.Icon>
+          </MenuItem>
+          <MenuItem x:Name="resetHunkToolStripMenuItem"
+              Header="Reset hunk">
             <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.ResetWorkingDirChanges}" /></MenuItem.Icon>
           </MenuItem>
           <MenuItem x:Name="copyToolStripMenuItem"

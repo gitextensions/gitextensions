@@ -36,11 +36,28 @@ internal static class Program
         // There's no perf hit calling Initialise() multiple times.
         UserEnvironmentInformation.Initialise(ThisAssembly.Git.Sha, ThisAssembly.Git.IsDirty);
 
+        // parity-scaffolding: retain real command-line I/O while allowing a headless handoff to observe the receiver.
+        SerializableException? exception = DecodePayload(AvaloniaBugReportProcess.GetCommandLineArgs());
+
+        // No specific info extracted from these exceptions
+        string exceptionInfo = "";
+        exception ??= new(new Exception("Missing error payload"));
+
+        new BugReportForm().ShowDialog(owner: null, exception, exceptionInfo, UserEnvironmentInformation.GetInformation(), canIgnore: true, showIgnore: false, focusDetails: false);
+    }
+
+    /// <summary>
+    ///  Decodes the error payload passed by <c>BugReportInvoker</c> as the single command-line argument.
+    /// </summary>
+    /// <param name="commandLineArgs">The result of <see cref="Environment.GetCommandLineArgs"/>, i.e. including the executable path.</param>
+    private static SerializableException? DecodePayload(string[] commandLineArgs)
+    {
         SerializableException? exception = null;
 
-        // parity-scaffolding: retain real command-line I/O while allowing a headless handoff to observe the receiver.
-        string[] args = AvaloniaBugReportProcess.GetCommandLineArgs();
-        foreach (string arg in args)
+        // The first element is the path to the executable, not a payload (refer to https://github.com/gitextensions/gitextensions/issues/13505).
+        // The shared Avalonia apphost also passes its reporter role before the payload.
+        int firstPayload = commandLineArgs is [_, AvaloniaBugReportProcess.Command, ..] ? 2 : 1;
+        foreach (string arg in commandLineArgs.Skip(firstPayload))
         {
             string xml;
             try
@@ -63,17 +80,18 @@ internal static class Program
             }
         }
 
-        // No specific info extracted from these exceptions
-        string exceptionInfo = "";
-        exception ??= new(new Exception("Missing error payload"));
-
-        new BugReportForm().ShowDialog(owner: null, exception, exceptionInfo, UserEnvironmentInformation.GetInformation(), canIgnore: true, showIgnore: false, focusDetails: false);
+        return exception;
     }
 
     private static string Base64Decode(string base64EncodedData)
     {
         byte[] base64EncodedBytes = Convert.FromBase64String(base64EncodedData);
         return Encoding.UTF8.GetString(base64EncodedBytes);
+    }
+
+    internal readonly struct TestAccessor
+    {
+        internal static SerializableException? DecodePayload(string[] commandLineArgs) => Program.DecodePayload(commandLineArgs);
     }
 
     // Framework constraint: the shared apphost invokes the original private entry point through this bridge.

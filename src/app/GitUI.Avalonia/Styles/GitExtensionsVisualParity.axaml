@@ -2491,6 +2491,9 @@
   <Style Selector="ListBox.gitextensions-data-grid-rows.gitextensions-control-light-grid /template/ Border#border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlLightBrush}" />
   </Style>
+  <Style Selector="ListBox.gitextensions-data-grid-rows.gitextensions-window-grid /template/ Border#border">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  </Style>
   <Style Selector="TextBlock.gitextensions-data-grid-cell">
     <!-- WinForms DataGridView text starts inside the cell rather than at the header's larger inset. -->
     <Setter Property="Margin" Value="3,2" />
@@ -2507,6 +2510,17 @@
     <Setter Property="MinHeight" Value="24" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-window-grid ListBoxItem">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0,1" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-window-grid ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-window-grid TextBlock.gitextensions-data-grid-cell">
+    <Setter Property="Margin" Value="3,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="ListBox.gitextensions-compact-list.gitextensions-settings-list-frame /template/ Border#border">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />

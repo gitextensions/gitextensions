@@ -1532,7 +1532,7 @@ public sealed partial class ParityScreenshotTests
             revisionGridInfo.CurrentCheckout.Returns(context.HeadRevision.ObjectId);
             revisionGridInfo.GetCurrentBranch().Returns(context.Module.GetSelectedBranch(emptyIfDetached: true));
             repositoryTree.Initialize(aheadBehindDataProvider: null, _ => { }, refsSource, revisionGridInfo);
-            repositoryTree.RefreshRevisionsLoading(context.Module.GetRefs, new Lazy<IReadOnlyCollection<GitRevision>>(() => []), forceRefresh: true);
+            repositoryTree.RefreshRevisionsLoading(context.Module.GetRefs, new Lazy<IReadOnlyCollection<GitRevision>>(() => []), Task.Run(context.Module.GetWorktrees), forceRefresh: true);
             repositoryTree.RefreshRevisionsLoaded();
             TreeView tree = repositoryTree.GetTestAccessor().TreeView;
             foreach (TreeViewItem rootNode in tree.Items.Cast<TreeViewItem>())
@@ -2521,8 +2521,8 @@ public sealed partial class ParityScreenshotTests
 
         if (viewType == typeof(FormClone))
         {
-            // parity-scaffolding: Source AutoSize grows the client to the deterministic runtime content.
-            return (647, 372);
+            // parity-scaffolding: The Designer client now includes the partial clone options group.
+            return (647, 441);
         }
 
         if (viewType == typeof(FormInit))
@@ -2812,7 +2812,7 @@ public sealed partial class ParityScreenshotTests
 
         if (viewType == typeof(FormManageWorktree))
         {
-            return (710, 361);
+            return (697, 361);
         }
 
         if (viewType == typeof(FormReflog))

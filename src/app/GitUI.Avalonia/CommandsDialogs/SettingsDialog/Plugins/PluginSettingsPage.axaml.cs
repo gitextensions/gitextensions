@@ -71,6 +71,10 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
     {
         PluginSettingsPage result = Create<PluginSettingsPage>(pageHost, serviceProvider);
         result.Init(gitPlugin);
+
+        // Create<T>() enabled word boundaries before Init() generated the plugin's setting inputs,
+        // so those inputs were not yet present to be hooked. Avalonia class handlers reach them
+        // as well as the controls already hooked.
         return result;
     }
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -477,6 +478,126 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormManageWorktree_should_apply_grid_rules_and_strike_out_only_deleted_rows(bool dark)
+    {
+        using FormManageWorktree form = new()
+        {
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        accessor.SetWorktrees([
+            new GitWorktree("main", GitWorktreeHeadType.Branch, "1111111", "trunk", IsDeleted: false),
+            new GitWorktree("old", GitWorktreeHeadType.Branch, "2222222", "test", IsDeleted: true),
+        ]);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        IBrush? rule = form.FindControl<Border>("Path")!.BorderBrush;
+        rule.Should().NotBeNull();
+        CheckRow(0, null);
+        CheckRow(1, TextDecorations.Strikethrough);
+
+        void CheckRow(int index, TextDecorationCollection? decorations)
+        {
+            ListBoxItem item = (ListBoxItem)accessor.Worktrees.ContainerFromIndex(index)!;
+            ContentPresenter presenter = item.GetVisualDescendants().OfType<ContentPresenter>().Single(p => p.Name == "PART_ContentPresenter");
+            presenter.BorderBrush.Should().BeSameAs(rule);
+            Grid row = (Grid)presenter.Child!;
+            row.Children.OfType<Border>().Should().HaveCount(3).And.OnlyContain(line => line.Background == rule);
+            row.Children.OfType<TextBlock>().Should().HaveCount(4).And.OnlyContain(cell =>
+                cell.Margin == new Thickness(3, 0) && cell.TextDecorations == decorations);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_size_the_fill_column_without_breaking_the_object_id_across_lines()
+    {
+        using FormManageWorktree form = new();
+        string id = new('a', 40);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        accessor.SetWorktrees([new GitWorktree(new string('w', 84), GitWorktreeHeadType.Branch, id, "main", IsDeleted: false)]);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        form.ClientSize.Width.Should().Be(697);
+        Border header = form.FindControl<Border>("Sha1")!;
+        TextBlock sha = accessor.Worktrees.GetVisualDescendants().OfType<TextBlock>().Single(cell => cell.Text == id);
+        header.Bounds.Width.Should().Be(90);
+        sha.Bounds.Width.Should().BeLessThanOrEqualTo(header.Bounds.Width);
+        double hiddenHeight = sha.Bounds.Height;
+        ScrollViewer viewport = accessor.Worktrees.GetVisualAncestors().OfType<ScrollViewer>()
+            .Single(viewer => viewer.Classes.Contains("gitextensions-data-grid-viewport"));
+        viewport.Offset = new Vector(viewport.Extent.Width - viewport.Viewport.Width, 0);
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        sha.Bounds.Height.Should().Be(hiddenHeight);
+        sha.MaxLines.Should().Be(1);
+        sha.TextTrimming.Should().Be(TextTrimming.None);
+        form.Width = 1500;
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+
+        header.Bounds.Width.Should().BeGreaterThan(90);
+        sha.Bounds.Width.Should().BeGreaterThan(90);
+        sha.Bounds.Height.Should().Be(hiddenHeight);
+    }
+
+    [AvaloniaTest]
+    public void ShowWorktrees_should_filter_cached_paths_and_branches_and_protect_the_main_worktree()
+    {
+        using AppSettingsTestScope settings = new();
+        string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        GitWorktree main = new(Path.Combine(root, "main"), GitWorktreeHeadType.Branch, "1111111", "trunk", IsDeleted: false);
+        GitWorktree current = new(Path.Combine(root, "current"), GitWorktreeHeadType.Branch, "2222222", "feature/foo", IsDeleted: false);
+        GitWorktree linked = new(Path.Combine(root, "test[1]"), GitWorktreeHeadType.Branch, "3333333", "feature/bar", IsDeleted: false);
+        GitWorktree deleted = new(Path.Combine(root, "old"), GitWorktreeHeadType.Branch, "4444444", null, IsDeleted: true);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(current.Path);
+        module.GetWorktrees().Returns([main, current, linked, deleted]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormManageWorktree form = new(commands);
+        form.Show();
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        Dispatcher.UIThread.RunJobs();
+        accessor.txtWorktreeFilter.Text = string.Empty;
+        accessor.lblWorktreeFilter.Target.Should().BeSameAs(accessor.txtWorktreeFilter);
+        accessor.txtWorktreeFilter.IsKeyboardFocusWithin.Should().BeTrue();
+        accessor.Worktrees.SelectedItem.Should().BeSameAs(current);
+
+        accessor.Worktrees.SelectedItem = linked;
+        accessor.txtWorktreeFilter.Text = "FEATURE/";
+        accessor.Worktrees.Items.Should().Equal(current, linked);
+        accessor.Worktrees.SelectedItem.Should().BeSameAs(linked);
+        accessor.txtWorktreeFilter.Text = "TEST[1]";
+        accessor.Worktrees.Items.Should().Equal(linked);
+        accessor.Delete.IsEnabled.Should().BeTrue();
+        accessor.Open.IsEnabled.Should().BeTrue();
+        accessor.Prune.IsEnabled.Should().BeTrue();
+        accessor.Delete.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        commands.Received(1).WorktreeDelete(form, linked.Path);
+
+        accessor.txtWorktreeFilter.Text = "trunk";
+        accessor.Worktrees.SelectedItem.Should().BeSameAs(main);
+        accessor.Open.IsEnabled.Should().BeTrue();
+        accessor.Delete.IsEnabled.Should().BeFalse();
+        accessor.txtWorktreeFilter.Text = "no matches";
+        accessor.Worktrees.Items.Should().BeEmpty();
+        accessor.Worktrees.SelectedItem.Should().BeNull();
+        accessor.Open.IsEnabled.Should().BeFalse();
+        accessor.Delete.IsEnabled.Should().BeFalse();
+        accessor.txtWorktreeFilter.Text = string.Empty;
+        accessor.Worktrees.SelectedItem.Should().BeSameAs(current);
+        accessor.Worktrees.Items.Should().Equal(main, current, linked, deleted);
+        module.Received(1).GetWorktrees();
+    }
+
+    [AvaloniaTest]
     public void FormManageWorktree_should_enable_actions_only_for_live_noncurrent_worktrees()
     {
         string root = Path.Combine(Path.GetTempPath(), $"gitextensions-worktrees-{Guid.NewGuid():N}");
@@ -494,7 +615,7 @@ public sealed class WorktreeDialogTests
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
         FormManageWorktree form = new(commands);
-        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
 
         accessor.SetWorktrees(worktrees);
 
@@ -538,7 +659,7 @@ public sealed class WorktreeDialogTests
         current.WorkingDir.Should().NotBe(linked);
         GitUICommands commands = new(GitUICommands.EmptyServiceProvider, current);
         using FormManageWorktree form = new(commands);
-        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
         try
         {
             form.Show();
@@ -737,7 +858,7 @@ public sealed class WorktreeDialogTests
             Dispatcher.UIThread.RunJobs();
             form.UpdateLayout();
             ListBox worktrees = form.FindControl<ListBox>("Worktrees")!;
-            worktrees.IsKeyboardFocusWithin.Should().BeTrue();
+            form.GetTestAccessor().txtWorktreeFilter.IsKeyboardFocusWithin.Should().BeTrue();
             Grid footer = form.FindControl<Grid>("ControlsPanel")!;
             ((DockPanel)footer.Parent!).Background.Should().BeSameAs(footer.Background);
             TextBlock id = worktrees.GetVisualDescendants().OfType<TextBlock>()
@@ -768,7 +889,7 @@ public sealed class WorktreeDialogTests
         commands.Module.Returns(module);
         commands.WorktreeCreate(Arg.Any<GitExtensions.Shims.WinForms.IWin32Window>(), main.Path).Returns(true);
         FormManageWorktree form = new(commands);
-        WorktreeDialogTestSupport.ManageAccessor accessor = form.GetTestAccessor();
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
         accessor.SetWorktrees([main, linked], linked.Path);
 
         accessor.Open.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
@@ -875,6 +996,7 @@ public sealed class WorktreeDialogTests
         form.TranslateItems(translation);
 
         translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "$this", "Text", "Existing worktrees");
+        translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "lblWorktreeFilter", "Text", "F&ilter worktrees:");
         translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Path", "HeaderText", "Path");
         translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Type", "HeaderText", "Type");
         translation.Received(1).AddTranslationItem(nameof(FormManageWorktree), "Branch", "HeaderText", "Branch");

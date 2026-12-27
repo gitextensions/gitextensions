@@ -298,6 +298,33 @@ public sealed class RevisionGridSupportTests
     }
 
     [AvaloniaTest]
+    public void Refresh_should_cancel_the_reader_when_a_loading_callback_throws()
+    {
+        using AppSettingsTestScope settings = new();
+        using ReferenceRepository repository = new();
+        repository.CreateCommit("Cancelled load");
+        IGitUICommandsSource source = CreateUICommandsSource();
+        source.UICommands.Module.Returns(repository.Module);
+        RevisionGridControl control = new() { UICommandsSource = source };
+        control.RevisionsLoading += (_, _) => throw new InvalidOperationException("Callback failed");
+        try
+        {
+            Action refresh = () => control.PerformRefreshRevisions(repository.Module.GetRefs);
+            refresh.Should().Throw<InvalidOperationException>().WithMessage("Callback failed");
+            control.GetNativeTestAccessor().JoinBackgroundOperations();
+            Dispatcher.UIThread.RunJobs();
+
+            control.GetTestAccessor().IsDataLoadComplete.Should().BeTrue();
+            control.GetRevision(repository.Module.GetCurrentCheckout()).Should().BeNull();
+            control.revisionPage.Content.Should().BeOfType<ErrorControl>();
+        }
+        finally
+        {
+            control.CancelBackgroundTasks();
+        }
+    }
+
+    [AvaloniaTest]
     public void Refresh_should_not_reenter_during_synchronous_loading_callbacks()
     {
         RevisionGridControl control = new() { UICommandsSource = CreateUICommandsSource() };

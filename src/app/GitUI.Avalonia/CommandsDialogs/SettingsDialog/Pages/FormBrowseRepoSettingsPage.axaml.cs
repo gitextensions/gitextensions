@@ -71,6 +71,7 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         AppSettings.ShowGpgInformation.Value = chkShowGpgInformation.Checked;
         AppSettings.ShowFindInCommitFilesGitGrep.Value = chkShowFindInCommitFilesGitGrep.Checked;
         AppSettings.ShowRevisionGridTooltips.Value = chkShowRevisionGridTooltip.Checked;
+        AppSettings.SessionRefsFilters.Value = txtSessionRefsFilters.Text ?? string.Empty;
 
         int outputHistoryDepth = (int)(_NO_TRANSLATE_OutputHistoryDepth.Value ?? 0);
         bool changed = AppSettings.ShowOutputHistoryAsTab != chkShowOutputHistoryAsTab.Checked || AppSettings.OutputHistoryDepth != outputHistoryDepth;
@@ -94,6 +95,7 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         chkShowGpgInformation.Checked = AppSettings.ShowGpgInformation;
         chkShowFindInCommitFilesGitGrep.Checked = AppSettings.ShowFindInCommitFilesGitGrep;
         chkShowRevisionGridTooltip.Checked = AppSettings.ShowRevisionGridTooltips;
+        txtSessionRefsFilters.Text = AppSettings.SessionRefsFilters;
         chkShowOutputHistoryAsTab.Checked = AppSettings.ShowOutputHistoryAsTab;
         _NO_TRANSLATE_OutputHistoryDepth.Value = Math.Clamp(
             AppSettings.OutputHistoryDepth,

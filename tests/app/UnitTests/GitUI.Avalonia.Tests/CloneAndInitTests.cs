@@ -464,6 +464,46 @@ public sealed class CloneAndInitTests
     }
 
     [AvaloniaTest]
+    public void AlsoFilterSubmodules_should_be_enabled_only_when_submodules_and_filter_selected()
+    {
+        using TranslationTestScope translation = new("");
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        FormClone.TestAccessor accessor = form.GetTestAccessor();
+        ComboBox filter = accessor.PartialCloneFilterComboBox;
+        CheckBox alsoFilter = accessor.AlsoFilterSubmodules;
+        filter.IsEditable.Should().BeFalse();
+        filter.Items.Cast<object?>().Select(item => item?.ToString()).Should().Equal(
+            "None (download all objects)", "Blobless (--filter=blob:none)", "Treeless (--filter=tree:0)");
+        filter.SelectedIndex.Should().Be(0);
+        ToolTip.GetTip(filter).Should().BeOfType<string>().Which.Should().Contain("--filter=blob:none").And.Contain("--filter=tree:0");
+        ToolTip.GetTip(alsoFilter).Should().Be("Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).");
+
+        accessor.InitializeAllSubmodules.IsChecked = true;
+        accessor.SelectedPartialCloneFilter.Should().Be(PartialCloneFilter.None);
+        alsoFilter.IsChecked.Should().BeTrue();
+        alsoFilter.IsEnabled.Should().BeFalse();
+
+        filter.SelectedIndex = 1;
+        accessor.SelectedPartialCloneFilter.Should().Be(PartialCloneFilter.Blobless);
+        alsoFilter.IsEnabled.Should().BeTrue();
+
+        accessor.InitializeAllSubmodules.IsChecked = false;
+        alsoFilter.IsEnabled.Should().BeFalse();
+
+        filter.SelectedIndex = 2;
+        accessor.SelectedPartialCloneFilter.Should().Be(PartialCloneFilter.Treeless);
+        alsoFilter.IsEnabled.Should().BeFalse();
+
+        accessor.InitializeAllSubmodules.IsChecked = true;
+        alsoFilter.IsEnabled.Should().BeTrue();
+
+        filter.SelectedIndex = 0;
+        accessor.SelectedPartialCloneFilter.Should().Be(PartialCloneFilter.None);
+        alsoFilter.IsEnabled.Should().BeFalse();
+        alsoFilter.IsChecked.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     public void FormClone_should_measure_its_banner_and_content_with_an_enlarged_font()
     {
         WinFormsShims.Font originalFont = AppSettings.Font;
@@ -496,6 +536,26 @@ public sealed class CloneAndInitTests
 
             Control repositoryType = form.FindControl<Control>("flpnlRepositoryType")!;
             repositoryType.Bounds.Bottom.Should().BeLessThanOrEqualTo(((Control)repositoryType.Parent!).Bounds.Height);
+
+            FormClone.TestAccessor accessor = form.GetTestAccessor();
+            Grid table = accessor.CloneOptionsTable;
+            ComboBox filter = accessor.PartialCloneFilterComboBox;
+            CheckBox alsoFilter = accessor.AlsoFilterSubmodules;
+            table.Bounds.Width.Should().BePositive().And.BeLessThanOrEqualTo(accessor.CloneOptions.Bounds.Width);
+            table.Bounds.Height.Should().BePositive().And.BeLessThanOrEqualTo(accessor.CloneOptions.Bounds.Height);
+            accessor.OptionsPanel.Bounds.Bottom.Should().BeLessThanOrEqualTo(filter.Bounds.Top);
+            form.FindControl<Label>("lblPartialCloneFilter")!.Bounds.Right.Should().BeLessThanOrEqualTo(filter.Bounds.Left);
+            filter.Bounds.Right.Should().BeLessThanOrEqualTo(table.Bounds.Width);
+            filter.Bounds.Bottom.Should().BeLessThanOrEqualTo(alsoFilter.Bounds.Top);
+            alsoFilter.Bounds.Left.Should().Be(filter.Bounds.Left);
+            alsoFilter.Bounds.Bottom.Should().BeLessThanOrEqualTo(table.Bounds.Height);
+            WrapPanel options = accessor.OptionsPanel.Child.Should().BeOfType<WrapPanel>().Which;
+            options.Children[0].Bounds.Intersects(options.Children[1].Bounds).Should().BeFalse();
+            foreach (Control checkBox in options.Children)
+            {
+                checkBox.Bounds.Right.Should().BeLessThanOrEqualTo(options.Bounds.Width);
+                checkBox.Bounds.Bottom.Should().BeLessThanOrEqualTo(options.Bounds.Height);
+            }
         }
         finally
         {
@@ -530,12 +590,16 @@ public sealed class CloneAndInitTests
         form.FindControl<Label>("destinationLabel")!.Content.Should().Be("_Destination:");
         form.FindControl<Label>("subdirectoryLabel")!.Content.Should().Be("_Subdirectory to create:");
         form.FindControl<Label>("brachLabel")!.Content.Should().Be("Br_anch:");
+        Label filter = form.FindControl<Label>("lblPartialCloneFilter")!;
+        filter.Content.Should().Be("Partial clone _filter:");
+        filter.Target.Should().BeSameAs(form.GetTestAccessor().PartialCloneFilterComboBox);
     }
 
     [AvaloniaTest]
     public void FormClone_should_use_existing_translation_keys_once()
     {
-        FormClone form = new();
+        using TranslationTestScope scope = new("");
+        using FormClone form = new();
         ITranslation translation = Substitute.For<ITranslation>();
 
         form.AddTranslationItems(translation);
@@ -552,6 +616,14 @@ public sealed class CloneAndInitTests
         translation.Received(1).AddTranslationItem(nameof(FormClone), "CentralRepository", "Text", "P&ublic repository, no working directory  (--bare)");
         translation.Received(1).AddTranslationItem(nameof(FormClone), "cbIntializeAllSubmodules", "Text", "Initialize all submodules");
         translation.Received(1).AddTranslationItem(nameof(FormClone), "cbDownloadFullHistory", "Text", "Download full &history");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "gbxCloneOptions", "Text", "Clone options");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "lblPartialCloneFilter", "Text", "Partial clone &filter:");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "chkAlsoFilterSubmodules", "Text", "Also fil&ter submodules");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "_partialCloneFilterNone", "Text", "None (download all objects)");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "_partialCloneFilterBlobless", "Text", "Blobless (--filter=blob:none)");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "_partialCloneFilterTreeless", "Text", "Treeless (--filter=tree:0)");
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "_partialCloneFilterToolTip", "Text", Arg.Is<string>(tip => tip.StartsWith("Create a partial clone by omitting objects until needed.")));
+        translation.Received(1).AddTranslationItem(nameof(FormClone), "_alsoFilterSubmodulesToolTip", "Text", "Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).");
         translation.Received(1).AddTranslationItem(nameof(FormClone), "Ok", "Text", "Clone");
 
         // The WinForms Designer stored this tooltip under the ToolTip component's name.
@@ -1003,6 +1075,52 @@ public sealed class CloneAndInitTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1, "blob:none", true, true)]
+    [TestCase(2, "tree:0", true, false)]
+    [TestCase(2, "tree:0", false, true)]
+    public void FormClone_should_pass_the_selected_filter_to_the_remote_process(int filterIndex, string filter, bool initialize, bool alsoFilter)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.CloseProcessDialog.Value = true;
+        string sourcePath = CreateSourceRepository();
+        IGitExecutorProvider executors = _serviceContainer.GetRequiredService<IGitExecutorProvider>();
+        GitModule source = new(executors, sourcePath.EnsureTrailingPathSeparator());
+        source.SetSetting("uploadpack.allowFilter", "true");
+        using FormClone form = new(CreateCommands().Commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+        form.Show();
+        form.FindControl<ComboBox>("_NO_TRANSLATE_From")!.Text = new Uri(sourcePath).AbsoluteUri;
+        form.FindControl<ComboBox>("_NO_TRANSLATE_To")!.Text = _workingDirectory;
+        form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text = "filtered";
+        FormClone.TestAccessor accessor = form.GetTestAccessor();
+        accessor.InitializeAllSubmodules.IsChecked = initialize;
+        accessor.PartialCloneFilterComboBox.SelectedIndex = filterIndex;
+        accessor.AlsoFilterSubmodules.IsChecked = alsoFilter;
+        Dispatcher.UIThread.RunJobs();
+
+        FormRemoteProcess? process = null;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormRemoteProcess>((dialog, _) => process = dialog);
+        DispatcherTimer deadline = new() { Interval = TimeSpan.FromSeconds(20) };
+        deadline.Tick += (_, _) => process?.Close();
+        deadline.Start();
+        try
+        {
+            form.ClickControl(form.FindControl<Button>("Ok")!);
+        }
+        finally
+        {
+            deadline.Stop();
+        }
+
+        string arguments = process?.ProcessArguments ?? throw new AssertionException("The clone process did not open.");
+        arguments.Should().Contain($"--filter={filter}");
+        arguments.Contains("--recurse-submodules").Should().Be(initialize);
+        arguments.Contains("--also-filter-submodules").Should().Be(initialize && alsoFilter);
+        form.IsVisible.Should().BeFalse();
+        GitModule clone = new(executors, Path.Combine(_workingDirectory, "filtered").EnsureTrailingPathSeparator());
+        clone.GetSetting("remote.origin.partialclonefilter").Should().Be(filter);
     }
 
     [AvaloniaTest]

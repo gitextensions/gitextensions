@@ -58,7 +58,7 @@
              Target="{Binding #StashMessage}" />
       <TextBox x:Name="StashMessage"
                Text=""
-               Classes="gitextensions-stash-message"
+               Classes="gitextensions-stash-message gitextensions-rich-edit"
                Grid.Row="3"
                AcceptsReturn="True"
                TextWrapping="Wrap"

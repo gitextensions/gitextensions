@@ -5,6 +5,7 @@
         WindowStartupLocation="CenterOwner"
         Title="Change log">
   <TextBox x:Name="ChangeLog"
+           Classes="gitextensions-rich-edit"
            Text=""
            IsReadOnly="True"
            AcceptsReturn="True"

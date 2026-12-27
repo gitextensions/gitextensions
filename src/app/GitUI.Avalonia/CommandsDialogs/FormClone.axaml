@@ -3,6 +3,7 @@
         xmlns:compat="using:GitUI.Compat"
         xmlns:properties="using:GitUI.Properties"
         xmlns:wf="using:GitUI.Compat.WinFormsControls"
+        xmlns:winFormsEvents="using:GitUI.Compat.WinFormsEvents"
         CanMinimize="False"
         CanMaximize="False"
         x:Class="GitUI.CommandsDialogs.FormClone"
@@ -116,45 +117,74 @@
     </Border>
 
     <wf:GroupBox x:Name="groupBox1"
-                            Classes="gitextensions-group-box gitextensions-native-group-border"
-                            Grid.Row="2"
-                            Margin="3,4,3,6"
-                            Header="Repository type">
-      <StackPanel x:Name="flpnlRepositoryType" Margin="9,4"><RadioButton x:Name="PersonalRepository"
-                     MinHeight="19" Padding="0"
+                 Classes="gitextensions-group-box gitextensions-native-group-border"
+                 Grid.Row="2"
+                 Margin="3,4,3,0"
+                 Padding="3"
+                 Header="Repository type">
+      <StackPanel x:Name="flpnlRepositoryType" Margin="9,4">
+        <RadioButton x:Name="PersonalRepository"
+                     Margin="3"
                      Content="_Personal repository"
                      IsChecked="True" />
         <RadioButton x:Name="CentralRepository"
-                     MinHeight="19" Padding="0"
+                     Margin="3"
                      Content="P_ublic repository, no working directory  (--bare)" />
       </StackPanel>
     </wf:GroupBox>
 
-    <wf:FlowLayoutPanel x:Name="optionsPanel"
-                Grid.Row="3"
-                Margin="0,7,0,0"
-                MinHeight="25"
-                HorizontalAlignment="Stretch">
-      <StackPanel Orientation="Horizontal">
-      <CheckBox x:Name="cbIntializeAllSubmodules"
-                Margin="15,3,9,3"
-                Width="152"
-                Content="Initialize all submodules"
-                IsChecked="True" />
-      <CheckBox x:Name="cbDownloadFullHistory"
-                compat:TranslationCompat.ToolTipPropertyName="ttHints"
-                Margin="15,3,9,3"
-                Width="139"
-                Content="Download full _history"
-                IsChecked="True">
-        <ToolTip.Tip>
-          <ToolTip x:Name="ttHints"
-                   compat:TranslationCompat.TranslateText="False"
-                   Content="The default Git behavior is to download all historical revisions.&#10;If you turn this off, we'll only download the latest revision for all branches.&#10;&#10;Actual command line (if unchecked): --depth 1 --no-single-branch" />
-        </ToolTip.Tip>
-      </CheckBox>
-      </StackPanel>
-    </wf:FlowLayoutPanel>
+    <wf:GroupBox x:Name="gbxCloneOptions"
+                 Classes="gitextensions-group-box gitextensions-native-group-border"
+                 Grid.Row="3"
+                 Margin="3,4,3,0"
+                 Padding="3"
+                 HorizontalContentAlignment="Stretch"
+                 Header="Clone options">
+      <wf:TableLayoutPanel x:Name="tlpnlCloneOptions"
+                           ColumnDefinitions="Auto,*"
+                           RowDefinitions="Auto,Auto,Auto"
+                           Margin="9,4">
+        <wf:FlowLayoutPanel x:Name="optionsPanel" Grid.ColumnSpan="2">
+          <WrapPanel>
+            <winFormsEvents:CheckBox x:Name="cbIntializeAllSubmodules"
+                                     Margin="3,3,12,3"
+                                     Content="Initialize all submodules"
+                                     IsChecked="True" />
+            <CheckBox x:Name="cbDownloadFullHistory"
+                      compat:TranslationCompat.ToolTipPropertyName="ttHints"
+                      Margin="3"
+                      Content="Download full _history"
+                      IsChecked="True">
+              <ToolTip.Tip>
+                <ToolTip x:Name="ttHints"
+                         compat:TranslationCompat.TranslateText="False"
+                         Content="The default Git behavior is to download all historical revisions.&#10;If you turn this off, we'll only download the latest revision for all branches.&#10;&#10;Actual command line (if unchecked): --depth 1 --no-single-branch" />
+              </ToolTip.Tip>
+            </CheckBox>
+          </WrapPanel>
+        </wf:FlowLayoutPanel>
+        <Label x:Name="lblPartialCloneFilter"
+               Grid.Row="1"
+               Margin="3,0"
+               Padding="0"
+               HorizontalAlignment="Left"
+               VerticalContentAlignment="Center"
+               Content="Partial clone _filter:"
+               Target="{Binding #_NO_TRANSLATE_cbxPartialCloneFilter}" />
+        <winFormsEvents:ComboBox x:Name="_NO_TRANSLATE_cbxPartialCloneFilter"
+                                 Grid.Row="1" Grid.Column="1"
+                                 Margin="3"
+                                 HorizontalAlignment="Stretch" />
+        <CheckBox x:Name="chkAlsoFilterSubmodules"
+                  Grid.Row="2" Grid.Column="1"
+                  Margin="3"
+                  HorizontalAlignment="Left"
+                  compat:TranslationCompat.TranslateToolTip="False"
+                  Content="Also fil_ter submodules"
+                  IsChecked="True"
+                  IsEnabled="False" />
+      </wf:TableLayoutPanel>
+    </wf:GroupBox>
     </wf:TableLayoutPanel>
     </wf:Panel>
 

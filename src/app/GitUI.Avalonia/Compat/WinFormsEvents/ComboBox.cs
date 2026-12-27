@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
@@ -17,6 +18,15 @@ public sealed class ComboBox : Avalonia.Controls.ComboBox
     {
         LosingFocus += OnLosingFocus;
         LostFocus += OnLostFocus;
+    }
+
+    /// <summary>
+    ///  Forwards native selection changes to the WinForms SelectedIndexChanged handler.
+    /// </summary>
+    public event EventHandler<SelectionChangedEventArgs>? SelectedIndexChanged
+    {
+        add => SelectionChanged += value;
+        remove => SelectionChanged -= value;
     }
 
     public event EventHandler? TextChanged;

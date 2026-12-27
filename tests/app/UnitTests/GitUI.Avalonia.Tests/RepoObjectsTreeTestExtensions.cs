@@ -159,7 +159,8 @@ internal static class RepoObjectsTreeTestExtensions
     /// <summary>Reloads every tree from the module of the control's command source, like FormBrowse's refresh.</summary>
     public static void RefreshFromModule(this RepoObjectsTree control, Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs)
     {
-        control.RefreshRevisionsLoading(getRefs, new Lazy<IReadOnlyCollection<GitRevision>>(() => []), forceRefresh: true);
+        IGitModule module = control.UICommandsSource.UICommands.Module;
+        control.RefreshRevisionsLoading(getRefs, new Lazy<IReadOnlyCollection<GitRevision>>(() => []), Task.Run(module.GetWorktrees), forceRefresh: true);
         WaitForLoading(control);
         control.RefreshRevisionsLoaded();
         WaitForLoading(control);
@@ -208,6 +209,7 @@ internal static class RepoObjectsTreeTestExtensions
         control.RefreshRevisionsLoading(
             filter => Filter(snapshot.Refs, filter),
             new Lazy<IReadOnlyCollection<GitRevision>>(() => snapshot.Stashes),
+            Task.FromResult(snapshot.Worktrees),
             forceRefresh: true);
         WaitForLoading(control);
         control.RefreshRevisionsLoaded();

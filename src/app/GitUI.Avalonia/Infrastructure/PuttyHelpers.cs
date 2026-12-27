@@ -7,16 +7,25 @@ namespace GitUI.Infrastructure;
 
 public static class PuttyHelpers
 {
+    // An empty working directory makes the child process inherit GE's current directory, which may be a
+    // repository (e.g. GE was started from it) and may be on a removable drive (#11834).
+    // The system directory always exists and is on the fixed system drive.
+    private static string AgentWorkingDirectory => Environment.SystemDirectory;
+
     // parity-scaffolding: substitutes the external Pageant process while preserving key selection and launch wiring.
-    private static Func<string, IExecutable> CreatePageantExecutable { get; set; } = path => new Executable(path);
+    private static Func<string, IExecutable> CreatePageantExecutable { get; set; } = path => new Executable(path, AgentWorkingDirectory);
 
     /// <summary>
-    ///  Starts PuTTY agent for the specified working directory.
+    ///  Starts PuTTY agent.
     /// </summary>
-    /// <param name="workingDirectory">The working directory.</param>
+    /// <remarks>
+    ///  The agent is a long-running process, so it is started with an explicit system working
+    ///  directory: neither pinning a repository directory nor inheriting GE's current directory
+    ///  (e.g. on a removable drive) may keep the drive locked for the agent's lifetime (#11834).
+    /// </remarks>
     /// <exception cref="UserExternalOperationException">PuTTY executable cannot be found.</exception>
     /// <exception cref="COMException">The method was not called on the UI thread.</exception>
-    public static void StartPageant(string workingDirectory)
+    public static void StartPageant()
     {
         // Exceptions must be thrown from the UI thread, otherwise we'll crash the app.
         PuttyTools.StartUtility(() =>
@@ -25,7 +34,7 @@ public static class PuttyHelpers
             string path = AppSettings.Pageant;
             ThrowIfFileNotFound(path, $"'{path}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
             return path;
-        }, workingDirectory);
+        }, AgentWorkingDirectory);
     }
 
     /// <summary>
@@ -83,7 +92,17 @@ public static class PuttyHelpers
         if (!IsPageantRunning())
         {
             // NOTE we leave the process to dangle here
-            PuttyTools.StartAgent(pageantExecutable);
+            IProcess process = pageantExecutable.Start();
+
+            try
+            {
+                process.WaitForInputIdle();
+            }
+            catch (InvalidOperationException)
+            {
+                // The agent exited before it became idle (or has no message loop), so there is nothing to wait for.
+                // Carry on, so that key loading reports the actual problem instead of crashing with a generic error.
+            }
         }
 
         string? sshKeyFile = sshKeyFileLoader();

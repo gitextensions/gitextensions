@@ -49,6 +49,7 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class FileViewerContentTests
 {
+    private const string HunkFileName = "hunks.txt";
     private GitUICommands _commands = null!;
     private GitModule _module = null!;
     private ServiceContainer _serviceContainer = null!;
@@ -3232,9 +3233,25 @@ public sealed class FileViewerContentTests
             SelectLine("+first pending");
             int applied = 0;
             viewer.PatchApplied += (_, _) => applied++;
+            using (UpstreamTaskDialogObserver declined = new(dialog =>
+            {
+                dialog.GetVisualDescendants().OfType<SelectableTextBlock>()
+                    .Should().Contain(block => block.Text == "Are you sure you want to reset the changes in the hunk?");
+                UpstreamTaskDialogObserver.Click(dialog, "No");
+            }))
+            {
+                viewer.GetTestAccessor().ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeTrue();
+                declined.Failure.Should().BeNull();
+                declined.Count.Should().Be(1);
+                applied.Should().Be(0);
+                File.ReadAllText(selectedPath).Should().Be(selectedChange);
+            }
+
             bool changedPromptSelection = false;
             using UpstreamTaskDialogObserver dialogs = new(dialog =>
             {
+                dialog.GetVisualDescendants().OfType<SelectableTextBlock>()
+                    .Should().Contain(block => block.Text == "Are you sure you want to reset the changes to the selected lines?");
                 if (!changeFile)
                 {
                     SelectLine("+second pending");
@@ -3364,6 +3381,189 @@ public sealed class FileViewerContentTests
         reopened.GetText().Replace("\r\n", "\n", StringComparison.Ordinal).Should().Be(expected);
         _module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { $":{name}" })
             .Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n').Should().Be(expected.TrimEnd('\n'));
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Hunk_shortcuts_should_patch_only_the_hunk_at_the_caret([Values] bool staged, [Values] bool reset)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
+        (string original, string firstOnly, string secondOnly, string both) = CreateHunkChanges();
+        ObjectId head = _module.GetCurrentCheckout();
+        if (staged)
+        {
+            _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", HunkFileName }).Should().BeTrue();
+        }
+
+        GitRevision index = new(ObjectId.IndexId) { ParentIds = [head] };
+        FileStatusItem item = new(
+            staged ? new GitRevision(head) : index,
+            staged ? index : new GitRevision(ObjectId.WorkTreeId) { ParentIds = [ObjectId.IndexId] },
+            new GitItemStatus(HunkFileName) { IsTracked = true, IsChanged = true, Staged = staged ? StagedStatus.Index : StagedStatus.WorkTree });
+        using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 720, Height = 480, Content = viewer };
+        int applied = 0;
+        viewer.PatchApplied += (_, _) => applied++;
+        owner.Show();
+        try
+        {
+            await viewer.ViewChangesAsync(item, CancellationToken.None);
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            viewer.ReloadHotkeys();
+            MenuItem stage = viewer.FindControl<MenuItem>("stageHunkToolStripMenuItem")!;
+            MenuItem unstage = viewer.FindControl<MenuItem>("unstageHunkToolStripMenuItem")!;
+            MenuItem resetHunk = viewer.FindControl<MenuItem>("resetHunkToolStripMenuItem")!;
+            stage.Header.Should().Be("Stage hunk");
+            unstage.Header.Should().Be("Unstage hunk");
+            resetHunk.Header.Should().Be("Reset hunk");
+            stage.IsVisible.Should().Be(!staged);
+            unstage.IsVisible.Should().Be(staged);
+            resetHunk.IsVisible.Should().BeTrue();
+            stage.InputGesture.Should().Be(new KeyGesture(Key.S, KeyModifiers.Shift));
+            unstage.InputGesture.Should().Be(new KeyGesture(Key.U, KeyModifiers.Shift));
+            resetHunk.InputGesture.Should().Be(new KeyGesture(Key.R, KeyModifiers.Shift));
+            viewer.ProcessHotkey(WinFormsShims.Keys.Shift | (staged ? WinFormsShims.Keys.S : WinFormsShims.Keys.U)).Should().BeFalse();
+            viewer.LinePatchingBlocksUntilReload = true;
+
+            using UpstreamTaskDialogObserver dialogs = new(dialog =>
+            {
+                dialog.GetVisualDescendants().OfType<SelectableTextBlock>()
+                    .Should().Contain(block => block.Text == "Are you sure you want to reset the changes in the hunk?");
+                UpstreamTaskDialogObserver.Click(dialog, "Yes");
+            });
+            viewer.TextEditor.Select(0, 0);
+            owner.PressKey(Key.R, PhysicalKey.R, RawInputModifiers.Shift);
+            dialogs.Count.Should().Be(0);
+            applied.Should().Be(0);
+
+            int first = viewer.GetText().IndexOf("+first change", StringComparison.Ordinal);
+            int second = viewer.GetText().IndexOf("+second change", StringComparison.Ordinal);
+            first.Should().BePositive();
+            second.Should().BeGreaterThan(first);
+            viewer.TextEditor.Select(first, second - first);
+            viewer.GetSelectionPosition().Should().Be(first);
+            viewer.GetCaretPosition().Should().Be(second);
+            if (reset)
+            {
+                owner.PressKey(Key.R, PhysicalKey.R, RawInputModifiers.Shift);
+            }
+            else if (staged)
+            {
+                owner.PressKey(Key.U, PhysicalKey.U, RawInputModifiers.Shift);
+            }
+            else
+            {
+                owner.PressKey(Key.S, PhysicalKey.S, RawInputModifiers.Shift);
+            }
+
+            applied.Should().Be(1);
+            ContextMenu menu = viewer.TextEditor.ContextMenu!;
+            menu.Open(viewer.TextEditor);
+            try
+            {
+                (staged ? unstage : stage).IsEnabled.Should().BeTrue();
+                resetHunk.IsEnabled.Should().BeTrue();
+            }
+            finally
+            {
+                menu.Close();
+            }
+
+            viewer.ProcessHotkey(WinFormsShims.Keys.Shift | WinFormsShims.Keys.R).Should().BeTrue();
+            dialogs.Failure.Should().BeNull();
+            dialogs.Count.Should().Be(reset ? 1 : 0);
+            applied.Should().Be(1);
+            AssertHunkContents(staged ? firstOnly : reset ? original : secondOnly, reset ? firstOnly : both);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Hunk_menu_should_apply_or_revert_only_the_current_hunk_from_a_commit([Values] bool reverse)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        var (_, firstOnly, secondOnly, _) = CreateHunkChanges();
+        ObjectId first = _module.GetCurrentCheckout();
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "changes" }).Should().BeTrue();
+        ObjectId second = _module.GetCurrentCheckout();
+        if (!reverse)
+        {
+            _module.GitExecutable.RunCommand(new GitArgumentBuilder("switch") { "--quiet", "--detach", first.ToString() }).Should().BeTrue();
+        }
+
+        FileStatusItem item = new(new GitRevision(first), new GitRevision(second) { ParentIds = [first] },
+            new GitItemStatus(HunkFileName) { IsTracked = true, IsChanged = true, Staged = StagedStatus.None });
+        using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 720, Height = 480, Content = viewer };
+        owner.Show();
+        try
+        {
+            await viewer.ViewChangesAsync(item, CancellationToken.None);
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            int offset = viewer.GetText().IndexOf("+second change", StringComparison.Ordinal);
+            offset.Should().BePositive();
+            viewer.TextEditor.Select(offset, 0);
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            MenuItem action = viewer.FindControl<MenuItem>(reverse ? "resetHunkToolStripMenuItem" : "stageHunkToolStripMenuItem")!;
+            TopLevel popup = TopLevel.GetTopLevel(action)!;
+            Point button = action.TranslatePoint(action.Bounds.Center - action.Bounds.Position, popup)!.Value;
+            popup.MouseDown(button, MouseButton.Left);
+            popup.MouseUp(button, MouseButton.Left);
+            string expected = reverse ? firstOnly : secondOnly;
+            AssertHunkContents(expected, expected);
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task UnstageHunk_should_treat_a_new_file_as_one_hunk()
+    {
+        const string contents = "first\nmiddle\nlast\n";
+        File.WriteAllText(Path.Combine(_workingDirectory, HunkFileName), contents);
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", HunkFileName }).Should().BeTrue();
+        FileStatusItem item = new(null, new GitRevision(ObjectId.IndexId),
+            new GitItemStatus(HunkFileName) { IsTracked = true, IsNew = true, Staged = StagedStatus.Index });
+        using FileViewer viewer = CreateViewer();
+        await viewer.ViewChangesAsync(item, CancellationToken.None);
+        viewer.GetText().ReplaceLineEndings("\n").Should().Be(contents);
+        viewer.TextEditor.Select(6, 1);
+        viewer.FindControl<MenuItem>("unstageHunkToolStripMenuItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        AssertHunkContents("", contents);
+    }
+
+    [AvaloniaTest]
+    public async Task Hunk_and_line_commands_should_be_unavailable_in_a_combined_diff()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        const string combined = "diff --cc merged.txt\nindex 1111111,2222222..3333333\n--- a/merged.txt\n+++ b/merged.txt\n@@@ -1,3 -1,3 +1,3 @@@\n  a\n- b\n +B\n++c\n";
+        File.WriteAllText(Path.Combine(_workingDirectory, "merged.txt"), "a\nB\nc\n");
+        FileStatusItem item = new(new GitRevision(ObjectId.CombinedDiffId), new GitRevision(ObjectId.Random()), new GitItemStatus("merged.txt"));
+        using FileViewer viewer = CreateViewer();
+        await viewer.ViewCombinedDiffAsync(item, combined, line: null, openWithDifftool: null);
+
+        viewer.SupportLinePatching.Should().BeFalse();
+        viewer.FindControl<MenuItem>("stageHunkToolStripMenuItem")!.IsVisible.Should().BeFalse();
+        viewer.FindControl<MenuItem>("unstageHunkToolStripMenuItem")!.IsVisible.Should().BeFalse();
+        viewer.FindControl<MenuItem>("resetHunkToolStripMenuItem")!.IsVisible.Should().BeFalse();
+        FileViewer.TestAccessor accessor = viewer.GetTestAccessor();
+        accessor.ExecuteCommand(FileViewer.Command.StageHunk).Should().BeFalse();
+        accessor.ExecuteCommand(FileViewer.Command.UnstageHunk).Should().BeFalse();
+        accessor.ExecuteCommand(FileViewer.Command.ResetHunk).Should().BeFalse();
+        accessor.ExecuteCommand(FileViewer.Command.StageLines).Should().BeFalse();
+        accessor.ExecuteCommand(FileViewer.Command.UnstageLines).Should().BeFalse();
+        accessor.ExecuteCommand(FileViewer.Command.ResetLines).Should().BeFalse();
     }
 
     [AvaloniaTest]
@@ -3928,6 +4128,29 @@ public sealed class FileViewerContentTests
         source.UICommands.Returns(new GitUICommands(_serviceContainer, module));
         item = new FileStatusItem(null, new GitRevision(ObjectId.Random()), new GitItemStatus("sample.ico") { TreeId = blob });
         return new FileViewer { UICommandsSource = source };
+    }
+
+    private (string Original, string FirstOnly, string SecondOnly, string Both) CreateHunkChanges()
+    {
+        const string first = "first change\n";
+        const string second = "second change\nextra line\n";
+        string original = string.Concat(Enumerable.Range(1, 20).Select(i => $"line{i}\n"));
+        string firstOnly = original.Replace("line2\n", first, StringComparison.Ordinal);
+        string secondOnly = original.Replace("line18\n", second, StringComparison.Ordinal);
+        string both = firstOnly.Replace("line18\n", second, StringComparison.Ordinal);
+        string path = Path.Combine(_workingDirectory, HunkFileName);
+        File.WriteAllText(path, original);
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", HunkFileName }).Should().BeTrue();
+        _module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" }).Should().BeTrue();
+        File.WriteAllText(path, both);
+        return (original, firstOnly, secondOnly, both);
+    }
+
+    private void AssertHunkContents(string staged, string workingTree)
+    {
+        _module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { $":{HunkFileName}" })
+            .ReplaceLineEndings("\n").TrimEnd('\n').Should().Be(staged.TrimEnd('\n'));
+        File.ReadAllText(Path.Combine(_workingDirectory, HunkFileName)).ReplaceLineEndings("\n").Should().Be(workingTree);
     }
 
     private FileViewer CreateViewer()

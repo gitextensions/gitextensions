@@ -107,12 +107,11 @@ public sealed class DesktopRouteTests
         using AppSettingsTestScope settings = new();
         AppSettings.Pageant = settings.WindowPositionPath + ".pageant.exe";
         AppSettings.Puttygen = settings.WindowPositionPath + ".puttygen.exe";
-        foreach (Action<string> launch in new Action<string>[] { PuttyHelpers.StartPageant, PuttyHelpers.StartPuttygen })
+        foreach (Action action in new Action[] { PuttyHelpers.StartPageant, () => PuttyHelpers.StartPuttygen(Path.GetTempPath()) })
         {
-            Action action = () => launch(Path.GetTempPath());
             if (OperatingSystem.IsWindows())
             {
-                action.Should().Throw<UserExternalOperationException>();
+                action.Should().Throw<UserExternalOperationException>().WithInnerException<FileNotFoundException>();
             }
             else
             {

@@ -23,6 +23,10 @@ internal enum RepoTreeKind
 [LocalizableProperties]
 internal abstract class Tree : NodeBase, IDisposable
 {
+    // Long enough for the revision grid to be painted first, short enough not to wait for the revision details,
+    // the diff and the file list, which can keep the UI thread from being idle for seconds after a refresh.
+    private static readonly TimeSpan _maxWaitForIdle = TimeSpan.FromMilliseconds(300);
+
     private readonly IGitUICommandsSource _uiCommandsSource;
 
     // The previewer constructs repository trees without the runtime ThreadHelper bootstrap.
@@ -143,8 +147,8 @@ internal abstract class Tree : NodeBase, IDisposable
     // input async function that should populate Nodes, then fills the tree view with its contents,
     // making sure to disable/enable the control.
     protected JoinableTask ReloadNodesDetached(
-        Func<Func<RefsFilter, IReadOnlyList<IGitRef>>, CancellationToken, Task<Nodes>> loadNodesTask,
-        Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs)
+        Func<Func<RefsFilter, IReadOnlyList<IGitRef>>?, CancellationToken, Task<Nodes>> loadNodesTask,
+        Func<RefsFilter, IReadOnlyList<IGitRef>>? getRefs)
         => _reloadTaskRunner.RunDetached(async cancellationToken =>
         {
             if (!IsAttached)
@@ -168,7 +172,8 @@ internal abstract class Tree : NodeBase, IDisposable
 
                 // The nodes are added to the tree view in one go, which can take seconds for thousands of refs.
                 // Posted messages, like the continuation of this task, are handled before painting, so wait for
-                // the UI thread to be idle to let the rest of the window (e.g. the revision grid) be painted first.
+                // the UI thread to be idle (for a short while at most) to let the rest of the window
+                // (e.g. the revision grid) be painted first.
                 await WaitForIdleAsync(cancellationToken);
 
                 await Dispatcher.UIThread.InvokeAsync(() =>
@@ -207,7 +212,8 @@ internal abstract class Tree : NodeBase, IDisposable
         });
 
     /// <summary>
-    ///  Completes when the UI thread has no more messages to handle, i.e. after the pending painting is done.
+    ///  Completes when the UI thread has no more messages to handle, i.e. after the pending painting is done,
+    ///  or after <see cref="_maxWaitForIdle"/> at most.
     /// </summary>
     /// <param name="cancellationToken">The token to cancel waiting.</param>
     private static async Task WaitForIdleAsync(CancellationToken cancellationToken)
@@ -218,7 +224,17 @@ internal abstract class Tree : NodeBase, IDisposable
             return;
         }
 
-        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, cancellationToken);
+        // Cancel the pending Avalonia idle callback when the timeout wins.
+        using CancellationTokenSource idle = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        idle.CancelAfter(_maxWaitForIdle);
+        try
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle, idle.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The grid has had its opportunity to paint.
+        }
     }
 
     private void FillTreeViewNode(string? originalSelectedNodeFullNamePath, bool firstTime)

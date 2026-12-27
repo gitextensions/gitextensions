@@ -66,6 +66,33 @@ public sealed class RepositoryHistoryUIServiceTests
     }
 
     [AvaloniaTest]
+    public async Task TriggerBranchNameCacheUpdate_should_release_the_UI_thread_before_reading_branches()
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        using SplitSettingsScope splitSettings = new();
+        string path = Path.Join(Path.GetTempPath(), "repository-menu-branch");
+        await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([new Repository(path)]);
+        await RepositoryHistoryManager.Locals.SaveFavouriteHistoryAsync([new Repository(path)]);
+        _branchNameCache.IsEmpty.Returns(true);
+
+        TaskCompletionSource<bool> read = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        using ManualResetEventSlim returned = new();
+        _branchNameCache.GetUpdatedBranchName(path).Returns(_ =>
+        {
+            read.TrySetResult(!ThreadHelper.JoinableTaskContext.IsOnMainThread && returned.Wait(TimeSpan.FromSeconds(5)));
+            return "main";
+        });
+
+        _service.TriggerBranchNameCacheUpdate();
+        returned.Set();
+        (await read.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeTrue();
+        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+        await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+        _branchNameCache.Received(1).GetUpdatedBranchName(path);
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public async Task PopulateRecentRepositoriesMenu_should_append_without_removing_existing_items(bool hasHistory)

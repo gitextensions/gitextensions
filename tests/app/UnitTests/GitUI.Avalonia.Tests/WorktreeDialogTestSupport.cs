@@ -12,8 +12,6 @@ internal static class WorktreeDialogTestSupport
 {
     public static CreateAccessor GetTestAccessor(this FormCreateWorktree form) => new(form);
 
-    public static ManageAccessor GetTestAccessor(this FormManageWorktree form) => new(form);
-
     internal readonly struct CreateAccessor(FormCreateWorktree form)
     {
         public Button Create => form.FindControl<Button>("btnCreateWorktree")!;
@@ -41,18 +39,6 @@ internal static class WorktreeDialogTestSupport
             => CreateWorktreeCommand(form, module, relativePath, newBranchOption);
     }
 
-    internal readonly struct ManageAccessor(FormManageWorktree form)
-    {
-        public Button Create => form.FindControl<Button>("buttonCreateNewWorktree")!;
-        public Button Delete => form.FindControl<Button>("buttonDeleteSelectedWorktree")!;
-        public Button Open => form.FindControl<Button>("buttonOpenSelectedWorktree")!;
-        public Button Prune => form.FindControl<Button>("buttonPruneWorktrees")!;
-        public ListBox Worktrees => form.FindControl<ListBox>("Worktrees")!;
-
-        public void SetWorktrees(IReadOnlyList<GitWorktree> worktrees, string? selectedPath = null)
-            => ApplyWorktrees(form, worktrees, selectedPath);
-    }
-
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyBranches")]
     private static extern void ApplyBranches(FormCreateWorktree form, IReadOnlyList<IGitRef> branches);
 
@@ -62,7 +48,4 @@ internal static class WorktreeDialogTestSupport
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "CreateWorktreeCommand")]
     private static extern GitArgumentBuilder CreateWorktreeCommand(
         FormCreateWorktree form, IGitModule module, string relativePath, string newBranchOption);
-
-    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "ApplyWorktrees")]
-    private static extern void ApplyWorktrees(FormManageWorktree form, IReadOnlyList<GitWorktree> worktrees, string? selectedPath);
 }

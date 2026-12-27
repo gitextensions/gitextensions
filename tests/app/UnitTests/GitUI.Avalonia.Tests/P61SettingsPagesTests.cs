@@ -241,6 +241,12 @@ public sealed class P61SettingsPagesTests
             widest.Measure(Avalonia.Size.Infinity);
             general.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(widest.DesiredSize.Width, 1);
             tabs.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(widest.DesiredSize.Width, 1);
+            TextBox filters = page.FindControl<TextBox>("txtSessionRefsFilters")!;
+            Grid.GetRow(filters).Should().Be(5);
+            filters.Bounds.Height.Should().Be(23);
+            filters.Bounds.X.Should().Be(general.ColumnDefinitions[0].ActualWidth + 3);
+            filters.Bounds.Right.Should().Be(general.Bounds.Width - 3);
+            filters.Bounds.Bottom.Should().BeLessThanOrEqualTo(general.Bounds.Height);
         }
         finally
         {
@@ -250,8 +256,37 @@ public sealed class P61SettingsPagesTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void Browse_repository_settings_should_save_session_refs_filters_verbatim_and_allow_clearing_them()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ConEmuTerminal.Value = "bash";
+        using FormBrowseRepoSettingsPage page = new();
+        page.LoadSettings();
+        TextBox filters = page.FindControl<TextBox>("txtSessionRefsFilters")!;
+        filters.Text.Should().Be(AppSettings.SessionRefsFilters.Value);
+        filters.AcceptsReturn.Should().BeFalse();
+        filters.TabIndex.Should().Be(7);
+
+        const string CustomFilters = "--exclude=\"refs/agents/**\"  --exclude=refs/sessions/**";
+        filters.Text = CustomFilters;
+        AppSettings.SessionRefsFilters.Value.Should().NotBe(CustomFilters);
+        page.SaveSettings();
+        AppSettings.SessionRefsFilters.Value.Should().Be(CustomFilters);
+
+        using FormBrowseRepoSettingsPage reopened = new();
+        reopened.LoadSettings();
+        TextBox reloaded = reopened.FindControl<TextBox>("txtSessionRefsFilters")!;
+        reloaded.Text.Should().Be(CustomFilters);
+        reloaded.Clear();
+        reopened.SaveSettings();
+        AppSettings.SessionRefsFilters.Value.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void Browse_repository_settings_should_roundtrip_all_values_and_panel_visibility()
     {
+        using AppSettingsTestScope settings = new();
         bool[] original =
         [
             AppSettings.ShowConEmuTab.Value,
@@ -336,6 +371,7 @@ public sealed class P61SettingsPagesTests
     [NonParallelizable]
     public void Browse_repository_settings_should_use_the_registered_shell_provider_contract()
     {
+        using AppSettingsTestScope settings = new();
         string originalTerminal = AppSettings.ConEmuTerminal.Value;
         try
         {
@@ -532,8 +568,8 @@ public sealed class P61SettingsPagesTests
             738,
             438,
             ("tlpnlMain", new Avalonia.Rect(8, 8, 722, 422)),
-            ("groupBox1", new Avalonia.Rect(11, 11, 716, 159)),
-            ("gbTabs", new Avalonia.Rect(11, 176, 716, 136)));
+            ("groupBox1", new Avalonia.Rect(11, 11, 716, 184)),
+            ("gbTabs", new Avalonia.Rect(11, 201, 716, 136)));
         AssertNativeLayout(
             new ShellExtensionSettingsPage(),
             1502,
@@ -648,6 +684,7 @@ public sealed class P61SettingsPagesTests
     [AvaloniaTest]
     public void Missing_pages_should_preserve_original_translation_keys()
     {
+        using TranslationTestScope translationScope = new("");
         ITranslation translation = Substitute.For<ITranslation>();
 
         BlameViewerSettingsPage blame = new();
@@ -667,6 +704,8 @@ public sealed class P61SettingsPagesTests
             nameof(CommitDialogSettingsPage), "groupBoxBehaviour", "Text", "Behaviour");
         translation.Received(1).AddTranslationItem(
             nameof(FormBrowseRepoSettingsPage), "gbTabs", "Text", "Tabs (restart required)");
+        translation.Received(1).AddTranslationItem(
+            nameof(FormBrowseRepoSettingsPage), "lblSessionRefsFilters", "Text", "Agentic session refs filters:");
         translation.Received(1).AddTranslationItem(
             nameof(ShellExtensionSettingsPage), "RegisterButton", "Text", "&Enable shell extension");
         translation.Received(1).AddTranslationItem(

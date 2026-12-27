@@ -143,7 +143,7 @@ public sealed partial class ParityScreenshotTests
         GetCaptureSize(typeof(FormApplyPatch)).Should().Be((711, 436));
         GetCaptureSize(typeof(FormArchive)).Should().Be((594, 571));
         GetCaptureSize(typeof(FormCherryPick)).Should().Be((614, 332));
-        GetCaptureSize(typeof(FormClone)).Should().Be((647, 372));
+        GetCaptureSize(typeof(FormClone)).Should().Be((647, 441));
         GetCaptureSize(typeof(FormInit)).Should().Be((542, 190));
         GetCaptureSize(typeof(FormMergeBranch)).Should().Be((783, 424));
         GetCaptureSize(typeof(FormRebase)).Should().Be((1034, 461));

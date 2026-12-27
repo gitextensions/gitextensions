@@ -3619,6 +3619,61 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Browse_activation_should_skip_artificial_diff_refresh_while_a_process_dialog_is_open()
+    {
+        AppSettings.RefreshArtificialCommitOnApplicationActivated.Value = true;
+        GitUICommands commands = new(_serviceContainer, CreateRepositoryWithInitialCommit());
+        using FormBrowse browse = new(commands, new BrowseArguments());
+        browse.Show();
+        await browse.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        Click(browse, browse.DiffTabPage, MouseButton.Left);
+        await WaitUntilAsync(() => browse.revisionDiff.IsEffectivelyVisible);
+
+        IRevisionGridInfo grid = Substitute.For<IRevisionGridInfo>();
+        grid.GetSelectedRevisions().Returns(Array.Empty<GitRevision>());
+        browse.revisionDiff.Bind(grid, Substitute.For<IRevisionGridUpdate>(), null, null, null);
+        using (IdleProcessDialog process = new(commands))
+        {
+            process.Show();
+            ActivateBrowse();
+            grid.DidNotReceive().GetSelectedRevisions();
+            process.Close();
+        }
+
+        ActivateBrowse();
+        grid.Received(1).GetSelectedRevisions();
+
+        void ActivateBrowse()
+        {
+            // Headless windows can stay active simultaneously. Deliver the native focus return.
+            RaiseNativeActivation(browse, active: false);
+            grid.ClearReceivedCalls();
+            RaiseNativeActivation(browse, active: true);
+            browse.IsActive.Should().BeTrue();
+        }
+    }
+
+    // The headless platform has no window manager. Raise the backend callbacks driven by WM_ACTIVATE on Windows.
+    private static void RaiseNativeActivation(Window window, bool active)
+    {
+        object impl = window.PlatformImpl!;
+        PropertyInfo callback = impl.GetType().GetInterfaces()
+            .Select(contract => contract.GetProperty(active ? "Activated" : "Deactivated"))
+            .First(property => property?.PropertyType == typeof(Action))!;
+        ((Action)callback.GetValue(impl)!).Invoke();
+    }
+
+    private sealed class IdleProcessDialog(IGitUICommands commands)
+        : FormProcess(commands, "version", commands.Module.WorkingDir, input: null, useDialogSettings: false)
+    {
+        // Only the open process window matters for activation. Do not start an external command.
+        protected override void OnRuntimeLoad(EventArgs e)
+        {
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Browse_should_keep_focus_in_the_lower_pane_when_returning_to_commit_with_ctrl_shift_tab()
     {
         using FormBrowse browse = new(new GitUICommands(_serviceContainer, CreateRepositoryWithInitialCommit()), new BrowseArguments());
@@ -6694,7 +6749,8 @@ public sealed class FormBrowseTests
             dialog.Show();
             activeWindow = dialogHandle;
             ApplicationForms.ActiveForm.Should().BeSameAs(dialog);
-            RaiseNativeDeactivation(form);
+            RaiseNativeActivation(form, active: false);
+            Dispatcher.UIThread.RunJobs();
             shell.AddedButtons.Select(button => button.Enabled).Should().Equal(false, false, false, true);
 
             // Another application taking activation keeps them available for a repository.
@@ -6702,7 +6758,8 @@ public sealed class FormBrowseTests
             ApplicationForms.ActiveForm.Should().BeNull();
             form.Activate();
             Dispatcher.UIThread.RunJobs();
-            RaiseNativeDeactivation(form);
+            RaiseNativeActivation(form, active: false);
+            Dispatcher.UIThread.RunJobs();
             shell.AddedButtons.Select(button => button.Enabled).Should().Equal(!isDashboard, !isDashboard, !isDashboard, true);
         }
         finally
@@ -6714,18 +6771,6 @@ public sealed class FormBrowseTests
             WindowsCloseRequests.TestAccessor.Broadcast = previousBroadcast;
             ApplicationForms.TestAccessor.Handle = previousHandle;
             ApplicationForms.TestAccessor.ActiveWindow = previousActiveWindow;
-        }
-
-        // The headless platform has no window manager; raise the window implementation's own
-        // deactivation callback, which the native WM_ACTIVATE message drives on Windows.
-        static void RaiseNativeDeactivation(Window window)
-        {
-            object impl = typeof(TopLevel).GetProperty("PlatformImpl", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(window)!;
-            PropertyInfo deactivated = impl.GetType().GetInterfaces()
-                .Select(contract => contract.GetProperty("Deactivated"))
-                .First(property => property?.PropertyType == typeof(Action))!;
-            ((Action)deactivated.GetValue(impl)!).Invoke();
-            Dispatcher.UIThread.RunJobs();
         }
 
         static string? HandlerName(ThumbnailToolBarButton button)
@@ -10025,7 +10070,7 @@ public sealed class FormBrowseTests
             form.Show();
             RepoObjectsTree repoObjectsTree = form.FindControl<RepoObjectsTree>("repoObjectsTree")!;
             RepoObjectsTree.TestAccessor accessor = repoObjectsTree.GetTestAccessor();
-            IconSplitButton worktreeButton = form.FindControl<IconSplitButton>("toolStripWorktrees")!;
+            IconSplitButton worktreeButton = form.GetTestAccessor().ToolStripWorktrees;
 
             await WaitUntilAsync(() => accessor.TreeView.Items.OfType<TreeViewItem>()
                 .Any(item => HeaderText(item).StartsWith("Worktrees", StringComparison.Ordinal) && item.Items.Count == 2));
@@ -10049,6 +10094,13 @@ public sealed class FormBrowseTests
                 GitUI.TranslatedStrings.CreateWorktree,
                 GitUI.TranslatedStrings.PruneWorktrees,
                 GitUI.TranslatedStrings.ManageWorktrees);
+            flyout.Hide();
+
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "remove", linkedPath.Quote() }).Should().BeTrue();
+            flyout.ShowAt(worktreeButton);
+            await WaitUntilAsync(() => flyout.Items.OfType<MenuItem>().Count() == 4);
+            flyout.IsOpen.Should().BeTrue();
+            flyout.Items.OfType<MenuItem>().First().IsChecked.Should().BeTrue();
             flyout.Hide();
         }
         finally

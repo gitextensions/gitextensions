@@ -341,6 +341,9 @@ internal sealed class HotkeySettingsManager : IHotkeySettingsManager
                 Hk(FileViewer.Command.StageLines, WinFormsShims.Keys.S),
                 Hk(FileViewer.Command.UnstageLines, WinFormsShims.Keys.U),
                 Hk(FileViewer.Command.ResetLines, WinFormsShims.Keys.R),
+                Hk(FileViewer.Command.StageHunk, WinFormsShims.Keys.Shift | WinFormsShims.Keys.S),
+                Hk(FileViewer.Command.UnstageHunk, WinFormsShims.Keys.Shift | WinFormsShims.Keys.U),
+                Hk(FileViewer.Command.ResetHunk, WinFormsShims.Keys.Shift | WinFormsShims.Keys.R),
                 Hk(FileViewer.Command.IgnoreAllWhitespace, WinFormsShims.Keys.Control | WinFormsShims.Keys.Shift | WinFormsShims.Keys.W)),
             new HotkeySettings(
                 FormResolveConflicts.HotkeySettingsName,

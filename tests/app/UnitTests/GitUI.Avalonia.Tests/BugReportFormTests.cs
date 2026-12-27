@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -8,6 +9,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BugReporter;
+using BugReporter.Serialization;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Translations;
@@ -24,6 +26,39 @@ namespace GitExtensionsTests;
 [NonParallelizable]
 public sealed class BugReportFormTests
 {
+    // The first command-line argument is the path to the executable
+    private static readonly string ExecutablePath = typeof(BugReporter.Program).Assembly.Location;
+
+    [Test]
+    public void DecodePayload_should_return_the_exception_passed_after_the_executable_path([Values] bool sharedAppHost)
+    {
+        string xml = new SerializableException(new Exception("OPPS!")).ToXmlString();
+        string payload = Convert.ToBase64String(Encoding.UTF8.GetBytes(xml));
+        string[] args = sharedAppHost ? [ExecutablePath, AvaloniaBugReportProcess.Command, payload] : [ExecutablePath, payload];
+
+        SerializableException? exception = BugReporter.Program.TestAccessor.DecodePayload(args);
+
+        exception.Should().NotBeNull();
+        exception.Message.Should().Be("OPPS!");
+    }
+
+    [Test]
+    public void DecodePayload_should_not_treat_the_executable_path_or_role_as_payload()
+    {
+        // Regression test for https://github.com/gitextensions/gitextensions/issues/13505
+        BugReporter.Program.TestAccessor.DecodePayload([ExecutablePath]).Should().BeNull();
+        BugReporter.Program.TestAccessor.DecodePayload([ExecutablePath, AvaloniaBugReportProcess.Command]).Should().BeNull();
+    }
+
+    [Test]
+    public void DecodePayload_should_report_a_payload_that_is_not_base64()
+    {
+        SerializableException? exception = BugReporter.Program.TestAccessor.DecodePayload([ExecutablePath, AvaloniaBugReportProcess.Command, "not base64!"]);
+
+        exception.Should().NotBeNull();
+        exception.Message.Should().StartWith("Failed to decode the error payload");
+    }
+
     [TestCase(true)]
     [TestCase(false)]
     public void Bug_report_log_should_write_the_error_and_termination_state_to_the_temp_directory(bool terminating)

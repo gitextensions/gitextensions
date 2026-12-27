@@ -19,15 +19,39 @@ public static class ListGridLines
     /// <summary>
     ///  Adds the inner column borders without taking space from the data or handling input.
     /// </summary>
-    public static void AddColumnDividers(Grid row)
+    public static void AddColumnDividers(Grid row, string brush = "GitExtensionsDataGridViewGridLineBrush")
     {
         for (int column = 0; column + 1 < row.ColumnDefinitions.Count; column++)
         {
-            Border line = CreateLine("GitExtensionsDataGridViewGridLineBrush");
+            Border line = CreateLine(brush);
             line.Width = 1;
             line.HorizontalAlignment = HorizontalAlignment.Right;
             Grid.SetColumn(line, column);
             row.Children.Add(line);
+        }
+    }
+
+    /// <summary>
+    ///  Sizes a trailing DataGridView fill column after the content-sized shared columns.
+    ///  An unconstrained horizontal ScrollViewer would otherwise allocate the entire unbroken value.
+    /// </summary>
+    internal static void TrackFillColumn(Border lastHeader)
+    {
+        Grid header = (Grid)lastHeader.Parent!;
+        Grid content = (Grid)header.Parent!;
+        ScrollViewer viewport = (ScrollViewer)content.Parent!;
+        int index = Grid.GetColumn(lastHeader);
+        viewport.SizeChanged += Update;
+        foreach (Control cell in header.Children.Where(cell => Grid.GetColumn(cell) < index))
+        {
+            cell.SizeChanged += Update;
+        }
+
+        void Update(object? sender, SizeChangedEventArgs e)
+        {
+            double minimum = header.ColumnDefinitions.Take(index).Sum(column => column.ActualWidth)
+                + header.ColumnDefinitions[index].MinWidth;
+            content.Width = Math.Max(viewport.Bounds.Width, minimum);
         }
     }
 

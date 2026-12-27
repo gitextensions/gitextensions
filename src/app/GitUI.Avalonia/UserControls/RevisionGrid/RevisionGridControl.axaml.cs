@@ -128,9 +128,6 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     private readonly Avalonia.Collections.AvaloniaList<GitRevision> _revisions = [];
     private readonly RevisionGraph _revisionGraph = new();
 
-    // The native ListBox shares the graph while successive readers are being cancelled and replaced.
-    private readonly Lock _revisionGraphLoadLock = new();
-
     private readonly TranslationString _droppingFilesBlocked = new("For you own protection dropping more than 10 patch files at once is blocked!");
     private readonly TranslationString _noRevisionFoundError = new("No revision found.");
     private readonly TranslationString _baseForCompareNotSelectedError = new("Base commit for compare is not selected.");
@@ -172,6 +169,9 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     // Avalonia's designer constructs views before the application initializes ThreadHelper.
     private readonly TaskManager _taskManager = GitUI.Compat.DesignTimeTaskManager.Create();
     private readonly CancellationTokenSequence _refreshRevisionsSequence = new();
+
+    // Cancellation must not race with a background write into the grid owned by the next load.
+    private readonly Lock _revisionLoadLock = new();
 
     /// <summary>
     /// The set of ref names that are ambiguous.
@@ -552,10 +552,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     internal void CancelBackgroundTasks()
     {
-        _refreshRevisionsSequence.CancelCurrent();
-        _revisionSubscription?.Dispose();
-        _isRefreshingRevisions = false;
         _customDiffToolsSequence.CancelCurrent();
+        CancelRefreshRevisions();
         _buildServerWatcher.CancelBuildStatusFetchOperation();
         _taskManager.JoinPendingOperations();
     }
@@ -1171,7 +1169,10 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         // Note: unlike CancelBackgroundTasks() this must not cancel _customDiffToolsSequence,
         // that would leave the custom difftool menu unpopulated.
-        _refreshRevisionsSequence.CancelCurrent();
+        lock (_revisionLoadLock)
+        {
+            _refreshRevisionsSequence.CancelCurrent();
+        }
 
         // Stop the superseded reader from feeding revisions into the grid.
         _revisionSubscription?.Dispose();
@@ -1196,10 +1197,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             return;
         }
 
-        if (_isRefreshingRevisions)
-        {
-            CancelRefreshRevisions();
-        }
+        // Grid selection can still be completing after the revision reader has finished.
+        CancelRefreshRevisions();
 
         // The synchronous part below pumps messages (Refresh(), Focus(), FilterChanged, ...) and must not be
         // re-entered. This preserves the re-entrancy protection which the _isRefreshingRevisions latch used to
@@ -1208,6 +1207,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         try
         {
             PerformRefreshRevisionsCore(getRefs, forceRefreshRefs);
+        }
+        catch
+        {
+            CancelRefreshRevisions();
+            SetPage(new ErrorControl());
+            throw;
         }
         finally
         {
@@ -1293,7 +1298,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             columnProvider.Clear();
         }
 
-        lock (_revisionGraphLoadLock)
+        lock (_revisionLoadLock)
         {
             _revisionGraph.Clear();
             _headHighlighted = false;
@@ -1351,13 +1356,20 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 IGitRef? selectedRef = loadedRefs.FirstOrDefault(
                     gitRef => gitRef.IsHead && gitRef.Name == selectedBranch);
 
-                // If the current checkout (HEAD) is changed, don't get the currently selected rows,
-                // select the new current checkout instead.
                 ObjectId currentCheckout = selectedRef?.ObjectId ?? capturedModule.GetCurrentCheckout();
+
+                // Exclude the 'stash' ref, it is specially handled when stashes are shown
+                refsByObjectId = (showStashes
+                        ? loadedRefs.Where(gitRef => gitRef.CompleteName != GitRefName.RefsStashPrefix)
+                        : loadedRefs)
+                    .Where(gitRef => !gitRef.ObjectId.IsZero)
+                    .ToLookup(gitRef => gitRef.ObjectId);
 
                 // The Avalonia selection belongs to the owning UI thread even while Git is streaming revisions.
                 await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
+
+                // If HEAD changed, select the new checkout instead of the previous selection.
                 loadCheckout = currentCheckout;
                 _headId = currentCheckout;
                 _revisionGraph.OnlyFirstParent = _filterInfo.ShowOnlyFirstParent;
@@ -1370,12 +1382,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 _pendingSelectedObjectIds = GetToBeSelectedRevisions(currentCheckout, currentlySelectedObjectIds);
                 UpdateSelectedRef(capturedModule, loadedRefs, selectedRef);
 
-                // Exclude the 'stash' ref, it is specially handled when stashes are shown
-                _refsByObjectId = refsByObjectId = (showStashes
-                        ? loadedRefs.Where(gitRef => gitRef.CompleteName != GitRefName.RefsStashPrefix)
-                        : loadedRefs)
-                    .Where(gitRef => !gitRef.ObjectId.IsZero)
-                    .ToLookup(gitRef => gitRef.ObjectId);
+                _refsByObjectId = refsByObjectId;
 
                 // The ref labels read the colors cached by the module when they are painted
                 try
@@ -1537,7 +1544,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         string BuildPathFilter(string? path)
         {
-            lock (_revisionGraphLoadLock)
+            lock (_revisionLoadLock)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 FilePathByObjectId?.Clear();
@@ -1669,6 +1676,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
             foreach (GitRevision revision in revisions)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 // Avalonia ListBox rows need the duplicate rejection supplied by the original graph-backed grid.
                 if (!insertedStashIds.Add(revision.ObjectId))
                 {
@@ -1778,7 +1787,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             else
             {
                 // Insert before headParents if they are found, otherwise first.
-                lock (_revisionGraphLoadLock)
+                lock (_revisionLoadLock)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     _revisionGraph.Insert(workTreeRev, indexRev, headParents);
@@ -1841,7 +1850,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 AddArtificialRevisions(headParents ?? []);
             }
 
-            lock (_revisionGraphLoadLock)
+            lock (_revisionLoadLock)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 _revisionGraph.LoadingCompleted();
@@ -1864,6 +1873,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 {
                     // Snapshot the current request on the owner's UI thread before searching its ancestors.
                     await _taskManager.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
                     ObjectId fallbackSelectionId = _pendingSelectedObjectIds.FirstOrDefault();
 
                     bool searchParents = !fallbackSelectionId.IsZero && !fallbackSelectionId.IsArtificial
@@ -1940,9 +1950,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         // Avalonia collection notifications run on the dispatcher after the shared graph receives the batch.
         void AddRange(IEnumerable<GitRevision> revisions)
         {
-            GitRevision[] batch = revisions.ToArray();
-            AddToGraph(batch, cancellationToken);
-            Dispatcher.UIThread.Post(() => AppendRevisions(batch, cancellationToken));
+            const int batchSize = 1024;
+            foreach (GitRevision[] batch in revisions.Chunk(batchSize))
+            {
+                AddToGraph(batch, cancellationToken);
+                Dispatcher.UIThread.Post(() => AppendRevisions(batch, cancellationToken));
+            }
         }
 
 #pragma warning disable CS1587 // XML comment is not placed on a valid language element
@@ -4184,7 +4197,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     /// </summary>
     private void AddToGraph(IReadOnlyList<GitRevision> batch, CancellationToken cancellationToken)
     {
-        lock (_revisionGraphLoadLock)
+        lock (_revisionLoadLock)
         {
             cancellationToken.ThrowIfCancellationRequested();
             foreach (GitRevision revision in batch)
@@ -4403,8 +4416,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     {
         if (!cancellationToken.IsCancellationRequested)
         {
-            _refreshRevisionsSequence.CancelCurrent();
-            _isRefreshingRevisions = false;
+            CancelRefreshRevisions();
             _loadingControlText.IsVisible = false;
             lblLoadingStatus.Text = $"Failed to load revisions: {exception.Message}";
             SetPage(new ErrorControl());

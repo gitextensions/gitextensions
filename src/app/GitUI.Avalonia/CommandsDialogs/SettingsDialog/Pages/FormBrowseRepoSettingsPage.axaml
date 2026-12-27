@@ -9,14 +9,14 @@
                                  Padding="8"
                                  Text="Browse repository window">
   <Grid x:Name="tlpnlMain"
-        RowDefinitions="165,142,*">
+        RowDefinitions="190,142,*">
       <GroupBox x:Name="groupBox1"
                 Margin="3"
                 Padding="2"
                 Header="General">
         <Grid x:Name="tlpnlGeneral"
               ColumnDefinitions="306,*"
-              RowDefinitions="27,25,25,25,25">
+              RowDefinitions="27,25,25,25,25,25">
           <TextBlock x:Name="lblDefaultShell"
                      Margin="3,0"
                      VerticalAlignment="Stretch"
@@ -57,6 +57,16 @@
                                              Text="Show revision tooltips (restart required)"
                                              ToolTipIcon="Information"
                                              ToolTipText="" />
+          <TextBlock x:Name="lblSessionRefsFilters"
+                     Grid.Row="5"
+                     Margin="3,0"
+                     VerticalAlignment="Center"
+                     Text="Agentic session refs filters:" />
+          <TextBox x:Name="txtSessionRefsFilters"
+                   Grid.Row="5"
+                   Grid.Column="1"
+                   Margin="3,1"
+                   AutomationProperties.LabeledBy="{Binding #lblSessionRefsFilters}" />
         </Grid>
       </GroupBox>
       <GroupBox x:Name="gbTabs"

@@ -135,6 +135,45 @@ public sealed class RemoteProcessRecoveryTests
 
     [AvaloniaTest]
     [Platform(Include = "Win")]
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    public void StartPageantIfConfigured_should_use_the_system_directory_and_load_the_key_after_an_early_agent_exit(int keyExitCode, bool expected)
+    {
+        string pageantPath = Path.Combine(_directory, $"pageant-{Guid.NewGuid():N}.exe");
+        string keyPath = Path.Combine(_directory, "chosen key.ppk");
+        File.WriteAllText(pageantPath, string.Empty);
+        File.WriteAllText(keyPath, "external test key");
+        AppSettings.Pageant = pageantPath;
+
+        IExecutable executable = Substitute.For<IExecutable>();
+        IProcess agent = Substitute.For<IProcess>();
+        agent.When(process => process.WaitForInputIdle()).Do(_ => throw new InvalidOperationException());
+        IProcess keyLoader = Substitute.For<IProcess>();
+        keyLoader.WaitForExitAsync().Returns(Task.FromResult(keyExitCode));
+        List<string> starts = [];
+        executable.Start(Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<bool>(),
+            Arg.Any<Encoding?>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                starts.Add(call.Arg<ArgumentString>().ToString());
+                return starts.Count == 1 ? agent : keyLoader;
+            });
+        PuttyHelpers.TestAccessor.CreatePageantExecutable = path =>
+        {
+            IExecutable actual = _createPageant(path);
+            actual.Command.Should().Be(pageantPath);
+            actual.WorkingDir.Should().Be(Environment.SystemDirectory);
+            return executable;
+        };
+
+        PuttyHelpers.StartPageantIfConfigured(() => keyPath).Should().Be(expected);
+
+        agent.Received(1).WaitForInputIdle();
+        starts.Should().Equal(string.Empty, keyPath.Quote());
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
     [TestCase("accepted then canceled")]
     [TestCase("blocked source edit")]
     [TestCase("closed")]

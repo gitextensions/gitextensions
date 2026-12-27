@@ -26,6 +26,7 @@ public static class ApplicationForms
 
     static ApplicationForms()
     {
+        TextBoxWordBreakExtensions.EnableProperWordBoundaries();
         InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) => Pointers.AddOrUpdate(e.Pointer, e.Pointer),
             RoutingStrategies.Tunnel, handledEventsToo: true);
         Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
