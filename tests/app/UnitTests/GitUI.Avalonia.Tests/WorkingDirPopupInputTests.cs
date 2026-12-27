@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands.UserRepositoryHistory;
 using GitUI;
 using GitUI.CommandsDialogs.Menus;
@@ -22,6 +23,47 @@ public sealed class WorkingDirPopupInputTests
 
     [TearDown]
     public void TearDown() => WorkingDirectoryTestSupport.Reset();
+
+    [AvaloniaTest]
+    public void Opened_menu_should_route_mnemonics_before_the_search_box_receives_focus()
+    {
+        using Fixture fixture = new("repo&Quasar");
+        TextBox filter = fixture.Accessor.Filter;
+        NativeToolStripDropDownPresenter menu = filter.GetVisualAncestors().OfType<NativeToolStripDropDownPresenter>().Single();
+        menu.IsFocused.Should().BeTrue();
+        menu.FocusAdorner.Should().BeNull();
+        menu.SelectedItem.Should().BeNull();
+        filter.IsFocused.Should().BeFalse();
+
+        fixture.SendSymbol('q', withAlt: false);
+
+        fixture.Current.Should().Equal(fixture.Paths[0]);
+        fixture.Launched.Should().BeEmpty();
+        filter.Text.Should().BeNullOrEmpty();
+    }
+
+    [AvaloniaTest]
+    public void Search_box_should_receive_text_on_click_without_taking_focus_on_hover()
+    {
+        using Fixture fixture = new("repo&Quasar");
+        TextBox filter = fixture.Accessor.Filter;
+        Point center = filter.TranslatePoint(new Point(filter.Bounds.Width / 2, filter.Bounds.Height / 2), fixture.Popup)!.Value;
+        fixture.Popup.MouseMove(center, RawInputModifiers.None);
+        fixture.Settle();
+        filter.IsPointerOver.Should().BeTrue();
+        filter.IsFocused.Should().BeFalse();
+
+        fixture.Popup.MouseDown(center, MouseButton.Left, RawInputModifiers.None);
+        fixture.Popup.MouseUp(center, MouseButton.Left, RawInputModifiers.None);
+        fixture.Settle();
+        filter.IsFocused.Should().BeTrue();
+        fixture.SendSymbol('q', withAlt: false);
+
+        filter.Text.Should().Be("q");
+        fixture.Current.Should().BeEmpty();
+        fixture.Launched.Should().BeEmpty();
+        fixture.Accessor.Menu.IsOpen.Should().BeTrue();
+    }
 
     [AvaloniaTest]
     [TestCase(RawInputModifiers.None, RawInputModifiers.None)]

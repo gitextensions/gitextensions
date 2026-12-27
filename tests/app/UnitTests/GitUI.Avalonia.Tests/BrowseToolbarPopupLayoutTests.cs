@@ -37,6 +37,103 @@ public sealed class BrowseToolbarPopupLayoutTests
            select new TestCaseData(name, rightToLeft, points);
 
     [AvaloniaTest]
+    [TestCase("menuCommitInfoPosition")]
+    [TestCase("toolStripButtonLevelUp")]
+    [TestCase("toolStripWorktrees")]
+    [TestCase("branchSelect")]
+    [TestCase("toolStripButtonPull")]
+    [TestCase("toolStripSplitStash")]
+    [TestCase("userShell")]
+    public void Browse_toolbar_menus_should_open_unselected_by_mouse_and_select_the_first_enabled_command_by_keyboard(string name)
+    {
+        using PopupFixture fixture = new(name, rightToLeft: false, points: 9);
+        fixture.Window.Resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"] = true;
+        MenuFlyout menu = fixture.Menu;
+        Rect arrow = fixture.Owner.DropDownButtonBounds;
+        Point point = fixture.Owner.TranslatePoint(arrow.Center, fixture.Window)!.Value;
+        fixture.Window.MouseMove(point);
+        fixture.Window.MouseDown(point, MouseButton.Left);
+        try
+        {
+            fixture.Settle();
+            menu.IsOpen.Should().BeTrue();
+        }
+        finally
+        {
+            fixture.Window.MouseUp(point, MouseButton.Left);
+        }
+
+        fixture.Settle();
+        menu.IsOpen.Should().BeTrue();
+        menu.ShowMode.Should().Be(FlyoutShowMode.Transient);
+        menu.Popup.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft);
+        menu.Popup.VerticalOffset.Should().Be(-1);
+        AssertSourceLayout(fixture);
+        MenuItem[] commands = menu.Items.OfType<MenuItem>().ToArray();
+        commands.Should().OnlyContain(item => !item.IsSelected);
+        fixture.Presenter.SelectedItem.Should().BeNull();
+        fixture.Window.TryFindResource("GitExtensionsMenuBackgroundBrush", fixture.Window.ActualThemeVariant, out object? menuBrush).Should().BeTrue();
+        fixture.Presenter.Background.Should().BeSameAs(menuBrush);
+        MenuItem first = commands.First(item => item.IsVisible && item.IsEffectivelyEnabled);
+        first.Classes.Should().Contain("gitextensions-filter-menu-system-renderer");
+        TopLevel root = TopLevel.GetTopLevel(first)!;
+        root.MouseMove(first.TranslatePoint(new Rect(first.Bounds.Size).Center, root)!.Value);
+        fixture.Settle();
+        first.IsSelected.Should().BeTrue();
+        Border selection = first.GetVisualDescendants().OfType<Border>()
+            .Single(part => part.Name == "PART_NativeSelectionBorder" && ReferenceEquals(part.TemplatedParent, first));
+        selection.IsVisible.Should().BeTrue();
+        fixture.Window.TryFindResource("GitExtensionsHighlightBackgroundBrush", fixture.Window.ActualThemeVariant, out object? highlight)
+            .Should().BeTrue();
+        ColorOf(selection.Background).Should().Be(ColorOf((IBrush?)highlight));
+        menu.Hide();
+        fixture.Settle();
+        commands.Should().OnlyContain(item => !item.IsSelected);
+
+        fixture.Window.MouseMove(new Point(600, 400));
+        fixture.Owner.Focus(NavigationMethod.Tab).Should().BeTrue();
+        fixture.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
+        fixture.Window.KeyRelease(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, keySymbol: null);
+        fixture.Settle();
+        menu.IsOpen.Should().BeTrue();
+        menu.ShowMode.Should().Be(FlyoutShowMode.Standard);
+        fixture.Presenter.SelectedItem.Should().BeSameAs(first);
+        commands.Where(item => item.IsSelected).Should().Equal(first);
+    }
+
+    [AvaloniaTest]
+    public void Pull_should_refresh_fetch_all_visibility_before_sizing_the_retained_dropdown()
+    {
+        using PopupFixture fixture = new("toolStripButtonPull", rightToLeft: false, points: 9);
+        IGitModule module = fixture.Form.Module;
+        module.IsValidGitWorkingDir().Returns(true);
+        foreach (bool multiple in new[] { false, true, false })
+        {
+            module.GetRemoteNames().Returns(multiple ? new[] { "origin", "upstream" } : new[] { "origin" });
+            fixture.Open();
+            fixture.Form.fetchAllToolStripMenuItem.IsVisible.Should().Be(multiple);
+            AssertSourceLayout(fixture);
+            fixture.Menu.Hide();
+            fixture.Settle();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Working_directory_should_retain_its_hosted_editor_layout_and_toolbar_placement()
+    {
+        using PopupFixture fixture = new("_NO_TRANSLATE_WorkingDir", rightToLeft: true, points: 9);
+        fixture.Open();
+        fixture.Menu.Popup.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft);
+        fixture.Menu.Popup.VerticalOffset.Should().Be(-1);
+        fixture.Presenter.Classes.Should().Contain("gitextensions-working-directory-menu")
+            .And.NotContain("gitextensions-filter-menu");
+        MenuItem host = fixture.Menu.Items.OfType<MenuItem>().First();
+        host.Classes.Should().Contain("gitextensions-working-directory-filter")
+            .And.NotContain("gitextensions-filter-menu");
+        host.Header.Should().BeAssignableTo<TextBox>().Which.IsEffectivelyVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
     [TestCaseSource(nameof(LayoutCases))]
     public void Browse_selectors_should_use_source_rows_and_padding_in_the_real_popup_before_and_after_reopening(
         string name, bool rightToLeft, int points)
@@ -156,6 +253,9 @@ public sealed class BrowseToolbarPopupLayoutTests
     {
         using PopupFixture fixture = new(name, rightToLeft: false, points: 9, dark: dark);
         fixture.Form.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+
+        // Exercise Professional explicitly. In light System mode the popup and raw Control colors coincide.
+        fixture.Window.Resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"] = false;
         fixture.Window.TryFindResource("GitExtensionsControlForegroundBrush", fixture.Window.ActualThemeVariant, out object? ambientForeground).Should().BeTrue();
         string expectedForeground = ToArgb(ColorOf((IBrush?)ambientForeground));
         MenuItem detached = new() { Header = "Detached source item" };
@@ -447,7 +547,7 @@ public sealed class BrowseToolbarPopupLayoutTests
             (typeof(GitModuleForm).GetProperty(nameof(GitModuleForm.UICommands), BindingFlags.Instance | BindingFlags.Public)
                 ?? throw new InvalidOperationException("The original-shaped UICommands boundary must remain available."))
                 .SetValue(Form, commands);
-            Owner = Form.FindControl<IconSplitButton>(name)
+            Owner = Form.FindControl<NativeToolStripSplitButton>(name)
                 ?? throw new InvalidOperationException("The actual Browse must retain its source-named selector.");
             Menu = Owner.Flyout as MenuFlyout
                 ?? throw new InvalidOperationException("The actual source selector must retain its menu.");
@@ -474,10 +574,23 @@ public sealed class BrowseToolbarPopupLayoutTests
                     Menu.Items.Add(item);
                 }
             }
-            else
+            else if (name == "toolStripButtonPull")
             {
                 Form.pullToolStripMenuItem1.InputGesture = new KeyGesture(Key.Down, KeyModifiers.Control);
                 WinFormsToolStripMenuSizer.SetShortcutDisplayString(Form.pullToolStripMenuItem1, "Ctrl+Down");
+            }
+            else if (name is "toolStripButtonLevelUp" or "toolStripWorktrees")
+            {
+                // Repository rows are supplied after construction on the live Browse form.
+                Menu.Items.Add(new MenuItem { Header = name == "toolStripButtonLevelUp" ? "modules/clean (main)" : "repository (main)" });
+                Menu.Items.Add(new Separator());
+                Menu.Items.Add(new MenuItem { Header = name == "toolStripButtonLevelUp" ? "Update all submodules" : "Manage worktrees..." });
+            }
+            else if (name == "userShell" && Menu.Items.Count == 0)
+            {
+                // The machine running a layout test may have no discoverable shell.
+                Menu.Items.Add(new MenuItem { Header = "Terminal" });
+                Owner.IsVisible = true;
             }
 
             // Keep the actual source-named button, retained menu and opening handlers, but
@@ -499,7 +612,7 @@ public sealed class BrowseToolbarPopupLayoutTests
 
         public Window Window { get; }
 
-        public IconSplitButton Owner { get; }
+        public NativeToolStripSplitButton Owner { get; }
 
         public MenuFlyout Menu { get; }
 
@@ -508,7 +621,15 @@ public sealed class BrowseToolbarPopupLayoutTests
 
         public void Open()
         {
-            Owner.ShowDropDown();
+            if (Owner is IconSplitButton icon)
+            {
+                icon.ShowDropDown();
+            }
+            else
+            {
+                Menu.ShowAt(Owner);
+            }
+
             Settle();
             Menu.IsOpen.Should().BeTrue();
         }

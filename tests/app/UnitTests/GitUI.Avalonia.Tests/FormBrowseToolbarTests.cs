@@ -416,6 +416,34 @@ public sealed class FormBrowseToolbarTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Default_Pull_action_submenu_should_share_the_parent_hover_renderer_and_keep_both_margins(bool system)
+    {
+        using PullMenuFixture fixture = new();
+        fixture.Window.Resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"] = system;
+        fixture.Open();
+        MenuItem clone = fixture.Clone(GitPullAction.Merge);
+        TopLevel input = TopLevel.GetTopLevel(clone)!;
+        input.MouseMove(clone.TranslatePoint(new Rect(clone.Bounds.Size).Center, input)!.Value);
+        fixture.Settle();
+
+        clone.IsPointerOver.Should().BeTrue();
+        clone.Classes.Should().Contain("gitextensions-separate-check-margin");
+        Border selection = clone.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeSelectionBorder");
+        Border frame = clone.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeSystemSelectionBorder");
+        frame.IsVisible.Should().Be(system);
+        selection.IsVisible.Should().BeTrue();
+        selection.BorderThickness.Should().Be(new Thickness(system ? 0 : 1));
+        string key = system ? "GitExtensionsHighlightBackgroundBrush" : "GitExtensionsNativeMenuSelectedBackgroundBrush";
+        fixture.Window.TryFindResource(key, fixture.Window.ActualThemeVariant, out object? expected).Should().BeTrue();
+        selection.Background.Should().BeSameAs(expected);
+        ContentControl icon = clone.GetVisualDescendants().OfType<ContentControl>().Single(part => part.Name == "PART_IconPresenter");
+        ContentControl check = clone.GetVisualDescendants().OfType<ContentControl>().Single(part => part.Name == "PART_ToggleIconPresenter");
+        check.Bounds.Right.Should().BeLessThanOrEqualTo(icon.Bounds.Left);
+    }
+
+    [AvaloniaTest]
     [Category("P8.6i.126")]
     public void Opened_default_Pull_action_submenu_should_apply_repeated_actual_clicks_without_closing_either_menu()
     {

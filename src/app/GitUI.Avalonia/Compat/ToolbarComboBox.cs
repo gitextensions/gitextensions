@@ -68,9 +68,23 @@ public class ToolbarComboBox : ComboBox
     public void ResizeDropDownWidth(int minWidth = BranchDropDownMinWidth, int maxWidth = BranchDropDownMaxWidth)
     {
         _resizeBounds = (minWidth, maxWidth);
-        int width = Items.Cast<object?>().Select(item =>
-            (int)WinFormsGraphicsTextMeasurer.MeasureSize(this, item?.ToString() ?? string.Empty).Width)
-            .DefaultIfEmpty(0).Max();
+        int width = 0;
+        foreach (object? item in Items)
+        {
+            string caption = item?.ToString() ?? string.Empty;
+            int measured = (int)WinFormsGraphicsTextMeasurer.MeasureSize(this, caption).Width;
+
+            // Avalonia draws the list border and item padding inside the measured width.
+            // Keep the source measurement, but also fit the shaped line between those insets.
+            const int ListInsets = 2 * (1 + 3);
+            double line = WinFormsGraphicsTextMeasurer.MeasurePortableSize(caption, FontFamily, FontStyle, FontWeight, FontSize).Width;
+            width = Math.Max(width, Math.Max(measured, (int)Math.Ceiling(line) + ListInsets));
+            if (width >= maxWidth)
+            {
+                break;
+            }
+        }
+
         double scrollBarWidth = _popup?.Child?.GetVisualDescendants().OfType<ScrollBar>()
             .Where(scrollBar => scrollBar.Orientation == Orientation.Vertical && scrollBar.IsVisible)
             .Select(scrollBar => scrollBar.Bounds.Width).DefaultIfEmpty(0).Max() ?? 0;

@@ -411,6 +411,9 @@ public class NativeToolStripSplitButton : SplitButton
     public static readonly StyledProperty<bool> UseSystemVisualStyleProperty =
         AvaloniaProperty.Register<NativeToolStripSplitButton, bool>(nameof(UseSystemVisualStyle), true);
 
+    public static readonly StyledProperty<IBrush?> SystemHoverBevelBrushProperty =
+        AvaloniaProperty.Register<NativeToolStripSplitButton, IBrush?>(nameof(SystemHoverBevelBrush));
+
     public static readonly StyledProperty<IBrush?> ProfessionalSelectedBrushProperty =
         AvaloniaProperty.Register<NativeToolStripSplitButton, IBrush?>(nameof(ProfessionalSelectedBrush));
 
@@ -454,6 +457,13 @@ public class NativeToolStripSplitButton : SplitButton
     {
         get => GetValue(UseSystemVisualStyleProperty);
         set => SetValue(UseSystemVisualStyleProperty, value);
+    }
+
+    /// <summary>Gets or sets the System renderer's inner edge for the selected split button.</summary>
+    public IBrush? SystemHoverBevelBrush
+    {
+        get => GetValue(SystemHoverBevelBrushProperty);
+        set => SetValue(SystemHoverBevelBrushProperty, value);
     }
 
     /// <summary>Gets or sets the native ProfessionalColorTable selected fill.</summary>
@@ -641,6 +651,7 @@ public class NativeToolStripSplitButton : SplitButton
         {
             ApplyNativeLayout();
             InvalidateArrange();
+            _systemFrame?.InvalidateVisual();
         }
         else if (change.Property == IsPointerOverProperty || change.Property == IsFocusedProperty
             || change.Property == IsEnabledProperty || change.Property == IsEffectivelyEnabledProperty)
@@ -652,7 +663,7 @@ public class NativeToolStripSplitButton : SplitButton
 
             UpdateNativeStates();
         }
-        else if (change.Property == BorderBrushProperty || change.Property == ForegroundProperty)
+        else if (change.Property == BorderBrushProperty || change.Property == ForegroundProperty || change.Property == SystemHoverBevelBrushProperty)
         {
             _systemFrame?.InvalidateVisual();
         }
@@ -976,6 +987,20 @@ internal sealed class NativeToolStripSplitButtonFrame : Control
         if (_owner.UseNativeToolStripLayout && _owner.UseSystemVisualStyle && _owner.IsEffectivelyEnabled
             && (_owner.PaintSelected || _owner.PaintButtonPressed))
         {
+            if (!_owner.PaintButtonPressed && !_owner.PaintDropDownPressed && _owner.SystemHoverBevelBrush is { } bevel
+                && Bounds.Width > 2 && Bounds.Height > 3)
+            {
+                // The System renderer shades the lower edge of both halves and the primary
+                // edge adjoining the splitter, whichever half selected the item.
+                context.FillRectangle(bevel, new Rect(1, Bounds.Height - 2, Bounds.Width - 2, 1));
+                Rect primary = _owner.ButtonBounds;
+                if (primary.Width > 1)
+                {
+                    double edge = _owner.FlowDirection == FlowDirection.RightToLeft ? primary.Left : primary.Right - 1;
+                    context.FillRectangle(bevel, new Rect(edge, 1, 1, Bounds.Height - 3));
+                }
+            }
+
             NativeToolStripSplitButton.FillOutline(context, _owner.BorderBrush, new Rect(Bounds.Size));
             if (_owner.BorderBrush is not null)
             {

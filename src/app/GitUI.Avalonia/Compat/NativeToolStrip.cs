@@ -679,6 +679,10 @@ public sealed class NativeToolStrip : Control, IDisposable
         {
             CloseOverflow();
         }
+        else if (change.Property == UseSystemVisualStyleProperty)
+        {
+            _overflowPresenter.UpdateRenderer();
+        }
 
         if (change.Property == FontFamilyProperty || change.Property == FontSizeProperty
             || change.Property == FontStyleProperty || change.Property == FontWeightProperty
@@ -1325,8 +1329,7 @@ internal sealed class NativeToolStripOverflowPresenter : NativeToolStripPresente
     public NativeToolStripOverflowPresenter(NativeToolStrip owner)
     {
         _owner = owner;
-        this[!BackgroundProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlBrush");
-        this[!BorderBrushProperty] = new DynamicResourceExtension("GitExtensionsKnownColorControlDarkBrush");
+        UpdateRenderer();
         KeyDown += (_, e) =>
         {
             if (!e.Handled && e.Key == Key.Escape)
@@ -1335,6 +1338,15 @@ internal sealed class NativeToolStripOverflowPresenter : NativeToolStripPresente
                 e.Handled = true;
             }
         };
+    }
+
+    internal void UpdateRenderer()
+    {
+        // Professional paints the overflow as a dropdown, while System uses the control colors.
+        this[!BackgroundProperty] = new DynamicResourceExtension(_owner.UseSystemVisualStyle
+            ? "GitExtensionsKnownColorControlBrush" : "GitExtensionsMenuRenderedBackgroundBrush");
+        this[!BorderBrushProperty] = new DynamicResourceExtension(_owner.UseSystemVisualStyle
+            ? "GitExtensionsKnownColorControlDarkBrush" : "GitExtensionsMenuRenderedBorderBrush");
     }
 
     public new void SetItems(IReadOnlyList<Control> items)
@@ -1359,11 +1371,13 @@ internal sealed class NativeToolStripOverflowPresenter : NativeToolStripPresente
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        // ToolStripOverflow.GetPreferredSize sets the proposed width to 200 device pixels at every DPI.
+        double width = (PreferredWidthConstraint / WinFormsTextMeasurer.GetRenderScaling(_owner)) - _sourcePadding.Left - _sourcePadding.Right;
+
         // FlowLayout.GetPreferredSize makes a second pass if an oversized first item
-        // exceeded its constraint. ToolStripOverflow constrains preferred width to200,
-        // but never clips a source item merely because that item itself is wider.
-        Size first = LayoutRows(PreferredWidthConstraint - _sourcePadding.Left - _sourcePadding.Right, arrange: false);
-        Size measured = first.Width > PreferredWidthConstraint - _sourcePadding.Left - _sourcePadding.Right
+        // exceeded its constraint, so even an item wider than the constraint fits.
+        Size first = LayoutRows(width, arrange: false);
+        Size measured = first.Width > width
             ? LayoutRows(first.Width, arrange: false) : first;
         return measured + new Size(_sourcePadding.Left + _sourcePadding.Right, _sourcePadding.Top + _sourcePadding.Bottom);
     }

@@ -138,7 +138,28 @@ public sealed class FilterToolBarMenuLayoutTests
         double origin = captions[0].TranslatePoint(default, presenter)!.Value.X;
         captions.Should().OnlyContain(caption => caption.TranslatePoint(default, presenter)!.Value.X == origin);
         Border check = Part<Border>(rows[0], "PART_NativeCheckBackground");
+        ContentControl tick = Part<ContentControl>(rows[0], "PART_ToggleIconPresenter");
+        ContentControl image = Part<ContentControl>(rows[0], "PART_IconPresenter");
         check.IsVisible.Should().Be(!systemRenderer);
+        tick.IsVisible.Should().BeTrue();
+
+        rows[0].Icon = new Border { Width = 16, Height = 16 };
+        fixture.Settle();
+        image.IsVisible.Should().BeTrue();
+        image.Content.Should().BeSameAs(rows[0].Icon);
+        tick.IsVisible.Should().BeFalse();
+        check.IsVisible.Should().Be(!systemRenderer);
+        captions.Should().OnlyContain(caption => caption.TranslatePoint(default, presenter)!.Value.X == origin);
+
+        rows[0].IsEnabled = false;
+        fixture.Settle();
+        image.IsVisible.Should().BeTrue();
+        tick.IsVisible.Should().BeFalse();
+
+        rows[0].IsEnabled = true;
+        rows[0].Icon = null;
+        fixture.Settle();
+        tick.IsVisible.Should().BeTrue();
 
         rows[0].IsChecked = false;
         fixture.Settle();
@@ -389,6 +410,30 @@ public sealed class FilterToolBarMenuLayoutTests
             MenuFlyoutPresenter presenter = (MenuFlyoutPresenter)fixture.Presenter(menu);
             fixture.AssertPixel(row, new Point(0, 0), ColorOf(presenter.BorderBrush));
         }
+    }
+
+    [AvaloniaTest]
+    public void Filter_separator_should_follow_the_popup_renderer_without_moving_its_row()
+    {
+        using MenuFixture fixture = new();
+        fixture.SetPalette(systemRenderer: false);
+        (_, MenuFlyout menu) = fixture.Open("tsbtnAdvancedFilter");
+        Separator separator = menu.Items.OfType<Separator>().Single();
+        Rect allocation = separator.Bounds;
+        fixture.AssertPixel(separator, new Point(2, 3), fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush"));
+        fixture.AssertPixel(separator, new Point(28, 3), fixture.ResourceColor("GitExtensionsToolStripSeparatorDarkBrush"));
+
+        Color background = Color.Parse("#F0F0F0");
+        fixture.Window.Resources["GitExtensionsMenuBackgroundBrush"] = new SolidColorBrush(background);
+        fixture.Window.Resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"] = true;
+        fixture.Settle();
+
+        separator.Bounds.Should().Be(allocation);
+        fixture.AssertPixel(fixture.Presenter(menu), new Point(1, 1), background);
+        fixture.AssertPixel(separator, new Point(1, 2), background);
+        fixture.AssertPixel(separator, new Point(2, 2), Color.Parse("#848484"));
+        fixture.AssertPixel(separator, new Point(2, 3), Color.Parse("#F5F5F5"));
+        fixture.AssertPixel(separator, new Point(allocation.Width - 2, 3), background);
     }
 
     [AvaloniaTest]

@@ -340,7 +340,9 @@ public sealed class WorkingDirPopupLayoutTests
             ContentPresenter caption = Part<ContentPresenter>(row, "PART_HeaderPresenter");
             TextBlock shortcut = Part<TextBlock>(row, "PART_InputGestureText");
             Border background = Part<Border>(row, "PART_LayoutRoot");
+            Border selection = Part<Border>(row, "PART_NativeSelectionBorder");
             row.IsPointerOver.Should().BeFalse();
+            selection.IsVisible.Should().BeFalse();
             AssertBrush(caption.Foreground, dark ? "#F0F0F0" : "#000000");
             AssertBrush(shortcut.Foreground, dark ? "#F0F0F0" : "#000000");
             row.IsSelected = true;
@@ -349,13 +351,93 @@ public sealed class WorkingDirPopupLayoutTests
             row.IsPointerOver.Should().BeFalse();
             AssertBrush(caption.Foreground, "#FFFFFF");
             AssertBrush(shortcut.Foreground, "#FFFFFF");
-            AssertBrush(background.Background, dark ? "#2E3F56" : "#0078D7");
+            selection.IsVisible.Should().Be(dark);
+            AssertBrush(dark ? selection.Background : background.Background, dark ? "#2F4159" : "#0078D7");
             row.IsSelected = false;
             row.IsEnabled = false;
             Settle(window);
             AssertBrush(caption.Foreground, dark ? "#969696" : "#6D6D6D");
             AssertBrush(shortcut.Foreground, dark ? "#969696" : "#6D6D6D");
             AssertBrush(Part<NativeToolStripMenuArrow>(row, "PART_ChevronPath").Foreground, dark ? "#4A4A4A" : "#A0A0A0");
+        }
+        finally
+        {
+            accessor.Menu.Hide();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Working_directory_hover_should_use_the_source_editor_frame_and_selection_bounds(bool dark)
+    {
+        using WorkingDirectoryToolStripSplitButton selector = new();
+        WorkingDirectoryTestSupport.Accessor accessor = selector.GetTestAccessor();
+        Window window = CreateWindow(selector, rightToLeft: false);
+        window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        try
+        {
+            window.Show();
+            Settle(window);
+            accessor.PrepareDropDown(CreateSnapshot());
+            selector.ShowDropDown();
+            Settle(window);
+            TextBox filter = accessor.Filter;
+            TopLevel popup = TopLevel.GetTopLevel(filter)!;
+            TextBlock placeholder = Part<TextBlock>(filter, "PART_Placeholder");
+            AssertBrush(placeholder.Foreground, dark ? "#969696" : "#6D6D6D");
+            placeholder.Opacity.Should().Be(1);
+            Border edit = Part<Border>(filter, "PART_BorderElement");
+            AssertBrush(edit.Background, dark ? "#2E2E2E" : "#FFFFFF");
+            if (dark)
+            {
+                edit.BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.A.Should().Be(0);
+            }
+            else
+            {
+                AssertBrush(Part<Border>(filter, "NativeFrame").BorderBrush, "#ECECEC");
+                AssertBrush(Part<Border>(filter, "NativeUnderline").Background, "#838383");
+            }
+
+            Hover(filter);
+            filter.IsFocused.Should().BeFalse();
+            AssertBrush(edit.Background, dark ? "#2E2E2E" : "#FFFFFF");
+            if (dark)
+            {
+                AssertBrush(edit.BorderBrush, "#2864B4");
+                edit.BorderThickness.Should().Be(new Thickness(1));
+            }
+            else
+            {
+                AssertBrush(Part<Border>(filter, "NativeUnderline").Background, "#838383");
+            }
+
+            MenuItem row = accessor.Menu.Items.OfType<MenuItem>().Last();
+            Rect caption = Part<ContentPresenter>(row, "PART_HeaderPresenter").Bounds;
+            Hover(row);
+            Part<ContentPresenter>(row, "PART_HeaderPresenter").Bounds.Should().Be(caption);
+            Border selection = Part<Border>(row, "PART_NativeSelectionBorder");
+            selection.IsVisible.Should().Be(dark);
+            if (dark)
+            {
+                AssertBrush(selection.Background, "#2F4159");
+                AssertBrush(selection.BorderBrush, "#2864B4");
+                AssertPartRectangle(row, selection, new Rect(2, 0, row.Bounds.Width - 3, row.Bounds.Height));
+            }
+            else
+            {
+                Border background = Part<Border>(row, "PART_LayoutRoot");
+                AssertBrush(background.Background, "#0078D7");
+                AssertPartRectangle(row, background, new Rect(row.Bounds.Size));
+            }
+
+            void Hover(Control target)
+            {
+                popup.MouseMove(target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), popup)!.Value);
+                Settle(window);
+                target.IsPointerOver.Should().BeTrue();
+            }
         }
         finally
         {
@@ -386,7 +468,7 @@ public sealed class WorkingDirPopupLayoutTests
     private static MenuFlyoutPresenter GetPopup(WorkingDirectoryTestSupport.Accessor accessor)
         => accessor.Filter.GetVisualAncestors().OfType<MenuFlyoutPresenter>().First();
 
-    private static T Part<T>(MenuItem item, string name)
+    private static T Part<T>(Control item, string name)
         where T : Control
         => item.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
 

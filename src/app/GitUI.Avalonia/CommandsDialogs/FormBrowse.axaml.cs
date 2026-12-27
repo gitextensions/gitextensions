@@ -4016,7 +4016,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         };
         WorktreeFlyout.Items.Add(pruneItem);
 
-        MenuItem manageItem = CreateWorktreeFlyoutItem(TranslatedStrings.ManageWorktrees, Properties.Images.WorkTree);
+        MenuItem manageItem = CreateWorktreeFlyoutItem(TranslatedStrings.ManageWorktrees);
         manageItem.Click += manageWorktreeToolStripMenuItem_Click;
         WorktreeFlyout.Items.Add(manageItem);
     }

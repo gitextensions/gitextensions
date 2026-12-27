@@ -62,21 +62,27 @@ partial class FormBrowse
                 DropDownButton dropDown => dropDown.Flyout as MenuFlyout,
                 _ => null,
             };
-            if (menu is not null)
+            if (menu is null)
             {
-                // Native ToolStrip popups extend from an item edge, not its center.
-                // Resolve the source direction when opening so live RTL still applies.
-                menu.Opening += (_, _) => WinFormsToolStripMenuSizer.ApplyToolbarDropDownPlacement(menu, button);
+                continue;
+            }
+
+            // Native ToolStrip popups extend from an item edge, not its center.
+            // Resolve the source direction when opening so live RTL still applies.
+            menu.Opening += (_, _) => WinFormsToolStripMenuSizer.ApplyToolbarDropDownPlacement(menu, button);
+            if (ReferenceEquals(button, toolStripButtonPull))
+            {
+                menu.Opening += (_, _) => UpdateFetchAllVisibility();
+            }
+
+            // Measure the populated menus through the source ToolStrip layout, including
+            // its paint-only frame and owner font, before the framework places the popup.
+            // The working directory dropdown already owns its hosted editor and layout.
+            if (menu is not NativeToolStripDropDownMenuFlyout)
+            {
+                WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(menu, button);
             }
         }
-
-        MenuFlyout pullDropDown = (MenuFlyout)toolStripButtonPull.Flyout!;
-        pullDropDown.Opening += (_, _) => UpdateFetchAllVisibility();
-
-        // Measure the populated menus through the source ToolStrip layout, including
-        // its paint-only frame and owner font, before the framework places the popup.
-        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(pullDropDown, toolStripButtonPull);
-        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(BranchSelectFlyout, branchSelect);
 
         // Layout engine bug (?) which may change the order of toolbars
         // if the 1st one becomes longer than the 2nd toolbar's Location.X

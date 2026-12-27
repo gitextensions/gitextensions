@@ -888,7 +888,7 @@ internal sealed class ComponentStateDriver(Window host)
         });
 
         static bool IsStandardEdit(ComboBox box)
-            => box.IsEditable && !box.Classes.Any(c => c is "gitextensions-toolbar-input" or "gitextensions-system-combo" or "gitextensions-flat-combo"
+            => box.IsEditable && !box.Classes.Any(c => c is "gitextensions-system-combo" or "gitextensions-flat-combo"
                 or "gitextensions-branch-picker" or "gitextensions-native-editable-list");
 
         static bool IsListButton(ComboBox box)

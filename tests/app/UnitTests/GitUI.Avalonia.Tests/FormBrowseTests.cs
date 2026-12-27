@@ -10093,18 +10093,28 @@ public sealed class FormBrowseTests
             root.Items.Cast<TreeViewItem>().Should().HaveCount(2);
 
             MenuFlyout flyout = (MenuFlyout)worktreeButton.Flyout!;
+
+            // Read the original image before the disabled menu template replaces it for painting.
+            IImage? currentIcon = null;
+            flyout.Opening += (_, _) => currentIcon = (flyout.Items.OfType<MenuItem>().FirstOrDefault(item => item.IsChecked)?.Icon as Image)?.Source;
             flyout.ShowAt(worktreeButton);
             Dispatcher.UIThread.RunJobs();
             MenuItem[] worktreeItems = flyout.Items.OfType<MenuItem>().Take(2).ToArray();
             worktreeItems.Should().HaveCount(2);
             worktreeItems[0].IsChecked.Should().BeTrue();
             worktreeItems[0].IsEnabled.Should().BeFalse();
+            currentIcon.Should().BeSameAs(Images.WorkTree);
+            worktreeItems[1].Icon.Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.WorkTree);
             worktreeItems[1].Header!.ToString().Should().Contain("feature");
             worktreeItems[1].IsEnabled.Should().BeTrue();
-            flyout.Items.OfType<MenuItem>().Skip(2).Select(item => item.Header!.ToString()).Should().Equal(
+            MenuItem[] commands = flyout.Items.OfType<MenuItem>().Skip(2).ToArray();
+            commands.Select(item => item.Header!.ToString()).Should().Equal(
                 GitUI.TranslatedStrings.CreateWorktree,
                 GitUI.TranslatedStrings.PruneWorktrees,
                 GitUI.TranslatedStrings.ManageWorktrees);
+            commands[0].Icon.Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.WorkTree);
+            commands[1].Icon.Should().BeNull();
+            commands[2].Icon.Should().BeNull();
             flyout.Hide();
 
             module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "remove", linkedPath.Quote() }).Should().BeTrue();

@@ -70,6 +70,74 @@ public sealed class FilterToolBarOverflowTests
     }
 
     [AvaloniaTest]
+    public void Overflow_should_follow_the_owning_renderer_and_live_popup_colors()
+    {
+        FilterToolBar toolbar = NewToolbar(out _);
+        NativeToolStrip strip = toolbar.Strip;
+        NativeToolStrip.SetItemOverflow(toolbar.GetTestAccessor().tscboBranchFilter, NativeToolStripItemOverflow.Always);
+        Window window = NewWindow(toolbar, rightToLeft: false, 800, 9);
+        try
+        {
+            window.Resources["GitExtensionsMenuRenderedBackgroundBrush"] = Brushes.Brown;
+            window.Resources["GitExtensionsMenuRenderedBorderBrush"] = Brushes.Lime;
+            window.Resources["GitExtensionsKnownColorControlBrush"] = Brushes.Navy;
+            window.Resources["GitExtensionsKnownColorControlDarkBrush"] = Brushes.Gold;
+            window.Show();
+            Settle(window);
+            strip.ShowOverflow();
+            Settle(window);
+            foreach (bool system in new[] { true, false, true })
+            {
+                strip.UseSystemVisualStyle = system;
+                Settle(window);
+                strip.OverflowContent.GetValue(Border.BackgroundProperty).Should().BeSameAs(system ? Brushes.Navy : Brushes.Brown);
+                strip.OverflowContent.GetValue(Border.BorderBrushProperty).Should().BeSameAs(system ? Brushes.Gold : Brushes.Lime);
+            }
+
+            window.Resources["GitExtensionsKnownColorControlBrush"] = Brushes.Cyan;
+            Settle(window);
+            strip.OverflowContent.GetValue(Border.BackgroundProperty).Should().BeSameAs(Brushes.Cyan);
+        }
+        finally
+        {
+            window.Close();
+            strip.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.0, false)]
+    [TestCase(1.5, true)]
+    public void Overflow_should_wrap_the_label_and_editor_at_the_native_device_pixel_constraint(double scale, bool wrapped)
+    {
+        FilterToolBar toolbar = NewToolbar(out _);
+        NativeToolStrip strip = toolbar.Strip;
+        Control label = strip.Items.Single(item => item.Name == "toolStripLabel1");
+        ToolbarComboBox editor = toolbar.GetTestAccessor().tscboBranchFilter;
+        NativeToolStrip.SetItemOverflow(label, NativeToolStripItemOverflow.Always);
+        NativeToolStrip.SetItemOverflow(editor, NativeToolStripItemOverflow.Always);
+        Window window = NewWindow(toolbar, rightToLeft: false, 800, 9);
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            Settle(window);
+            strip.ShowOverflow();
+            Settle(window);
+
+            strip.OverflowItems.Should().Equal(label, editor);
+            (strip.OverflowContent.Bounds.Width * scale).Should().BeLessThanOrEqualTo(200);
+            (editor.Bounds.Top >= label.Bounds.Bottom).Should().Be(wrapped);
+            editor.Bounds.Width.Should().Be(100);
+        }
+        finally
+        {
+            window.Close();
+            strip.Dispose();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false, 9)]
     [TestCase(true, 9)]
     [TestCase(false, 11)]

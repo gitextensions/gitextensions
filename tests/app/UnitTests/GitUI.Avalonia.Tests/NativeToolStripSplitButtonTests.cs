@@ -9,6 +9,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitUI.Compat;
@@ -256,6 +257,53 @@ public sealed class NativeToolStripSplitButtonTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void System_hover_should_shade_the_bottom_and_primary_splitter_edge_on_either_half(bool rightToLeft)
+    {
+        NativeToolStripSplitButton button = NewButton(32, rightToLeft);
+        Window window = NewWindow(button);
+        window.RequestedThemeVariant = ThemeVariant.Light;
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            button.UseSystemVisualStyle.Should().BeTrue();
+            int splitter = rightToLeft ? 11 : 20;
+            int inner = rightToLeft ? 12 : 19;
+            Color bevel = Color.Parse("#CCE8FF");
+            Color fill = Color.Parse("#E5F3FF");
+            Color outline = Color.Parse("#0078D7");
+            foreach (Rect segment in new[] { button.ButtonBounds, button.DropDownButtonBounds })
+            {
+                window.MouseMove(Centre(segment));
+                using WriteableBitmap frame = Capture(window);
+                ReadPixel(frame, new PixelPoint(5, 2)).Should().Be(fill);
+                ReadPixel(frame, new PixelPoint(25, 2)).Should().Be(fill);
+                ReadPixel(frame, new PixelPoint(inner, 10)).Should().Be(bevel);
+                ReadPixel(frame, new PixelPoint(splitter, 10)).Should().Be(outline);
+                ReadPixel(frame, new PixelPoint(5, 20)).Should().Be(bevel);
+                ReadPixel(frame, new PixelPoint(25, 20)).Should().Be(bevel);
+                ReadPixel(frame, new PixelPoint(5, 21)).Should().Be(outline);
+            }
+
+            window.Resources["GitExtensionsNativeToolStripButtonPressedBrush"] = Brushes.Orange;
+            using (WriteableBitmap changed = Capture(window))
+            {
+                ReadPixel(changed, new PixelPoint(inner, 10)).Should().Be(Colors.Orange);
+            }
+
+            window.MouseMove(new Point(100, 50));
+            using WriteableBitmap idle = Capture(window);
+            ReadPixel(idle, new PixelPoint(inner, 10)).Should().NotBe(Colors.Orange);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Keyboard_selection_should_retain_the_framework_keyboard_routes_without_a_control_focus_rectangle()
     {
         NativeToolStripSplitButton button = NewButton();
@@ -402,6 +450,8 @@ public sealed class NativeToolStripSplitButtonTests
                 ReadPixel(selected, new PixelPoint(5, 1)).Should().Be(Color.Parse("#2F4159"));
                 ReadPixel(selected, new PixelPoint(23, 1)).Should().Be(Color.Parse("#2F4159"));
                 ReadPixel(selected, new PixelPoint(rightToLeft ? 11 : 20, 10)).Should().Be(Color.Parse("#C0C0C0"));
+                ReadPixel(selected, new PixelPoint(rightToLeft ? 12 : 19, 10)).Should().Be(Color.Parse("#2F4159"));
+                ReadPixel(selected, new PixelPoint(5, 20)).Should().Be(Color.Parse("#2F4159"));
                 ReadPixel(selected, new PixelPoint(5, 0)).Should().Be(Color.Parse("#2864B4"));
             }
 

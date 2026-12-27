@@ -1212,7 +1212,8 @@
   </Style>
   <!-- The plain EDIT frame is independent of the theme's client fill. Keep the Fluent
        presenter, scroll viewer and selection handling, replacing only its border paint. -->
-  <Style Selector="TextBox[BorderThickness=1][AcceptsReturn=False][IsReadOnly=False]:not(:disabled):not(:error)">
+  <Style Selector="TextBox[BorderThickness=1][AcceptsReturn=False][IsReadOnly=False]:not(:disabled):not(:error),
+                   TextBox.gitextensions-working-directory-input[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true]:not(:disabled):not(:error)">
     <Style Selector="^:not(#PART_TextBox):not(.gitextensions-native-edit):not(.gitextensions-native-disabled-edit):not(.gitextensions-search-fixed-single):not(.gitextensions-stash-message):not(.plugin-setting-text) /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
       <Setter Property="BorderThickness" Value="0" />
@@ -1345,7 +1346,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
   </Style>
   <!-- An editable DropDown has an inset edit and an independently hot arrow button. -->
-  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-toolbar-input):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker):not(.gitextensions-native-editable-list)">
+  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker):not(.gitextensions-native-editable-list)">
     <Style Selector="^ /template/ Border#Background">
       <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboEditBorderBrush}" />
       <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboEditBackgroundBrush}" />
@@ -2296,6 +2297,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="compat:NativeToolStripSplitButton.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsNativeToolStripSplitUseSystemVisualStyle}" />
+    <Setter Property="compat:NativeToolStripSplitButton.SystemHoverBevelBrush" Value="{DynamicResource GitExtensionsNativeToolStripButtonPressedBrush}" />
     <Setter Property="compat:NativeToolStripSplitButton.ProfessionalSelectedBrush" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalSelectedBrush}" />
     <Setter Property="compat:NativeToolStripSplitButton.ProfessionalPressedBrush" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalPressedBrush}" />
     <Setter Property="compat:NativeToolStripSplitButton.ProfessionalBorderBrush" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalBorderBrush}" />
@@ -3203,6 +3205,18 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="MenuFlyoutPresenter.gitextensions-filter-menu[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true] Separator,
+                   MenuItem.gitextensions-filter-menu[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true] Separator">
+    <!-- The dropdown already allocates the item's two-pixel margins. System paints
+         the shadow and highlight across the remaining field with its own end caps. -->
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{DynamicResource GitExtensionsMenuBackgroundBrush}">
+          <compat:NativeToolStripDropDownSeparator UseSystemVisualStyle="True" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
   <Style Selector="FlyoutPresenter.gitextensions-toolstrip-flyout[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true] Separator /template/ Border">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
   </Style>
@@ -3686,23 +3700,32 @@
                    MenuItem.gitextensions-filter-menu:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
   </Style>
+  <!-- A toolbar submenu has its own layout, but uses its parent renderer. -->
   <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:pointerover /template/ Border#PART_LayoutRoot,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:selected /template/ Border#PART_LayoutRoot">
+                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:selected /template/ Border#PART_LayoutRoot,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:pointerover /template/ Border#PART_LayoutRoot,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
   </Style>
   <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):pointerover,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):selected">
+                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):selected,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:not(:disabled):pointerover,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:not(:disabled):selected">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsHighlightForegroundBrush}" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer /template/ Border#PART_NativeSelectionBorder">
+  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer /template/ Border#PART_NativeSelectionBorder,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem /template/ Border#PART_NativeSelectionBorder">
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:disabled /template/ Border#PART_NativeSelectionBorder">
+  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:disabled /template/ Border#PART_NativeSelectionBorder,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:disabled /template/ Border#PART_NativeSelectionBorder">
     <Setter Property="Background" Value="Transparent" />
   </Style>
   <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:pointerover /template/ Border#PART_NativeSystemSelectionBorder,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:selected /template/ Border#PART_NativeSystemSelectionBorder">
+                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:selected /template/ Border#PART_NativeSystemSelectionBorder,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:pointerover /template/ Border#PART_NativeSystemSelectionBorder,
+                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:selected /template/ Border#PART_NativeSystemSelectionBorder">
     <Setter Property="IsVisible" Value="True" />
   </Style>
   <!-- ToolStripDropDownMenu reserves a wider image/check gutter than Fluent and keeps
@@ -3836,8 +3859,9 @@
   </Style>
   <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin):checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
                    ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
+                   MenuItem.gitextensions-filter-menu:not(.gitextensions-separate-check-margin):checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
                    MenuFlyoutPresenter.gitextensions-toolstrip-professional-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter">
-    <!-- The Professional renderer draws the checked item's own image over the check background. -->
+    <!-- The shared image margin shows the item's icon in place of the tick. Professional also paints the check background. -->
     <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="MenuFlyoutPresenter">
@@ -3898,11 +3922,13 @@
         </Panel>
       </ControlTemplate>
     </Setter>
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
   </Style>
   <!-- This consumed menu opts into the source dropdown algorithm. Generic branch/context
        menus retain their existing templates; no captured coordinates enter these slots. -->
   <Style Selector="MenuFlyoutPresenter.gitextensions-working-directory-menu">
+    <!-- Keep ToolStrip mnemonic input on the popup until the user focuses its hosted editor. -->
+    <Setter Property="Focusable" Value="True" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
     <!-- ToolStrip sizes this menu from its item metrics; Fluent's generic flyout
          width cap must not truncate the owned source allocation. -->
     <Setter Property="MaxWidth" Value="Infinity" />
@@ -3966,31 +3992,37 @@
     <Setter Property="Template">
       <ControlTemplate>
         <Panel>
-          <Border Name="PART_LayoutRoot" Background="{TemplateBinding Background}">
-            <compat:NativeToolStripMenuItemPanel>
-              <compat:NativeToolStripMenuIconPresenter Name="PART_IconPresenter"
-                              Content="{TemplateBinding Icon}"
-                              HorizontalContentAlignment="Center"
+          <Border Name="PART_LayoutRoot" Background="{TemplateBinding Background}" />
+          <Border Name="PART_NativeSelectionBorder"
+                  Margin="2,0,1,0"
+                  IsVisible="False"
+                  Background="{DynamicResource GitExtensionsNativeMenuSelectedBackgroundBrush}"
+                  BorderBrush="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}"
+                  BorderThickness="1"
+                  IsHitTestVisible="False" />
+          <compat:NativeToolStripMenuItemPanel>
+            <compat:NativeToolStripMenuIconPresenter Name="PART_IconPresenter"
+                            Content="{TemplateBinding Icon}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            RenderTransform="{x:Null}" />
+            <compat:NativeToolStripMenuCaption Name="PART_HeaderPresenter"
+                              Content="{TemplateBinding Header}"
+                              ContentTemplate="{TemplateBinding HeaderTemplate}"
+                              RecognizesAccessKey="True"
+                              Foreground="{TemplateBinding Foreground}"
                               VerticalContentAlignment="Center"
+                              ClipToBounds="True"
                               RenderTransform="{x:Null}" />
-              <compat:NativeToolStripMenuCaption Name="PART_HeaderPresenter"
-                                Content="{TemplateBinding Header}"
-                                ContentTemplate="{TemplateBinding HeaderTemplate}"
-                                RecognizesAccessKey="True"
-                                Foreground="{TemplateBinding Foreground}"
-                                VerticalContentAlignment="Center"
-                                ClipToBounds="True"
-                                RenderTransform="{x:Null}" />
-              <TextBlock Name="PART_InputGestureText"
-                         Foreground="{Binding $parent[MenuItem].Foreground}"
-                         VerticalAlignment="Stretch"
-                         TextWrapping="NoWrap"
-                         ClipToBounds="True"
-                         RenderTransform="{x:Null}" />
-              <compat:NativeToolStripMenuArrow Name="PART_ChevronPath"
-                                               Foreground="{TemplateBinding Foreground}" />
-            </compat:NativeToolStripMenuItemPanel>
-          </Border>
+            <TextBlock Name="PART_InputGestureText"
+                       Foreground="{Binding $parent[MenuItem].Foreground}"
+                       VerticalAlignment="Stretch"
+                       TextWrapping="NoWrap"
+                       ClipToBounds="True"
+                       RenderTransform="{x:Null}" />
+            <compat:NativeToolStripMenuArrow Name="PART_ChevronPath"
+                                             Foreground="{TemplateBinding Foreground}" />
+          </compat:NativeToolStripMenuItemPanel>
           <Popup Name="PART_Popup"
                  Placement="RightEdgeAlignedTop"
                  PlacementTarget="{Binding $parent[MenuItem]}"
@@ -4025,9 +4057,8 @@
                    MenuItem.gitextensions-working-directory-entry:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWorkingDirectorySelectedForegroundBrush}" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-working-directory-entry:selected /template/ Border#PART_LayoutRoot,
-                   MenuItem.gitextensions-working-directory-entry:pointerover /template/ Border#PART_LayoutRoot">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuCheckBackgroundBrush}" />
+  <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer /template/ Border#PART_NativeSelectionBorder">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer:selected /template/ Border#PART_LayoutRoot,
                    MenuItem.gitextensions-working-directory-entry:source-system-renderer:pointerover /template/ Border#PART_LayoutRoot">
@@ -4070,6 +4101,22 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsToolStripSeparatorUseSystemVisualStyle}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource GitExtensionsNativeGrayTextBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-working-directory-input /template/ TextBlock#PART_Placeholder">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <!-- Professional paints a flat ToolStripTextBox with a highlight frame only on hover or focus. -->
+  <Style Selector="TextBox.gitextensions-working-directory-input[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false]:not(:disabled):not(:error) /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Child" Value="{x:Null}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-working-directory-input[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false]:pointerover /template/ Border#PART_BorderElement,
+                   TextBox.gitextensions-working-directory-input[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false]:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}" />
   </Style>
   <Style Selector="Menu">
     <Setter Property="Padding" Value="4,0" />
