@@ -35,12 +35,30 @@ public static class ListGridLines
     ///  Sizes a trailing DataGridView fill column after the content-sized shared columns.
     ///  An unconstrained horizontal ScrollViewer would otherwise allocate the entire unbroken value.
     /// </summary>
-    internal static void TrackFillColumn(Border lastHeader)
+    internal static void TrackFillColumn(Border lastHeader, ListBox rows)
     {
         Grid header = (Grid)lastHeader.Parent!;
         Grid content = (Grid)header.Parent!;
         ScrollViewer viewport = (ScrollViewer)content.Parent!;
         int index = Grid.GetColumn(lastHeader);
+
+        // DataGridView keeps its AllCells widths when filtering removes the last row.
+        // Avalonia would measure only the headers until a row rejoins each shared size group.
+        ColumnDefinition[] allCells = [.. header.ColumnDefinitions.Take(index)
+            .Where(column => column.Width.IsAuto && column.SharedSizeGroup is not null)];
+        rows.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ItemsControl.ItemCountProperty)
+            {
+                foreach (ColumnDefinition column in allCells)
+                {
+                    column.Width = rows.ItemCount == 0 && column.ActualWidth > 0
+                        ? new GridLength(column.ActualWidth)
+                        : GridLength.Auto;
+                }
+            }
+        };
+
         viewport.SizeChanged += Update;
         foreach (Control cell in header.Children.Where(cell => Grid.GetColumn(cell) < index))
         {

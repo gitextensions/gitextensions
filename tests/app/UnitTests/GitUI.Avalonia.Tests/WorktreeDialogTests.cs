@@ -627,6 +627,61 @@ public sealed class WorktreeDialogTests
     }
 
     [AvaloniaTest]
+    public void ShowWorktrees_should_keep_the_last_all_cells_widths_only_while_the_filter_has_no_matches()
+    {
+        using AppSettingsTestScope settings = new();
+        GitWorktree main = new("main", GitWorktreeHeadType.Branch, "1111111", "trunk", IsDeleted: false);
+        GitWorktree linked = new("long-path-to-linked-checkout", GitWorktreeHeadType.Branch, "2222222", "feature/long-branch-name", IsDeleted: false);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(main.Path);
+        module.GetWorktrees().Returns(Array.Empty<GitWorktree>());
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using FormManageWorktree form = new(commands);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        Border sha1 = form.FindControl<Border>("Sha1")!;
+        Grid header = (Grid)sha1.Parent!;
+        form.Show();
+        double[] initial = ColumnWidths();
+        initial.Should().OnlyContain(width => width > 0);
+
+        accessor.SetWorktrees([main, linked], linked.Path);
+        double[] populated = ColumnWidths();
+        populated[0].Should().BeGreaterThan(initial[0]);
+        populated[2].Should().BeGreaterThan(initial[2]);
+        accessor.Open.IsEnabled.Should().BeTrue();
+
+        accessor.txtWorktreeFilter.Text = "no-match+[]";
+        ColumnWidths().Should().Equal(populated);
+        accessor.Worktrees.Items.Should().BeEmpty();
+        accessor.Open.IsEnabled.Should().BeFalse();
+        accessor.Delete.IsEnabled.Should().BeFalse();
+
+        double fill = sha1.Bounds.Width;
+        form.Width += 200;
+        ColumnWidths().Should().Equal(populated);
+        sha1.Bounds.Width.Should().BeGreaterThan(fill);
+
+        accessor.txtWorktreeFilter.Text = "trunk";
+        double[] narrower = ColumnWidths();
+        narrower[0].Should().BeLessThan(populated[0]);
+        narrower[2].Should().BeLessThan(populated[2]);
+        accessor.Worktrees.SelectedItem.Should().BeSameAs(main);
+
+        accessor.txtWorktreeFilter.Text = "no match";
+        ColumnWidths().Should().Equal(narrower);
+        accessor.txtWorktreeFilter.Text = string.Empty;
+        ColumnWidths().Should().Equal(populated);
+
+        double[] ColumnWidths()
+        {
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            return [.. header.ColumnDefinitions.Take(3).Select(column => column.ActualWidth)];
+        }
+    }
+
+    [AvaloniaTest]
     public void ShowWorktrees_should_filter_cached_paths_and_branches_and_protect_the_main_worktree()
     {
         using AppSettingsTestScope settings = new();

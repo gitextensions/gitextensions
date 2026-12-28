@@ -29276,6 +29276,8 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/input-edge-samples-afterRows.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/inputs/afterRows/cells.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
@@ -29283,7 +29285,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The native pair covers the footer boundary and selected and unselected grid rows, including hover across every visible column. WinForms grows three image buttons more at 150%. Full layout review remains open."
+          "note": "The 100% light and 150% dark paired Worktrees filter routes retain all leading header positions on empty results and after clearing. Absolute text widths and dark GrowOnly buttons still differ. The native pair covers the footer boundary and selected and unselected grid rows, including hover across every visible column. WinForms grows three image buttons more at 150%. Full layout review remains open."
         },
         "themingAndColor": {
           "status": "partial",
@@ -29301,6 +29303,8 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/input-edges.md",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/input-edge-samples-afterRows.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
@@ -29308,7 +29312,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The two-row fixture covers hover, selection, filtering, empty results, disabled actions and a cancelled Create press. The full state matrix remains open."
+          "note": "The filter, disabled Open and Delete, Create press and cancellation, row selection and no matches are covered on the disposable fixture. ShowWorktrees_should_keep_the_last_all_cells_widths_only_while_the_filter_has_no_matches also covers resizing and a narrower subsequent result. The two-row fixture covers hover, selection, filtering, empty results, disabled actions and a cancelled Create press. The full state matrix remains open."
         },
         "platform": {
           "status": "partial",
@@ -60303,6 +60307,9 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revision.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revision-after.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/context-final/revision-after-columns.json",
             "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/WinForms/dialog.png",
@@ -60339,7 +60346,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The same representative revision history, aligned author and date columns and selected commit are visible in both Browse windows."
+          "note": "On the selected fixture row the Revision root matches 266 by 480 light and 374 by 680 dark. Before removal of the fixed minimum the dark root was 399 wide. Geometry differences remain in 55 dark submenu rows. 20261219 C5 paired native Windows visual review. The same representative revision history, aligned author and date columns and selected commit are visible in both Browse windows."
         },
         "themingAndColor": {
           "status": "verified",
@@ -60389,6 +60396,8 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revision-after.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/contexts/revisionAfter/cells.json",
             "eng/avalonia/parity-evidence/P8.6h/h3b2b2b2b17/accepted/winforms/manifest.json",
             "eng/avalonia/parity-evidence/P8.6h/h3b2b2b2b17/accepted/avalonia-final/manifest.json",
             "eng/avalonia/parity-evidence/P8.6h/h3b2b2b2b17/accepted/diff-final/findings.json",
@@ -60434,7 +60443,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Focused tests and the comparable native-100% matrix verify final graph order plus normal, focused, inherited-disabled, context-menu owner-focus, copy-menu selection, complete View-menu checked states, disabled italic captions, full shortcut display, and local/remote branch deletion routes with zero semantic state findings. Reviewer-feedback tests verify initial list focus after asynchronous loading, explicit filter focus, command-driven focus restoration, and selected-row focus retention through final ordering. The exhaustive pointer/keyboard/tooltip/resize/persistence walk remains open. 2026-10-03 batch76: Revision row height measures actual configured-family/style Graphics.MeasureString(By), then preserves physical truncation plus scaled9 spacing. Segoe-only formula removed. Live resource changes update realized rows and avatar-column allocation without replacing selection. Off-Windows uses actual resolved Avalonia font metrics; native Windows raster equivalence and higherDPI remain unverified. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 batch80: Source96 ref-label consumer probes cover six original fonts, prefix measurement versus literal painting,35 label states and four nestled pairs per font, circular path points, clipping and integer hit maps. Candidate adopts source integer capsule sizing, unshrunk circular paths, deferred pair highlights, and one ordered source hit contract for hover/tooltip/double-click/context routes. Exact completed counts, hashes, platform limits and remaining raster/state debt are in batch80/verification.json. Parent ced3016e2bba2b7537b82f73542f17edf0466ac1 identifies the verified working-tree basis, not a self-containing commit. No complete axis is claimed. Batch80 production finite ref allocation clips each label to the remaining message-cell width and advances by painted width plus the source margin; transparent full-cell input supplies source rounded-corner routing. Cached literal metrics prevent false ellipsis without expanding the original clip or claiming native glyph-raster identity. WorkingDir popup capture-only fixed coordinates are removed, exposing rather than repairing actual placement and margins. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Run 20261213: the shared Popup style makes the revision-grid tooltip host pointer-transparent. The native toolbar overflow hint retains the original covered-click dismissal route. Native evidence and remaining routes are recorded in eng/avalonia/parity-evidence/run-20261213/report.md. Nine native pairs confirm scroll-arrow motion on mouse-down without an additional release step. Idle and hover observations remain open where the source capture reused frames. Reviewed native range and disjoint row identities, retained selection after focus transfer and wheel motion in both hosts. The earlier state review predates the new input or refresh route. Browse captures sample the graph, message and date of each visible revision. Separate date-cell presses exercise the selection highlight. The shared fixed scrollbar exposes its arrows on entry and preserves the full hit area. Paired revision menus cover hover, disabled outlines and the Rebase submenu. The configured advanced shortcut is checked in the command tests."
+          "note": "Physical right-click, hover, scrolling and dismissal compare 98 matched rows per scale including nine disabled outlines. The held native scroll button and the Avalonia wheel are different routes. Command invocation is outside this capture. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Focused tests and the comparable native-100% matrix verify final graph order plus normal, focused, inherited-disabled, context-menu owner-focus, copy-menu selection, complete View-menu checked states, disabled italic captions, full shortcut display, and local/remote branch deletion routes with zero semantic state findings. Reviewer-feedback tests verify initial list focus after asynchronous loading, explicit filter focus, command-driven focus restoration, and selected-row focus retention through final ordering. The exhaustive pointer/keyboard/tooltip/resize/persistence walk remains open. 2026-10-03 batch76: Revision row height measures actual configured-family/style Graphics.MeasureString(By), then preserves physical truncation plus scaled9 spacing. Segoe-only formula removed. Live resource changes update realized rows and avatar-column allocation without replacing selection. Off-Windows uses actual resolved Avalonia font metrics; native Windows raster equivalence and higherDPI remain unverified. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. 2026-10-04 batch80: Source96 ref-label consumer probes cover six original fonts, prefix measurement versus literal painting,35 label states and four nestled pairs per font, circular path points, clipping and integer hit maps. Candidate adopts source integer capsule sizing, unshrunk circular paths, deferred pair highlights, and one ordered source hit contract for hover/tooltip/double-click/context routes. Exact completed counts, hashes, platform limits and remaining raster/state debt are in batch80/verification.json. Parent ced3016e2bba2b7537b82f73542f17edf0466ac1 identifies the verified working-tree basis, not a self-containing commit. No complete axis is claimed. Batch80 production finite ref allocation clips each label to the remaining message-cell width and advances by painted width plus the source margin; transparent full-cell input supplies source rounded-corner routing. Cached literal metrics prevent false ellipsis without expanding the original clip or claiming native glyph-raster identity. WorkingDir popup capture-only fixed coordinates are removed, exposing rather than repairing actual placement and margins. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Run 20261213: the shared Popup style makes the revision-grid tooltip host pointer-transparent. The native toolbar overflow hint retains the original covered-click dismissal route. Native evidence and remaining routes are recorded in eng/avalonia/parity-evidence/run-20261213/report.md. Nine native pairs confirm scroll-arrow motion on mouse-down without an additional release step. Idle and hover observations remain open where the source capture reused frames. Reviewed native range and disjoint row identities, retained selection after focus transfer and wheel motion in both hosts. The earlier state review predates the new input or refresh route. Browse captures sample the graph, message and date of each visible revision. Separate date-cell presses exercise the selection highlight. The shared fixed scrollbar exposes its arrows on entry and preserves the full hit area. Paired revision menus cover hover, disabled outlines and the Rebase submenu. The configured advanced shortcut is checked in the command tests."
         },
         "platform": {
           "status": "verified",
