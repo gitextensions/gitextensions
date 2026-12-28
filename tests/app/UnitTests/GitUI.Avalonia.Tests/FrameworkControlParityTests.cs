@@ -1065,22 +1065,28 @@ public sealed class FrameworkControlParityTests
             {
                 input.Focus().Should().BeTrue();
                 Border chrome = Find<Border>(button, "PART_NativeButtonChrome");
+                Border inner = Find<Border>(button, "PART_NativeButtonInnerBorder");
+                inner.BorderBrush.Should().BeNull();
                 GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeButtonBorderBrush", theme));
                 GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsNativeButtonBackgroundBrush", theme));
 
                 button.IsDefault = true;
                 Dispatcher.UIThread.RunJobs();
                 input.IsFocused.Should().BeTrue();
-                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#0078D4"));
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#9B9B9B" : "#0078D4"));
+                GetColor(inner.BorderBrush).Should().Be(theme == ThemeVariant.Dark ? Color.Parse("#A0A0A0") : Colors.Transparent);
 
                 button.IsEnabled = false;
                 Dispatcher.UIThread.RunJobs();
-                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#A0A0A0" : "#E9E9E9"));
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#373737" : "#E9E9E9"));
+                GetColor(inner.BorderBrush).Should().Be(theme == ThemeVariant.Dark ? Color.Parse("#A0A0A0") : Colors.Transparent);
                 GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeButtonDisabledForegroundBrush", theme));
                 GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#6D6D6D"));
 
                 button.IsDefault = false;
                 Dispatcher.UIThread.RunJobs();
+                inner.BorderBrush.Should().BeNull();
+                GetColor(chrome.BorderBrush).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#373737" : "#E9E9E9"));
                 GetColor(button.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeSecondaryButtonDisabledForegroundBrush", theme));
                 GetColor(button.Foreground).Should().Be(Color.Parse(theme == ThemeVariant.Dark ? "#CCCCCC" : "#A0A0A0"));
             }
@@ -1334,6 +1340,50 @@ public sealed class FrameworkControlParityTests
             combo.IsDropDownOpen.Should().BeTrue();
             window.MouseUp(trigger, Avalonia.Input.MouseButton.Left);
             combo.IsDropDownOpen.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_combo_box_should_keep_the_disabled_edit_distinct_from_the_arrow(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox combo = new()
+        {
+            Classes = { "gitextensions-native-disabled-combo" },
+            Width = 220,
+            Height = 23,
+            IsEditable = true,
+            Text = "main",
+            IsEnabled = false,
+        };
+        Window window = Show(theme, combo);
+        try
+        {
+            Border frame = Find<Border>(combo, "Background");
+            Border field = Find<Border>(combo, "EditInset");
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            window.MouseMove(combo.TranslatePoint(new Point(combo.Bounds.Width - 8, 10), window)!.Value);
+            Dispatcher.UIThread.RunJobs();
+
+            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledBorderBrush", theme));
+            GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledFaceBrush", theme));
+            field.IsVisible.Should().BeTrue();
+            GetColor(field.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledEditBrush", theme));
+            GetColor(editor.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledTextBrush", theme));
+            field.Bounds.Right.Should().BeLessThanOrEqualTo(frame.Bounds.Right - 18);
+
+            window.MouseMove(default);
+            combo.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBackgroundBrush", theme));
+            GetColor(field.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+            editor.Text.Should().Be("main");
         }
         finally
         {

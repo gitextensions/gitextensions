@@ -5,6 +5,7 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -665,6 +666,51 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase("Fetch", GitPullAction.Fetch)]
+    [TestCase("unmatched", null)]
+    public void General_settings_should_save_only_a_selected_pull_action(string input, GitPullAction? selection)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DefaultPullAction.Value = GitPullAction.FetchAll;
+        using GeneralSettingsPage page = new();
+        using InitializedTestForm window = new() { Content = page.GuiControl, Width = 1000, Height = 820 };
+        page.LoadSettings();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        ComboBox combo = page.GetTestAccessor().DefaultPullAction;
+        combo.IsEditable.Should().BeTrue();
+        TranslationCompat.GetTranslateText(combo).Should().BeFalse();
+        TextBox editor = combo.GetVisualDescendants().OfType<TextBox>()
+            .Single(part => part.Name == "PART_EditableTextBox");
+        editor.Text.Should().Be("Fetch all");
+        window.ClickControl(editor);
+        editor.IsFocused.Should().BeTrue();
+        combo.IsDropDownOpen.Should().BeFalse();
+        window.PressKey(Key.A, PhysicalKey.A, RawInputModifiers.Control);
+        window.KeyTextInput(input);
+        Dispatcher.UIThread.RunJobs();
+        editor.Text.Should().Be(input);
+
+        if (selection is GitPullAction action)
+        {
+            ComboBoxItem selected = combo.SelectedItem.Should().BeOfType<ComboBoxItem>().Which;
+            selected.Content.Should().BeOfType<TranslationString>().Which.Text.Should().Be(input);
+            selected.Tag.Should().Be(action);
+        }
+        else
+        {
+            combo.SelectedIndex.Should().Be(-1);
+            combo.SelectedItem.Should().BeNull();
+        }
+
+        page.SaveSettings();
+        AppSettings.DefaultPullAction.Value.Should().Be(selection ?? GitPullAction.FetchAll);
+        page.LoadSettings();
+        editor.Text.Should().Be(selection.HasValue ? input : "Fetch all");
+    }
+
+    [AvaloniaTest]
     public void General_settings_should_preserve_special_load_and_save_mappings()
     {
         int originalMaxCommits = AppSettings.MaxRevisionGraphCommits;
@@ -777,6 +823,136 @@ public sealed class SettingsDialogTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, "#FFFFFF", "#F0F0F0", "#A0A0A0")]
+    [TestCase(true, "#323232", "#202020", "#464646")]
+    public void Colors_settings_should_show_the_split_divider_over_either_half_and_open_on_press(
+        bool dark, string face, string dividerLight, string dividerShadow)
+    {
+        using AppSettingsTestScope settings = new();
+        using ColorsSettingsPage page = new();
+        using InitializedTestForm window = new()
+        {
+            Content = page.GuiControl,
+            Width = 890,
+            Height = 655,
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        window.Show();
+        Move(new Point(1, 1));
+        IconSplitButton owner = page.FindControl<IconSplitButton>("sbOpenThemeFolder")!;
+        MenuFlyout menu = (MenuFlyout)owner.Flyout!;
+        ScriptSplitButtonPanel panel = owner.GetVisualDescendants().OfType<ScriptSplitButtonPanel>().Single();
+        Button primary = panel.Children.OfType<Button>().Single(button => button.Name == "PART_PrimaryButton");
+        Button secondary = panel.Children.OfType<Button>().Single(button => button.Name == "PART_SecondaryButton");
+        Grid divider = panel.Children.OfType<Grid>().Single();
+        Image image = panel.Children.OfType<Image>().Single();
+        owner.Bounds.Size.Should().Be(new Avalonia.Size(175, 25));
+        primary.Bounds.Should().Be(new Avalonia.Rect(0, 0, 157, 25));
+        secondary.Bounds.Should().Be(new Avalonia.Rect(157, 0, 18, 25));
+        image.Bounds.Left.Should().Be(4);
+        image.Source.Should().BeSameAs(GitUI.Properties.Images.BrowseFileExplorer);
+        divider.IsVisible.Should().BeFalse();
+        CheckFace();
+
+        foreach (Button part in new[] { primary, secondary })
+        {
+            Point center = part.TranslatePoint(new Avalonia.Rect(part.Bounds.Size).Center, window)!.Value;
+            Move(center);
+            part.IsPointerOver.Should().BeTrue();
+            CheckFace();
+            divider.IsVisible.Should().BeTrue();
+            divider.Bounds.Should().Be(new Avalonia.Rect(156, 4, 2, 18));
+            divider.Children.OfType<Border>().Select(border => ((ISolidColorBrush)border.Background!).Color)
+                .Should().Equal(Color.Parse(dividerLight), Color.Parse(dividerShadow));
+
+            window.MouseDown(center, MouseButton.Left);
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                menu.IsOpen.Should().BeTrue();
+                divider.IsVisible.Should().BeTrue();
+                CheckFace();
+                CheckFolderMenu();
+            }
+            finally
+            {
+                window.MouseUp(center, MouseButton.Left);
+                menu.Hide();
+                Move(new Point(1, 1));
+            }
+
+            menu.IsOpen.Should().BeFalse();
+            divider.IsVisible.Should().BeFalse();
+        }
+
+        page.GuiControl.FindControl<RadioButton>("GlobalRB")!.Focus(NavigationMethod.Pointer);
+        owner.Focus(NavigationMethod.Tab).Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        WinFormsFocusAdorner focus = panel.Children.OfType<WinFormsFocusAdorner>().Single();
+        focus.IsVisible.Should().BeTrue();
+        focus.Bounds.Should().Be(primary.Bounds);
+        owner.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        CheckFace();
+        Avalonia.Controls.Shapes.Path arrow = panel.Children.OfType<Avalonia.Controls.Shapes.Path>().Single();
+        ((ISolidColorBrush)arrow.Fill!).Color.Should().Be(Color.Parse(dividerShadow));
+
+        void CheckFolderMenu()
+        {
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            menu.ShowMode.Should().Be(FlyoutShowMode.Transient);
+            menu.Popup.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft);
+            menu.Popup.VerticalOffset.Should().Be(0);
+            MenuFlyoutPresenter presenter = (MenuFlyoutPresenter)menu.Popup.Child!;
+            presenter.SelectedItem.Should().BeNull();
+            MenuItem[] rows = menu.Items.OfType<MenuItem>().ToArray();
+            rows.Select(row => row.Name).Should().Equal("tsmiApplicationFolder", "tsmiUserFolder");
+            NativeToolStripDropDownLayout.Group metrics = new(owner, [.. rows], null, null);
+            double y = metrics.Padding.Top;
+            foreach (MenuItem row in rows)
+            {
+                NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(row).Should().BeFalse();
+                row.IsSelected.Should().BeFalse();
+                row.TranslatePoint(default, presenter)!.Value.Should().Be(new Point(0, y));
+                row.Bounds.Size.Should().Be(new Avalonia.Size(metrics.ItemWidth, metrics.ItemHeight));
+                y += metrics.ItemHeight;
+            }
+
+            presenter.Bounds.Size.Should().Be(new Avalonia.Size(metrics.PopupWidth, y + metrics.Padding.Bottom));
+        }
+
+        void CheckFace()
+        {
+            ((ISolidColorBrush)panel.Background!).Color.Should().Be(Color.Parse(face));
+            foreach (Button part in panel.Children.OfType<Button>())
+            {
+                Avalonia.Controls.Presenters.ContentPresenter chrome = part.GetVisualDescendants()
+                    .OfType<Avalonia.Controls.Presenters.ContentPresenter>().Single(c => c.Name == "PART_ContentPresenter");
+                ((ISolidColorBrush)chrome.Background!).Color.A.Should().Be(0);
+                chrome.BorderThickness.Should().Be(default(Thickness));
+            }
+        }
+
+        void Move(Point position)
+        {
+            window.MouseMove(position);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+    }
+
+    [Test]
+    public void Colors_settings_should_keep_the_split_width_and_image_inset_in_device_pixels()
+    {
+        Avalonia.Size size = new(175, 25);
+        ScriptSplitButtonPanel.GetPartBounds("PART_SecondaryButton", size, 1.5).Width.Should().Be(12);
+        ScriptSplitButtonPanel.GetPartBounds("PART_SplitImage", size, 1.5).Left.Should().BeApproximately(4 / 1.5, 0.001);
+        ScriptSplitButtonPanel.GetPartBounds("PART_SplitArrow", size, 1.5).Height.Should().Be(2);
     }
 
     [AvaloniaTest]
@@ -1287,6 +1463,145 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Settings_buttons_should_fit_the_Git_path_rows()
+    {
+        using GitSettingsPage page = new();
+        using InitializedTestForm window = new() { Content = page.GuiControl, Width = 960, Height = 720 };
+        window.Show();
+
+        Button browse = CheckSettingsButton(window, page, "BrowseGitPath");
+        CheckGap(browse, "GitPath");
+        if (page.FindControl<Button>("BrowseLinuxToolsDir")!.IsVisible)
+        {
+            Button tools = CheckSettingsButton(window, page, "BrowseLinuxToolsDir");
+            CheckGap(tools, "LinuxToolsDir");
+            tools.Bounds.Width.Should().Be(browse.Bounds.Width);
+        }
+
+        CheckSettingsButton(window, page, "ChangeHomeButton");
+
+        void CheckGap(Button button, string field)
+        {
+            TextBox editor = page.FindControl<TextBox>(field)!;
+            (button.Bounds.Left - editor.Bounds.Right).Should().BeApproximately(6, 1);
+            button.Bounds.Center.Y.Should().BeApproximately(editor.Bounds.Center.Y, 1);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Settings_buttons_should_share_the_Git_config_action_column()
+    {
+        using GitConfigSettingsPage page = new();
+        using InitializedTestForm window = new() { Content = page.GuiControl, Width = 960, Height = 720 };
+        window.Show();
+
+        Button encoding = CheckSettingsButton(window, page, "ConfigureEncoding");
+        encoding.Bounds.Size.Should().Be(new Avalonia.Size(123, 25));
+        string[] names =
+        [
+            "btnMergeToolBrowse", "btnMergeToolCommandSuggest", "btnDiffToolBrowse", "btnDiffToolCommandSuggest", "btnCommitTemplateBrowse",
+        ];
+        foreach (string name in names)
+        {
+            Button action = CheckSettingsButton(window, page, name);
+            action.Bounds.Left.Should().Be(encoding.Bounds.Left);
+            action.Bounds.Size.Should().Be(encoding.Bounds.Size);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Settings_buttons_should_fit_the_diff_viewer_save_caption()
+    {
+        using DiffViewerSettingsPage page = new();
+        using InitializedTestForm window = new() { Content = page.GuiControl, Width = 890, Height = 655 };
+        window.Show();
+
+        Button save = CheckSettingsButton(window, page, "btnSaveCurrentViewSettingsAsDefault");
+        CheckBox next = page.FindControl<CheckBox>("chkRememberIgnoreWhiteSpacePreference")!;
+        save.Bounds.Bottom.Should().BeLessThanOrEqualTo(next.Bounds.Top);
+    }
+
+    [AvaloniaTest]
+    public void Settings_buttons_should_keep_the_console_reset_icon_next_to_the_font()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.ConEmuConsoleFont = new WinFormsShims.Font("Courier New", 11);
+        using ConsoleStyleSettingsPage page = new();
+        page.LoadSettings();
+        using InitializedTestForm window = new() { Content = page.GuiControl, Width = 890, Height = 655 };
+        window.Show();
+
+        Button reset = CheckSettingsButton(window, page, "consoleFontResetButton");
+        Button font = page.FindControl<Button>("consoleFontChangeButton")!;
+        reset.Bounds.Size.Should().Be(new Avalonia.Size(26, 26));
+        (reset.Bounds.Left - font.Bounds.Right).Should().BeApproximately(4, 1);
+        Image icon = reset.GetVisualDescendants().OfType<Image>().Single();
+        icon.Bounds.Size.Should().Be(new Avalonia.Size(16, 16));
+        icon.Source.Should().BeSameAs(GitUI.Properties.Images.ResetWorkingDirChanges);
+    }
+
+    private static Button CheckSettingsButton(Window window, SettingsPageWithHeader page, string name)
+    {
+        Button button = page.FindControl<Button>(name)!;
+        ContentControl scope = page.GuiControl.FindControl<ContentControl>("settingsPagePanel")!;
+        // Exercise the template independently of the configured diff and merge tools.
+        button.IsEnabled = true;
+        page.GuiControl.FindControl<RadioButton>("GlobalRB")!.Focus(NavigationMethod.Pointer);
+        window.MouseMove(new Point(1, 1));
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        button.IsEffectivelyVisible.Should().BeTrue(name);
+        button.IsEffectivelyEnabled.Should().BeTrue(name);
+        Avalonia.Rect bounds = button.Bounds;
+        bounds.Height.Should().BeGreaterThanOrEqualTo(23, name);
+        Border chrome = button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonChrome");
+        chrome.Bounds.Size.Should().Be(bounds.Size);
+        CheckChrome(string.Empty);
+        Image? image = button.GetVisualDescendants().OfType<Image>().SingleOrDefault();
+        IImage? source = image?.Source;
+        if (image is null)
+        {
+            TextBlock caption = button.GetVisualDescendants().OfType<TextBlock>().Single();
+            (bounds.Width - caption.TextLayout.WidthIncludingTrailingWhitespace).Should().BeGreaterThanOrEqualTo(6, name);
+        }
+
+        window.MouseMove(button.TranslatePoint(new Avalonia.Rect(bounds.Size).Center, window)!.Value);
+        Dispatcher.UIThread.RunJobs();
+        button.IsPointerOver.Should().BeTrue(name);
+        CheckChrome("PointerOver");
+        scope.IsEnabled = false;
+        Dispatcher.UIThread.RunJobs();
+        button.IsEffectivelyEnabled.Should().BeFalse(name);
+        CheckChrome("Disabled");
+        button.Bounds.Should().Be(bounds);
+        if (image is not null)
+        {
+            image.Source.Should().NotBeNull().And.NotBeSameAs(source);
+        }
+
+        scope.IsEnabled = true;
+        window.MouseMove(new Point(1, 1));
+        Dispatcher.UIThread.RunJobs();
+        CheckChrome(string.Empty);
+        button.Bounds.Should().Be(bounds);
+        if (image is not null)
+        {
+            image.Source.Should().BeSameAs(source);
+        }
+
+        return button;
+
+        void CheckChrome(string state)
+        {
+            button.TryFindResource($"GitExtensionsNativeButton{state}BackgroundBrush", button.ActualThemeVariant, out object? fill).Should().BeTrue();
+            button.TryFindResource($"GitExtensionsNativeButton{state}BorderBrush", button.ActualThemeVariant, out object? edge).Should().BeTrue();
+            chrome.Background.Should().BeSameAs(fill, name);
+            chrome.BorderBrush.Should().BeSameAs(edge, name);
+        }
+    }
+
+    [AvaloniaTest]
     public void Diff_viewer_settings_should_space_plain_and_help_checkboxes_as_table_rows()
     {
         using DiffViewerSettingsPage page = new();
@@ -1431,6 +1746,9 @@ public sealed class SettingsDialogTests
             pullOrigin.X.Should().BeApproximately(destinationOrigin.X, 1);
             timeoutOrigin.X.Should().BeApproximately(destinationOrigin.X, 1);
             timeoutOrigin.Y.Should().BeGreaterThan(pullOrigin.Y + pullAction.Bounds.Height);
+            browse.Bounds.Height.Should().BeGreaterThanOrEqualTo(23);
+            browse.TranslatePoint(new Avalonia.Rect(browse.Bounds.Size).Center, page)!.Value.Y.Should().BeApproximately(
+                destinationOrigin.Y + (destination.Bounds.Height / 2), 1);
             (browse.TranslatePoint(default, page)!.Value.X - destinationOrigin.X - destination.Bounds.Width)
                 .Should().BeInRange(0, 7);
             timeout.FormatString.Should().Be("N0");

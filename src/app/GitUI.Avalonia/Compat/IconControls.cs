@@ -174,6 +174,46 @@ public class IconSplitButton : NativeToolStripSplitButton
     }
 }
 
+/// <summary>Arranges the fixed-pixel parts painted by ScriptsEngine.SplitButton.</summary>
+internal sealed class ScriptSplitButtonPanel : Panel
+{
+    private const int SplitSectionWidth = 18;
+    private const int BorderSize = 4;
+
+    public ScriptSplitButtonPanel()
+    {
+        WinFormsTextMeasurer.ObserveRenderScaling(this, InvalidateArrange);
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+        foreach (Control child in Children)
+        {
+            child.Arrange(GetPartBounds(child.Name, finalSize, scale));
+        }
+
+        return finalSize;
+    }
+
+    internal static Rect GetPartBounds(string? name, Size size, double scale)
+    {
+        // The button and its image scale, but the GDI split rectangle, alignment inset and polygon use device pixels.
+        double pixel = 1 / scale;
+        double split = Math.Max(0, size.Width - (SplitSectionWidth * pixel));
+        double middle = Math.Floor(size.Height * scale / 2);
+        return name switch
+        {
+            "PART_PrimaryButton" or "PART_SplitFocus" => new Rect(0, 0, split, size.Height),
+            "PART_SecondaryButton" => new Rect(split, 0, size.Width - split, size.Height),
+            "PART_SplitImage" => new Rect(4 * pixel, 0, 16, size.Height),
+            "PART_SplitArrow" => new Rect(split + (7 * pixel), (middle - 1) * pixel, 5 * pixel, 3 * pixel),
+            "PART_Divider" => new Rect(split - pixel, BorderSize * pixel, 2 * pixel, Math.Max(0, size.Height - (((2 * BorderSize) - 1) * pixel))),
+            _ => new Rect(size),
+        };
+    }
+}
+
 /// <summary>
 /// Applies the source horizontal ImageBeforeText CommonLayoutOptions to opted-in toolbar content.
 /// </summary>

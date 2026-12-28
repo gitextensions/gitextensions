@@ -20,7 +20,7 @@
            Width="32" Height="32"
            Source="{x:Static properties:Images.Pageant}" />
     <compat:IconButton x:Name="LoadSSHKey"
-                       Classes="gitextensions-dialog-action"
+                       Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                        Canvas.Left="23" Canvas.Top="86"
                        Width="140" Height="25" TabIndex="4"
                        Icon="{x:Static properties:Images.Putty}"

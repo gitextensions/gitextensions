@@ -64,6 +64,72 @@ public sealed class SmallControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false, false)]
+    [TestCase(true, true, false)]
+    [TestCase(true, false, true)]
+    [TestCase(false, true, true)]
+    public void ComboBox_should_align_a_wider_list_to_the_leading_edge_when_it_fits(bool editable, bool rightToLeft, bool nearEdge)
+    {
+        ComboBox combo = new()
+        {
+            Width = 100,
+            Height = 23,
+            IsEditable = editable,
+            ItemsSource = new[] { "main", "topics/a-longer-branch-name-for-the-popup" },
+            SelectedIndex = 0,
+        };
+        Window window = new()
+        {
+            Width = 900,
+            Height = 250,
+            FlowDirection = rightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+            Content = new Canvas { Children = { combo } },
+        };
+        Canvas.SetLeft(combo, nearEdge ? window.Width - combo.Width - 10 : (window.Width - combo.Width) / 2);
+        Canvas.SetTop(combo, 20);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            Popup popup = combo.GetVisualDescendants().OfType<Popup>().Single(p => p.Name == "PART_Popup");
+            // The overlay constrains the list to this window independently of the headless screen size.
+            if (nearEdge)
+            {
+                popup.ShouldUseOverlayLayer = true;
+            }
+
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            PixelRect editor = BoundsOnScreen(combo);
+            PixelRect list = BoundsOnScreen(popup.Child ?? throw new AssertionException("Missing list."));
+            PixelRect surface = BoundsOnScreen(window);
+            list.Width.Should().BeGreaterThan(editor.Width);
+            list.Y.Should().Be(editor.Bottom);
+            list.X.Should().BeGreaterThanOrEqualTo(surface.X);
+            list.Right.Should().BeLessThanOrEqualTo(surface.Right);
+            if (!nearEdge)
+            {
+                (rightToLeft ? list.Right : list.X).Should().Be(rightToLeft ? editor.Right : editor.X);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        static PixelRect BoundsOnScreen(Control control)
+        {
+            PixelPoint first = control.PointToScreen(default);
+            PixelPoint last = control.PointToScreen(new Avalonia.Point(control.Bounds.Width, control.Bounds.Height));
+            return new PixelRect(Math.Min(first.X, last.X), Math.Min(first.Y, last.Y),
+                Math.Abs(last.X - first.X), Math.Abs(last.Y - first.Y));
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("main")]
     [TestCase("submenu")]
     [TestCase("working-directory")]

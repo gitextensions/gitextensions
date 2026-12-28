@@ -96,10 +96,11 @@
                Grid.Row="6"
                Grid.Column="1" />
       <Button x:Name="btnMergeToolBrowse"
+              Classes="gitextensions-dialog-action"
               Grid.Row="6"
               Grid.Column="2"
               Margin="6,0,0,0"
-              MinWidth="100"
+              MinWidth="123"
               Content="Browse" />
 
       <TextBlock x:Name="lblMergeToolCommand"
@@ -111,10 +112,11 @@
                Grid.Row="7"
                Grid.Column="1" />
       <Button x:Name="btnMergeToolCommandSuggest"
+              Classes="gitextensions-dialog-action"
               Grid.Row="7"
               Grid.Column="2"
               Margin="6,0,0,0"
-              MinWidth="100"
+              MinWidth="123"
               Content="Suggest" />
 
       <TextBlock x:Name="lblDiffTool"
@@ -138,10 +140,11 @@
                Grid.Row="9"
                Grid.Column="1" />
       <Button x:Name="btnDiffToolBrowse"
+              Classes="gitextensions-dialog-action"
               Grid.Row="9"
               Grid.Column="2"
               Margin="6,0,0,0"
-              MinWidth="100"
+              MinWidth="123"
               Content="Browse" />
 
       <TextBlock x:Name="lblDiffToolCommand"
@@ -153,10 +156,11 @@
                Grid.Row="10"
                Grid.Column="1" />
       <Button x:Name="btnDiffToolCommandSuggest"
+              Classes="gitextensions-dialog-action"
               Grid.Row="10"
               Grid.Column="2"
               Margin="6,0,0,0"
-              MinWidth="100"
+              MinWidth="123"
               Content="Suggest" />
 
       <TextBlock x:Name="lblCommitTemplatePath"
@@ -168,10 +172,11 @@
                Grid.Row="11"
                Grid.Column="1" />
       <Button x:Name="btnCommitTemplateBrowse"
+              Classes="gitextensions-dialog-action"
               Grid.Row="11"
               Grid.Column="2"
               Margin="6,0,0,0"
-              MinWidth="100"
+              MinWidth="123"
               Content="Browse" />
 
       <GroupBox x:Name="groupBoxLineEndings"
@@ -204,10 +209,11 @@
                 Width="241"
                 HorizontalAlignment="Left" />
       <Button x:Name="ConfigureEncoding"
+              Classes="gitextensions-dialog-action"
               Grid.Row="13"
               Grid.Column="2"
               Margin="6,0,0,0"
-              MinWidth="100"
+              MinWidth="123"
               Content="Configure" />
     </Grid>
   </ScrollViewer>

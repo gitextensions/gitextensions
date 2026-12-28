@@ -461,9 +461,10 @@ public sealed class InputAccessibilityTests
     }
 
     [AvaloniaTest]
-    public void Keyboard_focus_should_use_the_WinForms_dotted_focus_adorner()
+    [TestCase(false, "GitExtensionsWindowTextBrush")]
+    [TestCase(true, "GitExtensionsNativeButtonFocusCueBrush")]
+    public void Keyboard_focus_should_use_the_WinForms_dotted_focus_adorner(bool nativeButton, string resourceKey)
     {
-        const string resourceKey = "GitExtensionsWindowTextBrush";
         foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             Button button = new()
@@ -471,8 +472,13 @@ public sealed class InputAccessibilityTests
                 Width = 100,
                 Height = 30,
                 Content = "Action",
-                Classes = { "gitextensions-dialog-action", "gitextensions-native-dialog-action" },
             };
+            if (nativeButton)
+            {
+                button.Classes.Add("gitextensions-dialog-action");
+                button.Classes.Add("gitextensions-native-dialog-action");
+            }
+
             Button other = new() { Content = "Other action" };
             Window window = new()
             {
@@ -499,6 +505,11 @@ public sealed class InputAccessibilityTests
 
                 window.TryFindResource(resourceKey, theme, out object? expectedResource).Should().BeTrue();
                 adorner.Stroke.Should().BeSameAs(expectedResource.Should().BeAssignableTo<IBrush>().Which);
+                if (nativeButton)
+                {
+                    adorner.Stroke.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.Black);
+                }
+
                 window.Resources[resourceKey] = Brushes.Orange;
                 Dispatcher.UIThread.RunJobs();
                 adorner.Stroke.Should().BeSameAs(Brushes.Orange);

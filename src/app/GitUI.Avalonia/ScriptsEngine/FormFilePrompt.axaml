@@ -31,7 +31,6 @@
                        MinWidth="115"
                        MinHeight="25"
                        Margin="3"
-                       Padding="4,0"
                        HorizontalAlignment="Stretch"
                        Content="Browse..."
                        Icon="{x:Static properties:Images.BrowseFileExplorer}" />

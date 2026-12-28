@@ -16,6 +16,7 @@
         <StackPanel x:Name="tlpnlGeneral"
                     Margin="8,4,8,8">
           <Button x:Name="btnSaveCurrentViewSettingsAsDefault"
+                  Classes="gitextensions-dialog-action"
                   HorizontalAlignment="Left"
                   Content="Save current view settings as default" />
           <CheckBox x:Name="chkRememberIgnoreWhiteSpacePreference"

@@ -572,6 +572,22 @@ public sealed class WorktreeDialogTests
             form.TryFindResource($"GitExtensions{role}Brush", form.ActualThemeVariant, out object? brush).Should().BeTrue();
             Border chrome = button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonChrome");
             chrome.BorderBrush.Should().BeSameAs(brush);
+
+            Border inner = button.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonInnerBorder");
+            if (role is "NativeDisabledDefaultButtonBorder" or "NativeDefaultButtonBorder")
+            {
+                form.TryFindResource("GitExtensionsNativeButtonInnerBorderBrush", form.ActualThemeVariant, out object? outline).Should().BeTrue();
+                inner.BorderBrush.Should().BeSameAs(outline);
+                if (dark)
+                {
+                    ((ISolidColorBrush)inner.BorderBrush!).Color.Should().Be(Color.FromRgb(160, 160, 160));
+                    ((ISolidColorBrush)chrome.BorderBrush!).Color.Should().Be(button.IsEnabled ? Color.FromRgb(155, 155, 155) : Color.FromRgb(55, 55, 55));
+                }
+            }
+            else
+            {
+                inner.BorderBrush.Should().BeNull();
+            }
         }
     }
 

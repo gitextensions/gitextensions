@@ -158,34 +158,6 @@ internal sealed class NativeFlatButtonChrome : Control
             return;
         }
 
-        // ControlPaint draws a transparent/black two-by-two texture here. Its
-        // foreColor argument is ignored; the fixed #A0A0A0 focus background picks
-        // black. Paint native one-pixel dots so Skia dash endpoints cannot blend
-        // half dots or shift the alternating phase at the rectangle's corners.
-        for (int x = 0; x < width; x++)
-        {
-            if ((x & 1) == 0)
-            {
-                context.FillRectangle(brush, new Rect(3 + x, 3, 1, 1));
-            }
-
-            if (((x + ((int)height - 1)) & 1) == 0)
-            {
-                context.FillRectangle(brush, new Rect(3 + x, bottom, 1, 1));
-            }
-        }
-
-        for (int y = 0; y < height; y++)
-        {
-            if ((y & 1) == 0)
-            {
-                context.FillRectangle(brush, new Rect(3, 3 + y, 1, 1));
-            }
-
-            if (((y + ((int)width - 1)) & 1) == 0)
-            {
-                context.FillRectangle(brush, new Rect(right, 3 + y, 1, 1));
-            }
-        }
+        WinFormsFocusAdorner.DrawButtonFocus(context, brush, size);
     }
 }

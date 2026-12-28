@@ -102,6 +102,7 @@
       <SolidColorBrush x:Key="GitExtensionsHotkeyAssignedForegroundBrush" Color="#FF0000" />
       <SolidColorBrush x:Key="GitExtensionsWindowErrorForegroundBrush" Color="#FF0000" />
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsFocusAdorner" />
+      <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsNativeButtonFocusAdorner" NativeButton="True" />
       <compat:NativeTextBoxContextFlyout x:Key="GitExtensionsTextBoxContextFlyout" />
       <!-- Toggle focus extends into the native caption clearance without changing layout. -->
       <compat:WinFormsFocusAdornerTemplate x:Key="GitExtensionsToggleFocusAdorner" Inset="0.5" IsClipEnabled="False" />
@@ -248,6 +249,7 @@
                        InheritsTransform="True"
                        IsLightDismissEnabled="True"
                        IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                       Placement="BottomEdgeAlignedLeft"
                        PlacementTarget="Background"
                        WindowManagerAddShadowHint="False">
                   <Border x:Name="PopupBorder"
@@ -372,6 +374,21 @@
       <x:Double x:Key="MenuFlyoutThemeMinHeight">0</x:Double>
       <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
 
+      <ControlTheme x:Key="GitExtensionsScriptSplitPart" TargetType="Button">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ClickMode" Value="Press" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter x:Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              Foreground="{TemplateBinding Foreground}"
+                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                              RecognizesAccessKey="True" />
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
       <StreamGeometry x:Key="GitExtensionsSpinnerIncreaseIcon">M0,4 L4,0 L8,4</StreamGeometry>
       <StreamGeometry x:Key="GitExtensionsSpinnerDecreaseIcon">M0,0 L4,4 L8,0</StreamGeometry>
       <ControlTheme x:Key="GitExtensionsCompactSpinnerButtonTheme"
@@ -479,6 +496,10 @@
           <SolidColorBrush x:Key="GitExtensionsNativeComboFocusBorderBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboIdleBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditBackgroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledEditBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledFaceBrush" Color="#FEFEFE" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledBorderBrush" Color="#C8C8C8" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledTextBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditBorderBrush" Color="#8D8D8D" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditHoverBorderBrush" Color="#8D8D8D" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditFocusBorderBrush" Color="#0078D4" />
@@ -577,6 +598,9 @@
           <SolidColorBrush x:Key="GitExtensionsToolStripSeparatorLightBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripGripDarkBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripArrowBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeWindowBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonFaceBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonShadowBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripGripLightBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonHoverBackgroundBrush" Color="#D8D8D8" />
@@ -592,7 +616,9 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDefaultButtonBorderBrush" Color="#0078D4" />
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledDefaultButtonBorderBrush" Color="#E9E9E9" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBackgroundBrush" Color="#E0EEF9" />
-          <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBorderBrush" Color="#0F80D6" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonInnerBorderBrush" Color="Transparent" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonFocusCueBrush" Color="Black" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBackgroundBrush" Color="#CCE4F7" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBorderBrush" Color="#005499" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#F9F9F9" />
@@ -771,6 +797,10 @@
           <SolidColorBrush x:Key="GitExtensionsNativeComboFocusBorderBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboIdleBorderBrush" Color="#5A5A5A" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditBackgroundBrush" Color="#383838" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledEditBrush" Color="#404040" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledFaceBrush" Color="#333333" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledBorderBrush" Color="#404040" />
+          <SolidColorBrush x:Key="GitExtensionsNativeComboDisabledTextBrush" Color="#6D6D6D" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditBorderBrush" Color="#9B9B9B" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditHoverBorderBrush" Color="#C8C8C8" />
           <SolidColorBrush x:Key="GitExtensionsNativeComboEditFocusBorderBrush" Color="#FFFFFF" />
@@ -869,6 +899,9 @@
           <SolidColorBrush x:Key="GitExtensionsToolStripSeparatorLightBrush" Color="#101010" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripGripDarkBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripArrowBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeWindowBrush" Color="#323232" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonFaceBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonShadowBrush" Color="#464646" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripGripLightBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonBackgroundBrush" Color="#333333" />
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonHoverBackgroundBrush" Color="#454545" />
@@ -881,10 +914,12 @@
           <SolidColorBrush x:Key="GitExtensionsNativeFlatButtonFocusBrush" Color="Black" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonBorderBrush" Color="#9B9B9B" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonFocusBorderBrush" Color="#9B9B9B" />
-          <SolidColorBrush x:Key="GitExtensionsNativeDefaultButtonBorderBrush" Color="#A0A0A0" />
-          <SolidColorBrush x:Key="GitExtensionsNativeDisabledDefaultButtonBorderBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDefaultButtonBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeDisabledDefaultButtonBorderBrush" Color="#373737" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBackgroundBrush" Color="#454545" />
-          <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBorderBrush" Color="#919191" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonPointerOverBorderBrush" Color="#9B9B9B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonInnerBorderBrush" Color="#A0A0A0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeButtonFocusCueBrush" Color="Black" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBackgroundBrush" Color="#666666" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonPressedBorderBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeButtonDisabledBackgroundBrush" Color="#333333" />
@@ -1462,6 +1497,10 @@
   <Style Selector="HeaderedContentControl.gitextensions-group-box:disabled /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
+  <!-- Unconstrained Settings actions keep the WinForms button height even when their row is sized by the caption. -->
+  <Style Selector="ContentControl.gitextensions-settings-scope Button.gitextensions-native-dialog-action:not(.gitextensions-icon-only):not(.gitextensions-dialog-action)">
+    <Setter Property="MinHeight" Value="23" />
+  </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonDisabledBorderBrush}" />
@@ -1481,10 +1520,25 @@
     <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=True] /template/ TextBox#PART_EditableTextBox">
+    <!-- Keep the disabled inset inside the combo's own minimum height. -->
+    <Setter Property="MinHeight" Value="0" />
     <Setter Property="Margin" Value="1" />
   </Style>
-  <Style Selector="ComboBox.gitextensions-native-disabled-combo:disabled /template/ Border#Background,
-                   ContentControl.gitextensions-settings-scope:disabled ComboBox /template/ Border#Background,
+  <Style Selector="ComboBox.gitextensions-native-disabled-combo[IsEditable=True]:disabled">
+    <!-- WinForms keeps a separate inset edit when the disabled drop-down button is painted. -->
+    <Style Selector="^ /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboDisabledFaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboDisabledBorderBrush}" />
+    </Style>
+    <Style Selector="^ /template/ Border#EditInset">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboDisabledEditBrush}" />
+    </Style>
+    <Style Selector="^ /template/ TextBox#PART_EditableTextBox">
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeComboDisabledTextBrush}" />
+    </Style>
+  </Style>
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox /template/ Border#Background,
                    TextBox.gitextensions-native-disabled-text:disabled /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
   </Style>
@@ -1937,6 +1991,48 @@
                Source="{Binding $parent[compat:IconSplitButton].Icon}" />
       </DataTemplate>
     </Setter>
+  </Style>
+  <!-- ScriptsEngine.SplitButton paints a single Window-colored face. Only its divider changes on hover. -->
+  <Style Selector="SplitButton.gitextensions-script-split-button">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <compat:ScriptSplitButtonPanel Background="{DynamicResource GitExtensionsNativeWindowBrush}">
+          <Button x:Name="PART_PrimaryButton" Theme="{StaticResource GitExtensionsScriptSplitPart}"
+                  Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Content}" />
+          <Button x:Name="PART_SecondaryButton" Theme="{StaticResource GitExtensionsScriptSplitPart}"
+                  Foreground="{TemplateBinding Foreground}" />
+          <Image x:Name="PART_SplitImage" Classes="gitextensions-button-image" IsHitTestVisible="False"
+                 Width="16" Height="16" VerticalAlignment="Center"
+                 Source="{Binding $parent[compat:IconSplitButton].Icon}" />
+          <Grid x:Name="PART_Divider" ColumnDefinitions="*,*" IsHitTestVisible="False" IsVisible="False">
+            <Border Background="{DynamicResource GitExtensionsNativeButtonFaceBrush}" />
+            <Border Grid.Column="1" Background="{DynamicResource GitExtensionsNativeButtonShadowBrush}" />
+          </Grid>
+          <Path x:Name="PART_SplitArrow" IsHitTestVisible="False" Stretch="Fill" Data="M0,0 L5,0 L2,3 Z"
+                Fill="{DynamicResource GitExtensionsNativeToolStripArrowBrush}" />
+          <compat:WinFormsFocusAdorner x:Name="PART_SplitFocus" IsVisible="False" />
+        </compat:ScriptSplitButtonPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="SplitButton.gitextensions-script-split-button /template/ Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{Binding $parent[SplitButton].Foreground}" />
+  </Style>
+  <Style Selector="SplitButton.gitextensions-script-split-button:pointerover:not(:disabled) /template/ Grid#PART_Divider,
+                   SplitButton.gitextensions-script-split-button:pressed /template/ Grid#PART_Divider,
+                   SplitButton.gitextensions-script-split-button:flyout-open /template/ Grid#PART_Divider">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="SplitButton.gitextensions-script-split-button:disabled /template/ Path#PART_SplitArrow">
+    <Setter Property="Fill" Value="{DynamicResource GitExtensionsNativeButtonShadowBrush}" />
+  </Style>
+  <Style Selector="SplitButton.gitextensions-script-split-button:focus:not(:pressed):not(:flyout-open) /template/ compat|WinFormsFocusAdorner#PART_SplitFocus">
+    <Setter Property="IsVisible" Value="{Binding $self.(compat:WinFormsKeyboardCues.Visible)}" />
   </Style>
   <Style Selector="DropDownButton.gitextensions-icon-drop-down-button.gitextensions-icon-and-text">
     <Setter Property="ContentTemplate">
@@ -3322,23 +3418,31 @@
   <!-- Both action sizes use WinForms visual-style button colors. Keep their distinct padding. -->
   <Style Selector="Button.gitextensions-native-dialog-action,
                    Button.gitextensions-dialog-action">
+    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsNativeButtonFocusAdorner}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonBackgroundBrush}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border x:Name="PART_NativeButtonChrome"
-                Padding="{TemplateBinding Padding}"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{DynamicResource GitExtensionsNativeButtonBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="4">
-          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}"
-                            RecognizesAccessKey="True" />
-        </Border>
+        <Grid>
+          <Border x:Name="PART_NativeButtonChrome"
+                  Padding="{TemplateBinding Padding}"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource GitExtensionsNativeButtonBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="4">
+            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              RecognizesAccessKey="True" />
+          </Border>
+          <Border x:Name="PART_NativeButtonInnerBorder"
+                  IsHitTestVisible="False"
+                  Margin="1"
+                  CornerRadius="3"
+                  BorderThickness="1" />
+        </Grid>
       </ControlTemplate>
     </Setter>
   </Style>
@@ -3350,7 +3454,7 @@
     <Setter Property="ContentTemplate">
       <DataTemplate>
         <!-- Center short captions over the entire button. The left column always clears the icon. -->
-        <Grid>
+        <compat:NativeButtonImagePanel>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" MinWidth="20" />
             <ColumnDefinition Width="Auto" />
@@ -3364,13 +3468,25 @@
                  Stretch="Uniform"
                  Source="{Binding $parent[compat:IconButton].Icon}" />
           <AccessText Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding}" />
-        </Grid>
+        </compat:NativeButtonImagePanel>
       </DataTemplate>
     </Setter>
   </Style>
   <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonChrome,
                    Button.gitextensions-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonChrome">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDefaultButtonBorderBrush}" />
+  </Style>
+  <!-- The dark adapter paints the default outline inside the ordinary edge, including on hover. -->
+  <Style Selector="Button.gitextensions-native-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonInnerBorder,
+                   Button.gitextensions-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonInnerBorder,
+                   .gitextensions-secondary-action-focused Button.gitextensions-native-dialog-action:focus /template/ Border#PART_NativeButtonInnerBorder,
+                   .gitextensions-secondary-action-focused Button.gitextensions-dialog-action:focus /template/ Border#PART_NativeButtonInnerBorder">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonInnerBorderBrush}" />
+  </Style>
+  <Style Selector="Button.gitextensions-enter-action[IsDefault=True]:not(:focus) /template/ Border#PART_NativeButtonInnerBorder,
+                   .gitextensions-secondary-action-focused Button.gitextensions-native-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonInnerBorder,
+                   .gitextensions-secondary-action-focused Button.gitextensions-dialog-action[IsDefault=True] /template/ Border#PART_NativeButtonInnerBorder">
+    <Setter Property="BorderBrush" Value="{x:Null}" />
   </Style>
   <!-- Some dialogs route Enter to OK without a WinForms AcceptButton. Only focus gives it the default edge. -->
   <Style Selector="Button.gitextensions-enter-action[IsDefault=True]:not(:focus) /template/ Border#PART_NativeButtonChrome,
@@ -3461,6 +3577,7 @@
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="Button.checklist-status">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="MinHeight" Value="25" />
@@ -3484,9 +3601,6 @@
   <Style Selector="Button.checklist-status.gitextensions-setting-invalid">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsInvalidSettingBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsInvalidSettingForegroundBrush}" />
-  </Style>
-  <Style Selector="Button.checklist-status:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsChecklistStatusHoverBrush}" />
   </Style>
   <Style Selector="ToggleButton:pointerover">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlPointerOverBackgroundBrush}" />
@@ -3616,7 +3730,8 @@
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
-  <Style Selector="Button.gitextensions-native-flat-button">
+  <Style Selector="Button.gitextensions-native-flat-button,
+                   Button.checklist-status">
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="Template">
       <ControlTemplate>
@@ -3637,27 +3752,43 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="Button.gitextensions-native-flat-button /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
+  <Style Selector="Button.gitextensions-native-flat-button /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome,
+                   Button.checklist-status /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
     <Setter Property="BackdropBrush" Value="{DynamicResource GitExtensionsKnownColorControlBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeFlatButtonBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeFlatButtonBorderBrush}" />
     <Setter Property="FocusBrush" Value="{DynamicResource GitExtensionsNativeFlatButtonFocusBrush}" />
   </Style>
-  <Style Selector="Button.gitextensions-native-flat-button:focus-visible /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
+  <Style Selector="Button.gitextensions-native-flat-button:focus-visible /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome,
+                   Button.checklist-status:focus-visible /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
     <Setter Property="ShowKeyboardFocus" Value="True" />
   </Style>
-  <Style Selector="Button.gitextensions-native-flat-button:pointerover /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
+  <Style Selector="Button.gitextensions-native-flat-button:pointerover /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome,
+                   Button.checklist-status:pointerover /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeFlatButtonHoverBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeFlatButtonHoverBorderBrush}" />
   </Style>
-  <Style Selector="Button.gitextensions-native-flat-button:pressed /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
+  <Style Selector="Button.gitextensions-native-flat-button:pressed /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome,
+                   Button.checklist-status:pressed /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeFlatButtonPressedBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeFlatButtonPressedBorderBrush}" />
   </Style>
-  <Style Selector="Button.gitextensions-native-flat-button:disabled /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
+  <Style Selector="Button.gitextensions-native-flat-button:disabled /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome,
+                   Button.checklist-status:disabled /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
     <Setter Property="ShowKeyboardFocus" Value="False" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeFlatButtonDisabledBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeFlatButtonDisabledBorderBrush}" />
+  </Style>
+  <!-- WinForms ButtonDarkModeAdapter keeps the explicit status BackColor even during
+       hover and press. Only the light flat adapter uses the Designer MouseOverBackColor. -->
+  <Style Selector="Button.checklist-status /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome">
+    <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+  </Style>
+  <Style Selector="Button.checklist-status:pointerover:not(:disabled) /template/ compat|NativeFlatButtonChrome#PART_NativeFlatButtonChrome[UseDarkMode=False]">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsChecklistStatusHoverBrush}" />
+  </Style>
+  <Style Selector="Button.checklist-status:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
   <!-- Ordinary ToolStripButton paint is separate from its image/text layout. Both Button
        checked classes and ToggleButton states use the original renderer precedence. -->
@@ -3704,6 +3835,7 @@
   <!-- Both ToolStrip and flat buttons paint their own states behind the icon. -->
   <Style Selector="Button.gitextensions-toolbar-button /template/ ContentPresenter#PART_ContentPresenter,
                    Button.gitextensions-native-flat-button /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.checklist-status /template/ ContentPresenter#PART_ContentPresenter,
                    ToggleButton.gitextensions-toolbar-button /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />

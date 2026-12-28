@@ -57,7 +57,7 @@
           <Button x:Name="btnDefaultDestinationBrowse" Grid.Row="7" Grid.Column="2" Classes="gitextensions-native-dialog-action" MinWidth="52" Margin="3" Content="Browse" />
 
           <TextBlock x:Name="lblDefaultPullAction" Grid.Row="8" Margin="3" VerticalAlignment="Center" Text="Default pull action" />
-          <ComboBox x:Name="cboDefaultPullAction" compat:TranslationCompat.TranslateText="False" Grid.Row="8" Grid.Column="1" Width="121" Margin="3" HorizontalAlignment="Left" />
+          <ComboBox x:Name="cboDefaultPullAction" compat:TranslationCompat.TranslateText="False" IsEditable="True" Grid.Row="8" Grid.Column="1" Width="121" Margin="3" HorizontalAlignment="Left" />
           <TextBlock x:Name="lblQuickSearchTimeout" Grid.Row="9" Margin="3" VerticalAlignment="Center" Text="Revision grid quick search timeout [ms]" />
           <NumericUpDown x:Name="RevisionGridQuickSearchTimeout"
                          Grid.Row="9"

@@ -36,7 +36,7 @@
                      TextWrapping="Wrap"
                      Text="Choose another&#10;revision:" />
           <Button x:Name="btnChooseRevision"
-                  Classes="gitextensions-icon-only"
+                  Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                   Width="25"
                   Height="24"
                   Padding="3"
@@ -126,7 +126,7 @@
                        Height="35"
                        Text="Choose revision to &#10;compare with first:" />
             <Button x:Name="btnDiffChooseRevision"
-                    Classes="gitextensions-icon-only"
+                    Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                     Canvas.Left="471"
                     Canvas.Top="210"
                     Width="25"
@@ -165,7 +165,7 @@
         </wf:TableLayoutPanel>
       </HeaderedContentControl>
       <compat:IconButton x:Name="buttonArchiveRevision"
-                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                          HorizontalAlignment="Right"
                          VerticalAlignment="Bottom"
                          Margin="0,0,3,1"

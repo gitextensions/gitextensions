@@ -70,15 +70,8 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             return;
         }
 
-        // WinForms transfers the default outline to the focused push button without changing AcceptButton.
-        bool transfer = false;
-        if (e.RoutedEvent == GotFocusEvent && !button.IsDefault)
-        {
-            Button? accept = AcceptButton ?? this.GetLogicalDescendants().OfType<Button>().FirstOrDefault(candidate => candidate.IsDefault);
-            transfer = accept is not null && !accept.Classes.Contains("gitextensions-enter-action");
-        }
-
-        Classes.Set("gitextensions-secondary-action-focused", transfer);
+        // WinForms makes the focused button look default even if the form has no AcceptButton.
+        Classes.Set("gitextensions-secondary-action-focused", e.RoutedEvent == GotFocusEvent && !button.IsDefault);
     }
 
     /// <summary>The window title, under its WinForms name so ported code compiles unchanged.</summary>
@@ -239,7 +232,8 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
                         first = InputAccessibility.FindFirstTabStop(client) ?? first;
                     }
 
-                    first?.Focus(first is TextBox ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+                    // Initial focus is not keyboard navigation. The edit selection below must not reveal keyboard cues.
+                    first?.Focus();
                 }
 
                 OnShown(e);

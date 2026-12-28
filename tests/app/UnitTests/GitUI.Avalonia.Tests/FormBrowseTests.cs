@@ -845,11 +845,14 @@ public sealed class FormBrowseTests
                 Click(form, chooseFolder, MouseButton.Left);
                 controls.DefaultCloneDestination.Text.Should().Be(clonePath);
                 requests.Should().Be(2);
-                Click(form, controls.DefaultPullAction, MouseButton.Left);
+                PathIcon arrow = controls.DefaultPullAction.GetVisualDescendants().OfType<PathIcon>()
+                    .Single(icon => icon.Name == "DropDownGlyph");
+                Click(form, arrow, MouseButton.Left);
                 await WaitUntilAsync(() => controls.DefaultPullAction.IsDropDownOpen);
                 ComboBoxItem rebase = controls.DefaultPullAction.Items.OfType<ComboBoxItem>()
                     .Single(item => item.Tag is GitPullAction.Rebase);
                 Click(TopLevel.GetTopLevel(rebase)!, rebase, MouseButton.Left);
+                controls.DefaultPullAction.Text.Should().Be("Pull - rebase");
                 Click(form, form.FindControl<Button>("buttonOk")!, MouseButton.Left);
                 await WaitUntilAsync(() => !form.IsVisible);
             }
@@ -876,6 +879,7 @@ public sealed class FormBrowseTests
                 controls.MaxCommits.Value.Should().Be(maximumCommits);
                 controls.DefaultCloneDestination.Text.Should().Be(clonePath);
                 ((ComboBoxItem)controls.DefaultPullAction.SelectedItem!).Tag.Should().Be(GitPullAction.Rebase);
+                controls.DefaultPullAction.Text.Should().Be("Pull - rebase");
                 foreach ((string field, bool? value) in preferenceValues)
                 {
                     page.FindControl<CheckBox>(field)!.IsChecked.Should().Be(value);

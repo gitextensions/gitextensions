@@ -350,12 +350,13 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeButtonBorderBrush", nativeButtonBorder);
         SetBrush(resources, "GitExtensionsNativeButtonFocusBorderBrush", isDark ? nativeButtonBorder : ResolveNativeSystemColor(false, KnownColor.Highlight));
 
+        SetBrush(resources, "GitExtensionsNativeButtonFocusCueBrush", DrawingColor.Black);
+        SetBrush(resources, "GitExtensionsNativeButtonPointerOverBorderBrush", isDark ? nativeButtonBorder : ResolveNativeSystemColor(false, KnownColor.Highlight));
+
         // WinForms dark buttons keep a separate accept-button outline even while disabled.
-        DrawingColor nativeDefaultButtonBorder = isDark
-            ? DrawingColor.FromArgb(160, 160, 160)
-            : ResolveNativeSystemColor(false, KnownColor.Highlight);
-        SetBrush(resources, "GitExtensionsNativeDefaultButtonBorderBrush", nativeDefaultButtonBorder);
-        SetBrush(resources, "GitExtensionsNativeDisabledDefaultButtonBorderBrush", isDark ? nativeDefaultButtonBorder : nativeButtonDisabledBorder);
+        SetBrush(resources, "GitExtensionsNativeDefaultButtonBorderBrush", isDark ? nativeButtonBorder : ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsNativeButtonInnerBorderBrush", isDark ? nativeButtonPressedBorder : DrawingColor.Transparent);
+        SetBrush(resources, "GitExtensionsNativeDisabledDefaultButtonBorderBrush", nativeButtonDisabledBorder);
         SetBrush(resources, "GitExtensionsNativeButtonPressedBackgroundBrush", nativeButtonPressedBackground);
         SetBrush(resources, "GitExtensionsNativeButtonPressedBorderBrush", nativeButtonPressedBorder);
         SetBrush(resources, "GitExtensionsNativeButtonDisabledBackgroundBrush", nativeButtonDisabledBackground);
@@ -476,6 +477,11 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeComboIdleBorderBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDarkDark) : controlDark);
         DrawingColor comboEditBorder = isDark ? nativeButtonBorder : DrawingColor.FromArgb(141, 141, 141);
         SetBrush(resources, "GitExtensionsNativeComboEditBackgroundBrush", isDark ? DrawingColor.FromArgb(56, 56, 56) : window);
+        DrawingColor disabledComboBorder = isDark ? DrawingColor.FromArgb(64, 64, 64) : DrawingColor.FromArgb(200, 200, 200);
+        SetBrush(resources, "GitExtensionsNativeComboDisabledEditBrush", isDark ? disabledComboBorder : window);
+        SetBrush(resources, "GitExtensionsNativeComboDisabledFaceBrush", isDark ? nativeButtonDisabledBackground : DrawingColor.FromArgb(254, 254, 254));
+        SetBrush(resources, "GitExtensionsNativeComboDisabledBorderBrush", disabledComboBorder);
+        SetBrush(resources, "GitExtensionsNativeComboDisabledTextBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));
         SetBrush(resources, "GitExtensionsNativeComboEditBorderBrush", comboEditBorder);
         SetBrush(resources, "GitExtensionsNativeComboEditHoverBorderBrush", isDark ? DrawingColor.FromArgb(200, 200, 200) : comboEditBorder);
         SetBrush(resources, "GitExtensionsNativeComboEditFocusBorderBrush", isDark ? DrawingColor.White : ResolveNativeSystemColor(false, KnownColor.Highlight));
@@ -570,6 +576,11 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeToolStripSplitProfessionalOpenBorderBrush",
             BlendNativeColors(ResolveNativeSystemColor(isDark, KnownColor.ButtonShadow),
                 ResolveNativeSystemColor(isDark, KnownColor.ControlText), 20));
+
+        // ScriptsEngine.SplitButton clears the surface and uses SystemPens directly, independent of the toolbar renderer.
+        SetBrush(resources, "GitExtensionsNativeWindowBrush", nativeWindow);
+        SetBrush(resources, "GitExtensionsNativeButtonShadowBrush", separatorShadow);
+        SetBrush(resources, "GitExtensionsNativeButtonFaceBrush", nativeButtonFace);
 
         // MenuStrip and ContextMenuStrip default to Professional, even when a
         // neighbouring toolbar uses System. Their paint uses native system colors,

@@ -77,10 +77,9 @@
             <TextBox x:Name="SubModuleBranch" IsReadOnly="True" />
             <StackPanel x:Name="flowLayoutPanel2" Grid.Column="1">
               <compat:IconButton x:Name="Pull"
-                                 Classes="gitextensions-icon-only"
+                                 Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                                  Width="19" Height="19"
                                  MinWidth="19" MinHeight="19"
-                                 Padding="3"
                                  Icon="{x:Static properties:Images.Pull}" />
             </StackPanel>
           </Grid>
@@ -97,12 +96,12 @@
                   Orientation="Horizontal"
                   Spacing="6">
         <compat:IconButton x:Name="SynchronizeSubmodule"
-                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                            MinWidth="115"
                            Icon="{x:Static properties:Images.SubmodulesSync}"
                            Content="Synchronize" />
         <compat:IconButton x:Name="UpdateSubmodule"
-                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                            MinWidth="115"
                            Icon="{x:Static properties:Images.SubmodulesUpdate}"
                            Content="Update" />

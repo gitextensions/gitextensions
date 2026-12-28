@@ -344,6 +344,10 @@ public sealed class FormPushTests
             branchDestinationLabel.Bounds.Y.Should().Be(3);
             remoteBranchControl.Bounds.Width.Should().BeApproximately(branch.Bounds.Width, 1);
             pull.Bounds.Size.Should().Be(new Avalonia.Size(101, 25));
+            pull.GetVisualDescendants().OfType<Image>().Should().BeEmpty();
+            TextBlock pullCaption = pull.GetVisualDescendants().OfType<TextBlock>().Single();
+            double center = pullCaption.TranslatePoint(default, pull)!.Value.X + (pullCaption.Bounds.Width / 2);
+            center.Should().BeApproximately(pull.Bounds.Width / 2, 1);
             groupBox2.GetVisualDescendants().OfType<Border>().Should().Contain(border =>
                 border.Margin == new Thickness(0, 8, 0, 0) && border.BorderThickness == new Thickness(1, 0, 1, 1));
 

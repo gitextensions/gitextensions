@@ -37,14 +37,14 @@
              Height="23" VerticalAlignment="Center" IsReadOnly="True" />
     <compat:IconButton x:Name="btRefresh" Grid.Row="4" Grid.Column="2"
                        Classes="gitextensions-native-dialog-action gitextensions-icon-only"
-                       Width="25" Height="25" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Width="27" Height="25" HorizontalAlignment="Right" VerticalAlignment="Center"
                        Icon="{x:Static properties:Images.ReloadRevisions}" />
 
     <Grid Grid.Row="6" Grid.ColumnSpan="3"
           ColumnDefinitions="141,145,*"
           ColumnSpacing="6" Margin="3,0">
       <compat:IconButton x:Name="btOpenSubmodule"
-                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                         Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                          HorizontalAlignment="Stretch"
                          Icon="{x:Static properties:Images.FolderSubmodule}"
                          Content="Open submodule"

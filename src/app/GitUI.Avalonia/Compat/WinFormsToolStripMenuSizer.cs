@@ -49,7 +49,9 @@ internal static class WinFormsToolStripMenuSizer
         // mirrors that anchor. Avalonia's popup positioner already mirrors logical
         // anchors for RTL, so choosing a second right anchor would reverse it twice.
         flyout.Placement = PlacementMode.BottomEdgeAlignedLeft;
-        flyout.VerticalOffset = -1;
+
+        // ScriptsEngine.SplitButton shows its ContextMenuStrip at (0, Height), below the entire button.
+        flyout.VerticalOffset = owner.Classes.Contains("gitextensions-script-split-button") ? 0 : -1;
     }
 
     /// <summary>

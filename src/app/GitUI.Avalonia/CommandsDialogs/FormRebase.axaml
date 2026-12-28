@@ -62,7 +62,7 @@
               <Label x:Name="lblRangeFrom" Canvas.Left="109" Canvas.Top="7" Width="66" Height="15" Padding="0" Content="_From (exc.)" Target="{Binding #txtFrom}" />
               <TextBox x:Name="txtFrom" Classes="gitextensions-native-disabled-text" Canvas.Left="181" Canvas.Top="3" Width="80" Height="23" IsEnabled="False" />
               <compat:IconButton x:Name="btnChooseFromRevision"
-                                 Classes="gitextensions-icon-only"
+                                 Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                                  Canvas.Left="267" Canvas.Top="3" Width="25" Height="24"
                                  Icon="{x:Static properties:Images.SelectRevision}"
                                  IsEnabled="False" />

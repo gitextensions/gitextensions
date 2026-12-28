@@ -237,6 +237,72 @@ public sealed class NativeFlatButtonPaintTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase("valid")]
+    [TestCase("warning")]
+    [TestCase("invalid")]
+    public void Checklist_status_should_show_the_native_fill_during_pointer_input(string status)
+    {
+        Button button = new() { Content = "Status", Classes = { "checklist-status", "gitextensions-setting-" + status } };
+        Window window = new() { Width = 300, Height = 100, Content = new StackPanel { Children = { button } } };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            NativeFlatButtonChrome chrome = button.GetVisualDescendants().OfType<NativeFlatButtonChrome>().Single();
+            Rect bounds = button.Bounds;
+            Point point = button.TranslatePoint(new Point(bounds.Width - 12, bounds.Height / 2), window)!.Value;
+            foreach (ThemeVariant theme in new[] { ThemeVariant.Light, ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                window.RequestedThemeVariant = theme;
+                Dispatcher.UIThread.RunJobs();
+                bool dark = theme == ThemeVariant.Dark;
+                chrome.UseDarkMode.Should().Be(dark);
+                Color background = GetColor(button.Background);
+                Color hover = dark ? background : Color.Parse("#C0C0FF");
+                CheckFill(background);
+
+                window.MouseMove(point);
+                button.IsPointerOver.Should().BeTrue();
+                CheckFill(hover);
+                GetColor(chrome.BorderBrush).Should().Be(dark ? Color.Parse("#9B9B9B") : Colors.Transparent);
+                window.MouseDown(point, MouseButton.Left);
+                try
+                {
+                    button.IsPressed.Should().BeTrue();
+                    CheckFill(hover);
+                }
+                finally
+                {
+                    window.MouseUp(point, MouseButton.Left);
+                }
+
+                window.MouseMove(new Point(20, 80));
+                button.IsPointerOver.Should().BeFalse();
+                CheckFill(background);
+
+                ComponentStateDriver driver = new(window);
+                driver.Inspect(button);
+                driver.Issues.Should().BeEmpty();
+                driver.Passed.Should().BeTrue();
+            }
+
+            void CheckFill(Color expected)
+            {
+                Dispatcher.UIThread.RunJobs();
+                GetColor(chrome.Background).Should().Be(expected);
+                button.Bounds.Should().Be(bounds);
+                using WriteableBitmap frame = window.CaptureRenderedFrame()
+                    ?? throw new InvalidOperationException("The checklist status did not render.");
+                ReadPixel(frame, new PixelPoint((int)point.X, (int)point.Y)).Should().Be(expected);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static Color GetColor(IBrush? brush) => ((ISolidColorBrush)brush!).Color;
 
     private static Color BlendEdge(Color fill, Color backdrop, int divisor) => Color.FromRgb(

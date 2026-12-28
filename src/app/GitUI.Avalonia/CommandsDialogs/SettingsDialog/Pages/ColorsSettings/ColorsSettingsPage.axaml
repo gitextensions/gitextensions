@@ -42,15 +42,21 @@
           <ComboBox x:Name="_NO_TRANSLATE_cbSelectTheme"
                     Grid.Row="1"
                     Width="213"
+                    Margin="3"
+                    VerticalAlignment="Center"
                     HorizontalAlignment="Left" />
+          <!-- InitializeComponent is followed by AutoSize = false for this custom split button. -->
           <compat:IconSplitButton x:Name="sbOpenThemeFolder"
+                                  Classes="gitextensions-script-split-button"
                                   Grid.Row="1"
                                   Grid.Column="1"
-                                  Margin="6,0,0,0"
+                                  Width="175" Height="25"
+                                  Margin="3"
+                                  ImageAlign="Left"
                                   Icon="{x:Static properties:Images.BrowseFileExplorer}"
                                   Content="Open theme folder">
             <compat:IconSplitButton.Flyout>
-              <compat:WinFormsMenuFlyout x:Name="cmsOpenThemeFolders">
+              <compat:WinFormsMenuFlyout x:Name="cmsOpenThemeFolders" FlyoutPresenterClasses="gitextensions-toolstrip-professional-menu">
                 <MenuItem x:Name="tsmiApplicationFolder" Header="Application folder" />
                 <MenuItem x:Name="tsmiUserFolder" Header="User folder" />
               </compat:WinFormsMenuFlyout>

@@ -34,6 +34,9 @@
                    MinWidth="260"
                    MaxLength="300" />
           <Button x:Name="BrowseGitPath"
+                  Classes="gitextensions-native-dialog-action"
+                  MinWidth="52"
+                  Padding="4,0"
                   Grid.Row="1"
                   Grid.Column="2"
                   Margin="6,0,0,0"
@@ -48,6 +51,9 @@
                    Grid.Column="1"
                    MaxLength="300" />
           <Button x:Name="BrowseLinuxToolsDir"
+                  Classes="gitextensions-native-dialog-action"
+                  MinWidth="52"
+                  Padding="4,0"
                   Grid.Row="2"
                   Grid.Column="2"
                   Margin="6,0,0,0"
@@ -74,6 +80,8 @@
                      TextWrapping="Wrap"
                      Text="HOME is set to: {0}" />
           <Button x:Name="ChangeHomeButton"
+                  Classes="gitextensions-dialog-action"
+                  MinWidth="90"
                   HorizontalAlignment="Left"
                   Content="Change HOME" />
         </StackPanel>

@@ -43,8 +43,8 @@
     <TextBox x:Name="textBoxExcludePaths" Classes="gitextensions-native-disabled-edit gitextensions-scroll-vertical" Margin="48,313,12,0" Height="63" HorizontalAlignment="Stretch" VerticalAlignment="Top" TabIndex="8" AcceptsReturn="True" />
     <TextBlock x:Name="labelPathHintExclude" Margin="50,380,0,0" Width="104" Height="15" HorizontalAlignment="Left" VerticalAlignment="Top" TabIndex="9" Text="(one path per line)" />
 
-    <compat:IconButton x:Name="Preview" Classes="gitextensions-native-dialog-action" Margin="0,423,266,0" Width="120" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" TabIndex="10" Content="Preview" Icon="{x:Static properties:Images.Preview}" />
-    <compat:IconButton x:Name="Cleanup" Classes="gitextensions-native-dialog-action" Margin="0,423,140,0" Width="120" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" TabIndex="11" Content="Cleanup" Icon="{x:Static properties:Images.CleanupRepo}" />
+    <compat:IconButton x:Name="Preview" Classes="gitextensions-native-dialog-action gitextensions-native-image-left" Margin="0,423,266,0" Width="120" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" TabIndex="10" Content="Preview" Icon="{x:Static properties:Images.Preview}" />
+    <compat:IconButton x:Name="Cleanup" Classes="gitextensions-native-dialog-action gitextensions-native-image-left" Margin="0,423,140,0" Width="120" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" TabIndex="11" Content="Cleanup" Icon="{x:Static properties:Images.CleanupRepo}" />
     <Button x:Name="_NO_TRANSLATE_Close" Classes="gitextensions-native-dialog-action" Margin="0,423,13,0" Width="120" Height="25" HorizontalAlignment="Right" VerticalAlignment="Top" TabIndex="12" Content="Close" IsCancel="True" />
 
     <TextBlock x:Name="label1" Margin="14,458,0,0" Width="30" Height="15" HorizontalAlignment="Left" VerticalAlignment="Top" TabIndex="13" Text="Log:" />

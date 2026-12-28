@@ -290,7 +290,7 @@ internal sealed class ComponentStateDriver(Window host)
             return;
         }
 
-        if (button.Classes.Contains("gitextensions-native-flat-button"))
+        if (button.Classes.Contains("gitextensions-native-flat-button") || button.Classes.Contains("checklist-status"))
         {
             FlatButtonState(button);
             return;
@@ -304,7 +304,6 @@ internal sealed class ComponentStateDriver(Window host)
         bool clear = button.Classes.Contains("filestatus-filter-delete");
         DatePicker? date = button.TemplatedParent as DatePicker;
         bool conflicts = button.Classes.Contains("gitextensions-merge-conflicts");
-        bool checklist = button.Classes.Contains("checklist-status");
         bool commandLink = button.Classes.Contains("gitextensions-command-link");
         // The config page uses non-focusable, transparent help images.
         bool help = !button.Focusable && button.Name?.StartsWith("pic", StringComparison.Ordinal) == true
@@ -314,18 +313,17 @@ internal sealed class ComponentStateDriver(Window host)
         Brush("caption", button.Foreground, commandLink ? "XhtmlLinkForeground" : conflicts ? "MergeConflictsForeground" : date is not null ? WindowText : ControlForeground);
         Hover(button, () =>
         {
-            Brush("hover", Background(), help ? "Transparent" : checklist ? "ChecklistStatusHover" : clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
+            Brush("hover", Background(), help ? "Transparent" : clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
             Brush("hover border", BorderBrush(), native ? "NativeButtonPointerOverBorder" : Highlight);
-        }, () => Brush("pressed", Background(), help ? "Transparent" : checklist ? "ChecklistStatusHover" : clear ? "WindowBackground" : native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
+        }, () => Brush("pressed", Background(), help ? "Transparent" : clear ? "WindowBackground" : native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
         if (button.Focusable)
         {
             Focus(button, () =>
             {
                 if (native)
                 {
-                    bool hasDefault = TopLevel.GetTopLevel(button) is ResourceManager.GitExtensionsFormBase dialog
-                        && dialog.GetLogicalDescendants().OfType<Button>().Any(candidate => candidate.IsDefault && !candidate.Classes.Contains("gitextensions-enter-action"));
-                    Brush("focused", BorderBrush(), button.IsDefault || hasDefault ? "NativeDefaultButtonBorder" : "NativeButtonFocusBorder");
+                    bool defaultCue = button.IsDefault || TopLevel.GetTopLevel(button) is ResourceManager.GitExtensionsFormBase;
+                    Brush("focused", BorderBrush(), defaultCue ? "NativeDefaultButtonBorder" : "NativeButtonFocusBorder");
                 }
                 else
                 {
@@ -716,15 +714,26 @@ internal sealed class ComponentStateDriver(Window host)
     private void FlatButtonState(Button button)
     {
         NativeFlatButtonChrome chrome = Part<NativeFlatButtonChrome>(button, "PART_NativeFlatButtonChrome");
-        Brush("enabled", chrome.Background, "NativeFlatButtonBackground");
+        string? status = button.Classes.Contains("gitextensions-setting-valid") ? "ValidSetting"
+            : button.Classes.Contains("gitextensions-setting-warning") ? "WarningSetting"
+            : button.Classes.Contains("gitextensions-setting-invalid") ? "InvalidSetting" : null;
+        string? background = status is not null ? status + "Background"
+            : button.Classes.Contains("checklist-status") ? "KnownColorControlDark" : null;
+        string? hover = background is not null && !chrome.UseDarkMode ? "ChecklistStatusHover" : background;
+        if (background is not null)
+        {
+            Brush("caption", button.Foreground, status is not null ? status + "Foreground" : ControlForeground);
+        }
+
+        Brush("enabled", chrome.Background, background ?? "NativeFlatButtonBackground");
         Brush("border", chrome.BorderBrush, "NativeFlatButtonBorder");
         Hover(button, () =>
         {
-            Brush("hover", chrome.Background, "NativeFlatButtonHoverBackground");
+            Brush("hover", chrome.Background, hover ?? "NativeFlatButtonHoverBackground");
             Brush("hover border", chrome.BorderBrush, "NativeFlatButtonHoverBorder");
         }, () =>
         {
-            Brush("pressed", chrome.Background, "NativeFlatButtonPressedBackground");
+            Brush("pressed", chrome.Background, hover ?? "NativeFlatButtonPressedBackground");
             Brush("pressed border", chrome.BorderBrush, "NativeFlatButtonPressedBorder");
         });
         if (button.Focusable)
@@ -739,7 +748,7 @@ internal sealed class ComponentStateDriver(Window host)
         Disable(button, () =>
         {
             Require(!chrome.ShowKeyboardFocus, "disabled without focus");
-            Brush("disabled", chrome.Background, "NativeFlatButtonDisabledBackground");
+            Brush("disabled", chrome.Background, background ?? "NativeFlatButtonDisabledBackground");
             Brush("disabled border", chrome.BorderBrush, "NativeFlatButtonDisabledBorder");
             Brush("disabled caption", Part<ContentPresenter>(button, "PART_ContentPresenter").Foreground, DisabledForeground);
         });

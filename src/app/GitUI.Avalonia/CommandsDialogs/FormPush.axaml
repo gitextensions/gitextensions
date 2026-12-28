@@ -302,13 +302,13 @@
 
     <Grid Grid.Row="2"
           ColumnDefinitions="Auto,*,Auto,Auto">
-      <compat:IconButton x:Name="Pull"
-                         Classes="gitextensions-native-dialog-action"
-                         Grid.Column="0"
-                         Width="101"
-                         Height="25"
-                         Margin="-1,0,0,0"
-                         Content="P_ull" />
+      <Button x:Name="Pull"
+              Classes="gitextensions-native-dialog-action"
+              Grid.Column="0"
+              Width="101"
+              Height="25"
+              Margin="-1,0,0,0"
+              Content="P_ull" />
       <compat:IconButton x:Name="LoadSSHKey"
                          Classes="gitextensions-native-dialog-action gitextensions-native-image-left"
                          Grid.Column="2"

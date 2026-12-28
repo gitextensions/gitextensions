@@ -6913,14 +6913,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SharedDialogStateTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The revision picker is covered in hover, held and released states, with its disabled comparison picker and Save as image placement."
         },
         "platform": {
           "status": "verified",
@@ -8832,14 +8834,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The revision button was hovered and held in both themes. The press was canceled outside its bounds."
         },
         "platform": {
           "status": "verified",
@@ -9604,14 +9607,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/focus-after.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Physical checkbox press and cancellation cover the Push tag caption. The revision picker uses the shared button palette."
         },
         "platform": {
           "status": "verified",
@@ -12042,14 +12046,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -12167,14 +12172,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/disabled-edit.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Focused tests and all-scale pairs exercise normal, remote-focus, and fetch-checked states with no state-tree diagnostic in that measured subset. Hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Focused tests and all-scale pairs exercise normal, remote-focus, and fetch-checked states with no state-tree diagnostic in that measured subset. Hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The disabled URL field and remote button were hovered without invoking a pull."
         },
         "platform": {
           "status": "verified",
@@ -12288,14 +12295,18 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
-            "eng/avalonia/parity-evidence/run-20270105/common-driver/cmdtabs-final.json"
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/cmdtabs-final.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormPushTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/placement-after.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/disabled-edit.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Progress 83 removes every state-tree diagnostic in the measured normal, remote-focus, and URL-checked matrix and pins selected-URL focus transfer. Live Pageant, hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. Push branch and remote lists were opened and hovered in both desktop profiles without executing a push."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Progress 83 removes every state-tree diagnostic in the measured normal, remote-focus, and URL-checked matrix and pins selected-URL focus transfer. Live Pageant, hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. Push branch and remote lists were opened and hovered in both desktop profiles without executing a push. The footer, left edge of the remote icon, disabled folder selection and wider branch popup were inspected without invoking Push. The disabled editable field and its separate arrow face are sampled at both scales."
         },
         "platform": {
           "status": "verified",
@@ -12410,14 +12421,17 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/placement-after.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/disabled-edit.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The range picker was compared disabled in the dialog. A long branch in the shared popup exercises its leading edge placement. The disabled editable field and its separate arrow face are sampled at both scales."
         },
         "platform": {
           "status": "verified",
@@ -13113,14 +13127,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -13782,14 +13797,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -21140,14 +21156,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/NativeFlatButtonPaintTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal checklist, focused search, startup checked, and visible disabled translation-repair states are deterministic on both emitters; 93 shared state diagnostics and the exhaustive pointer/keyboard/navigation/repair/persistence matrix remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal checklist, focused search, startup checked, and visible disabled translation-repair states are deterministic on both emitters; 93 shared state diagnostics and the exhaustive pointer/keyboard/navigation/repair/persistence matrix remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. Desktop hovers cover the nine visible status rows. Rendered tests exercise success, warning and error colors during pointer input and theme changes."
         },
         "platform": {
           "status": "verified",
@@ -21374,14 +21392,17 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-after.json",
+            "eng/avalonia/parity-evidence/run-20270105/settings-folders/popup-final.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Both halves, menu opening, pointer and keyboard focus, disabled glyph and divider geometry are covered by headless checks. Both button zones open the professional menu below the left edge. Both native submenu entries were hovered without following a folder link."
         },
         "platform": {
           "status": "verified",
@@ -22111,14 +22132,17 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The page tests set a font so that the reset action is visible, verify the four-DIP gap and check the icon after re-enabling. The isolated button comparison drives its states directly."
         },
         "platform": {
           "status": "verified",
@@ -22897,14 +22921,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. A rendered page test covers caption clearance and the adjacent checkbox. The desktop pair covers the button hover without saving settings."
         },
         "platform": {
           "status": "verified",
@@ -23349,14 +23375,18 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/pull-action-native.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Native clone destination entries agree on inline append, arrow selection and retaining the chosen path on Escape. Other page interaction states remain open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Native clone destination entries agree on inline append, arrow selection and retaining the chosen path on Escape. Other page interaction states remain open. The tests cover typing Fetch, preserving Fetch all on unmatched text, choosing Rebase from the popup and reopening. The native bound-control probe records a null SelectedValue after direct edits."
         },
         "platform": {
           "status": "verified",
@@ -23808,14 +23838,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The six action bounds and enabled, hovered and inherited disabled colors are checked in the page. The native desktop fixture opened the read-only effective scope."
         },
         "platform": {
           "status": "verified",
@@ -24389,14 +24421,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Desktop observations cover hovering the path and home buttons and holding the path buttons without invoking a chooser. The page tests exercise the disabled state and spacing."
         },
         "platform": {
           "status": "verified",
@@ -44001,14 +44035,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Isolated Designer and AXAML button samples cover the Browse image and label under pointer, focus and enabled-state changes."
         },
         "platform": {
           "status": "verified",
@@ -49601,14 +49636,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal and focused embedded states are paired; the live multi-selection dialog and exhaustive keyboard/popup states remain open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal and focused embedded states are paired; the live multi-selection dialog and exhaustive keyboard/popup states remain open. Paired Merge branch hovers cover the selector beside its edit."
         },
         "platform": {
           "status": "verified",
@@ -50310,14 +50346,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SharedDialogStateTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/action-comparisons.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. AutoSize count text no longer reserves the authored 15-DIP design-time width; empty text has a one-DIP minimum and populated counts resize naturally. Checkout captures retain one-pixel picker layout differences. Scope: embedded FormCheckoutRevision named-control diagnostics; parent imagery is not an independent component paint audit; 0 recorded behavioralState diagnostics, not exhaustive debt. Native 100% light/dark/custom only; higher scales deferred. Complete paint/action/hover/pressed/disabled/popup coverage is not verified."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. AutoSize count text no longer reserves the authored 15-DIP design-time width; empty text has a one-DIP minimum and populated counts resize naturally. Checkout captures retain one-pixel picker layout differences. Scope: embedded FormCheckoutRevision named-control diagnostics; parent imagery is not an independent component paint audit; 0 recorded behavioralState diagnostics, not exhaustive debt. Native 100% light/dark/custom only; higher scales deferred. Complete paint/action/hover/pressed/disabled/popup coverage is not verified. Create tag covers picker activation through mouse-down and release outside. A headless test disables and re-enables the original image."
         },
         "platform": {
           "status": "verified",
@@ -53823,14 +53861,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SharedDialogStateTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal, destination-focused, clone-disabled, native hover/pressed/disabled chrome, picker accept/cancel, and host-wired click behavior are covered with zero scoped paired-state diagnostics; keyboard focus and exhaustive consumer states remain open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal, destination-focused, clone-disabled, native hover/pressed/disabled chrome, picker accept/cancel, and host-wired click behavior are covered with zero scoped paired-state diagnostics; keyboard focus and exhaustive consumer states remain open. Paired Browse images and tests cover the button in the disabled and enabled states, including scaling of the native image padding."
         },
         "platform": {
           "status": "verified",
@@ -55204,14 +55244,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -55620,14 +55661,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -62809,14 +62851,20 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
-            "eng/avalonia/parity-evidence/run-20270105/inputs/button-states.json"
+            "eng/avalonia/parity-evidence/run-20270105/inputs/button-states.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SharedDialogStateTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/focus-after.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/InputAccessibilityTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/rim-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The common form route now distinguishes unassigned/modifier-only input from assigned shortcuts on Windows and Linux. The earlier state review predates the new input or refresh route. The Clone and Worktrees focus samples cover transfer of the default outline to a secondary push button, including a disabled accept button. The broader review remains open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The common form route now distinguishes unassigned/modifier-only input from assigned shortcuts on Windows and Linux. The earlier state review predates the new input or refresh route. The Clone and Worktrees focus samples cover transfer of the default outline to a secondary push button, including a disabled accept button. The broader review remains open. Initial selection remains available without an early keyboard outline on a pointer-focused checkbox. A subsequent Tab still reveals cues. The focused button now receives its default outline even with no AcceptButton. The form keeps the configured Enter action. Isolated checks compare hover borders and the native keyboard focus texture."
         },
         "platform": {
           "status": "verified",
@@ -68146,14 +68194,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The declared normal, focus, disabled, and option states are paired and focused behavior passes on Windows and Linux; remaining state diagnostics and the exhaustive popup, keyboard, resize, persistence, and error-path walk stay open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The declared normal, focus, disabled, and option states are paired and focused behavior passes on Windows and Linux; remaining state diagnostics and the exhaustive popup, keyboard, resize, persistence, and error-path walk stay open. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -69824,14 +69873,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal plus declared focus/hover states are paired and directory ordering/navigation states are tested; 72 family state/focus diagnostics and exhaustive interaction states remain open."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Normal plus declared focus/hover states are paired and directory ordering/navigation states are tested; 72 family state/focus diagnostics and exhaustive interaction states remain open. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",
@@ -74019,14 +74069,15 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-buttons/review-before-edges.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. New mapping from this source basis; bounded headless tests are recorded in the batch receipt. No complete axis claim; native captures, IDE preview and runtime platform coverage remain unverified."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. New mapping from this source basis; bounded headless tests are recorded in the batch receipt. No complete axis claim; native captures, IDE preview and runtime platform coverage remain unverified. Isolated Designer and AXAML button comparisons cover hover, keyboard focus, held input, cancellation and disabled rendering. No owning dialog command was executed."
         },
         "platform": {
           "status": "verified",

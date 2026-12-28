@@ -142,9 +142,13 @@ public sealed partial class GeneralSettingsPage : SettingsPageWithHeader
         AppSettings.ShowAheadBehindData.Value = chkShowAheadBehindDataInBrowseWindow.IsChecked == true;
         AppSettings.ShowSubmoduleStatus.Value = chkShowSubmoduleStatusInBrowse.IsChecked == true;
         AppSettings.DefaultCloneDestinationPath.Value = cbDefaultCloneDestination.Text ?? string.Empty;
-        AppSettings.DefaultPullAction.Value = (cboDefaultPullAction.SelectedItem as ComboBoxItem)?.Tag is GitPullAction action
-            ? action
-            : GitPullAction.None;
+
+        // Avalonia clears the selection on unmatched edits. Only a selected value can replace the saved action.
+        if (cboDefaultPullAction.SelectedItem is ComboBoxItem { Tag: GitPullAction action })
+        {
+            AppSettings.DefaultPullAction.Value = action;
+        }
+
         AppSettings.FollowRenamesInFileHistoryExactOnly.Value = chkFollowRenamesInFileHistoryExact.IsChecked == true;
         AppSettings.TelemetryEnabled.Value = chkTelemetry.IsChecked == true;
 

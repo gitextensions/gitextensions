@@ -66,7 +66,7 @@
                VerticalAlignment="Center" />
         <TextBlock x:Name="conflictDescription" Grid.Column="1" Text="Select file" TextWrapping="Wrap" VerticalAlignment="Center" />
         <compat:IconButton x:Name="merge"
-                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                           Classes="gitextensions-dialog-action gitextensions-native-dialog-action gitextensions-native-image-left"
                            Grid.Column="2"
                            MinWidth="130"
                            Margin="0,0,0,2"

@@ -46,10 +46,10 @@
           <compat:IconButton x:Name="consoleFontResetButton"
                              Grid.Row="2"
                              Grid.Column="2"
-                             Width="28"
-                             Height="28"
+                             Width="26"
+                             Height="26"
                              Margin="4,0,0,0"
-                             Classes="gitextensions-icon-only"
+                             Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                              Icon="{x:Static properties:Images.ResetWorkingDirChanges}"
                              compat:TranslationCompat.ToolTipPropertyName="consoleFontToolTip"
                              IsVisible="False" />

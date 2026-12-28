@@ -12,10 +12,9 @@
               HorizontalAlignment="Stretch"
               IsEditable="True" />
     <compat:IconButton x:Name="buttonSelectMultipleRemotes"
-                       Classes="gitextensions-icon-only"
+                       Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                        Grid.Column="1"
-                       Width="26"
-                       Margin="4,0,0,0"
+                       Width="23"
                        Icon="{x:Static properties:Images.SelectBranch}"
                        IsVisible="False" />
   </Grid>
