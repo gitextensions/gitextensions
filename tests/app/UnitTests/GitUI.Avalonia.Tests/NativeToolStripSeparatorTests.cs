@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -173,6 +174,89 @@ public sealed class NativeToolStripSeparatorTests
                         "the actual native renderer omits flat-cap zero-length lines and clips paint outside its item");
                 }
             }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1, false)]
+    [TestCase(1.25, false)]
+    [TestCase(1.5, true)]
+    public void Status_strip_grip_should_keep_the_resize_slot_separate_from_its_device_sized_dots(double scale, bool rightToLeft)
+    {
+        NativeStatusStripSizingGrip grip = new();
+        Grid strip = new()
+        {
+            FlowDirection = rightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+            Background = Brushes.Black,
+            Children = { grip },
+        };
+        Window window = new()
+        {
+            Width = 100,
+            Height = 60,
+            Content = strip,
+        };
+        window.Resources["GitExtensionsToolStripSeparatorLightBrush"] = Brushes.Blue;
+        window.Resources["GitExtensionsNativeGrayTextBrush"] = Brushes.Red;
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            window.UpdateLayout();
+            using WriteableBitmap frame = Capture(window);
+            grip.Focusable.Should().BeFalse();
+            grip.Cursor!.ToString().Should().Contain(rightToLeft ? nameof(StandardCursorType.BottomLeftCorner) : nameof(StandardCursorType.BottomRightCorner));
+            double right = window.ClientSize.Width;
+            double bottom = window.ClientSize.Height;
+            window.InputHitTest(new Point(rightToLeft ? 11 : right - 11, bottom - 21)).Should().BeSameAs(grip);
+            window.InputHitTest(new Point(rightToLeft ? 13 : right - 13, bottom - 21)).Should().NotBeSameAs(grip);
+            window.InputHitTest(new Point(rightToLeft ? 11 : right - 11, bottom - 23)).Should().NotBeSameAs(grip);
+
+            // The outermost diagonal still reaches the same physical pixels at higher DPI.
+            int width = frame.PixelSize.Width;
+            int height = frame.PixelSize.Height;
+            Color[] outerDot = (from x in Enumerable.Range(13, 6)
+                                from y in Enumerable.Range(1, 6)
+                                select ReadPixel(frame, new PixelPoint(rightToLeft ? x - 1 : width - x, height - y))).ToArray();
+            outerDot.Should().Contain(pixel => pixel.R > 128 && pixel.B < 32);
+            outerDot.Should().Contain(pixel => pixel.B > 128 && pixel.R < 32);
+
+            strip.Margin = new Thickness(0, 0, 0, 5);
+            window.UpdateLayout();
+            window.InputHitTest(new Point(rightToLeft ? 6 : right - 6, bottom - 10)).Should().NotBeSameAs(grip,
+                "a status strip above the window corner cannot resize the owner");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Status_strip_grip_should_follow_the_owner_state_and_resize_capability()
+    {
+        NativeStatusStripSizingGrip grip = new();
+        Window window = new() { Width = 80, Height = 60, Content = new Grid { Children = { grip } } };
+        try
+        {
+            window.Show();
+            grip.IsVisible.Should().BeTrue();
+            grip.IsHitTestVisible.Should().BeTrue();
+            window.WindowState = WindowState.Maximized;
+            grip.IsVisible.Should().BeFalse();
+            grip.IsHitTestVisible.Should().BeFalse();
+            window.WindowState = WindowState.Minimized;
+            grip.IsVisible.Should().BeFalse();
+            window.WindowState = WindowState.Normal;
+            window.CanResize = false;
+            grip.IsVisible.Should().BeTrue();
+            grip.IsHitTestVisible.Should().BeFalse();
+            window.CanResize = true;
+            grip.IsHitTestVisible.Should().BeTrue();
         }
         finally
         {

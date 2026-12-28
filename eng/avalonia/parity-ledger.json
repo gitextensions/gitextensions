@@ -9094,6 +9094,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-audit/gripRetry.json",
             "eng/avalonia/parity-evidence/run-20270106/icon-audit/afterFrame2-branch.json",
             "eng/avalonia/parity-evidence/run-20270106/icon-audit/branchFrame.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
@@ -9117,7 +9118,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
+          "note": "The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
         },
         "themingAndColor": {
           "status": "verified",
@@ -9141,6 +9142,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-audit/RESIZE/resizeShort.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/statusPaint.json",
             "eng/avalonia/parity-evidence/run-20270106/tooltip-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C1-matched-overflow-routes.csv",
@@ -9161,7 +9163,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
+          "note": "Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
         },
         "platform": {
           "status": "verified",

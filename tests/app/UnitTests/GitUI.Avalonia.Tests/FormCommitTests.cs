@@ -1034,6 +1034,14 @@ public sealed class FormCommitTests
             Border status = form.FindControl<Border>("commitStatusStrip")!;
             status.BorderBrush.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsStatusStripTopBrush"));
             status.Background.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsKnownColorControlBrush"));
+            NativeStatusStripSizingGrip grip = status.GetVisualDescendants().OfType<NativeStatusStripSizingGrip>().Single();
+            TextBlock cursorColumn = form.FindControl<TextBlock>("commitCursorColumn")!;
+            cursorColumn.Bounds.Width.Should().Be(40);
+            cursorColumn.Bounds.Right.Should().BeLessThanOrEqualTo(grip.Bounds.Left);
+            grip.TranslatePoint(new Point(grip.Bounds.Width, grip.Bounds.Height), status)!.Value
+                .Should().Be(new Point(status.Bounds.Width, status.Bounds.Height));
+            form.InputHitTest(status.TranslatePoint(new Point(status.Bounds.Width - 6, status.Bounds.Height - 10), form)!.Value)
+                .Should().BeSameAs(grip);
             Image branchIcon = form.FindControl<Image>("toolStripStatusBranchIcon")!;
             Border branchSlot = branchIcon.GetVisualParent().Should().BeOfType<Border>().Which;
             branchSlot.Bounds.Size.Should().Be(new Size(17, 17));

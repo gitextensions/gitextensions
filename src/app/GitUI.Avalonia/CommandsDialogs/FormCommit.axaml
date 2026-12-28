@@ -512,6 +512,8 @@
                    Grid.Column="11"
                    Width="1"
                    Height="17" />
+        <!-- The StatusStrip's grip spans the end spacer, trailing inset and top rule. -->
+        <compat:NativeStatusStripSizingGrip Grid.Column="11" Margin="0,-1,-11,0" />
       </Grid>
     </Border>
   </Grid>
