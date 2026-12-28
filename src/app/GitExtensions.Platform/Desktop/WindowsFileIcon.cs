@@ -8,11 +8,14 @@ internal static class WindowsFileIcon
     private const uint DibRgbColors = 0;
     private const uint FileAttributeNormal = 0x00000080;
     private const uint ShgfiIcon = 0x00000100;
-    private const uint ShgfiSmallIcon = 0x00000001;
+    private const uint ShgfiLargeIcon = 0;
     private const uint ShgfiUseFileAttributes = 0x00000010;
-    internal const int IconSize = 16;
+    private const int SmCxIcon = 11;
 
-    internal static byte[]? Get(string relativeFilePath)
+    // SHGetFileInfo sizes SHGFI_LARGEICON against SM_CXICON unless SHGFI_SHELLICONSIZE is requested.
+    internal static int GetLargeIconSize() => GetSystemMetrics(SmCxIcon);
+
+    internal static byte[]? Get(string relativeFilePath, int size)
     {
         ShFileInfo fileInfo = default;
         nuint result = SHGetFileInfo(
@@ -20,15 +23,15 @@ internal static class WindowsFileIcon
             FileAttributeNormal,
             ref fileInfo,
             (uint)Marshal.SizeOf<ShFileInfo>(),
-            ShgfiIcon | ShgfiSmallIcon | ShgfiUseFileAttributes);
-        if (result == 0 || fileInfo.Icon == IntPtr.Zero)
+            ShgfiIcon | ShgfiLargeIcon | ShgfiUseFileAttributes);
+        if (fileInfo.Icon == IntPtr.Zero)
         {
             return null;
         }
 
         try
         {
-            return CopyIcon(fileInfo.Icon);
+            return result == 0 ? null : CopyIcon(fileInfo.Icon, size);
         }
         finally
         {
@@ -36,29 +39,29 @@ internal static class WindowsFileIcon
         }
     }
 
-    private static byte[]? CopyIcon(IntPtr icon)
+    private static byte[]? CopyIcon(IntPtr icon, int size)
     {
         BitmapInfo bitmapInfo = new()
         {
             Header = new BitmapInfoHeader
             {
                 Size = (uint)Marshal.SizeOf<BitmapInfoHeader>(),
-                Width = IconSize,
-                Height = -IconSize,
+                Width = size,
+                Height = -size,
                 Planes = 1,
                 BitCount = 32,
                 Compression = 0,
-                SizeImage = IconSize * IconSize * 4,
+                SizeImage = size * size * 4,
             },
         };
         IntPtr bits;
         IntPtr bitmap = CreateDIBSection(IntPtr.Zero, ref bitmapInfo, DibRgbColors, out bits, IntPtr.Zero, 0);
-        if (bitmap == IntPtr.Zero || bits == IntPtr.Zero)
+        if (bitmap == IntPtr.Zero)
         {
             return null;
         }
 
-        IntPtr deviceContext = CreateCompatibleDC(IntPtr.Zero);
+        IntPtr deviceContext = bits == IntPtr.Zero ? IntPtr.Zero : CreateCompatibleDC(IntPtr.Zero);
         if (deviceContext == IntPtr.Zero)
         {
             DeleteObject(bitmap);
@@ -68,25 +71,35 @@ internal static class WindowsFileIcon
         IntPtr previous = SelectObject(deviceContext, bitmap);
         try
         {
-            int byteCount = IconSize * IconSize * 4;
-            byte[] transparent = new byte[byteCount];
-            Marshal.Copy(transparent, 0, bits, byteCount);
-            if (!DrawIconEx(deviceContext, 0, 0, icon, IconSize, IconSize, 0, IntPtr.Zero, DiNormal))
+            if (previous == IntPtr.Zero)
             {
                 return null;
             }
 
-            byte[] pixels = new byte[byteCount];
-            Marshal.Copy(bits, pixels, 0, byteCount);
+            byte[] pixels = new byte[size * size * 4];
+            Marshal.Copy(pixels, 0, bits, pixels.Length);
+            if (!DrawIconEx(deviceContext, 0, 0, icon, size, size, 0, IntPtr.Zero, DiNormal))
+            {
+                return null;
+            }
+
+            Marshal.Copy(bits, pixels, 0, pixels.Length);
             return pixels;
         }
         finally
         {
-            SelectObject(deviceContext, previous);
+            if (previous != IntPtr.Zero)
+            {
+                SelectObject(deviceContext, previous);
+            }
+
             DeleteDC(deviceContext);
             DeleteObject(bitmap);
         }
     }
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
     private static extern nuint SHGetFileInfo(

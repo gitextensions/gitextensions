@@ -473,9 +473,12 @@ public sealed class FormBrowseTests
                     .FirstOrDefault(row => row.DataContext is FileTreeNode { IsFolder: false } node && node.FullPath == name);
 
             string? RowIcon(string name)
-                => FindRow(name)?.GetVisualDescendants().OfType<Image>().FirstOrDefault()?.Source is Bitmap bitmap
-                    ? Fingerprint(bitmap)
+            {
+                IImage? source = FindRow(name)?.GetVisualDescendants().OfType<Image>().FirstOrDefault()?.Source;
+                return source is NativeTreeImageListImage.ScaledImage { Original: Bitmap file }
+                    ? Fingerprint(file)
                     : null;
+            }
         }
         finally
         {

@@ -322,6 +322,54 @@ public sealed class NativeIconRenderingTests
     }
 
     [AvaloniaTest]
+    [TestCase(1, 32, 5, 3, 204)]
+    [TestCase(1.25, 40, 7, 4, 201)]
+    [TestCase(1.5, 48, 7, 4, 209)]
+    public void Render_should_sample_a_large_associated_file_icon_only_once(double scale, int width, int edge, int column, int expected)
+    {
+        // The native document edge blends columns 5 and 6 at 96 DPI and columns 7 and 8 at 144 DPI.
+        byte[] input = new byte[width * width * 4];
+        for (int y = 0; y < width; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                int offset = ((y * width) + x) * 4;
+                input.AsSpan(offset, 3).Fill(x <= edge ? (byte)121 : (byte)250);
+                input[offset + 3] = 255;
+            }
+        }
+
+        using AssociatedFileBitmap source = new(width, input);
+        Image image = new() { Width = 16, Height = 16, Source = source };
+        NativeIconRendering.SetMode(image, NativeIconMode.FileStatus);
+        Window window = new() { Width = 40, Height = 40, Content = image };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            window.UpdateLayout();
+            image.Source.Should().BeOfType<NativeTreeImageListImage.ScaledImage>().Which.Original.Should().BeSameAs(source);
+            image.Bounds.Size.Should().Be(new Size(16, 16));
+            using WriteableBitmap frame = Capture(window);
+            using ILockedFramebuffer pixels = frame.Lock();
+            PixelPoint start = GetOrigin(image, window);
+            ReadPixel(pixels, start.X + column - 1, start.Y + 8).R.Should().Be(121);
+            Math.Abs(ReadPixel(pixels, start.X + column, start.Y + 8).R - expected).Should().BeLessThanOrEqualTo(1);
+            ReadPixel(pixels, start.X + column + 1, start.Y + 8).R.Should().Be(250);
+            window.SetRenderScaling(1);
+            window.UpdateLayout();
+            image.Source = Images.File;
+            window.UpdateLayout();
+            image.Source.Should().BeSameAs(Images.File);
+            image.RenderTransform.Should().BeNull();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Render_should_apply_the_scaled_tab_image_list_alpha_to_translucent_strokes()
     {
         Image image = new() { Width = 16, Height = 16, Source = Images.Diff };

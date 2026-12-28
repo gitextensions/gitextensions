@@ -115,7 +115,7 @@ internal static class NativeIconRendering
             }
 
             double scale = root.RenderScaling;
-            if (_scale == 1 && scale == 1)
+            if (_scale == 1 && scale == 1 && _alignment is null && _image.Source is not AssociatedFileBitmap)
             {
                 return;
             }
@@ -123,7 +123,8 @@ internal static class NativeIconRendering
             NativeIconMode mode = _image.GetVisualParent() is NativeTabHeaderPanel ? NativeIconMode.Tab : GetMode(_image);
             double width = _image.Bounds.Width;
             double pixels = Math.Round(width * scale);
-            if (mode == NativeIconMode.FileStatus && pixels != width)
+            IImage source = _image.Source is NativeTreeImageListImage.ScaledImage scaled ? scaled.Original : _image.Source!;
+            if (mode == NativeIconMode.FileStatus && (pixels != width || source is AssociatedFileBitmap))
             {
                 // FileStatusList.Scale draws the scaled icon one pixel wider and taller.
                 pixels++;
@@ -133,9 +134,8 @@ internal static class NativeIconRendering
             {
                 _mode = mode;
                 _scale = scale;
-                IImage source = _image.Source is NativeTreeImageListImage.ScaledImage scaled ? scaled.Original : _image.Source!;
                 bool repository = _image is NativeTreeImageListControl;
-                _source = scale != 1 && width == 16 && (repository || mode is NativeIconMode.FileStatus or NativeIconMode.Tab)
+                _source = pixels != width && width == 16 && (repository || mode is NativeIconMode.FileStatus or NativeIconMode.Tab)
                     ? NativeTreeImageListImage.Scale(source, (int)pixels, repository, tab: mode == NativeIconMode.Tab)
                     : source;
                 if (!ReferenceEquals(_source, _image.Source))
@@ -163,13 +163,13 @@ internal static class NativeIconRendering
                 }
 
                 RenderOptions.SetEdgeMode(_image, unscaled || _clip is not null ? EdgeMode.Aliased : _edges);
-                if (scale == 1)
+                if (scale == 1 && pixels == width)
                 {
                     ClearTransform();
                 }
             }
 
-            if (scale == 1 || _image.GetVisualParent()?.TranslatePoint(_image.Bounds.Position, root) is not Point origin)
+            if ((scale == 1 && pixels == width) || _image.GetVisualParent()?.TranslatePoint(_image.Bounds.Position, root) is not Point origin)
             {
                 return;
             }

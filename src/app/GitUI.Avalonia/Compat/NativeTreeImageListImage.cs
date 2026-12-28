@@ -93,6 +93,13 @@ internal sealed class NativeTreeImageListImage : IImage
 
     private static NativeTreeImageListImage ScaleBitmap(Bitmap source, int pixels, bool padded, bool tab)
     {
+        if (source is AssociatedFileBitmap file && !padded && !tab)
+        {
+            using WriteableBitmap icon = new(new PixelSize(pixels, pixels), source.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+            file.ScaleTo(icon);
+            return new NativeTreeImageListImage(icon, source);
+        }
+
         // GDI+ samples transparent pixels outside the PNG. Give the Skia sampler a transparent border.
         using RenderTargetBitmap border = new(new PixelSize(18, 18));
         using (DrawingContext context = border.CreateDrawingContext())

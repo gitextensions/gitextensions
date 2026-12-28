@@ -53211,6 +53211,7 @@
           "verifiedOn": "2026-12-27",
           "commit": "dce09bdcf629e21db7c1122a65cd34c6c346642e",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/shell/shellExact.json",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/WinForms/diff.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/Avalonia/diff.png",
@@ -53254,7 +53255,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The selected portal.txt row and diff group remain readable on the themed list. The pull-request replay also shows the No changes label above both empty lists. Native tree and focus chrome differ. The file and diff templates share the native arrows and dotted hierarchy. Diff hides the root lines only, retaining the nested last-sibling cutoff."
+          "note": "Windows associated .txt icons in Files at 100% light and 150% dark match the native center edges, including the caret backdrop. Unselected square samples are within one channel level on both rows. 20261219 C5 paired native Windows visual review. The selected portal.txt row and diff group remain readable on the themed list. The pull-request replay also shows the No changes label above both empty lists. Native tree and focus chrome differ. The file and diff templates share the native arrows and dotted hierarchy. Diff hides the root lines only, retaining the nested last-sibling cutoff."
         },
         "themingAndColor": {
           "status": "verified",
