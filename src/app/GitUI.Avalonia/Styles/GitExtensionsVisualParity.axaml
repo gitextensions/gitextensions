@@ -2100,9 +2100,15 @@
     <Setter Property="Theme" Value="{StaticResource GitExtensionsCompactButtonSpinnerTheme}" />
   </Style>
   <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+    <!-- The inner text box owns keyboard focus and needs the same label as the numeric field. -->
+    <Setter Property="AutomationProperties.LabeledBy" Value="{Binding $parent[NumericUpDown].(AutomationProperties.LabeledBy)}" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
     <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:pointerover:not(:disabled):not(:error)">
+    <!-- Only the arrows change color on hover in UpDownBase. -->
+    <Setter Property="Foreground" Value="{Binding $parent[NumericUpDown].Foreground}" />
   </Style>
   <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:not(:error) /template/ Border#PART_BorderElement">
     <!-- The native numeric edit keeps the shared spinner border and background when its text receives focus. -->

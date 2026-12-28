@@ -47,14 +47,17 @@
                                             ManualSectionAnchorName="general-show-all-available-difftools"
                                             compat:TranslationCompat.TranslateToolTip="False"
                                             Text="Show all available difftools" />
+          <!-- The source table gives the numeric controls a three-unit margin on each side of the row break. -->
           <Grid ColumnDefinitions="Auto,Auto"
                 RowDefinitions="Auto,Auto"
+                RowSpacing="6"
                 ColumnSpacing="8">
             <TextBlock x:Name="label1"
                        VerticalAlignment="Center"
                        Text="Vertical ruler position [chars]" />
             <NumericUpDown x:Name="VerticalRulerPosition"
                            Grid.Column="1"
+                           AutomationProperties.LabeledBy="{Binding #label1}"
                            Width="120"
                            Minimum="0"
                            Maximum="1000"
@@ -66,6 +69,7 @@
             <NumericUpDown x:Name="MaxDiffFileSize"
                            Grid.Row="1"
                            Grid.Column="1"
+                           AutomationProperties.LabeledBy="{Binding #label2}"
                            Width="120"
                            Minimum="0"
                            Maximum="100"

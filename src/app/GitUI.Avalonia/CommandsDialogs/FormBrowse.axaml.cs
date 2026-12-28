@@ -2279,9 +2279,8 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
         else if (selectingGpgInfo)
         {
-            // Avalonia keeps the revision prepared by the selection event while the GPG tab receives focus.
+            // Avalonia keeps the revision prepared by the selection event. Only FocusGpgInfo moves focus into the page.
             FillGpgInfo();
-            revisionGpgInfo1.Focus();
         }
         else if (CommitInfoTabControl.SelectedItem == _consoleTabPage)
         {

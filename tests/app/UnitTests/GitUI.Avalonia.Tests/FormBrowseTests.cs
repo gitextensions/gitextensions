@@ -12938,7 +12938,14 @@ public sealed class FormBrowseTests
                 Click(form, form.GpgInfoTabPage, MouseButton.Left);
                 form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.GpgInfoTabPage);
                 await WaitUntilAsync(() => completions.ContainsKey(headRevision.ObjectId));
+                form.GpgInfoTabPage.IsFocused.Should().BeTrue();
+                form.revisionGpgInfo1.IsKeyboardFocusWithin.Should().BeFalse();
+
+                form.PressKey(Key.D5, PhysicalKey.Digit5, RawInputModifiers.Control);
+                Dispatcher.UIThread.RunJobs();
+                form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.GpgInfoTabPage);
                 form.revisionGpgInfo1.IsKeyboardFocusWithin.Should().BeTrue();
+                _ = provider.Received(1).LoadGpgInfoAsync(headRevision, Arg.Any<CancellationToken>());
                 form.revisionGpgInfo1.Bounds.Should().Be(new Rect(pageHost.Bounds.Size));
                 form.revisionGpgInfo1.Background.Should().BeNull("the native GPG host leaves the tab background visible");
                 form.revisionGpgInfo1.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be(GitUI.TranslatedStrings.LoadingData);

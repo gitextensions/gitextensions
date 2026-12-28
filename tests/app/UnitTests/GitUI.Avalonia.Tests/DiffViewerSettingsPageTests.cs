@@ -1,5 +1,13 @@
+using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
@@ -49,6 +57,54 @@ public sealed class DiffViewerSettingsPageTests
         SettingsPageHeader header = accessor.CurrentPage.Should().BeOfType<SettingsPageHeader>().Subject;
         header.GetTestAccessor().Page.Should().BeSameAs(diffViewer);
         diffViewer.GetTitle().Should().Be("Diff viewer");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, 1.0)]
+    [TestCase(true, 1.5)]
+    public void Numeric_edits_should_keep_their_units_and_text_color_on_hover_and_focus(bool dark, double scale)
+    {
+        using DiffViewerSettingsPage page = new();
+        Window window = new()
+        {
+            Content = page.GuiControl,
+            Width = 890,
+            Height = 655,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        window.SetRenderScaling(scale);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            NumericUpDown ruler = page.FindControl<NumericUpDown>("VerticalRulerPosition")!;
+            NumericUpDown size = page.FindControl<NumericUpDown>("MaxDiffFileSize")!;
+            (size.Bounds.Top - ruler.Bounds.Bottom).Should().BeApproximately(6, 1 / scale);
+            size.Bounds.Bottom.Should().BeLessThanOrEqualTo(((Grid)size.Parent!).Bounds.Height);
+            page.FindControl<Button>("btnSaveCurrentViewSettingsAsDefault")!.Focus().Should().BeTrue();
+            CheckEdit(ruler, "label1");
+            CheckEdit(size, "label2");
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void CheckEdit(NumericUpDown number, string labelName)
+        {
+            string? caption = page.FindControl<TextBlock>(labelName)!.Text;
+            TextBox edit = number.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "PART_TextBox");
+            ControlAutomationPeer.CreatePeerForElement(number)!.GetName().Should().Be(caption);
+            Color foreground = ((ISolidColorBrush)number.Foreground!).Color;
+            window.MouseMove(edit.TranslatePoint(edit.Bounds.Center - edit.Bounds.Position, window)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            edit.IsPointerOver.Should().BeTrue();
+            edit.IsFocused.Should().BeFalse();
+            ((ISolidColorBrush)edit.Foreground!).Color.Should().Be(foreground);
+            edit.Focus(NavigationMethod.Tab).Should().BeTrue();
+            ControlAutomationPeer.CreatePeerForElement(edit)!.GetName().Should().Be(caption);
+            ((ISolidColorBrush)edit.Foreground!).Color.Should().Be(foreground);
+        }
     }
 
     [AvaloniaTest]
