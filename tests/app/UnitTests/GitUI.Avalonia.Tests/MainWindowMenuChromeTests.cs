@@ -285,6 +285,7 @@ public sealed class MainWindowMenuChromeTests
         fixture.Title.IsPointerOver.Should().BeFalse();
         fixture.Title.IsSubMenuOpen.Should().BeTrue();
         fixture.PopupItem.IsPointerOver.Should().BeTrue();
+        GetColor(fixture.PopupItem.Foreground).Should().Be(fixture.ResourceColor("GitExtensionsControlForegroundBrush"));
         fixture.AssertOpenTitleChrome();
         fixture.AssertTitleText();
         fixture.Title.Bounds.Should().Be(allocation);
@@ -385,10 +386,10 @@ public sealed class MainWindowMenuChromeTests
     [TestCase("light")]
     [TestCase("dark")]
     [TestCase("custom")]
-    public void Context_popup_hover_should_use_Professional_native_selection_without_moving_or_recoloring_the_caption(string theme)
+    public void Context_popup_hover_should_use_Professional_native_selection_without_moving_the_caption(string theme)
     {
         using MenuFixture fixture = new(theme);
-        MenuItem command = new() { Header = "_Context command" };
+        MenuItem command = new() { Header = "_Context command", InputGesture = new KeyGesture(Key.F12) };
         SourceControls.ContextMenuStrip menu = new() { Items = { command } };
         menu.Classes.Add("gitextensions-toolstrip-context-menu");
         fixture.Window.ContextMenu = menu;
@@ -397,7 +398,9 @@ public sealed class MainWindowMenuChromeTests
         ContentPresenter caption = command.GetVisualDescendants().OfType<ContentPresenter>()
             .Single(part => part.Name == "PART_HeaderPresenter");
         Rect allocation = caption.Bounds;
-        Color foreground = GetColor(caption.Foreground);
+        TextBlock shortcut = command.GetVisualDescendants().OfType<TextBlock>().Single(part => part.Name == "PART_InputGestureText");
+        GetColor(caption.Foreground).Should().Be(fixture.ResourceColor("GitExtensionsWindowTextBrush"));
+        GetColor(shortcut.Foreground).Should().Be(fixture.ResourceColor("GitExtensionsWindowTextBrush"));
         fixture.MovePointerToPopup(command);
 
         command.IsPointerOver.Should().BeTrue();
@@ -407,13 +410,159 @@ public sealed class MainWindowMenuChromeTests
         selection.Margin.Should().Be(new Thickness(2, 0, 1, 0));
         GetColor(selection.Background).Should().Be(fixture.ResourceColor("GitExtensionsNativeMenuSelectedBackgroundBrush"));
         GetColor(selection.BorderBrush).Should().Be(fixture.ResourceColor("GitExtensionsNativeMenuSelectedBorderBrush"));
-        GetColor(caption.Foreground).Should().Be(foreground);
+        Color selectedText = fixture.ResourceColor("GitExtensionsControlForegroundBrush");
+        GetColor(caption.Foreground).Should().Be(selectedText);
+        GetColor(shortcut.Foreground).Should().Be(selectedText);
         caption.Bounds.Should().Be(allocation);
         Color background = fixture.ResourceColor("GitExtensionsNativeMenuSelectedBackgroundBrush");
         GetColor(selection.BorderBrush).Should().Be(theme == "dark" ? Color.Parse("#2864B4") : Color.Parse("#0078D7"));
         background.Should().Be(theme == "dark" ? Color.Parse("#2F4159") : Color.Parse("#B3D7F3"),
             "ProfessionalColorTable blends the menu highlight into the native window color");
         menu.Close();
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.0, 25)]
+    [TestCase(1.25, 29)]
+    [TestCase(1.5, 33)]
+    public void Context_popup_should_measure_hidden_shortcuts_and_reserve_one_scaled_image(double scale, int gutter)
+    {
+        using MenuFixture fixture = new("light");
+        MenuItem command = new() { Header = "_Copy", Icon = new Image { Width = 16, Height = 16 } };
+        Separator separator = new();
+        MenuItem hidden = new()
+        {
+            Header = "_Increase the number of lines of context",
+            InputGesture = new KeyGesture(Key.Add, KeyModifiers.Control),
+            IsVisible = false,
+        };
+        SourceControls.ContextMenuStrip menu = new() { Items = { command, separator, hidden, new MenuItem { Header = "Select all" } } };
+        fixture.Window.ContextMenu = menu;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+        double width = command.Bounds.Width;
+        width.Should().BeGreaterThan(200);
+        WinFormsToolStripMenuSizer.ApplyContextMenu(menu, scale);
+        fixture.Layout();
+        NativeToolStripDropDownLayout.Group metrics = new(menu, [.. menu.Items.OfType<Control>()], null, null, scale);
+        metrics.ImageMarginWidth.Should().Be(gutter);
+        command.MinWidth.Should().BeApproximately(metrics.ItemSize.Width, 0.01);
+        command.Height.Should().BeApproximately(metrics.ItemSize.Height, 0.01);
+        separator.Height.Should().BeApproximately(6 / scale, 0.01);
+        NativeMenuSeparatorChrome line = separator.GetVisualDescendants().OfType<NativeMenuSeparatorChrome>().Single();
+        line.Margin.Left.Should().BeApproximately((gutter + 8) / scale, 0.01);
+        line.Margin.Right.Should().BeApproximately(1 / scale, 0.01);
+        Border margin = command.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_LayoutRoot");
+        margin.Width.Should().BeApproximately(gutter / scale, 0.01);
+        menu.Classes.Contains("gitextensions-context-single-gradient").Should().Be(gutter <= 2 * Math.Round(12 * scale));
+        menu.Close();
+
+        hidden.Header = "Edit";
+        hidden.InputGesture = null;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+        command.Bounds.Width.Should().BeLessThan(width);
+        menu.Close();
+    }
+
+    [AvaloniaTest]
+    public void Context_popup_should_fit_scaled_icons_even_with_a_small_font()
+    {
+        using MenuFixture fixture = new("light");
+        MenuItem command = new() { Header = "Edit", FontSize = 8, Icon = new Image { Width = 16, Height = 16 } };
+        SourceControls.ContextMenuStrip menu = new() { Items = { command } };
+        NativeToolStripDropDownLayout.Group metrics = new(menu, [command], null, null, 1.5);
+        metrics.ImageRectangle.Height.Should().Be(24);
+        metrics.ItemHeight.Should().BeGreaterThanOrEqualTo(24 + 4 + 4);
+    }
+
+    [AvaloniaTest]
+    public void Context_popup_should_draw_a_tick_for_the_active_sort_mode()
+    {
+        using MenuFixture fixture = new("light");
+        MenuItem choice = new() { Header = "File path", ToggleType = MenuItemToggleType.Radio, IsChecked = true };
+        MenuItem sort = new() { Header = "Sort", Items = { choice } };
+        SourceControls.ContextMenuStrip menu = new() { Items = { sort } };
+        fixture.Window.ContextMenu = menu;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+        sort.IsSubMenuOpen = true;
+        fixture.Layout();
+        PathIcon check = choice.GetVisualDescendants().OfType<PathIcon>().Single(icon => icon.Name == "PART_NativeMenuCheck");
+        check.IsEffectivelyVisible.Should().BeTrue();
+        choice.IsChecked = false;
+        fixture.Layout();
+        choice.GetVisualDescendants().OfType<PathIcon>()
+            .Should().NotContain(icon => icon.Name == "PART_NativeMenuCheck" && icon.IsEffectivelyVisible);
+        menu.Close();
+    }
+
+    [AvaloniaTest]
+    public void Context_popup_should_keep_the_empty_icon_column_in_plain_submenus()
+    {
+        using MenuFixture fixture = new("light");
+        MenuItem shortRow = new() { Header = "First" };
+        MenuItem longRow = new() { Header = "Second selected revision", InputGesture = new KeyGesture(Key.S, KeyModifiers.Control) };
+        MenuItem parent = new() { Header = "Reset to", Items = { shortRow, longRow } };
+        SourceControls.ContextMenuStrip menu = new() { Items = { parent } };
+        fixture.Window.ContextMenu = menu;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+        parent.IsSubMenuOpen = true;
+        fixture.Layout();
+
+        shortRow.Width.Should().BeGreaterThan(0);
+        shortRow.Width.Should().Be(longRow.Width);
+        foreach (MenuItem row in new[] { shortRow, longRow })
+        {
+            Border image = row.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeImageMargin");
+            image.IsVisible.Should().BeTrue();
+            ContentPresenter caption = row.GetVisualDescendants().OfType<ContentPresenter>().Single(part => part.Name == "PART_HeaderPresenter");
+            caption.TranslatePoint(default, row)!.Value.X.Should().Be(25 + 8 + WinFormsTextMeasurer.GetTextRendererPadding(menu).Left);
+            Border margin = row.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_LayoutRoot");
+            margin.Bounds.Width.Should().Be(25);
+            margin.Background.Should().BeAssignableTo<ILinearGradientBrush>();
+        }
+
+        menu.Close();
+    }
+
+    [AvaloniaTest]
+    [TestCase("light")]
+    [TestCase("dark")]
+    [TestCase("custom")]
+    public void Context_popup_should_continue_the_Professional_image_margin_through_separators(string theme)
+    {
+        using MenuFixture fixture = new(theme);
+        MenuItem command = new() { Header = "Copy" };
+        Separator separator = new();
+        SourceControls.ContextMenuStrip menu = new()
+        {
+            Classes = { "gitextensions-toolstrip-context-menu" },
+            Items = { command, separator, new MenuItem { Header = "Select all" } },
+        };
+        fixture.Window.ContextMenu = menu;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+
+        Border row = MarginPart(command);
+        Border gap = MarginPart(separator);
+        Color begin = Color.Parse(theme == "dark" ? "#2E2E2E" : "#FCFCFC");
+        Color middle = Color.Parse(theme == "dark" ? "#292929" : "#F8F8F8");
+        Color end = Color.Parse(theme == "dark" ? "#202020" : "#F0F0F0");
+        ((ILinearGradientBrush)row.Background!).GradientStops.Select(stop => stop.Color).Should().Equal(begin, middle, end);
+        gap.Background.Should().BeSameAs(row.Background);
+        gap.TranslatePoint(default, row)!.Value.X.Should().Be(0);
+        gap.Bounds.Width.Should().Be(row.Bounds.Width);
+
+        menu.Classes.Set("gitextensions-context-single-gradient", true);
+        fixture.Layout();
+        ((ILinearGradientBrush)row.Background!).GradientStops.Select(stop => stop.Color).Should().Equal(begin, end);
+        gap.Background.Should().BeSameAs(row.Background);
+        menu.Close();
+
+        static Border MarginPart(Control control) => control.GetVisualDescendants().OfType<Border>()
+            .Single(part => part.Name == "PART_LayoutRoot" && ReferenceEquals(part.TemplatedParent, control));
     }
 
     [AvaloniaTest]
@@ -468,7 +617,12 @@ public sealed class MainWindowMenuChromeTests
         using SKBitmap pixels = fixture.Capture(popup);
         int y = (int)(origin.Y + (border.Bounds.Height / 2));
         pixels.GetPixel((int)origin.X, y).Should().Be(ToSkColor(GetColor(border.BorderBrush)));
-        pixels.GetPixel((int)origin.X + 4, y).Should().Be(ToSkColor(fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush")));
+        SKColor face = ToSkColor(fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush"));
+        pixels.GetPixel((int)origin.X + 4, y).Should().Be(host == "context" ? new SKColor(250, 250, 250) : face);
+        if (host == "context")
+        {
+            pixels.GetPixel((int)origin.X + 26, y).Should().Be(face);
+        }
 
         Point point = disabled.TranslatePoint(new Rect(disabled.Bounds.Size).Center, popup)!.Value;
         popup.MouseDown(point, MouseButton.Left);

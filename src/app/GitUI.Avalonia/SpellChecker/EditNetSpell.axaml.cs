@@ -609,7 +609,6 @@ public partial class EditNetSpell : GitModuleControl
         };
         _spellCheckContextMenuItems.Add(mi);
 
-        WinFormsToolStripMenuSizer.Apply(SpellCheckContextMenu);
         ContextMenuPopulating?.Invoke(this, SpellCheckContextMenu);
     }
 

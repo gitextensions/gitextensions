@@ -449,6 +449,8 @@ public sealed class EditNetSpellTests
     public void EditNetSpell_should_materialize_the_rebuilt_context_menu_in_its_popup()
     {
         EditNetSpell control = new() { Text = "sentnce" };
+        MenuItem ownerItem = new() { Header = "Word wrap" };
+        control.ContextMenuPopulating += (_, menu) => ((IList<object>)menu.ItemsSource!).Insert(0, ownerItem);
         EditNetSpellTestSupport.Accessor accessor = control.GetSpellTestAccessor();
         Window window = new() { Content = control };
         window.Show();
@@ -462,6 +464,13 @@ public sealed class EditNetSpellTests
         Control overlayHost = window.GetVisualDescendants().OfType<Control>()
             .Single(control => control.GetType().Name == "OverlayPopupHost");
         overlayHost.Bounds.Width.Should().BeGreaterThan(2);
+        MenuItem[] rows = [.. accessor.ContextMenu.Items.OfType<MenuItem>()];
+        rows.Should().Contain(ownerItem);
+        rows.Length.Should().BeGreaterThan(1);
+        rows.Should().OnlyContain(item => item.Bounds.Height > 0 && item.Bounds.Height == ownerItem.Bounds.Height);
+        GitUI.Compat.WinFormsToolStripMenuSizer.ApplyContextMenu(accessor.ContextMenu, 1.5);
+        Dispatcher.UIThread.RunJobs();
+        rows.Should().OnlyContain(item => item.Height == ownerItem.Height && item.MinWidth == ownerItem.MinWidth);
         overlayHost.GetVisualDescendants().OfType<MenuItem>().Should().NotBeEmpty();
         accessor.ContextMenu.Close();
         window.Close();

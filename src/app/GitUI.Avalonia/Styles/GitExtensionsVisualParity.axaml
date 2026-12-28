@@ -366,10 +366,22 @@
 
       <!-- WinForms MenuStrip is a compact desktop control: 24px bar, 20px top-level
            items, and 22px dropdown rows. Fluent's defaults are intentionally roomier. -->
+      <x:Double x:Key="GitExtensionsNativeContextMenuImageMarginWidth">25</x:Double>
       <x:Double x:Key="MenuBarHeight">24</x:Double>
       <Thickness x:Key="MenuBarItemPadding">7,0</Thickness>
       <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">8,1</Thickness>
       <Thickness x:Key="MenuInputGestureTextMargin">7,0,10,0</Thickness>
+      <Thickness x:Key="GitExtensionsContextMenuItemsMargin">-1,1,0,1</Thickness>
+      <Thickness x:Key="GitExtensionsContextMenuSeparatorMargin">33,0,1,0</Thickness>
+      <Thickness x:Key="GitExtensionsContextSubmenuCaptionMargin">9,0,0,0</Thickness>
+      <Thickness x:Key="GitExtensionsContextMenuArrowMargin">0,1,8,1</Thickness>
+      <x:Double x:Key="GitExtensionsContextMenuArrowWidth">10</x:Double>
+      <Thickness x:Key="GitExtensionsContextMenuCaptionMargin">9,0,0,0</Thickness>
+      <Thickness x:Key="GitExtensionsContextMenuShortcutMargin">7,0,10,0</Thickness>
+      <x:Double x:Key="GitExtensionsContextMenuRowHeight">22</x:Double>
+      <x:Double x:Key="GitExtensionsContextMenuRowWidth">0</x:Double>
+      <x:Double x:Key="GitExtensionsContextMenuSeparatorHeight">6</x:Double>
+      <Thickness x:Key="GitExtensionsDropDownStrokeThickness">1</Thickness>
       <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
       <x:Double x:Key="MenuFlyoutThemeMinHeight">0</x:Double>
       <CornerRadius x:Key="OverlayCornerRadius">0</CornerRadius>
@@ -654,6 +666,15 @@
           <LinearGradientBrush x:Key="GitExtensionsNativeMenuOpenBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
             <GradientStop Color="#FCFCFC" Offset="0" />
             <GradientStop Color="#F8F8F8" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="GitExtensionsNativeContextMenuImageMarginBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#FCFCFC" Offset="0" />
+            <GradientStop Color="#F8F8F8" Offset="0.5" />
+            <GradientStop Color="#F0F0F0" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="GitExtensionsNativeContextMenuSingleGradientBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#FCFCFC" Offset="0" />
+            <GradientStop Color="#F0F0F0" Offset="1" />
           </LinearGradientBrush>
           <SolidColorBrush x:Key="GitExtensionsNativeMenuOpenBorderBrush" Color="#808080" />
           <SolidColorBrush x:Key="GitExtensionsMenuCheckBackgroundBrush" Color="#B5D7F3" />
@@ -955,6 +976,15 @@
           <LinearGradientBrush x:Key="GitExtensionsNativeMenuOpenBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
             <GradientStop Color="#2E2E2E" Offset="0" />
             <GradientStop Color="#292929" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="GitExtensionsNativeContextMenuImageMarginBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#2E2E2E" Offset="0" />
+            <GradientStop Color="#292929" Offset="0.5" />
+            <GradientStop Color="#202020" Offset="1" />
+          </LinearGradientBrush>
+          <LinearGradientBrush x:Key="GitExtensionsNativeContextMenuSingleGradientBrush" StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#2E2E2E" Offset="0" />
+            <GradientStop Color="#202020" Offset="1" />
           </LinearGradientBrush>
           <SolidColorBrush x:Key="GitExtensionsNativeMenuOpenBorderBrush" Color="#6B6B6B" />
           <SolidColorBrush x:Key="GitExtensionsMenuCheckBackgroundBrush" Color="#2E3F56" />
@@ -3172,7 +3202,7 @@
                   IsVisible="False"
                   Background="{DynamicResource GitExtensionsNativeMenuSelectedBackgroundBrush}"
                   BorderBrush="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}"
-                  BorderThickness="1"
+                  BorderThickness="{DynamicResource GitExtensionsDropDownStrokeThickness}"
                   IsHitTestVisible="False" />
           <Border Name="PART_NativeSystemSelectionBorder"
                   IsVisible="False"
@@ -3224,16 +3254,16 @@
                               Margin="{DynamicResource MenuIconPresenterMargin}" />
               <!-- Include the native caption and shortcut insets in the measured row. -->
               <ContentPresenter Name="PART_HeaderPresenter"
+                                Classes="gitextensions-menu-column"
                                 Content="{TemplateBinding Header}"
                                 ContentTemplate="{TemplateBinding HeaderTemplate}"
                                 VerticalAlignment="Center"
                                 HorizontalAlignment="Stretch"
-                                Margin="9,0,0,0"
                                 Grid.Column="2"
                                 Grid.ColumnSpan="{Binding #PART_InputGestureText.Text, Converter={x:Static compat:WinFormsToolStripMenuSizer.CaptionColumnSpan}}" />
               <TextBlock Name="PART_InputGestureText"
+                         Classes="gitextensions-menu-column"
                          Grid.Column="3"
-                         Margin="{DynamicResource MenuInputGestureTextMargin}"
                          Text="{TemplateBinding InputGesture, Converter={StaticResource GitExtensionsMenuKeyGestureConverter}}"
                          HorizontalAlignment="Right"
                          VerticalAlignment="Center" />
@@ -3887,6 +3917,13 @@
     <!-- Professional retains a selected disabled outline but does not fill it. -->
     <Setter Property="Background" Value="Transparent" />
   </Style>
+  <Style Selector="MenuItem:not(:disabled):pointerover,
+                   MenuItem:not(:disabled):selected,
+                   MenuItem:not(:disabled):pressed">
+    <!-- Professional uses the item's ambient ForeColor for the selected dropdown row.
+         Menu titles, System selection and explicit item colors retain their own foreground. -->
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsControlForegroundBrush}" />
+  </Style>
   <Style Selector="MenuItem:not(:disabled) /template/ ContentPresenter#PART_HeaderPresenter,
                    MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter">
     <!-- Fluent's selected child foreground is not Professional's item ForeColor. -->
@@ -3948,10 +3985,16 @@
     <Setter Property="compat:NativeMenuImage.UseDisabledRendering" Value="True" />
     <Setter Property="compat:NativeMenuImage.IsDarkMode" Value="{DynamicResource GitExtensionsNativeFlatButtonDarkMode}" />
   </Style>
+  <Style Selector="MenuItem /template/ ContentPresenter.gitextensions-menu-column">
+    <Setter Property="Margin" Value="9,0,0,0" />
+  </Style>
   <Style Selector="MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="RenderTransform">
       <TranslateTransform Y="-1" />
     </Setter>
+  </Style>
+  <Style Selector="MenuItem /template/ TextBlock.gitextensions-menu-column">
+    <Setter Property="Margin" Value="{DynamicResource MenuInputGestureTextMargin}" />
   </Style>
   <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
     <Setter Property="RenderTransform">
@@ -3978,6 +4021,38 @@
   <Style Selector="MenuItem:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
+  <!-- Only an explicit ContextMenuStrip owns this Professional image margin. Its
+       row background sits behind selection, including the disabled outline. -->
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu Separator">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}">
+          <Border Name="PART_LayoutRoot" IsHitTestVisible="False" />
+          <compat:NativeMenuSeparatorChrome Margin="28,0,1,0"
+                                           DarkBrush="{DynamicResource GitExtensionsToolStripSeparatorDarkBrush}" />
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > Separator /template/ compat|NativeMenuSeparatorChrome">
+    <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextMenuSeparatorMargin}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem MenuItem /template/ Border#PART_LayoutRoot,
+                   ContextMenu.gitextensions-toolstrip-context-menu MenuItem Separator /template/ Border#PART_LayoutRoot">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Width" Value="25" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeContextMenuImageMarginBrush}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > MenuItem /template/ Border#PART_LayoutRoot,
+                   ContextMenu.gitextensions-toolstrip-context-menu > Separator /template/ Border#PART_LayoutRoot">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Width" Value="{DynamicResource GitExtensionsNativeContextMenuImageMarginWidth}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeContextMenuImageMarginBrush}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu.gitextensions-context-single-gradient > MenuItem /template/ Border#PART_LayoutRoot,
+                   ContextMenu.gitextensions-toolstrip-context-menu.gitextensions-context-single-gradient > Separator /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeContextMenuSingleGradientBrush}" />
+  </Style>
   <Style Selector="TabItem">
     <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsFocusAdorner}" />
     <Setter Property="IconTemplate">
@@ -3988,10 +4063,6 @@
   </Style>
   <Style Selector="MenuItem.gitextensions-menu-caption">
     <Setter Property="FontStyle" Value="Italic" />
-  </Style>
-  <Style Selector="MenuItem.gitextensions-menu-caption /template/ ContentPresenter#PART_HeaderPresenter">
-    <!-- ToolStrip dims only the caption text; reducing the complete row opacity also changes the painted menu surface. -->
-    <Setter Property="Opacity" Value="0.7" />
   </Style>
   <Style Selector="ContextMenu">
     <!-- ToolStripDropDownMenu's default MaximumSize is empty: source item metrics
@@ -4012,14 +4083,48 @@
   <Style Selector="ContextMenu /template/ ItemsPresenter#PART_ItemsPresenter">
     <Setter Property="Margin" Value="0" />
   </Style>
-  <Style Selector="ContextMenu /template/ Border">
+  <Style Selector="ContextMenu /template/ Border,
+                   ContextMenu.gitextensions-toolstrip-context-menu /template/ Border">
     <!-- Professional paints a menu surface independently of the public BackColor. -->
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
   </Style>
   <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu /template/ ItemsPresenter#PART_ItemsPresenter">
     <!-- ToolStrip paints its one-pixel border over the item canvas instead of reserving a
          separate leading/top layout inset. -->
-    <Setter Property="Margin" Value="-1,1,0,1" />
+    <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextMenuItemsMargin}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu">
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsDropDownStrokeThickness}" />
+  </Style>
+  <!-- Only the root ContextMenuStrip uses fixed columns. Owner-created submenus keep their own metrics. -->
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > MenuItem">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Height" Value="{DynamicResource GitExtensionsContextMenuRowHeight}" />
+    <Setter Property="MinWidth" Value="{DynamicResource GitExtensionsContextMenuRowWidth}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > Separator">
+    <!-- Professional paints through the row margins. Inset just the line, keeping the image field continuous. -->
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Height" Value="{DynamicResource GitExtensionsContextMenuSeparatorHeight}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > MenuItem /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow">
+    <Setter Property="Width" Value="{DynamicResource GitExtensionsContextMenuArrowWidth}" />
+    <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextMenuArrowMargin}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem MenuItem /template/ ContentPresenter.gitextensions-menu-column">
+    <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextSubmenuCaptionMargin}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ Border#PART_NativeImageMargin">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
+    <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextMenuCaptionMargin}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > MenuItem /template/ TextBlock#PART_InputGestureText">
+    <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextMenuShortcutMargin}" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > MenuItem /template/ Border#PART_ChevronSlot">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin) /template/ ContentControl#PART_ToggleIconPresenter,
                    ContextMenu.gitextensions-toolstrip-context-menu MenuItem /template/ ContentControl#PART_ToggleIconPresenter,
@@ -4058,6 +4163,16 @@
                    MenuItem.gitextensions-filter-menu:not(.gitextensions-filter-menu-system-renderer):checked:radio:not(.gitextensions-menu-command-toggle) /template/ Border#PART_NativeCheckBackground">
     <!-- ProfessionalRenderer draws the check background in the image margin. -->
     <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:radio:not(:icon) /template/ ContentControl#PART_ToggleIconPresenter">
+    <!-- Exclusive sort choices use Checked in ToolStrip. Keep Avalonia's radio behavior with the source check mark. -->
+    <Setter Property="Template">
+      <ControlTemplate>
+        <PathIcon Name="PART_NativeMenuCheck" Width="12" Height="10"
+                  Foreground="{DynamicResource GitExtensionsMenuCheckForegroundBrush}"
+                  Data="M0,5 L1.5,3.5 4.5,6.5 10.5,0 12,1.5 4.5,10 Z" />
+      </ControlTemplate>
+    </Setter>
   </Style>
   <Style Selector="Menu MenuItem:not(.gitextensions-separate-check-margin):checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
                    ContextMenu.gitextensions-toolstrip-context-menu MenuItem:checked:icon /template/ ContentControl#PART_ToggleIconPresenter,
@@ -4118,7 +4233,7 @@
           <Border Name="LayoutRoot"
                   Background="Transparent"
                   BorderBrush="{TemplateBinding BorderBrush}"
-                  BorderThickness="1"
+                  BorderThickness="{DynamicResource GitExtensionsDropDownStrokeThickness}"
                   Padding="0"
                   IsHitTestVisible="False" />
         </Panel>
@@ -4183,7 +4298,6 @@
     </Setter>
   </Style>
   <Style Selector="MenuItem.gitextensions-working-directory-entry">
-    <Setter Property="MinHeight" Value="0" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsSourceControlTextBrush}" />
     <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsNativeToolStripSplitUseSystemVisualStyle}" />
     <Setter Property="ItemsPanel">
@@ -4191,6 +4305,10 @@
         <compat:NativeToolStripDropDownPanel />
       </ItemsPanelTemplate>
     </Setter>
+  </Style>
+  <Style Selector="MenuItem.gitextensions-working-directory-entry,
+                   MenuItem.gitextensions-context-menu-caption">
+    <Setter Property="MinHeight" Value="0" />
     <Setter Property="Template">
       <ControlTemplate>
         <Panel>
@@ -4200,7 +4318,7 @@
                   IsVisible="False"
                   Background="{DynamicResource GitExtensionsNativeMenuSelectedBackgroundBrush}"
                   BorderBrush="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}"
-                  BorderThickness="1"
+                  BorderThickness="{DynamicResource GitExtensionsDropDownStrokeThickness}"
                   IsHitTestVisible="False" />
           <compat:NativeToolStripMenuItemPanel>
             <compat:NativeToolStripMenuIconPresenter Name="PART_IconPresenter"

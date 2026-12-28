@@ -245,7 +245,7 @@
             <MenuItem x:Name="tsmiOpenInVisualStudio" Header="Open in _Visual Studio">
               <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.VisualStudio16}" /></MenuItem.Icon>
             </MenuItem>
-            <MenuItem x:Name="tsmiSaveAs" Header="S_ave selected as...">
+            <MenuItem x:Name="tsmiSaveAs" Header="S_ave selected as..." InputGesture="Ctrl+S">
               <MenuItem.Icon><Image Classes="gitextensions-icon-16" Source="{x:Static properties:Images.SaveAs}" /></MenuItem.Icon>
             </MenuItem>
             <MenuItem x:Name="tsmiMove" Header="Rena_me / move" />

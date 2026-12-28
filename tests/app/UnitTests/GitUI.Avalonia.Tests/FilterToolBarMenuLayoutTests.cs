@@ -385,7 +385,7 @@ public sealed class FilterToolBarMenuLayoutTests
         Border selection = Part<Border>(row, "PART_NativeSelectionBorder");
         ContentPresenter caption = Part<ContentPresenter>(row, "PART_HeaderPresenter");
         Color foreground = fixture.ResourceColor(disabled ? "GitExtensionsDisabledForegroundBrush"
-            : systemRenderer ? "GitExtensionsHighlightForegroundBrush" : "GitExtensionsWindowTextBrush");
+            : systemRenderer ? "GitExtensionsHighlightForegroundBrush" : "GitExtensionsControlForegroundBrush");
         Color normal = fixture.ResourceColor(systemRenderer ? "GitExtensionsMenuBackgroundBrush" : "GitExtensionsMenuRenderedBackgroundBrush");
         Color fill = fixture.ResourceColor(systemRenderer ? "GitExtensionsHighlightBackgroundBrush" : "GitExtensionsNativeMenuSelectedBackgroundBrush");
         Color outline = fixture.ResourceColor(systemRenderer ? "GitExtensionsHighlightBackgroundBrush" : "GitExtensionsNativeMenuSelectedBorderBrush");
@@ -457,7 +457,7 @@ public sealed class FilterToolBarMenuLayoutTests
         fixture.Settle();
         fixture.AssertPixel(row, new Point(27, 3), replacement.Color);
         ColorOf(Part<ContentPresenter>(row, "PART_HeaderPresenter").Foreground)
-            .Should().Be(fixture.ResourceColor("GitExtensionsWindowTextBrush"));
+            .Should().Be(fixture.ResourceColor("GitExtensionsControlForegroundBrush"));
     }
 
     [AvaloniaTest]
@@ -870,6 +870,7 @@ public sealed class FilterToolBarMenuLayoutTests
             Window.Resources["GitExtensionsNativeMenuSelectedBackgroundBrush"] = new SolidColorBrush(Color.Parse("#546372"));
             Window.Resources["GitExtensionsNativeMenuSelectedBorderBrush"] = new SolidColorBrush(Color.Parse("#ABCDEF"));
             Window.Resources["GitExtensionsWindowTextBrush"] = new SolidColorBrush(Color.Parse("#DCEAF8"));
+            Window.Resources["GitExtensionsControlForegroundBrush"] = new SolidColorBrush(Color.Parse("#F8EADC"));
             Window.Resources["GitExtensionsDisabledForegroundBrush"] = new SolidColorBrush(Color.Parse("#8F9EAD"));
             Settle();
         }

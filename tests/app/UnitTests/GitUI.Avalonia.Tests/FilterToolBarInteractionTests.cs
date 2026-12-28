@@ -373,6 +373,7 @@ public sealed class FilterToolBarInteractionTests
         fixture.Window.Resources["GitExtensionsHighlightBackgroundBrush"] = new SolidColorBrush(Color.Parse("#213141"));
         fixture.Window.Resources["GitExtensionsHighlightForegroundBrush"] = new SolidColorBrush(Color.Parse("#ECDFCA"));
         fixture.Window.Resources["GitExtensionsWindowTextBrush"] = new SolidColorBrush(Color.Parse("#DFE4E9"));
+        fixture.Window.Resources["GitExtensionsControlForegroundBrush"] = new SolidColorBrush(Color.Parse("#E9E4DF"));
         (TemplatedControl owner, MenuFlyout menu) = fixture.Menu("tsddbtnBranchFilter");
         menu.ShowAt(owner);
         fixture.Settle();
@@ -393,7 +394,7 @@ public sealed class FilterToolBarInteractionTests
         Border selection = row.GetVisualDescendants().OfType<Border>()
             .Single(part => part.Name == "PART_NativeSelectionBorder" && ReferenceEquals(part.TemplatedParent, row));
         string selectedBackground = systemRenderer ? "GitExtensionsHighlightBackgroundBrush" : "GitExtensionsNativeMenuSelectedBackgroundBrush";
-        string selectedForeground = systemRenderer ? "GitExtensionsHighlightForegroundBrush" : "GitExtensionsWindowTextBrush";
+        string selectedForeground = systemRenderer ? "GitExtensionsHighlightForegroundBrush" : "GitExtensionsControlForegroundBrush";
         ColorOf(chrome.Background).Should().Be((systemRenderer ? systemSurface : professionalSurface).Color);
         selection.IsVisible.Should().BeTrue();
         ColorOf(selection.Background).Should().Be(ColorOf(fixture.ResourceBrush(selectedBackground)));

@@ -2719,6 +2719,61 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("revision")]
+    [TestCase("index")]
+    [TestCase("worktree")]
+    public async Task FileStatusList_should_scope_the_save_shortcut_to_exportable_files(string revision)
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        using GitModuleTestHelper repository = new(nameof(FileStatusListTests));
+        IStorageProvider storage = Substitute.For<IStorageProvider>();
+        storage.SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>()).Returns(Task.FromResult<IStorageFile?>(null));
+        IStorageProviderFactory factory = Substitute.For<IStorageProviderFactory>();
+        factory.CreateProvider(Arg.Any<TopLevel>()).Returns(storage);
+        using IDisposable locator = FileRevealTests.InstallStorageFactory(factory);
+        using ServiceContainer services = new();
+        GitExtensions.ServiceContainerRegistry.RegisterServices(services);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(new GitUICommands(services, repository.Module));
+        using FileStatusList control = new() { UICommandsSource = source };
+        ObjectId selectedId = revision switch
+        {
+            "index" => ObjectId.IndexId,
+            "worktree" => ObjectId.WorkTreeId,
+            _ => ObjectId.Random(),
+        };
+        GitItemStatus file = new("selected.txt") { IsTracked = true, IsChanged = true };
+        control.SetDiffs(null, new GitRevision(selectedId), [file]);
+        Window window = new() { Width = 640, Height = 360, Content = control };
+        bool reachedParent = false;
+        window.KeyDown += (_, e) => reachedParent |= e.Key == Key.S && e.KeyModifiers == KeyModifiers.Control;
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedGitItem = file;
+            control.Focus();
+            Dispatcher.UIThread.RunJobs();
+            control.IsKeyboardFocusWithin.Should().BeTrue();
+
+            window.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.S, keySymbol: null);
+            window.KeyRelease(Key.S, RawInputModifiers.Control, PhysicalKey.S, keySymbol: null);
+            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+
+            reachedParent.Should().Be(selectedId.IsArtificial, "FormCommit owns Ctrl+S for Stage All");
+            await storage.Received(selectedId.IsArtificial ? 0 : 1).SaveFilePickerAsync(Arg.Any<FilePickerSaveOptions>());
+            control.FindControl<ContextMenu>("ItemContextMenu")!.IsOpen.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase(false, false, null)]
     [TestCase(false, true, null)]
     [TestCase(true, true, null)]

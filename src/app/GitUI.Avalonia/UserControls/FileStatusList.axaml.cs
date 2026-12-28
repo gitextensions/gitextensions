@@ -2225,6 +2225,13 @@ public partial class FileStatusList : GitModuleControl
 
     private void FileStatusListView_KeyDown(object? sender, KeyEventArgs e)
     {
+        // Avalonia InputGesture only displays the shortcut. Scope the Designer's ShortcutKeys to the file views.
+        if (MenuPopup.TryInvokeShortcut(tsmiSaveAs, e, UpdateStatusOfMenuItems))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (KeysMapper.ToKeys(e) == (WinFormsShims.Keys.Control | WinFormsShims.Keys.A))
         {
             SelectAll();

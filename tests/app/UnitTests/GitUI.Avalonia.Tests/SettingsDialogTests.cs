@@ -946,6 +946,105 @@ public sealed class SettingsDialogTests
         }
     }
 
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    [TestCase(1.0, 170, 22, 36)]
+    [TestCase(1.5, 227, 32, 38)]
+    public void Colors_settings_context_menu_should_use_the_native_empty_image_column(
+        double scale, int popupWidth, int rowHeight, int captionX)
+    {
+        MenuItem item = new() { Header = "Application folder", FontFamily = new FontFamily("Segoe UI"), FontSize = 9 * 96d / 72 };
+        NativeToolStripDropDownLayout.Group menu = new(item, [item], null, null, contextMenuScale: scale);
+        menu.PopupWidth.Should().Be(popupWidth);
+        menu.ItemHeight.Should().Be(rowHeight);
+        (menu.TextRectangle.Left + menu.GetTextPadding(item).Left).Should().Be(captionX);
+
+        item.FlowDirection = FlowDirection.RightToLeft;
+        NativeToolStripDropDownLayout.Group mirrored = new(item, [item], null, null, contextMenuScale: scale);
+        mirrored.TextRectangle.Right.Should().Be(menu.ItemWidth - menu.TextRectangle.Left);
+    }
+
+    [TestCase(1.0, 15, 22)]
+    [TestCase(1.25, 20, 24)]
+    [TestCase(1.5, 25, 32)]
+    public void Colors_settings_context_row_should_round_each_vertical_padding_separately(double scale, int textHeight, int rowHeight)
+    {
+        NativeToolStripDropDownLayout.Group.GetItemHeight(textHeight, out _, scale).Should().Be(rowHeight);
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.0)]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void Colors_settings_should_keep_context_menu_columns_and_frame_in_device_pixels(double scale)
+    {
+        using AppSettingsTestScope settings = new();
+        using ColorsSettingsPage page = new();
+        using InitializedTestForm window = new() { Content = page.GuiControl, Width = 890, Height = 655 };
+        window.Show();
+        window.SetRenderScaling(scale);
+        window.UpdateLayout();
+        IconSplitButton owner = page.FindControl<IconSplitButton>("sbOpenThemeFolder")!;
+        MenuFlyout menu = (MenuFlyout)owner.Flyout!;
+        menu.ShowAt(owner);
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            MenuFlyoutPresenter presenter = (MenuFlyoutPresenter)menu.Popup.Child!;
+            if (TopLevel.GetTopLevel(presenter) is PopupRoot root)
+            {
+                root.SetRenderScaling(scale);
+                root.UpdateLayout();
+            }
+
+            window.UpdateLayout();
+            MenuItem[] rows = menu.Items.OfType<MenuItem>().ToArray();
+            rows.Should().HaveCount(2);
+            double tab = Math.Ceiling(Measure(owner, "\t").Width);
+            double textWidth = Math.Ceiling(rows.Max(row => Measure(row, (string)row.Header!).Width)) + tab;
+            double rowWidth = 25 + 8 + textWidth + 9 + 10 + 8;
+            double y = 2;
+            foreach (MenuItem row in rows)
+            {
+                NativeToolStripMenuCaption caption = row.GetVisualDescendants().OfType<NativeToolStripMenuCaption>().Single();
+                Border selection = row.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeSelectionBorder");
+                (row.TranslatePoint(default, presenter)!.Value.Y * scale).Should().BeApproximately(y, 0.001);
+                (row.Bounds.Width * scale).Should().BeApproximately(rowWidth, 0.001);
+                (caption.TranslatePoint(default, row)!.Value.X * scale).Should().BeApproximately(25 + 8, 0.001);
+                (caption.Bounds.Width * scale).Should().BeApproximately(textWidth, 0.001);
+                (caption.Padding.Left * scale).Should().BeApproximately(WinFormsTextMeasurer.GetTextRendererPadding(Font(row)).Left, 0.001);
+                selection.BorderThickness.Should().Be(new Thickness(1 / scale));
+                y += row.Bounds.Height * scale;
+            }
+
+            Border frame = presenter.GetVisualDescendants().OfType<Border>()
+                .Single(part => part.Name == "LayoutRoot" && ReferenceEquals(part.TemplatedParent, presenter));
+            frame.BorderThickness.Should().Be(new Thickness(1 / scale));
+            (presenter.Bounds.Width * scale).Should().BeApproximately(rowWidth + 1, 0.001);
+            (presenter.Bounds.Height * scale).Should().BeApproximately(y + 2, 0.001);
+
+            rows[0].Icon = new Border { Width = 16, Height = 16 };
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            rows.Should().OnlyContain(row => !row.Classes.Contains("gitextensions-context-menu-caption"));
+        }
+        finally
+        {
+            menu.Hide();
+        }
+
+        TextBlock Font(TemplatedControl control) => new()
+        {
+            FontFamily = control.FontFamily,
+            FontStyle = control.FontStyle,
+            FontWeight = control.FontWeight,
+            FontSize = control.FontSize * scale,
+        };
+
+        Avalonia.Size Measure(TemplatedControl control, string text)
+            => WinFormsTextMeasurer.MeasureTextRenderer(Font(control), text);
+    }
+
     [Test]
     public void Colors_settings_should_keep_the_split_width_and_image_inset_in_device_pixels()
     {

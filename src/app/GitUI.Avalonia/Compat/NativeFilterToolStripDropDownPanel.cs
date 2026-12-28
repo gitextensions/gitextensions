@@ -30,8 +30,9 @@ public sealed class NativeFilterToolStripDropDownPanel : StackPanel
 
         // ToolStrip.GetPreferredSizeCore adds DefaultPadding after measuring flow rows;
         // the renderer's border is painted over that canvas, not another layout inset.
-        double height = group?.Padding.Top + group?.Padding.Bottom ?? 0;
-        double width = group?.PopupWidth ?? 0;
+        double scale = group?.ContextMenuScale ?? 1;
+        double height = (group?.Padding.Top + group?.Padding.Bottom ?? 0) / scale;
+        double width = (group?.PopupWidth ?? 0) / scale;
         foreach (Control child in Children)
         {
             child.Measure(Size.Infinity);
@@ -48,7 +49,7 @@ public sealed class NativeFilterToolStripDropDownPanel : StackPanel
     protected override Size ArrangeOverride(Size finalSize)
     {
         NativeToolStripDropDownLayout.Group? group = GetGroup();
-        double y = group?.Padding.Top ?? 0;
+        double y = (group?.Padding.Top ?? 0) / (group?.ContextMenuScale ?? 1);
         foreach (Control child in Children)
         {
             if (!child.IsVisible)
@@ -60,7 +61,7 @@ public sealed class NativeFilterToolStripDropDownPanel : StackPanel
             double height = GetHeight(child, group);
             Rect bounds = child is Separator
                 ? new Rect(SeparatorMargin, y, Math.Max(0, finalSize.Width - (SeparatorMargin * 2)), height)
-                : new Rect(0, y, group?.ItemWidth ?? finalSize.Width, height);
+                : new Rect(0, y, group?.ItemSize.Width ?? finalSize.Width, height);
             child.Arrange(bounds);
             y += height;
         }
@@ -72,5 +73,5 @@ public sealed class NativeFilterToolStripDropDownPanel : StackPanel
         => Children.Select(child => child.GetValue(GroupProperty)).FirstOrDefault(group => group is not null);
 
     private static double GetHeight(Control child, NativeToolStripDropDownLayout.Group? group)
-        => child is Separator ? SeparatorHeight : group?.ItemHeight ?? child.DesiredSize.Height;
+        => child is Separator ? SeparatorHeight : group?.ItemSize.Height ?? child.DesiredSize.Height;
 }

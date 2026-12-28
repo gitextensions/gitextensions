@@ -961,6 +961,11 @@ partial class FileStatusList
         tsmiShowInFileTree.InputGesture = GetGesture(RevisionDiffControl.Command.ShowFileTree);
         tsmiFilterFileInGrid.InputGesture = GetGesture(RevisionDiffControl.Command.FilterFileInGrid);
         tsmiFindFile.InputGesture = GetGesture(RevisionDiffControl.Command.FindFile);
+        tsmiOpenFindInCommitFilesGitGrepDialog.InputGesture = GetGesture(_isFileTreeMode
+            ? RevisionDiffControl.Command.FindInCommitFilesUsingGitGrep_FileTreeTab
+            : RevisionDiffControl.Command.FindInCommitFilesUsingGitGrep_DiffTab);
+        tsmiOpenInVisualStudio.InputGesture = GetGesture(RevisionDiffControl.Command.OpenInVisualStudio);
+        tsmiAddFileToGitIgnore.InputGesture = GetGesture(RevisionDiffControl.Command.AddFileToGitIgnore);
         tsmiOpenWorkingDirectoryFileWith.InputGesture = GetGesture(RevisionDiffControl.Command.OpenWorkingDirectoryFileWith);
         tsmiOpenWorkingDirectoryFile.InputGesture = GetGesture(RevisionDiffControl.Command.OpenWorkingDirectoryFile);
         tsmiMove.InputGesture = GetGesture(RevisionDiffControl.Command.RenameMove);

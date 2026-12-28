@@ -783,10 +783,7 @@ public class ToolStripDropDownItem : MenuItem
 
         // Framework constraint: Avalonia measures each popup from its own template. WinForms
         // instead gives every item the widest ToolStrip text-and-shortcut layout when it opens.
-        WinFormsToolStripMenuSizer.Apply(this);
-        Dispatcher.UIThread.Post(
-            () => WinFormsToolStripMenuSizer.Apply(this),
-            DispatcherPriority.Loaded);
+        WinFormsToolStripMenuSizer.ApplySubmenu(this);
     }
 }
 
@@ -813,6 +810,19 @@ public class ContextMenuStrip : ContextMenu
     public ContextMenuStrip()
         : base(new MenuMnemonicInteractionHandler(true))
     {
+        Classes.Add("gitextensions-toolstrip-context-menu");
+
+        // ContextMenuStrip measures after Opening has populated the commands, including hidden rows.
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () => WinFormsToolStripMenuSizer.ApplyContextMenu(this, WinFormsTextMeasurer.GetRenderScaling(this)));
+
+        // Plain MenuItem owners have no ToolStripDropDownItem.OnSubmenuOpened override.
+        AddHandler(MenuItem.SubmenuOpenedEvent, (_, e) =>
+        {
+            if (e.Source is MenuItem item && item is not ToolStripDropDownItem)
+            {
+                WinFormsToolStripMenuSizer.ApplySubmenu(item);
+            }
+        });
     }
 
     protected override Type StyleKeyOverride => typeof(ContextMenu);

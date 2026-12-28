@@ -10,6 +10,24 @@ namespace GitUI.Compat;
 
 internal static class MenuPopup
 {
+    internal static bool TryInvokeShortcut(MenuItem item, KeyEventArgs args, Action? updateStatus = null)
+    {
+        // InputGesture displays a closed menu's ShortcutKeys but does not register an accelerator.
+        if (item.InputGesture?.Matches(args) != true)
+        {
+            return false;
+        }
+
+        updateStatus?.Invoke();
+        if (!item.IsVisible || !item.IsEffectivelyEnabled)
+        {
+            return false;
+        }
+
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+        return true;
+    }
+
     internal static IDisposable? HandleEscapeFromOwner(Control owner, Control popupContent, Func<bool> dismiss)
     {
         if (TopLevel.GetTopLevel(owner) is not { } root)

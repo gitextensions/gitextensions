@@ -27,6 +27,7 @@ internal static class WinFormsToolStripMenuSizer
     private const double ArrowPaddingRight = 8;
     private const double DropDownLayoutBorder = 1;
     private const string FilterMenuClass = "gitextensions-filter-menu";
+    private const string ContextCaptionClass = "gitextensions-context-menu-caption";
     private const string SystemRendererClass = "gitextensions-filter-menu-system-renderer";
     private static readonly ConditionalWeakTable<MenuItem, ShortcutDisplay> ShortcutDisplays = new();
     private static readonly ConditionalWeakTable<MenuFlyout, ToolbarDropDownScope> ToolbarDropDowns = new();
@@ -51,8 +52,11 @@ internal static class WinFormsToolStripMenuSizer
         flyout.Placement = PlacementMode.BottomEdgeAlignedLeft;
 
         // ScriptsEngine.SplitButton shows its ContextMenuStrip at (0, Height), below the entire button.
-        flyout.VerticalOffset = owner.Classes.Contains("gitextensions-script-split-button") ? 0 : -1;
+        flyout.VerticalOffset = HasStandaloneContextMenu(owner) ? 0 : -1;
     }
+
+    private static bool HasStandaloneContextMenu(TemplatedControl owner)
+        => owner.Classes.Contains("gitextensions-script-split-button");
 
     /// <summary>
     ///  Opts a retained toolbar menu into its source owner's font and native item metrics.
@@ -98,6 +102,39 @@ internal static class WinFormsToolStripMenuSizer
 
     internal static string? GetShortcutDisplayString(MenuItem item)
         => ShortcutDisplays.TryGetValue(item, out ShortcutDisplay? display) ? display.Value : null;
+
+    internal static void ApplySubmenu(MenuItem item)
+    {
+        Apply(item);
+        Dispatcher.UIThread.Post(() => Apply(item), DispatcherPriority.Loaded);
+    }
+
+    internal static void ApplyContextMenu(WinFormsControls.ContextMenuStrip menu, double scale)
+    {
+        // The parameterless ToolStripDropDownMenu constructor keeps physical menu columns.
+        // Generated submenus use the owner constructor and scale those columns with the item.
+        NativeToolStripDropDownLayout.Group group = new(menu, [.. menu.Items.OfType<Control>()], null, null, scale);
+        double pixel = 1 / scale;
+        double imageMargin = group.ImageMarginWidth * pixel;
+        menu.Classes.Set("gitextensions-context-single-gradient", group.ImageMarginWidth <= 2 * Math.Round(12 * scale));
+        menu.Resources["GitExtensionsNativeContextMenuImageMarginWidth"] = imageMargin;
+        menu.Resources["GitExtensionsDropDownStrokeThickness"] = new Thickness(pixel);
+        menu.Resources["GitExtensionsContextMenuItemsMargin"] = new Thickness(-pixel, pixel, 0, pixel);
+        menu.Resources["GitExtensionsContextMenuSeparatorHeight"] = 6 * pixel;
+        menu.Resources["GitExtensionsContextMenuSeparatorMargin"] = new Thickness(imageMargin + (TextPaddingLeft * pixel), 0, pixel, 0);
+        menu.Resources["GitExtensionsContextMenuArrowWidth"] = ArrowWidth * pixel;
+        menu.Resources["GitExtensionsContextMenuArrowMargin"] = new Thickness(0, pixel, ArrowPaddingRight * pixel, pixel);
+        menu.Resources["GitExtensionsContextMenuRowHeight"] = group.ItemSize.Height;
+        menu.Resources["GitExtensionsContextMenuRowWidth"] = group.ItemSize.Width;
+
+        // The generic menu template already reserves its shared 24-DIP icon column.
+        double leading = imageMargin + ((TextPaddingLeft + group.TextPadding.Left) * pixel) - 24;
+        double trailing = (TextPaddingRight + ArrowWidth + ArrowPaddingRight + group.TextPadding.Right) * pixel;
+        menu.Resources["GitExtensionsContextMenuCaptionMargin"] = new Thickness(leading, 0, 0, 0);
+        double submenuLeading = DefaultImageMarginWidth + TextPaddingLeft + WinFormsTextMeasurer.GetTextRendererPadding(menu).Left - 24;
+        menu.Resources["GitExtensionsContextSubmenuCaptionMargin"] = new Thickness(submenuLeading, 0, 0, 0);
+        menu.Resources["GitExtensionsContextMenuShortcutMargin"] = new Thickness(group.TextPadding.Left * pixel, 0, trailing, 0);
+    }
 
     public static void Apply(ItemsControl owner)
     {
@@ -354,6 +391,8 @@ internal static class WinFormsToolStripMenuSizer
         private readonly Dictionary<MenuItem, ItemScope> _items = [];
         private readonly bool _hadPresenterClass;
         private MenuFlyoutPresenter? _presenter;
+        private TopLevel? _contextWindow;
+        private ResourceDictionary? _contextResources;
         private IDisposable? _transientEscape;
         private IDisposable? _disabledSelection;
         private IDisposable? _showModeValue;
@@ -445,6 +484,15 @@ internal static class WinFormsToolStripMenuSizer
             {
                 DetachPresenter();
                 _presenter = presenter;
+                if (HasStandaloneContextMenu(_owner) && TopLevel.GetTopLevel(_owner) is TopLevel window)
+                {
+                    _contextWindow = window;
+                    window.ScalingChanged += OnContextScalingChanged;
+                    _contextResources = new ResourceDictionary();
+                    SetContextStroke();
+                    presenter.Resources.MergedDictionaries.Add(_contextResources);
+                }
+
                 _disabledSelection = TrackDisabledRows(presenter, presenter);
 
                 if (_flyout.ShowMode == FlyoutShowMode.Transient)
@@ -549,8 +597,30 @@ internal static class WinFormsToolStripMenuSizer
             }
         }
 
+        private void OnContextScalingChanged(object? sender, EventArgs args)
+        {
+            SetContextStroke();
+            QueueApply();
+        }
+
+        private void SetContextStroke()
+        {
+            if (_contextResources is not null && _contextWindow is not null)
+            {
+                _contextResources["GitExtensionsDropDownStrokeThickness"] = new Thickness(1 / _contextWindow.RenderScaling);
+            }
+        }
+
         private void DetachPresenter()
         {
+            if (_contextWindow is not null && _contextResources is not null)
+            {
+                _contextWindow.ScalingChanged -= OnContextScalingChanged;
+                _contextWindow = null;
+                _presenter?.Resources.MergedDictionaries.Remove(_contextResources);
+                _contextResources = null;
+            }
+
             _transientEscape?.Dispose();
             _transientEscape = null;
             _disabledSelection?.Dispose();
@@ -579,6 +649,8 @@ internal static class WinFormsToolStripMenuSizer
                 || args.Property == TemplatedControl.FontWeightProperty
                 || args.Property == MenuItem.HeaderProperty
                 || args.Property == MenuItem.InputGestureProperty
+                || (HasStandaloneContextMenu(_owner) && (args.Property == MenuItem.IconProperty
+                    || args.Property == MenuItem.ToggleTypeProperty || args.Property == ItemsControl.ItemCountProperty))
                 || args.Property == Control.IsVisibleProperty
                 || args.Property == Control.MarginProperty
                 || args.Property == NativeToolStripDropDownMenuItem.UseSystemVisualStyleProperty)
@@ -672,7 +744,14 @@ internal static class WinFormsToolStripMenuSizer
                 }
 
                 _font = font;
-                NativeToolStripDropDownLayout.Group metrics = new(_owner, _flyout.Items.OfType<Control>().ToArray(), null, null);
+                Control[] controls = _flyout.Items.OfType<Control>().ToArray();
+
+                // A standalone, caption-only ContextMenuStrip has a fixed empty image column.
+                // Keep generated submenus, check columns and scaled images on their own path.
+                bool captions = HasStandaloneContextMenu(_owner)
+                    && controls.All(control => control is MenuItem { Header: string, Icon: null, ToggleType: MenuItemToggleType.None, ItemCount: 0 });
+                NativeToolStripDropDownLayout.Group metrics = new(_owner, controls, null, null,
+                    contextMenuScale: captions ? WinFormsTextMeasurer.GetRenderScaling(_owner) : null);
                 foreach ((MenuItem item, ItemScope scope) in _items.ToArray())
                 {
                     if (!_disposed && _flyout.Items.Contains(item))
@@ -696,11 +775,12 @@ internal static class WinFormsToolStripMenuSizer
             private readonly EventHandler<AvaloniaPropertyChangedEventArgs> _onChanged;
             private readonly bool _hadFilterClass;
             private readonly bool _hadSystemRendererClass;
+            private readonly bool _hadContextCaptionClass;
             private IDisposable? _groupValue;
             private IDisposable? _shortcutValue;
             private TextBlock? _shortcutText;
             private string? _shortcutDisplay;
-            private (int Width, int Height)? _size;
+            private Avalonia.Size? _size;
             private bool _disposed;
 
             public ItemScope(MenuItem item, EventHandler<AvaloniaPropertyChangedEventArgs> onChanged)
@@ -709,6 +789,7 @@ internal static class WinFormsToolStripMenuSizer
                 _onChanged = onChanged;
                 _hadFilterClass = item.Classes.Contains(FilterMenuClass);
                 _hadSystemRendererClass = item.Classes.Contains(SystemRendererClass);
+                _hadContextCaptionClass = item.Classes.Contains(ContextCaptionClass);
                 item.Classes.Add(FilterMenuClass);
                 item.PropertyChanged += OnPropertyChanged;
                 item.TemplateApplied += OnTemplateApplied;
@@ -788,14 +869,18 @@ internal static class WinFormsToolStripMenuSizer
 
                 _groupValue = groupValue;
                 item.GetVisualAncestors().OfType<NativeFilterToolStripDropDownPanel>().FirstOrDefault()?.InvalidateMeasure();
-                int width = metrics.ItemWidth;
-                int height = metrics.ItemHeight;
-                if (!_disposed && _size != (width, height))
+                if (!_disposed && !_hadContextCaptionClass)
+                {
+                    item.Classes.Set(ContextCaptionClass, metrics.ContextMenuScale.HasValue);
+                }
+
+                Avalonia.Size size = metrics.ItemSize;
+                if (!_disposed && _size != size)
                 {
                     Release(_sizeValues);
-                    SetValue(item, MenuItem.WidthProperty, (double)width, _sizeValues);
-                    SetValue(item, MenuItem.HeightProperty, (double)height, _sizeValues);
-                    _size = (width, height);
+                    SetValue(item, MenuItem.WidthProperty, size.Width, _sizeValues);
+                    SetValue(item, MenuItem.HeightProperty, size.Height, _sizeValues);
+                    _size = size;
                 }
             }
 
@@ -823,6 +908,11 @@ internal static class WinFormsToolStripMenuSizer
                 if (!_hadSystemRendererClass)
                 {
                     _item.Classes.Remove(SystemRendererClass);
+                }
+
+                if (!_hadContextCaptionClass)
+                {
+                    _item.Classes.Remove(ContextCaptionClass);
                 }
             }
 

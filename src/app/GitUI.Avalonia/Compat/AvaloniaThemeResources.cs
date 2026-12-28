@@ -590,6 +590,28 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeMenuSelectedBorderBrush", menuHighlight);
         resources["GitExtensionsNativeMenuOpenBackgroundBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBrush"];
         resources["GitExtensionsNativeMenuOpenBorderBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBorderBrush"];
+
+        // ProfessionalColorTable reuses the menu-title blends for ImageMarginGradientBegin
+        // and Middle. FillWithDoubleGradient omits Middle when the two ramps overlap.
+        MediaColor marginEnd = ToMediaColor(ResolveNativeSystemColor(isDark, KnownColor.Control));
+        resources["GitExtensionsNativeContextMenuImageMarginBrush"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops =
+            [
+                new GradientStop(ToMediaColor(openBegin), 0),
+                new GradientStop(ToMediaColor(openEnd), 0.5),
+                new GradientStop(marginEnd, 1),
+            ],
+        };
+        resources["GitExtensionsNativeContextMenuSingleGradientBrush"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative),
+            GradientStops = [new GradientStop(ToMediaColor(openBegin), 0), new GradientStop(marginEnd, 1)],
+        };
+
         SetBrush(resources, "GitExtensionsRevisionAlternatingRowBrush", alternatingRow);
         SetBrush(resources, "GitExtensionsRevisionAuthoredBrush", ResolveAppColor(settings, AppColor.AuthoredHighlight));
         SetBrush(resources, "GitExtensionsRevisionSelectedSubjectBrush", isDark ? controlText : highlightText);

@@ -197,6 +197,44 @@ public sealed class FileStatusListFamilyTests
     }
 
     [AvaloniaTest]
+    public void FileStatusList_should_reload_context_menu_gestures_for_the_active_tab()
+    {
+        IHotkeySettingsLoader loader = Substitute.For<IHotkeySettingsLoader>();
+        loader.LoadHotkeys(RevisionDiffControl.HotkeySettingsName).Returns(
+        [
+            Shortcut(RevisionDiffControl.Command.FindInCommitFilesUsingGitGrep_DiffTab, WinFormsShims.Keys.F8),
+            Shortcut(RevisionDiffControl.Command.FindInCommitFilesUsingGitGrep_FileTreeTab, WinFormsShims.Keys.F9),
+            Shortcut(RevisionDiffControl.Command.OpenInVisualStudio, WinFormsShims.Keys.F10),
+            Shortcut(RevisionDiffControl.Command.AddFileToGitIgnore, WinFormsShims.Keys.F11),
+        ]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(loader);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        using FileStatusList control = new() { UICommandsSource = source };
+        MenuItem grep = control.FindControl<MenuItem>("tsmiOpenFindInCommitFilesGitGrepDialog")!;
+        MenuItem save = control.FindControl<MenuItem>("tsmiSaveAs")!;
+
+        control.ReloadHotkeys();
+        grep.InputGesture.Should().Be(new KeyGesture(Key.F8));
+        save.InputGesture.Should().Be(new KeyGesture(Key.S, KeyModifiers.Control));
+        control.FindControl<MenuItem>("tsmiOpenInVisualStudio")!.InputGesture.Should().Be(new KeyGesture(Key.F10));
+        control.FindControl<MenuItem>("tsmiAddFileToGitIgnore")!.InputGesture.Should().Be(new KeyGesture(Key.F11));
+
+        control.SetDiffs([], isFileTreeMode: true);
+        control.ReloadHotkeys();
+        grep.InputGesture.Should().Be(new KeyGesture(Key.F9));
+
+        loader.LoadHotkeys(RevisionDiffControl.HotkeySettingsName).Returns(Array.Empty<HotkeyCommand>());
+        control.ReloadHotkeys();
+        grep.InputGesture.Should().BeNull();
+        save.InputGesture.Should().Be(new KeyGesture(Key.S, KeyModifiers.Control));
+
+        static HotkeyCommand Shortcut(RevisionDiffControl.Command command, WinFormsShims.Keys key)
+            => new((int)command, command.ToString()) { KeyData = key };
+    }
+
+    [AvaloniaTest]
     public void FileStatusList_should_expose_original_toolbar_and_full_context_menu_shape()
     {
         FileStatusList control = new();

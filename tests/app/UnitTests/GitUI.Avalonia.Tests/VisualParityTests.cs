@@ -724,17 +724,19 @@ public sealed class VisualParityTests
                 GetThemeResource<IBrush>(Application.Current!, "GitExtensionsMenuRenderedBackgroundBrush"));
             contextMenu.Close();
 
-            MenuItem captionItem = new() { Header = "Branches", Classes = { "gitextensions-menu-caption" } };
+            MenuItem captionItem = new() { Header = "Branches", IsEnabled = false, Classes = { "gitextensions-menu-caption" } };
             ContextMenu captionMenu = new() { Items = { captionItem } };
             captionMenu.Open(target);
             Dispatcher.UIThread.RunJobs();
             captionItem.Opacity.Should().Be(1);
             GetMenuLayoutRoot(captionItem).Background.Should().Be(
                 GetThemeResource<IBrush>(Application.Current!, "GitExtensionsMenuRenderedBackgroundBrush"));
-            captionItem.GetVisualDescendants()
+            ContentPresenter header = captionItem.GetVisualDescendants()
                 .OfType<ContentPresenter>()
-                .Single(presenter => presenter.Name == "PART_HeaderPresenter")
-                .Opacity.Should().Be(0.7);
+                .Single(presenter => presenter.Name == "PART_HeaderPresenter");
+            captionItem.FontStyle.Should().Be(FontStyle.Italic);
+            header.Opacity.Should().Be(1);
+            header.Foreground.Should().Be(GetThemeResource<IBrush>(Application.Current!, "GitExtensionsDisabledForegroundBrush"));
             captionMenu.Close();
 
             Separator contextSeparator = new();

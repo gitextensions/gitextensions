@@ -4001,6 +4001,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         SetShortcutString(compareToWorkingDirectoryMenuItem, Command.CompareToWorkingDirectory);
         SetShortcutString(compareSelectedCommitsMenuItem, Command.CompareSelectedCommits);
         SetShortcutString(commitToolStripMenuItem, FormBrowse.Command.Commit);
+        SetShortcutString(rebaseWithAdvOptionsToolStripMenuItem, FormBrowse.Command.Rebase);
     }
 
     private void SetShortcutString(ToolStripMenuItem item, Command command)

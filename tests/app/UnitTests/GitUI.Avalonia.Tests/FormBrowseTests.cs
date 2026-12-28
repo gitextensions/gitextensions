@@ -13295,6 +13295,8 @@ public sealed class FormBrowseTests
             rebase.IsEnabled.Should().BeFalse("the selected HEAD has no other branch to rebase onto");
             rebaseInteractively.IsEnabled.Should().BeFalse();
             rebaseWithAdvancedOptions.IsEnabled.Should().BeFalse();
+            rebaseWithAdvancedOptions.InputGesture.Should().Be(new KeyGesture(Key.E, KeyModifiers.Control | KeyModifiers.Shift));
+            WinFormsToolStripMenuSizer.GetShortcutDisplayString(rebaseWithAdvancedOptions).Should().Be("Ctrl+Shift+E");
             rebaseOn.IsSubMenuOpen = false;
             contextMenu.Close();
         }
