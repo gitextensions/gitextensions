@@ -1,5 +1,4 @@
 using System.IO.Abstractions;
-using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
 namespace GitCommands;
@@ -59,18 +58,16 @@ public sealed class CommitTemplateManager : ICommitTemplateManager
     private static readonly Lock _registeredTemplatesStorageSync = new();
     private static readonly List<RegisteredCommitTemplateItem> _registeredTemplatesStorage = [];
     private readonly IFileSystem _fileSystem;
-    private readonly Func<IGitModule> _getModule;
-    private readonly IFullPathResolver _fullPathResolver;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
-    public CommitTemplateManager(Func<IGitModule> getModule, IFullPathResolver fullPathResolver, IFileSystem fileSystem)
+    public CommitTemplateManager(ICurrentGitModuleProvider moduleProvider, IFileSystem fileSystem)
     {
-        _getModule = getModule;
-        _fullPathResolver = fullPathResolver;
+        _moduleProvider = moduleProvider;
         _fileSystem = fileSystem;
     }
 
-    public CommitTemplateManager(Func<IGitModule> getModule)
-        : this(getModule, new FullPathResolver(() => getModule().WorkingDir), new FileSystem())
+    public CommitTemplateManager(ICurrentGitModuleProvider moduleProvider)
+        : this(moduleProvider, new FileSystem())
     {
     }
 
@@ -100,13 +97,14 @@ public sealed class CommitTemplateManager : ICommitTemplateManager
     /// </remarks>
     public string? LoadGitCommitTemplate()
     {
-        string? fileName = GetModule().GetEffectiveSetting("commit.template");
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(_moduleProvider);
+        string? fileName = repository.Get().GetEffectiveSetting("commit.template");
         if (string.IsNullOrEmpty(fileName))
         {
             return null;
         }
 
-        fileName = _fullPathResolver.Resolve(fileName);
+        fileName = new FullPathResolver(repository).Resolve(fileName);
         if (!_fileSystem.File.Exists(fileName))
         {
             throw new FileNotFoundException("File not found", fileName);
@@ -143,7 +141,4 @@ public sealed class CommitTemplateManager : ICommitTemplateManager
             _registeredTemplatesStorage.RemoveAll(item => item.Name == templateName);
         }
     }
-
-    private IGitModule GetModule()
-        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
 }

@@ -36,13 +36,17 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private const string UpstreamRemoteName = "upstream";
     private readonly IGitUICommands _commands;
+    private readonly IGitExecutorProvider _executorProvider;
     private readonly IRepositoryHostPlugin _gitHoster;
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
+
+    protected override IServiceProvider ServiceProvider => _commands;
 
     public ForkAndCloneForm(IGitUICommands commands, IRepositoryHostPlugin gitHoster, EventHandler<GitModuleEventArgs>? gitModuleChanged)
     {
         _gitModuleChanged = gitModuleChanged;
         _commands = commands;
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
         _gitHoster = gitHoster;
         InitializeComponent();
         InitializeComplete();
@@ -387,7 +391,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
             return;
         }
 
-        GitModule module = new(_commands.GetRequiredService<IGitExecutorProvider>(), targetDir);
+        GitModule module = new(_executorProvider, targetDir);
 
         if (addUpstreamRemoteAsCB.Text.Trim().Length > 0 && !string.IsNullOrEmpty(repo.ParentUrl))
         {

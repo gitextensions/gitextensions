@@ -12,14 +12,9 @@ public interface IGitRevisionInfoProvider
     IEnumerable<INamedGitItem> LoadChildren(IGitItem item);
 }
 
-public sealed class GitRevisionInfoProvider : IGitRevisionInfoProvider
+public sealed class GitRevisionInfoProvider(ICurrentGitModuleProvider moduleProvider) : IGitRevisionInfoProvider
 {
-    private readonly Func<IGitModule> _getModule;
-
-    public GitRevisionInfoProvider(Func<IGitModule> getModule)
-    {
-        _getModule = getModule;
-    }
+    private readonly ICurrentGitModuleProvider _moduleProvider = moduleProvider ?? throw new ArgumentNullException(nameof(moduleProvider));
 
     /// <summary>
     /// Loads children item for the given <paramref name="item"/>.
@@ -36,7 +31,7 @@ public sealed class GitRevisionInfoProvider : IGitRevisionInfoProvider
             throw new ArgumentException("Item must have a valid identifier", nameof(item));
         }
 
-        IGitModule module = _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+        IGitModule module = _moduleProvider.Get();
         return YieldSubItems();
 
         IEnumerable<INamedGitItem> YieldSubItems()

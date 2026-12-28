@@ -21,6 +21,7 @@ public partial class FormInit : GitExtensionsDialog
         new("Create new repository");
 
     private readonly EventHandler<GitModuleEventArgs>? _gitModuleChanged;
+    private readonly IGitExecutorProvider _executorProvider;
 
     /// <summary>
     ///  Initializes a new instance of the <see cref="FormInit"/> class.
@@ -34,6 +35,7 @@ public partial class FormInit : GitExtensionsDialog
         ThreadHelper.ThrowIfNotOnUIThread();
 
         _gitModuleChanged = gitModuleChanged;
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
         InitializeComponent();
 
         InitializeComplete();
@@ -62,7 +64,7 @@ public partial class FormInit : GitExtensionsDialog
             return;
         }
 
-        GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), directoryPath);
+        GitModule module = new(_executorProvider, directoryPath);
 
         if (!System.IO.Directory.Exists(module.WorkingDir))
         {

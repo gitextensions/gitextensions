@@ -2,6 +2,7 @@ using System.Diagnostics;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using ResourceManager;
 
 namespace GitUI.CommandsDialogs;
@@ -31,7 +32,7 @@ public partial class FormMailMap : GitModuleForm
     {
         InitializeComponent();
         InitializeComplete();
-        _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
+        _fullPathResolver = ServiceProvider.GetRequiredService<IFullPathResolver>();
     }
 
     protected override void OnRuntimeLoad(EventArgs e)

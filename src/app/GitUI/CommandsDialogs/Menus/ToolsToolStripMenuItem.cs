@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Infrastructure;
@@ -24,11 +25,14 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         }
     }
 
-    protected override void OnInitialized()
+    /// <summary>
+    ///  Binds the designer-created menu to its owning form.
+    /// </summary>
+    public void Initialize(Func<IGitUICommands> getCommands, IShellProvider shellProvider)
     {
-        base.OnInitialized();
+        Initialize(getCommands);
 
-        gitBashToolStripMenuItem.Tag = UICommands.GetRequiredService<IShellProvider>().GetShell(BashShell.ShellName);
+        gitBashToolStripMenuItem.Tag = shellProvider.GetShell(BashShell.ShellName);
     }
 
     public override void RefreshShortcutKeys(IEnumerable<HotkeyCommand>? hotkeys)

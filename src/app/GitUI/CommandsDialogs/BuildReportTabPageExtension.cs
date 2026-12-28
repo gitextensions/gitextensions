@@ -3,6 +3,7 @@ using System.Net;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft;
@@ -13,7 +14,7 @@ public class BuildReportTabPageExtension
 {
     private readonly TabControl _tabControl;
     private readonly string _caption;
-    private readonly Func<IGitModule> _getModule;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     private TabPage? _buildReportTabPage;
     private WebBrowserControl? _buildReportWebBrowser;
@@ -23,9 +24,9 @@ public class BuildReportTabPageExtension
 
     public Control? Control { get; private set; } // for focusing
 
-    public BuildReportTabPageExtension(Func<IGitModule> getModule, TabControl tabControl, string caption)
+    public BuildReportTabPageExtension(ICurrentGitModuleProvider moduleProvider, TabControl tabControl, string caption)
     {
-        _getModule = getModule;
+        _moduleProvider = moduleProvider;
         _tabControl = tabControl;
         _caption = caption;
 
@@ -224,11 +225,9 @@ public class BuildReportTabPageExtension
 
     private bool IsBuildResultPageEnabled()
     {
-        return BuildServerSettings.ShowBuildResultPage.ValueOrDefault(GetModule().GetEffectiveSettings());
+        IGitModule module = _moduleProvider.Get();
+        return BuildServerSettings.ShowBuildResultPage.ValueOrDefault(module.GetEffectiveSettings());
     }
-
-    private IGitModule GetModule()
-        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
 
     private static string? DetermineFavIconUrl(HtmlDocument htmlDocument)
     {

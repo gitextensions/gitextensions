@@ -3,6 +3,7 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUIPluginInterfaces;
@@ -16,18 +17,18 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
 
     private readonly RevisionGridControl _grid;
     private readonly RevisionDataGridView _gridView;
-    private readonly Func<IGitModule> _module;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     // Increase contrast to selected rows (adapted to theme at use)
     private readonly Color _lightBlue = Color.FromArgb(130, 180, 240);
     private Font? _fontWithUnicodeCache = null;
 
-    public BuildStatusColumnProvider(RevisionGridControl grid, RevisionDataGridView gridView, Func<IGitModule> module)
+    public BuildStatusColumnProvider(RevisionGridControl grid, RevisionDataGridView gridView, ICurrentGitModuleProvider moduleProvider)
         : base("Build Status")
     {
         _grid = grid;
         _gridView = gridView;
-        _module = module;
+        _moduleProvider = moduleProvider;
 
         Column = new DataGridViewTextBoxColumn
         {
@@ -43,7 +44,8 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
         bool showIcon = AppSettings.ShowBuildStatusIconColumn;
         bool showText = AppSettings.ShowBuildStatusTextColumn;
 
-        bool columnVisible = BuildServerSettings.IntegrationEnabled.ValueOrDefault(_module().GetEffectiveSettings()) && (showIcon || showText);
+        IGitModule module = _moduleProvider.Get();
+        bool columnVisible = BuildServerSettings.IntegrationEnabled.ValueOrDefault(module.GetEffectiveSettings()) && (showIcon || showText);
 
         Column.Visible = columnVisible;
 

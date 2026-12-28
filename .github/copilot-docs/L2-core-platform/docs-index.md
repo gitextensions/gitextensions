@@ -25,7 +25,7 @@ Read the [L0 primer](../L0-foundations/gitextensions-primer.md) first.
 | [theming-system.md](theming-system.md) | Themes & colors: `Theming/`, `Themes/`, high-contrast handling. | done |
 | [hotkey-system.md](hotkey-system.md) | Hotkey registration and dispatch (`GitUI/Hotkey/`). | done |
 | [scripts-engine.md](scripts-engine.md) | User-defined scripts and command menus (`GitUI/ScriptsEngine/`). | done |
-| [service-container.md](service-container.md) | DI / `ServiceContainerRegistry`, how services are registered and resolved. | done |
+| [service-container.md](service-container.md) | Constructor injection, one-time WinForms owner binding, and repository-scoped services. | done |
 
 ## Platform & tooling
 

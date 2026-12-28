@@ -14,15 +14,18 @@ public delegate bool HandleOnExit(ref bool isError, FormProcess form);
 
 public partial class FormProcess : FormStatus
 {
+    private readonly IGitExecutorProvider _executorProvider;
+
     public string Remote { get; set; }
     public string? ProcessInput { get; }
     public readonly string WorkingDirectory;
     public HandleOnExit? HandleOnExitCallback { get; set; }
     public readonly Dictionary<string, string> ProcessEnvVariables = [];
 
-    private FormProcess(IGitUICommands commands, IConsoleEmulatorsRegistry consoleEmulatorsRegistry, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process)
-        : base(commands, consoleEmulatorsRegistry, useDialogSettings)
+    public FormProcess(IGitUICommands commands, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process = null)
+        : base(commands, consoleEmulatorsRegistry: null, useDialogSettings)
     {
+        _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
         ProcessCallback = ProcessStart;
         AbortCallback = ProcessAbort;
         Remote = "";
@@ -57,11 +60,6 @@ public partial class FormProcess : FormStatus
 
         ConsoleCommandRunner.CommandProcessExited += (_, args) => OnExit(args.ExitCode);
         ConsoleCommandRunner.CommandOutputReceived += DataReceivedCore;
-    }
-
-    public FormProcess(IGitUICommands commands, ArgumentString arguments, string workingDirectory, string? input, bool useDialogSettings, string? process = null)
-        : this(commands, consoleEmulatorsRegistry: commands.GetRequiredService<IConsoleEmulatorsRegistry>(), arguments, workingDirectory, input, useDialogSettings, process)
-    {
     }
 
     // Note that "DialogResult FormProcess.ShowDialog(owner)" may exit when the process (command) finishes,
@@ -147,7 +145,7 @@ public partial class FormProcess : FormStatus
         {
             ConsoleCommandRunner.KillCommandProcess();
 
-            GitModule module = new(UICommands.GetRequiredService<IGitExecutorProvider>(), WorkingDirectory);
+            GitModule module = new(_executorProvider, WorkingDirectory);
             module.UnlockIndex(includeSubmodules: true);
         }
         catch

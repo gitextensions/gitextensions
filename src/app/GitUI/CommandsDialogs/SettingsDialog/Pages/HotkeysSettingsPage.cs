@@ -1,4 +1,7 @@
-﻿namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
+﻿using GitExtUtils;
+using GitUI.Hotkey;
+
+namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 public partial class HotkeysSettingsPage : SettingsPageWithHeader
 {
@@ -6,6 +9,7 @@ public partial class HotkeysSettingsPage : SettingsPageWithHeader
         : base(serviceProvider)
     {
         InitializeComponent();
+        controlHotkeys.Bind(ServiceProvider.GetRequiredService<IHotkeySettingsManager>());
         InitializeComplete();
     }
 

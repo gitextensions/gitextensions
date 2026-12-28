@@ -108,7 +108,7 @@ Diff selection:
     public ScriptsSettingsPage(IServiceProvider serviceProvider)
         : base(serviceProvider)
     {
-        _scriptsManager = serviceProvider.GetRequiredService<IScriptsManager>();
+        _scriptsManager = ServiceProvider.GetRequiredService<IScriptsManager>();
 
         InitializeComponent();
 

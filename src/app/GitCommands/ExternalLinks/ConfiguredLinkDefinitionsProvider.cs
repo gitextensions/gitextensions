@@ -41,8 +41,7 @@ public sealed class ConfiguredLinkDefinitionsProvider : IConfiguredLinkDefinitio
 
         if (settings.LowerPriority is not null)
         {
-            ConfiguredLinkDefinitionsProvider lowerPriorityLoader = new(_externalLinksStorage);
-            effective = effective.Union(lowerPriorityLoader.Get(settings.LowerPriority));
+            effective = effective.Union(Get(settings.LowerPriority));
         }
 
         return effective.ToList();

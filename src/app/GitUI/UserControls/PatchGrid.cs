@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUIPluginInterfaces;
@@ -44,7 +45,7 @@ public partial class PatchGrid : GitModuleControl
         Patches.RowTemplate.MinimumHeight = Patches.ColumnHeadersHeight;
         CommitHash.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
 
-        _commitDataManager = new CommitDataManager(() => Module);
+        _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
     }
 
     [Category("Behavior")]

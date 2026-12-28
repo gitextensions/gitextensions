@@ -30,7 +30,7 @@ public partial class FormRemotes : GitModuleForm
     }
 
     private readonly FormRemotesController _formRemotesController = new();
-    private IConfigFileRemoteSettingsManager? _remotesManager;
+    private readonly IConfigFileRemoteSettingsManager _remotesManager;
     private IGitBranchNameNormaliser _branchNameNormaliser;
     private ConfigFileRemote? _selectedRemote;
     private readonly ListViewGroup _lvgEnabled;
@@ -100,10 +100,11 @@ Inactive remote is completely invisible to git.");
     public FormRemotes(IGitUICommands commands)
         : base(commands)
     {
+        _remotesManager = ServiceProvider.GetRequiredService<IConfigFileRemoteSettingsManager>();
         InitializeComponent();
         InitializeComplete();
 
-        _branchNameNormaliser = commands.GetRequiredService<IGitBranchNameNormaliser>();
+        _branchNameNormaliser = ServiceProvider.GetRequiredService<IGitBranchNameNormaliser>();
         GitBranchNameOptions options = new(replacementToken: AppSettings.AutoNormaliseSymbol, allowTrailingSlash: true);
         txtRemotePrefix.Leave += (_, _) => txtRemotePrefix.Text = _branchNameNormaliser.Normalise(txtRemotePrefix.Text, options);
 
@@ -265,8 +266,6 @@ Inactive remote is completely invisible to git.");
 
     private void Initialize(string? preselectRemote = null, string? preselectLocal = null)
     {
-        Validates.NotNull(_remotesManager);
-
         // refresh registered git remotes
         UserGitRemotes = [.. _remotesManager.LoadRemotes(true)];
 
@@ -412,8 +411,6 @@ Inactive remote is completely invisible to git.");
         label2.MinimumSize = label2.MaximumSize = widestLabelMinSize;        // Url
         labelPushUrl.MinimumSize = labelPushUrl.MaximumSize = widestLabelMinSize;  // Push URL
 
-        _remotesManager = new ConfigFileRemoteSettingsManager(() => Module);
-
         // load the data for the very first time
         Initialize(PreselectRemoteOnLoad, PreselectLocalOnLoad);
     }
@@ -443,8 +440,6 @@ Inactive remote is completely invisible to git.");
             return;
         }
 
-        Validates.NotNull(_remotesManager);
-
         _selectedRemote.Disabled = !_selectedRemote.Disabled;
 
         Validates.NotNull(_selectedRemote.Name);
@@ -456,8 +451,6 @@ Inactive remote is completely invisible to git.");
 
     private bool ValidateRemoteDoesNotExist(string remote)
     {
-        Validates.NotNull(_remotesManager);
-
         if (_remotesManager.EnabledRemoteExists(remote))
         {
             MessageBoxes.Show(this, string.Format(_enabledRemoteAlreadyExists.Text, remote), _gitMessage.Text, MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
@@ -509,8 +502,6 @@ Inactive remote is completely invisible to git.");
             {
                 return;
             }
-
-            Validates.NotNull(_remotesManager);
 
             // update all other remote properties
             ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(_selectedRemote,
@@ -579,8 +570,6 @@ Inactive remote is completely invisible to git.");
                             MessageBoxIcon.Warning,
                             MessageBoxDefaultButton.Button2) == DialogResult.Yes)
         {
-            Validates.NotNull(_remotesManager);
-
             string output = _remotesManager.RemoveRemote(_selectedRemote);
             if (!string.IsNullOrEmpty(output))
             {

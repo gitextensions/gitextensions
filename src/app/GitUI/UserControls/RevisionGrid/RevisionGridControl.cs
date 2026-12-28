@@ -293,7 +293,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         _toolTipProvider = new RevisionGridToolTipProvider(_gridView);
         _toolTipProvider.ShowRevisionGridTooltips = AppSettings.ShowRevisionGridTooltips;
 
-        _quickSearchProvider = new QuickSearchProvider(_gridView, () => Module.WorkingDir);
+        _quickSearchProvider = new QuickSearchProvider(_gridView, ServiceProvider.GetRequiredService<IGitRevisionTester>());
 
         // Parent-child navigation can expect that SetSelectedRevision is always successful since it always uses first-parents
         _parentChildNavigationHistory = new ParentChildNavigationHistory(commitId =>
@@ -338,7 +338,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         _gridView.DragEnter += OnGridViewDragEnter;
         _gridView.DragDrop += OnGridViewDragDrop;
 
-        _buildServerWatcher = new BuildServerWatcher(revisionGrid: this, _gridView, revisionGridInfo: this, () => Module);
+        _buildServerWatcher = new BuildServerWatcher(revisionGrid: this, _gridView, revisionGridInfo: this, ServiceProvider);
 
         GitRevisionSummaryBuilder gitRevisionSummaryBuilder = new();
         _revisionGraphColumnProvider = new RevisionGraphColumnProvider(_gridView._revisionGraph, gitRevisionSummaryBuilder);
@@ -1671,10 +1671,9 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 _isRefreshingRevisions = false;
                 RevisionsLoaded?.Invoke(this, new RevisionLoadEventArgs(this, UICommands, getUnfilteredRefs, getStashRevs, forceRefreshRefs));
 
-                await TaskScheduler.Default;
-
                 if (ShowBuildServerInfo)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     await _buildServerWatcher.LaunchBuildServerInfoFetchOperationAsync();
                 }
             });
@@ -2586,7 +2585,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         SetEnabled(openPullRequestPageStripMenuItem, !string.IsNullOrWhiteSpace(revision.BuildStatus?.PullRequestUrl));
 
-        mainContextMenu.AddUserScripts(runScriptToolStripMenuItem, ExecuteCommand, script => script.AddToRevisionGridContextMenu, UICommands);
+        mainContextMenu.AddUserScripts(runScriptToolStripMenuItem, ExecuteCommand, script => script.AddToRevisionGridContextMenu, ScriptsManager, BoundHotkeys);
 
         UpdateSeparators();
 
@@ -3757,6 +3756,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         }
 
         public int VisibleRevisionCount => _revisionGridControl._gridView.RowCount;
+
+        public BuildServerWatcher BuildServerWatcher => _revisionGridControl._buildServerWatcher;
 
         public bool IsDataLoadComplete =>
             _revisionGridControl._gridView.IsDataLoadComplete;

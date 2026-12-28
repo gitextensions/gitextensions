@@ -10,15 +10,19 @@ public sealed partial class FileStatusDiffCalculator
 {
     internal const string GitGrepIconName = nameof(GitGrepIconName);
 
-    private readonly Func<IGitModule> _getModule;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     // Currently bound revisions etc. Cache so we can reload the view, if AppSettings.ShowDiffForAllParents is changed.
     private FileStatusDiffCalculatorInfo _fileStatusDiffCalculatorInfo = new();
     private const string _grepSummaryPrefix = "grep: ";
 
-    public FileStatusDiffCalculator(Func<IGitModule> getModule)
+    /// <summary>
+    ///  Creates a calculator for the owning view's repository.
+    /// </summary>
+    public FileStatusDiffCalculator(ICurrentGitModuleProvider moduleProvider)
     {
-        _getModule = getModule;
+        ArgumentNullException.ThrowIfNull(moduleProvider);
+        _moduleProvider = moduleProvider;
     }
 
     // Default helper functions, can be set
@@ -48,7 +52,16 @@ public sealed partial class FileStatusDiffCalculator
         _fileStatusDiffCalculatorInfo.FileTreeMode = fileTreeMode;
     }
 
+    /// <summary>
+    ///  Calculates the requested diff and grep results in the current repository.
+    /// </summary>
     public IReadOnlyList<FileStatusWithDescription> Calculate(IReadOnlyList<FileStatusWithDescription> prevList, bool refreshDiff, bool refreshGrep, CancellationToken cancellationToken)
+        => Calculate(_moduleProvider, prevList, refreshDiff, refreshGrep, cancellationToken);
+
+    /// <summary>
+    ///  Allows a caller to pin the repository before queuing work or yielding between diff and grep.
+    /// </summary>
+    internal IReadOnlyList<FileStatusWithDescription> Calculate(ICurrentGitModuleProvider repository, IReadOnlyList<FileStatusWithDescription> prevList, bool refreshDiff, bool refreshGrep, CancellationToken cancellationToken)
     {
         if (_fileStatusDiffCalculatorInfo.Revisions?.Count is not > 0
             || _fileStatusDiffCalculatorInfo.Revisions[0] is not GitRevision selectedRev)
@@ -56,8 +69,9 @@ public sealed partial class FileStatusDiffCalculator
             return [];
         }
 
+        IGitModule module = repository.Get();
         List<FileStatusWithDescription> fileStatusDescs = refreshDiff
-            ? CalculateDiffs(_fileStatusDiffCalculatorInfo.Revisions,
+            ? CalculateDiffs(module, _fileStatusDiffCalculatorInfo.Revisions,
                 selectedRev,
                 _fileStatusDiffCalculatorInfo.HeadId,
                 _fileStatusDiffCalculatorInfo.AllowMultiDiff,
@@ -67,7 +81,7 @@ public sealed partial class FileStatusDiffCalculator
             : [.. prevList.Where(p => !IsGrepItemStatuses(p))];
 
         FileStatusWithDescription? grepItemStatuses = refreshGrep
-            ? GetGrepItemStatuses(selectedRev, cancellationToken)
+            ? GetGrepItemStatuses(module, selectedRev, cancellationToken)
             : prevList.FirstOrDefault(IsGrepItemStatuses);
 
         if (grepItemStatuses is not null)
@@ -79,6 +93,7 @@ public sealed partial class FileStatusDiffCalculator
     }
 
     private List<FileStatusWithDescription> CalculateDiffs(
+        IGitModule module,
         IReadOnlyList<GitRevision> revisions,
         GitRevision selectedRev,
         ObjectId headId,
@@ -87,7 +102,7 @@ public sealed partial class FileStatusDiffCalculator
         UntrackedFilesMode untrackedFilesMode,
         CancellationToken cancellationToken)
     {
-        IGitModule module = GetModule();
+        EnsureValidRepository(module);
         List<FileStatusWithDescription> fileStatusDescs = [];
         if (revisions.Count == 1)
         {
@@ -323,14 +338,14 @@ public sealed partial class FileStatusDiffCalculator
             => GetActualRevision is not null ? GetActualRevision(revision) : revision;
     }
 
-    private FileStatusWithDescription? GetGrepItemStatuses(GitRevision selectedRev, CancellationToken cancellationToken)
+    private FileStatusWithDescription? GetGrepItemStatuses(IGitModule module, GitRevision selectedRev, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(_fileStatusDiffCalculatorInfo.GrepArguments) && !_fileStatusDiffCalculatorInfo.FileTreeMode)
         {
             return null;
         }
 
-        IGitModule module = GetModule();
+        EnsureValidRepository(module);
         IReadOnlyList<GitItemStatus> statuses = string.IsNullOrEmpty(_fileStatusDiffCalculatorInfo.GrepArguments)
             ? module.GetTreeFiles(selectedRev.ObjectId, full: true, cancellationToken)
             : module.GetGrepFilesStatus(selectedRev.ObjectId, _fileStatusDiffCalculatorInfo.GrepArguments, applyAppSettings: true, cancellationToken);
@@ -346,18 +361,12 @@ public sealed partial class FileStatusDiffCalculator
     private string GetDescriptionForRevision(ObjectId objectId)
         => DescribeRevision is not null ? DescribeRevision(objectId) : objectId.ToShortString();
 
-    private IGitModule GetModule()
+    private static void EnsureValidRepository(IGitModule module)
     {
-        IGitModule module = _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
-
         if (!module.IsValidGitWorkingDir())
         {
-            // The repository may have been closed or switched while this calculation was queued: the
-            // module is resolved when the work runs, not when it was requested. Give up rather than
-            // run git in a directory which is not a repository any more.
+            // A queued request must not run git if its original working directory is no longer a repository.
             throw new OperationCanceledException();
         }
-
-        return module;
     }
 }

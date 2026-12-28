@@ -26,6 +26,7 @@ public sealed class RepoObjectsTreeTests
         IGitModule module = Substitute.For<IGitModule>();
         IGitUICommands commands = Substitute.For<IGitUICommands>();
         commands.Module.Returns(module);
+        commands.GetService(typeof(IGitExecutorProvider)).Returns(Substitute.For<IGitExecutorProvider>());
         commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(Substitute.For<ISubmoduleStatusProvider>());
 
         // The context menu of a local branch lists the user scripts.

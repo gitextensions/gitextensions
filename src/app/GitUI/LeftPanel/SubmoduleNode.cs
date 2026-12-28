@@ -14,6 +14,8 @@ namespace GitUI.LeftPanel;
 // Node representing a submodule
 internal sealed class SubmoduleNode : Node
 {
+    private readonly IGitExecutorProvider _executorProvider;
+
     public SubmoduleInfo Info { get; set; }
     public bool IsCurrent { get; }
     public IReadOnlyList<GitItemStatus>? GitStatus { get; }
@@ -22,10 +24,11 @@ internal sealed class SubmoduleNode : Node
     public string SubmoduleName { get; }
     public string BranchText { get; }
 
-    public SubmoduleNode(Tree tree, SubmoduleInfo submoduleInfo, bool isCurrent,
+    public SubmoduleNode(SubmoduleTree tree, SubmoduleInfo submoduleInfo, bool isCurrent,
         IReadOnlyList<GitItemStatus>? gitStatus, string localPath, string superPath)
         : base(tree)
     {
+        _executorProvider = tree.ExecutorProvider;
         Info = submoduleInfo;
         IsCurrent = isCurrent;
         GitStatus = gitStatus;
@@ -168,7 +171,7 @@ internal sealed class SubmoduleNode : Node
         {
             // Prefer submodule status, shows ahead/behind
             toolTip = SubmoduleResources.GetSubmoduleStatusText(
-                new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), Info.Path),
+                new GitModule(_executorProvider, Info.Path),
                 Info.Detailed.RawStatus,
                 moduleIsParent: false,
                 limitOutput: true);
@@ -182,7 +185,7 @@ internal sealed class SubmoduleNode : Node
         else
         {
             toolTip = SubmoduleResources.GetSubmoduleText(
-                new GitModule(UICommands.GetRequiredService<IGitExecutorProvider>(), "."),
+                new GitModule(_executorProvider, "."),
                 Info.Path,
                 hash: "");
         }

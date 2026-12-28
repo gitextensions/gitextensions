@@ -49,7 +49,7 @@ partial class FormBrowse
 
     private void FillBuildReport(GitRevision? revision)
     {
-        _buildReportTabPageExtension ??= new BuildReportTabPageExtension(() => Module, CommitInfoTabControl, _buildReportTabCaption.Text);
+        _buildReportTabPageExtension ??= new BuildReportTabPageExtension(_moduleProvider, CommitInfoTabControl, _buildReportTabCaption.Text);
 
         // Note: FillBuildReport will check if tab is visible and revision is OK
         _buildReportTabPageExtension.FillBuildReport(revision);

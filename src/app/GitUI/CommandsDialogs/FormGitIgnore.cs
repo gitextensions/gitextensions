@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 using GitUI.CommandsDialogs.GitIgnoreDialog;
 using ResourceManager;
 
@@ -68,19 +69,13 @@ public sealed partial class FormGitIgnore : GitModuleForm
         InitializeComponent();
         InitializeComplete();
 
-        _dialogModel = CreateGitIgnoreDialogModel(localExclude);
+        // Keep saving to the same file that was opened in the editor.
+        PinnedGitModuleProvider repository = PinnedGitModuleProvider.Capture(ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>());
+        _dialogModel = localExclude
+            ? new GitLocalExcludeModel(repository)
+            : new GitIgnoreModel(new FullPathResolver(repository));
 
         Text = _dialogModel.FormCaption;
-    }
-
-    private IGitIgnoreDialogModel CreateGitIgnoreDialogModel(bool localExclude)
-    {
-        if (localExclude)
-        {
-            return new GitLocalExcludeModel(Module);
-        }
-
-        return new GitIgnoreModel(Module);
     }
 
     private string? ExcludeFile => _dialogModel.ExcludeFile;

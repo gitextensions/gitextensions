@@ -13,7 +13,6 @@ public class CommitTemplateManagerTests
     private IGitModule _module = null!;
     private FileBase _file = null!;
     private IFileSystem _fileSystem = null!;
-    private IFullPathResolver _fullPathResolver = null!;
     private CommitTemplateManager _manager = null!;
 
     [SetUp]
@@ -21,12 +20,10 @@ public class CommitTemplateManagerTests
     {
         _module = Substitute.For<IGitModule>();
 
-        _fullPathResolver = Substitute.For<IFullPathResolver>();
-
         _file = Substitute.For<FileBase>();
         _fileSystem = Substitute.For<IFileSystem>();
         _fileSystem.File.Returns(_file);
-        _manager = new CommitTemplateManager(() => _module, _fullPathResolver, _fileSystem);
+        _manager = new CommitTemplateManager(new PinnedGitModuleProvider(_module), _fileSystem);
     }
 
     [TestCase(null)]
@@ -56,14 +53,38 @@ public class CommitTemplateManagerTests
         string fullPath = Path.GetFullPath(Path.Combine(_workingDir, relativePath));
 
         _module.WorkingDir.Returns(_workingDir);
-        _fullPathResolver.Resolve(relativePath).Returns(fullPath);
         _module.GetEffectiveSetting("commit.template").Returns(relativePath);
         _file.Exists(fullPath).Returns(true);
         _file.ReadAllText(fullPath).Returns("line1");
 
         string? content = _manager.LoadGitCommitTemplate();
 
-        content.Should().NotBeEmpty();
+        content.Should().Be("line1");
+    }
+
+    [Test]
+    public void LoadGitCommitTemplate_should_resolve_a_relative_template_in_the_repo_that_configured_it()
+    {
+        IGitModule other = Substitute.For<IGitModule>();
+        IGitModule current = _module;
+        ICurrentGitModuleProvider provider = Substitute.For<ICurrentGitModuleProvider>();
+        provider.Get().Returns(_ => current);
+        CommitTemplateManager manager = new(provider, _fileSystem);
+        _module.WorkingDir.Returns(_workingDir);
+        other.WorkingDir.Returns(@"c:\dev\other");
+        const string fileName = "template.txt";
+        string fullPath = Path.Combine(_workingDir, fileName);
+        _module.GetEffectiveSetting("commit.template").Returns(_ =>
+        {
+            current = other;
+            return fileName;
+        });
+        _file.Exists(fullPath).Returns(true);
+        _file.ReadAllText(fullPath).Returns("original template");
+
+        manager.LoadGitCommitTemplate().Should().Be("original template");
+        manager.LoadGitCommitTemplate().Should().BeNull();
+        other.Received(1).GetEffectiveSetting("commit.template");
     }
 
     [Test]
@@ -122,7 +143,7 @@ public class CommitTemplateManagerTests
         public void LoadGitCommitTemplate_real_filesystem()
         {
             using GitModuleTestHelper helper = new();
-            CommitTemplateManager manager = new(() => helper.Module);
+            CommitTemplateManager manager = new(new PinnedGitModuleProvider(helper.Module));
 
             const string content = "line1\r\nline2\rline3\nline4";
 
