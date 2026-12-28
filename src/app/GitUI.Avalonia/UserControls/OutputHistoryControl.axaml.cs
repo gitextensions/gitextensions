@@ -12,6 +12,9 @@ internal sealed partial class OutputHistoryControl : GitExtensionsControl
         InitializeComponent();
         Name = nameof(OutputHistoryControl);
 
+        // Match the inset to the native RichEdit frame in device pixels.
+        NativeRichEditFrame.ApplyInset(TextBox);
+
         // AvaloniaEdit exposes the fixed-width font through separate native properties.
         WinFormsShims.Font font = AvaloniaFontSettings.FixedWidthFont;
         TextBox.FontFamily = AvaloniaFontSettings.ResolveMonospace(font.Name);

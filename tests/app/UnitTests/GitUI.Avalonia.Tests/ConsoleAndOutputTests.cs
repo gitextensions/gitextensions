@@ -10,6 +10,8 @@ using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -39,6 +41,7 @@ using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Porta.Pty;
 using ResourceManager;
+using SkiaSharp;
 using XTerm.Common;
 using XTerm.Options;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -994,6 +997,55 @@ public sealed class ConsoleAndOutputTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, 1.0)]
+    [TestCase(false, 1.25)]
+    [TestCase(true, 1.5)]
+    public void Output_history_should_keep_the_system_rich_edit_bevel_in_device_pixels(bool dark, double scale)
+    {
+        OutputHistoryControl output = new();
+        Window window = new()
+        {
+            Width = 200,
+            Height = 100,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = output,
+        };
+
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            window.UpdateLayout();
+            NativeRichEditFrame frame = output.GetVisualDescendants().OfType<NativeRichEditFrame>().Single();
+            frame.IsHitTestVisible.Should().BeFalse();
+            frame.Bounds.Should().Be(output.TextBox.Bounds);
+            output.TextBox.BorderThickness.Should().Be(new Thickness(2 / scale));
+            using WriteableBitmap image = window.CaptureRenderedFrame() ?? throw new AssertionException("Missing Output frame.");
+            using MemoryStream stream = new();
+            image.Save(stream, PngBitmapEncoderOptions.Default);
+            stream.Position = 0;
+            using SKBitmap pixels = SKBitmap.Decode(stream) ?? throw new AssertionException("Invalid Output frame.");
+            AssertInset(0, new SKColor(160, 160, 160), SKColors.White);
+            AssertInset(1, new SKColor(105, 105, 105), new SKColor(227, 227, 227));
+            Color fill = ((ISolidColorBrush)output.TextBox.Background!).Color;
+            SKColor client = new(fill.R, fill.G, fill.B);
+            AssertInset(2, client, client);
+
+            void AssertInset(int offset, SKColor shadow, SKColor light)
+            {
+                pixels.GetPixel(offset, pixels.Height / 2).Should().Be(shadow);
+                pixels.GetPixel(pixels.Width / 2, offset).Should().Be(shadow);
+                pixels.GetPixel(pixels.Width - 1 - offset, pixels.Height / 2).Should().Be(light);
+                pixels.GetPixel(pixels.Width / 2, pixels.Height - 1 - offset).Should().Be(light);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Output_history_should_send_link_activations_to_the_application_shell()
     {
         System.Reflection.FieldInfo shellField = typeof(WinFormsShims.ShimHost).GetField(
@@ -1353,7 +1405,10 @@ public sealed class ConsoleAndOutputTests
                 .OfType<TabItem>()
                 .Single(tab => tab.Name == "OutputHistoryTab");
             OutputHistoryControl outputControl = (OutputHistoryControl)outputTab.Content!;
-            outputControl.Margin.Should().Be(new Thickness(1, 0, 1, 1));
+            Avalonia.Controls.Presenters.ContentPresenter pageHost = form.CommitInfoTabControl.GetVisualDescendants()
+                .OfType<Avalonia.Controls.Presenters.ContentPresenter>()
+                .Single(presenter => presenter.Name == "PART_SelectedContentHost");
+            pageHost.Margin.Should().Be(new Thickness(1, 0, 1, 1));
             outputControl.TextBox.BorderThickness.Should().Be(new Thickness(2));
 
             consoleTab.Content.Should().BeNull("the shell is created only when its tab is selected");
@@ -1367,6 +1422,7 @@ public sealed class ConsoleAndOutputTests
             form.ProcessHotkey(WinFormsShims.Keys.Control | WinFormsShims.Keys.D9).Should().BeTrue();
             Dispatcher.UIThread.RunJobs();
             form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(outputTab);
+            outputControl.Bounds.Should().Be(new Rect(pageHost.Bounds.Size));
             outputControl.TextBox.TextArea.IsKeyboardFocusWithin.Should().BeTrue();
             CaptureSurface surface = new AvaloniaControlTreeReader(form, renderScale: 1)
                 .ReadPrimary(form, new PixelSize((int)form.Bounds.Width, (int)form.Bounds.Height));

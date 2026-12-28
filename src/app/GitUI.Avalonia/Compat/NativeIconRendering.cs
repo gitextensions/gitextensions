@@ -17,6 +17,7 @@ internal enum NativeIconMode
     None,
     Standard,
     FileStatus,
+    Tab,
 }
 
 /// <summary>
@@ -118,7 +119,7 @@ internal static class NativeIconRendering
                 return;
             }
 
-            NativeIconMode mode = GetMode(_image);
+            NativeIconMode mode = _image.GetVisualParent() is NativeTabHeaderPanel ? NativeIconMode.Tab : GetMode(_image);
             double width = _image.Bounds.Width;
             double pixels = Math.Round(width * scale);
             if (mode == NativeIconMode.FileStatus && pixels != width)
@@ -133,8 +134,8 @@ internal static class NativeIconRendering
                 _scale = scale;
                 IImage source = _image.Source is NativeTreeImageListImage.ScaledImage scaled ? scaled.Original : _image.Source!;
                 bool repository = _image is NativeTreeImageListControl;
-                _source = scale != 1 && width == 16 && (repository || mode == NativeIconMode.FileStatus)
-                    ? NativeTreeImageListImage.Scale(source, (int)pixels, repository)
+                _source = scale != 1 && width == 16 && (repository || mode is NativeIconMode.FileStatus or NativeIconMode.Tab)
+                    ? NativeTreeImageListImage.Scale(source, (int)pixels, repository, tab: mode == NativeIconMode.Tab)
                     : source;
                 if (!ReferenceEquals(_source, _image.Source))
                 {

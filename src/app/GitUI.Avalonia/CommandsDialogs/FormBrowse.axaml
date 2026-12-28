@@ -540,7 +540,7 @@ compat:TranslationCompat.UseToolTipText="True" Header="_Manage stashes..." ToolT
                    Icon="{x:Static properties:Images.CommitSummary}">
             <!-- The native TabPage owns the page frame; its child CommitInfo starts
                  directly at the display rectangle, without a second section border. -->
-            <Border x:Name="commitInfoBelowHost" BorderThickness="0" Padding="1,0">
+            <Border x:Name="commitInfoBelowHost" BorderThickness="0">
               <commitinfo:CommitInfo x:Name="RevisionInfo"
                                      ShowBranchesAsLinks="True"
                                      Background="{DynamicResource GitExtensionsPanelBackgroundBrush}" />
@@ -550,22 +550,20 @@ compat:TranslationCompat.UseToolTipText="True" Header="_Manage stashes..." ToolT
                    Classes="gitextensions-workspace-tab"
                    Header="Diff"
                    Icon="{x:Static properties:Images.Diff}">
-            <!-- Native TabPage's display rectangle leaves a one-DIP side/bottom inset. -->
-            <commandsDialogs:RevisionDiffControl x:Name="revisionDiff" Margin="1,0,1,1" />
+            <commandsDialogs:RevisionDiffControl x:Name="revisionDiff" />
           </wf:TabPage>
           <wf:TabPage x:Name="TreeTabPage"
                    Classes="gitextensions-workspace-tab"
                    Header="File tree"
                    Icon="{x:Static properties:Images.FileTree}">
-            <commandsDialogs:RevisionDiffControl x:Name="fileTree" Margin="1,0,1,1" />
+            <commandsDialogs:RevisionDiffControl x:Name="fileTree" />
           </wf:TabPage>
           <wf:TabPage x:Name="GpgInfoTabPage"
                    Classes="gitextensions-workspace-tab"
                    Header="GPG"
                    Icon="{x:Static properties:Images.Key}"
                    IsVisible="False">
-            <!-- Native TabPage's display rectangle leaves a one-DIP side/bottom inset. -->
-            <commandsDialogs:RevisionGpgInfoControl x:Name="revisionGpgInfo1" Margin="1,0,1,1" Padding="6" />
+            <commandsDialogs:RevisionGpgInfoControl x:Name="revisionGpgInfo1" Padding="6" />
           </wf:TabPage>
         </commandsDialogs:FullBleedTabControl>
       </wf:SplitContainer>

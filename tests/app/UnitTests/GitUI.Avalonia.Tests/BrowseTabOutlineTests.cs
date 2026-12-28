@@ -33,7 +33,7 @@ public sealed class BrowseTabOutlineTests
         try
         {
             using TabFixture fixture = new("#FFE5E5E5", "#FFF9F9F9");
-            RevisionDiffControl diff = new() { Margin = new Thickness(1, 0, 1, 1) };
+            RevisionDiffControl diff = new();
             fixture.SelectedBodies[1].Child = diff;
             fixture.Tabs.SelectedIndex = 1;
             fixture.Layout();
@@ -102,6 +102,25 @@ public sealed class BrowseTabOutlineTests
         using SKBitmap unselected = fixture.Capture();
         unselected.GetPixel((int)unselectedOrigin.X, (int)unselectedOrigin.Y + 3).Should().Be(outline);
         unselected.GetPixel(0, (int)unselectedOrigin.Y + 3).Should().Be(SKColors.White);
+        int pageTop = (int)pageOrigin.Y - 1;
+        unselected.GetPixel(10, pageTop).Should().Be(outline, "the frame continues below unselected headers");
+        unselected.GetPixel(unselected.Width - 10, pageTop).Should().Be(outline, "the frame continues past the last header");
+        Border current = fixture.GetOutline(1);
+        unselected.GetPixel((int)fixture.GetOrigin(current).X + 10, pageTop).Should().Be(ToSkColor(Color.Parse(selectedArgb)),
+            "the active header opens onto the page");
+    }
+
+    [AvaloniaTest]
+    public void Workspace_page_should_clip_overflow_before_the_native_frame()
+    {
+        using TabFixture fixture = new("#FFE5E5E5", "#FFF9F9F9");
+        fixture.Window.Resources["GitExtensionsNativeTabPageEdgeBrush"] = Brushes.Red;
+        fixture.SelectedBodies[0].Child = new Border { Margin = new Thickness(-2), Background = Brushes.Green };
+        fixture.Layout();
+        using SKBitmap frame = fixture.Capture();
+        frame.GetPixel(20, frame.Height - 2).Should().Be(ToSkColor(Colors.Green));
+        frame.GetPixel(20, frame.Height - 1).Should().Be(ToSkColor(Colors.Red));
+        frame.GetPixel(frame.Width - 1, frame.Height - 10).Should().Be(ToSkColor(Colors.Red));
     }
 
     [AvaloniaTest]

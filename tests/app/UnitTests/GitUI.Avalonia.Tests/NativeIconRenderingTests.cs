@@ -282,6 +282,40 @@ public sealed class NativeIconRenderingTests
     }
 
     [AvaloniaTest]
+    public void Render_should_apply_the_scaled_tab_image_list_alpha_to_translucent_strokes()
+    {
+        Image image = new() { Width = 16, Height = 16, Source = Images.Diff };
+        NativeTabHeaderPanel panel = new() { Children = { image }, Background = new SolidColorBrush(Color.FromRgb(50, 50, 50)) };
+        Window window = new() { Width = 60, Height = 34, Content = panel };
+        try
+        {
+            window.Show();
+            image.Source.Should().BeSameAs(Images.Diff);
+            window.SetRenderScaling(1.5);
+            window.UpdateLayout();
+            using WriteableBitmap frame = Capture(window);
+            using ILockedFramebuffer pixels = frame.Lock();
+            PixelPoint start = GetOrigin(image, window);
+
+            // Blue channel through the three fine strokes of the selected Diff tab at 150%.
+            int[] expected = [172, 55, 54, 145, 54, 57, 212, 57, 54, 145, 54, 50];
+            for (int i = 0; i < expected.Length; i++)
+            {
+                int blue = ReadPixel(pixels, start.X + 5, start.Y + 12 + i).B;
+                Math.Abs(blue - expected[i]).Should().BeLessThanOrEqualTo(1, $"source sample {i}");
+            }
+
+            window.SetRenderScaling(1);
+            window.UpdateLayout();
+            image.Source.Should().BeSameAs(Images.Diff);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Render_should_keep_resized_previews_on_their_original_interpolation_and_transform()
     {
         Image image = new() { Width = 32, Height = 32, Source = Images.LayoutSidebarLeft };

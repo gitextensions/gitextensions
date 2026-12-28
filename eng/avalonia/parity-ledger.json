@@ -8156,6 +8156,9 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/tab-strip-measurements.json",
+            "eng/avalonia/parity-evidence/run-20270106/tab-icons-afterTabsFrame.json",
+            "eng/avalonia/parity-evidence/run-20270106/extra-page-measurements.json",
             "eng/avalonia/parity-evidence/run-20270106/icon-paths.md",
             "eng/avalonia/parity-evidence/run-20270106/icons-before.json",
             "eng/avalonia/parity-evidence/run-20270106/icons-afterIcons.json",
@@ -8229,7 +8232,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The toolbar toggles, repository menu and tree, tabs and file list have additional PNG and native sampling checks in NativeIconRenderingTests and the light 100% and dark 150% pairs. 20261219 C4 paired native Windows visual review. The selected revision, main pane divisions, author and commit content use the expected layout and palette. Native tab, scrollbar and focus drawing differ."
+          "note": "Measured the Commit, Diff, File tree, unsigned GPG and Output pages in both native profiles. The toolbar toggles, repository menu and tree, tabs and file list have additional PNG and native sampling checks in NativeIconRenderingTests and the light 100% and dark 150% pairs. 20261219 C4 paired native Windows visual review. The selected revision, main pane divisions, author and commit content use the expected layout and palette. Native tab, scrollbar and focus drawing differ."
         },
         "themingAndColor": {
           "status": "verified",
@@ -10323,6 +10326,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/history-afterHistoryFrame.json",
+            "eng/avalonia/parity-evidence/run-20270106/history-toolbar-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-classic-file-history/96-light/FormFileHistory/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-classic-file-history/96-light/FormFileHistory/Avalonia/dialog.png",
@@ -10340,7 +10345,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The dedicated File History window shows the same selected revision and the populated portal.txt diff. The native scroll and selection chrome differ."
+          "note": "Compared all four File History pages and hover outlines of ten toolbar targets in light and dark. 20261219 C4 paired native Windows visual review. The dedicated File History window shows the same selected revision and the populated portal.txt diff. The native scroll and selection chrome differ."
         },
         "themingAndColor": {
           "status": "verified",
@@ -17940,6 +17945,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/extra-page-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/WinForms/gpg.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/Avalonia/gpg.png",
@@ -17955,7 +17961,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The actual unsigned commit and tag messages occupy two readable read-only panes. The dark and custom editor fills follow the native palette."
+          "note": "Checked the surround, read-only edit and both ends of the scrollbar on an unsigned commit. 20261219 C4 paired native Windows visual review. The actual unsigned commit and tag messages occupy two readable read-only panes. The dark and custom editor fills follow the native palette."
         },
         "themingAndColor": {
           "status": "verified",
@@ -35611,6 +35617,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/history-afterCommitDiff.json",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/96-light/FormCommitDiff/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/96-light/FormCommitDiff/Avalonia/dialog.png",
@@ -35625,7 +35632,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The selected portal.txt patch has the same author details, removed line and added line. The replay waits for the asynchronous diff. Scrollbar chrome follows the framework."
+          "note": "Checked both splitter gaps in the shared CommitDiff control in its standalone window. 20261219 C5 paired native Windows visual review. The selected portal.txt patch has the same author details, removed line and added line. The replay waits for the asynchronous diff. Scrollbar chrome follows the framework."
         },
         "themingAndColor": {
           "status": "verified",
@@ -50169,6 +50176,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/history-afterHistoryFrame.json",
+            "eng/avalonia/parity-evidence/run-20270106/history-afterCommitDiff.json",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-user-controls-native/96-light/FormFileHistoryCommit/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-user-controls-native/96-light/FormFileHistoryCommit/Avalonia/dialog.png",
@@ -50183,7 +50192,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The selected portal.txt patch shows the same added and removed lines under the commit. The scrollbars use each framework's native chrome."
+          "note": "Measured both splitter gaps in File History and the standalone commit diff. 20261219 C5 paired native Windows visual review. The selected portal.txt patch shows the same added and removed lines under the commit. The scrollbars use each framework's native chrome."
         },
         "themingAndColor": {
           "status": "verified",
@@ -54818,6 +54827,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/extra-page-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/96-light/FormBrowseOutput/WinForms/output.png",
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/96-light/FormBrowseOutput/Avalonia/output.png",
@@ -54832,7 +54842,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The Output tab shows the same representative Git status and path list. The read-only tab uses the original Info background in light and the themed editor background in dark and custom."
+          "note": "Compared the Output tab bevel, edit background and page frame. 20261219 C5 paired native Windows visual review. The Output tab shows the same representative Git status and path list. The read-only tab uses the original Info background in light and the themed editor background in dark and custom."
         },
         "themingAndColor": {
           "status": "verified",

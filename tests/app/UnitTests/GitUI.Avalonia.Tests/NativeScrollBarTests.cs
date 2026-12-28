@@ -16,6 +16,37 @@ namespace GitExtensionsTests;
 public sealed class NativeScrollBarTests
 {
     [AvaloniaTest]
+    public void Fixed_edit_scrollbar_should_show_its_arrows_when_the_page_fits()
+    {
+        TextBox edit = new() { Text = "Commit is not signed", IsReadOnly = true, AcceptsReturn = true };
+        ScrollViewer.SetVerticalScrollBarVisibility(edit, ScrollBarVisibility.Visible);
+        Window window = new() { Width = 300, Height = 220, Content = edit };
+        try
+        {
+            window.Show();
+            window.MouseMove(new Point(8, 8));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            ScrollBar bar = edit.GetVisualDescendants().OfType<ScrollBar>().Single(bar => bar.Orientation == Orientation.Vertical);
+            bar.IsEffectivelyVisible.Should().BeTrue();
+            bar.Maximum.Should().Be(0);
+            PathIcon[] arrows = bar.GetVisualDescendants().OfType<PathIcon>().ToArray();
+            arrows.Should().HaveCount(2);
+            arrows.Should().OnlyContain(arrow => arrow.IsEffectivelyVisible && arrow.Opacity == 1);
+
+            edit.Text = string.Join(Environment.NewLine, Enumerable.Repeat("line", 50));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            bar.Maximum.Should().BePositive();
+            arrows.Should().OnlyContain(arrow => arrow.Opacity == 0);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Fixed_track_should_reveal_both_arrows_and_highlight_only_the_hovered_end([Values] bool vertical, [Values] bool dark)
     {
         ScrollBar bar = new()

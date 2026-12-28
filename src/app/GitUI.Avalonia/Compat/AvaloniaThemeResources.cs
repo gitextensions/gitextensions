@@ -330,6 +330,12 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeDisabledEditBackgroundBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.ControlLight : KnownColor.Control));
         SetBrush(resources, "GitExtensionsNativeDisabledRichEditBackgroundBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDark) : control);
 
+        // RichEdit's non-client edge retains the system bevel even when the app themes its client area.
+        SetBrush(application.Resources, "GitExtensionsNativeRichEditOuterShadowBrush", ResolveNativeSystemColor(false, KnownColor.ControlDark));
+        SetBrush(application.Resources, "GitExtensionsNativeRichEditInnerShadowBrush", ResolveNativeSystemColor(false, KnownColor.ControlDarkDark));
+        SetBrush(application.Resources, "GitExtensionsNativeRichEditOuterLightBrush", ResolveNativeSystemColor(false, KnownColor.ControlLightLight));
+        SetBrush(application.Resources, "GitExtensionsNativeRichEditInnerLightBrush", ResolveNativeSystemColor(false, KnownColor.ControlLight));
+
         // The disabled native date picker keeps the system window and gray text even in a dark dialog.
         SetBrush(resources, "GitExtensionsNativeDisabledDateBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
         SetBrush(resources, "GitExtensionsNativeDisabledDateForegroundBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));

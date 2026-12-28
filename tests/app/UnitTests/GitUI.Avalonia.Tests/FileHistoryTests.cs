@@ -1243,6 +1243,19 @@ public sealed class FileHistoryTests
 
             tabs.SelectedItem.Should().BeSameAs(tab);
             AssertTabHeaderIcon(tab);
+
+            Border frame = tabs.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Classes.Contains("gitextensions-workspace-page-frame"));
+            Control content = (Control)tab.Content!;
+            Rect page = new(content.TranslatePoint(default, frame)!.Value, content.Bounds.Size);
+            page.Left.Should().Be(1);
+            page.Right.Should().Be(frame.Bounds.Width - 1);
+            page.Bottom.Should().Be(frame.Bounds.Height - 1);
+            Grid split = form.FindControl<Grid>("splitContainer1")!;
+            Point origin = frame.TranslatePoint(default, split)!.Value;
+            origin.Y.Should().Be(Math.Round(origin.Y), "the proportional split must start the page on a device row");
+            (origin.Y + frame.Bounds.Height).Should().Be(split.Bounds.Height,
+                "rounding the tab control alone clips its bottom frame");
         }
     }
 

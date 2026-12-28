@@ -12267,6 +12267,9 @@ public sealed class FormBrowseTests
             "the native TabPage retains a one-pixel side inset without an extra painted border");
         bitmap.GetPixel((int)pageOrigin.X + 10, (int)pageOrigin.Y).Should().Be(new SKColor(255, 255, 255),
             "WinForms places CommitInfo directly inside the TabPage display rectangle");
+        int pageBottom = (int)(pageOrigin.Y + pageHost.Bounds.Height);
+        bitmap.GetPixel((int)pageOrigin.X + 10, pageBottom).Should().Be(new SKColor(243, 243, 243),
+            "the Commit page must leave the native lower frame visible like Diff and File tree");
 
         CaptureNode root = new AvaloniaControlTreeReader(form, renderScale: 1)
             .ReadPrimary(form, new PixelSize(bitmap.Width, bitmap.Height)).Root;
@@ -12927,13 +12930,17 @@ public sealed class FormBrowseTests
                 form.GpgInfoTabPage.IsVisible.Should().BeTrue();
                 form.CommitInfoTabControl.Items.IndexOf(form.GpgInfoTabPage)
                     .Should().Be(form.CommitInfoTabControl.Items.IndexOf(form.TreeTabPage) + 1);
-                form.revisionGpgInfo1.Margin.Should().Be(new Thickness(1, 0, 1, 1));
+                ContentPresenter pageHost = form.CommitInfoTabControl.GetVisualDescendants().OfType<ContentPresenter>()
+                    .Single(presenter => presenter.Name == "PART_SelectedContentHost");
+                pageHost.Margin.Should().Be(new Thickness(1, 0, 1, 1));
                 _ = provider.DidNotReceive().LoadGpgInfoAsync(Arg.Any<GitRevision?>(), Arg.Any<CancellationToken>());
 
                 Click(form, form.GpgInfoTabPage, MouseButton.Left);
                 form.CommitInfoTabControl.SelectedItem.Should().BeSameAs(form.GpgInfoTabPage);
                 await WaitUntilAsync(() => completions.ContainsKey(headRevision.ObjectId));
                 form.revisionGpgInfo1.IsKeyboardFocusWithin.Should().BeTrue();
+                form.revisionGpgInfo1.Bounds.Should().Be(new Rect(pageHost.Bounds.Size));
+                form.revisionGpgInfo1.Background.Should().BeNull("the native GPG host leaves the tab background visible");
                 form.revisionGpgInfo1.FindControl<TextBox>("txtCommitGpgInfo")!.Text.Should().Be(GitUI.TranslatedStrings.LoadingData);
                 cancellationTokens[headRevision.ObjectId].CanBeCanceled.Should().BeTrue();
 

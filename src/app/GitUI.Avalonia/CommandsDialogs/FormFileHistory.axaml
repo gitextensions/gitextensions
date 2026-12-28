@@ -149,8 +149,10 @@
     </StackPanel>
 
     <!-- WinForms docks the splitter across the client and reserves toolbar space in the revision grid. -->
-    <wf:SplitContainer x:Name="splitContainer1" RowDefinitions="101*,6,314*">
-      <gitui:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" Margin="0,25,0,0" />
+    <!-- Round the proportional rows together so the header stays on a device row
+         and the last page still ends at the bottom of the client. -->
+    <wf:SplitContainer x:Name="splitContainer1" RowDefinitions="101*,6,314*" UseLayoutRounding="True">
+      <gitui:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" Margin="0,25,0,0" UseLayoutRounding="False" />
 
       <GridSplitter Grid.Row="1"
                     Height="6"
@@ -158,6 +160,7 @@
 
       <commandsDialogs:FullBleedTabControl x:Name="tabControl1"
                   Grid.Row="2"
+                  UseLayoutRounding="False"
                   Padding="0"
                   Classes="gitextensions-workspace-tabs">
         <wf:TabPage x:Name="CommitInfoTabPage"

@@ -10,6 +10,10 @@
         xmlns:media="using:Avalonia.Media">
   <Styles.Resources>
     <ResourceDictionary>
+      <SolidColorBrush x:Key="GitExtensionsNativeRichEditOuterShadowBrush" Color="#A0A0A0" />
+      <SolidColorBrush x:Key="GitExtensionsNativeRichEditInnerShadowBrush" Color="#696969" />
+      <SolidColorBrush x:Key="GitExtensionsNativeRichEditOuterLightBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GitExtensionsNativeRichEditInnerLightBrush" Color="#E3E3E3" />
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerSeparatorBrush" Color="#BCBCBC" />
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverSeparatorBrush" Color="#006BBE" />
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerEditBorderBrush" Color="#ABADB3" />
@@ -2332,6 +2336,14 @@
                   <PathIcon Width="4" Height="6" Data="M0,0 L4,3 L0,6 Z" />
                 </RepeatButton>
               </StackPanel>
+              <!-- The page meets the two-DIP header overlap just below the last visible strip row. -->
+              <Border Grid.ColumnSpan="2"
+                      ZIndex="-1"
+                      VerticalAlignment="Bottom"
+                      Height="1"
+                      Margin="0,0,0,2"
+                      Background="{DynamicResource GitExtensionsNativeTabBorderBrush}"
+                      IsHitTestVisible="False" />
             </compat:NativeTabStrip>
           </Border>
           <Grid>
@@ -2339,13 +2351,17 @@
                     BorderBrush="{DynamicResource GitExtensionsNativeTabBorderBrush}"
                     BorderThickness="1,0,0,0"
                     Background="{DynamicResource GitExtensionsNativeTabPageBackgroundBrush}"
-                    IsHitTestVisible="False">
-              <Border BorderThickness="0,0,1,1"
-                      BorderBrush="{DynamicResource GitExtensionsNativeTabPageEdgeBrush}" />
-            </Border>
+                    IsHitTestVisible="False" />
+            <!-- The native display rectangle leaves the side and bottom frame outside every page. -->
             <ContentPresenter x:Name="PART_SelectedContentHost"
+                              Margin="1,0,1,1"
+                              ClipToBounds="True"
                               Content="{TemplateBinding SelectedContent}"
                               ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+            <!-- Paint the native outer edge above any fractional coverage of the child clip. -->
+            <Border BorderThickness="0,0,1,1"
+                    BorderBrush="{DynamicResource GitExtensionsNativeTabPageEdgeBrush}"
+                    IsHitTestVisible="False" />
           </Grid>
         </DockPanel>
       </ControlTemplate>
@@ -2383,9 +2399,9 @@
       <ControlTemplate>
         <Border x:Name="PART_LayoutRoot"
                 Margin="0,2,0,0"
-                Padding="7,5"
+                Padding="7,5,7,4"
                 BorderBrush="{DynamicResource GitExtensionsNativeTabBorderBrush}"
-                BorderThickness="1,1,1,0"
+                BorderThickness="1"
                 Background="{DynamicResource GitExtensionsBrowseTabUnselectedBackgroundBrush}">
           <ContentPresenter x:Name="PART_ContentPresenter"
                             HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -2402,6 +2418,7 @@
          keeps the icon/caption fixed horizontally while the complete selected tab rises. -->
     <Setter Property="Margin" Value="-2,0,-2,0" />
     <Setter Property="Padding" Value="9,5" />
+    <Setter Property="BorderThickness" Value="1,1,1,0" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsBrowseTabSelectedBackgroundBrush}" />
   </Style>
   <Style Selector="TabControl.gitextensions-workspace-tabs TabItem.gitextensions-workspace-tab:not(:disabled)">
@@ -4677,9 +4694,9 @@
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
   </Style>
   <!-- The native bar keeps its full track and button hit areas while the indicator is narrow.
-       Entering the bar reveals both arrows. Only the hovered arrow grows and changes color. -->
-  <Style Selector="ScrollBar[AllowAutoHide=False]:not(:pointerover):not(:disabled) /template/ RepeatButton#PART_LineUpButton:not(:pressed) PathIcon,
-                   ScrollBar[AllowAutoHide=False]:not(:pointerover):not(:disabled) /template/ RepeatButton#PART_LineDownButton:not(:pressed) PathIcon">
+       A fixed bar without a scroll range shows its two arrows even before pointer entry. -->
+  <Style Selector="ScrollBar[AllowAutoHide=False]:not(ScrollBar[Maximum=0]):not(:pointerover):not(:disabled) /template/ RepeatButton#PART_LineUpButton:not(:pressed) PathIcon,
+                   ScrollBar[AllowAutoHide=False]:not(ScrollBar[Maximum=0]):not(:pointerover):not(:disabled) /template/ RepeatButton#PART_LineDownButton:not(:pressed) PathIcon">
     <Setter Property="Opacity" Value="0" />
   </Style>
   <Style Selector="ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton:pointerover:not(:pressed):not(:disabled) PathIcon,

@@ -20,8 +20,10 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
+using GitUI.Theming;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -263,6 +265,33 @@ public sealed class CommitAndPatchDetailTests
             form.Text.Should().StartWith("Diff - " + headId.ToShortString());
             commitDiff.FileViewer.TextEditor.Text.Should().Contain("+after");
             form.CaptureRenderedFrame().Should().NotBeNull();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormCommitDiff_should_leave_control_colored_splitter_gaps_between_borderless_panels()
+    {
+        AvaloniaThemeResources.Apply(Application.Current!, ThemeModule.Settings);
+        using FormCommitDiff form = new();
+        form.Show();
+        try
+        {
+            form.UpdateLayout();
+
+            CommitDiff detail = form.CommitDiff;
+            Grid rows = detail.FindControl<Grid>("splitContainer1")!;
+            Grid columns = detail.FindControl<Grid>("splitContainer2")!;
+            rows.TryFindResource("GitExtensionsKnownColorControlBrush", form.ActualThemeVariant, out object? controlBrush).Should().BeTrue();
+            rows.Background.Should().BeSameAs(controlBrush);
+            detail.CommitInformation.Bounds.Height.Should().Be(200);
+            (columns.Bounds.Top - detail.CommitInformation.Bounds.Bottom).Should().Be(6);
+            detail.FileStatusList.Bounds.Left.Should().Be(0);
+            (detail.FileViewer.Bounds.Left - detail.FileStatusList.Bounds.Right).Should().Be(6);
+            detail.FileViewer.Bounds.Right.Should().Be(columns.Bounds.Width);
         }
         finally
         {
