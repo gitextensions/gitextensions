@@ -8156,6 +8156,9 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/icons-afterEdges.json",
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/afterIcons-ring.json",
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/ring-afterEdges.json",
             "eng/avalonia/parity-evidence/run-20270106/tab-strip-measurements.json",
             "eng/avalonia/parity-evidence/run-20270106/tab-icons-afterTabsFrame.json",
             "eng/avalonia/parity-evidence/run-20270106/extra-page-measurements.json",
@@ -8232,7 +8235,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "Measured the Commit, Diff, File tree, unsigned GPG and Output pages in both native profiles. The toolbar toggles, repository menu and tree, tabs and file list have additional PNG and native sampling checks in NativeIconRenderingTests and the light 100% and dark 150% pairs. 20261219 C4 paired native Windows visual review. The selected revision, main pane divisions, author and commit content use the expected layout and palette. Native tab, scrollbar and focus drawing differ."
+          "note": "The exterior check found 143 changed pixels over two levels around 13 ordinary toolbar icons on dark Diff. None remain. Both checked layout toggles have a peak error of one in the scaled squares. Measured the Commit, Diff, File tree, unsigned GPG and Output pages in both native profiles. The toolbar toggles, repository menu and tree, tabs and file list have additional PNG and native sampling checks in NativeIconRenderingTests and the light 100% and dark 150% pairs. 20261219 C4 paired native Windows visual review. The selected revision, main pane divisions, author and commit content use the expected layout and palette. Native tab, scrollbar and focus drawing differ."
         },
         "themingAndColor": {
           "status": "verified",
@@ -9086,6 +9089,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/afterFrame2-branch.json",
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/branchFrame.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
@@ -9107,7 +9112,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
+          "note": "The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
         },
         "themingAndColor": {
           "status": "verified",
@@ -10206,6 +10211,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/beforeEditor2.json",
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/afterEditor.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-native100/96-light/FormEditor/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-native100/96-light/FormEditor/Avalonia/dialog.png",
@@ -10220,13 +10227,14 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The same document sits in a matching editor viewport. The frameworks draw their own line gutter and scrollbar."
+          "note": "A locked disposable local configuration exposed the warning. It now occupies a 16-pixel square at both profiles, with every pixel matching WinForms. Save starts at the native horizontal position and two pixels lower at 150%. 20261219 C4 paired native Windows visual review. The same document sits in a matching editor viewport. The frameworks draw their own line gutter and scrollbar."
         },
         "themingAndColor": {
           "status": "verified",
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/icon-audit/afterEditor.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/focused.trx",
@@ -10244,7 +10252,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
+          "note": "The warning uses AdaptBackColor and the templated Save button uses the ToolStrip disabled matrix. Paired 100% light and 150% dark captures match the warning and place Save within two RGB levels. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
           "status": "verified",

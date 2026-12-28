@@ -107,6 +107,17 @@ public sealed partial class FormEditor : GitModuleForm
         }
     }
 
+    /// <summary>
+    /// Clean up any resources being used.
+    /// </summary>
+    /// <param name="e">The event data.</param>
+    protected override void OnClosed(EventArgs e)
+    {
+        // The retained strip owns its overflow popup for the lifetime of the form.
+        toolStrip1.Dispose();
+        base.OnClosed(e);
+    }
+
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         FormEditor_FormClosing(this, e);

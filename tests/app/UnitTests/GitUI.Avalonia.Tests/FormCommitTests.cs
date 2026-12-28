@@ -1033,6 +1033,13 @@ public sealed class FormCommitTests
             Border status = form.FindControl<Border>("commitStatusStrip")!;
             status.BorderBrush.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsStatusStripTopBrush"));
             status.Background.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsKnownColorControlBrush"));
+            Image branchIcon = form.FindControl<Image>("toolStripStatusBranchIcon")!;
+            Border branchSlot = branchIcon.GetVisualParent().Should().BeOfType<Border>().Which;
+            branchSlot.Bounds.Size.Should().Be(new Size(17, 17));
+            branchIcon.Bounds.Size.Should().Be(new Size(16, 16));
+            branchIcon.Bounds.Right.Should().Be(branchSlot.Bounds.Width);
+            branchIcon.VerticalAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Center);
+            Avalonia.Media.RenderOptions.GetBitmapInterpolationMode(branchIcon).Should().Be(Avalonia.Media.Imaging.BitmapInterpolationMode.None);
             tableLayoutPanel1.Background.Should().BeSameAs(status.Background);
             foreach (FileStatusList list in new[] { unstaged, staged })
             {

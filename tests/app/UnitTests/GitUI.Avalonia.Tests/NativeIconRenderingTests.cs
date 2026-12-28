@@ -174,6 +174,46 @@ public sealed class NativeIconRenderingTests
     }
 
     [AvaloniaTest]
+    [TestCase(1.25, 7, 99)]
+    [TestCase(1.5, 8, 125)]
+    public void Render_should_clip_scaled_icon_edges_without_replacing_the_enabled_source(double scale, int row, int blue)
+    {
+        Image image = new() { Width = 16, Height = 16, Source = Images.FileTree };
+        Canvas canvas = new() { Background = Brushes.White, Children = { image } };
+        Window window = new() { Width = 40, Height = 40, Content = canvas };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            Canvas.SetLeft(image, 4.375);
+            Canvas.SetTop(image, 4);
+            window.UpdateLayout();
+            image.Source.Should().BeSameAs(Images.FileTree);
+            PixelPoint start = GetOrigin(image, window);
+            int size = (int)(16 * scale);
+            using WriteableBitmap frame = Capture(window);
+            using ILockedFramebuffer pixels = frame.Lock();
+            for (int index = 0; index < size; index++)
+            {
+                ReadPixel(pixels, start.X - 1, start.Y + index).Should().Be(Colors.White);
+                ReadPixel(pixels, start.X + index, start.Y - 1).Should().Be(Colors.White);
+            }
+
+            // GDI+ bilinear samples the outer column against transparent pixels beyond the PNG.
+            int actual = ReadPixel(pixels, start.X + size - 1, start.Y + row).B;
+            Math.Abs(actual - blue).Should().BeLessThanOrEqualTo(2);
+            window.SetRenderScaling(1);
+            window.UpdateLayout();
+            image.Clip.Should().BeNull();
+            image.Source.Should().BeSameAs(Images.FileTree);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Render_should_scale_the_repository_image_list_padding_with_the_icon()
     {
         NativeTreeImageListControl image = new(Images.BranchLocalRoot) { Width = 16, Height = 16 };
@@ -354,6 +394,7 @@ public sealed class NativeIconRenderingTests
 
         void AssertPreview()
         {
+            image.Clip.Should().BeNull();
             image.RenderTransform.Should().BeNull();
             RenderOptions.GetBitmapInterpolationMode(image).Should().Be(BitmapInterpolationMode.LowQuality);
         }

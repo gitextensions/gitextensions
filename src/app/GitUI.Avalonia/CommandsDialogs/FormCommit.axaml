@@ -452,11 +452,14 @@
                      Width="150"
                      Height="15"
                      IsVisible="False" />
-        <Image x:Name="toolStripStatusBranchIcon"
-               Grid.Column="2"
-               Width="17"
-               Height="17"
-               Source="{x:Static properties:Images.Branch}" />
+        <!-- The 17px ToolStripStatusLabel right-aligns a standard icon. An Image alone stretches it to the label size. -->
+        <Border Grid.Column="2" Width="17" Height="17">
+          <Image x:Name="toolStripStatusBranchIcon"
+                 Classes="gitextensions-icon-16"
+                 HorizontalAlignment="Right"
+                 VerticalAlignment="Center"
+                 Source="{x:Static properties:Images.Branch}" />
+        </Border>
         <TextBlock x:Name="branchNameLabel"
                    Grid.Column="3"
                    Height="17"

@@ -54,6 +54,9 @@ public static class NativeMenuImage
         });
     }
 
+    // A disabled presenter retires its conversion on re-enable or detach. Copies need the original bitmap.
+    internal static IImage? GetOriginal(IImage? source) => source is DisabledImage disabled ? disabled.Original : source;
+
     // The two controls cannot share a visual parent. Each ToolStrip menu row presents the original image source.
     internal static Image? GetToolbarItemIcon(Control toolbarItem)
     {
@@ -63,7 +66,7 @@ public static class NativeMenuImage
             IconToggleButton button => button.Icon,
             IconSplitButton button => button.Icon,
             IconDropDownButton button => button.Icon,
-            ContentControl { Content: Image content } => content.Source,
+            ContentControl { Content: Image content } => GetOriginal(content.Source),
             _ => null,
         };
         return image is null ? null : new Image { Source = image, Width = 16, Height = 16 };
@@ -173,8 +176,7 @@ public static class NativeMenuImage
                 return;
             }
 
-            IImage? source = _image.Source is DisabledImage converted ? converted.Original : _image.Source;
-            if (source is not Bitmap bitmap)
+            if (GetOriginal(_image.Source) is not Bitmap bitmap)
             {
                 RetireDisabledImage();
                 return;
@@ -183,9 +185,12 @@ public static class NativeMenuImage
             if (_disabled is null || !ReferenceEquals(_disabled.Original, bitmap))
             {
                 RetireDisabledImage();
+
+                // The shared IconButton template also supplies ToolStrip images, which use the strip's disabled matrix.
                 bool buttonImage = _image.Classes.Contains("gitextensions-button-image")
-                    || (_image.Parent is Button button && button.Classes.Contains("gitextensions-icon-only")
-                        && !button.Classes.Contains("gitextensions-toolbar-button"));
+                    ? _image.FindAncestorOfType<Button>()?.Classes.Contains("gitextensions-toolbar-button") != true
+                    : _image.Parent is Button button && button.Classes.Contains("gitextensions-icon-only")
+                        && !button.Classes.Contains("gitextensions-toolbar-button");
                 _disabled = new DisabledImage(bitmap, buttonImage);
             }
 

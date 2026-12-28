@@ -1,10 +1,14 @@
 using System.ComponentModel.Design;
+using System.Runtime.InteropServices;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Config;
@@ -15,10 +19,12 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.SettingsDialog;
 using GitUI.Compat;
+using GitUI.Theming;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -392,6 +398,62 @@ public sealed class FormEditorTests
                 _stubMessageBoxHost.Result = WinFormsShims.DialogResult.No;
                 form.Close();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1d, 22, 3, false)]
+    [TestCase(1.5d, 33, 8, true)]
+    public void FormEditor_should_preserve_the_label_bitmap_and_the_native_save_slot(double scale, int slot, int top, bool dark)
+    {
+        using DialogThemeProbe palette = new();
+        AppSettings.ThemeId = dark ? ThemeId.DefaultDark : ThemeId.DefaultLight;
+        AvaloniaThemeSettings.ApplyAppSettings();
+        using FormEditor form = new(_commands, fileName: null, showWarning: true);
+        form.Show();
+        try
+        {
+            form.SetRenderScaling(scale);
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            Border panel = form.FindControl<Border>("panelMessage")!;
+            System.Drawing.Color background = System.Drawing.Color.FromArgb(230, 99, 99).AdaptBackColor();
+            panel.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.Should()
+                .Be(AvaloniaThemeResources.ToMediaColor(background));
+
+            NativeToolStrip strip = form.FindControl<NativeToolStrip>("toolStrip1")!;
+            strip.GripVisible.Should().BeTrue();
+            IconButton save = form.FindControl<IconButton>("toolStripSaveButton")!;
+            save.IsEnabled.Should().BeFalse();
+            save.Bounds.Size.Should().Be(new Size(23, 22));
+            save.TranslatePoint(default, form)!.Value.X.Should().Be(9);
+
+            NativeLabelImage label = form.FindControl<NativeLabelImage>("label1")!;
+            label.Bounds.Size.Should().Be(new Size(22, 22));
+            Bitmap original = GitUI.Properties.Images.Warning;
+            label.Source.Should().BeSameAs(original);
+            using RenderTargetBitmap frame = new(new PixelSize(slot, slot), new Vector(96 * scale, 96 * scale));
+            frame.Render(label);
+            using WriteableBitmap copy = new(frame.PixelSize, frame.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using ILockedFramebuffer pixels = copy.Lock();
+            frame.CopyPixels(pixels);
+            using WriteableBitmap bitmap = new(original.PixelSize, original.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using ILockedFramebuffer source = bitmap.Lock();
+            original.CopyPixels(source);
+            for (int y = 0; y < slot; y++)
+            {
+                for (int x = 0; x < slot; x++)
+                {
+                    int expected = x >= 2 && x < 18 && y >= top && y < top + 16
+                        ? Marshal.ReadInt32(source.Address, ((y - top) * source.RowBytes) + ((x - 2) * 4))
+                        : 0;
+                    Marshal.ReadInt32(pixels.Address, (y * pixels.RowBytes) + (x * 4)).Should().Be(expected, $"label pixel ({x}, {y})");
+                }
+            }
+        }
+        finally
+        {
+            form.Close();
         }
     }
 

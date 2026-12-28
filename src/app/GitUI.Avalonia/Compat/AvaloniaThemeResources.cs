@@ -221,7 +221,7 @@ internal static class AvaloniaThemeResources
         DrawingColor resetSoft = DrawingColor.FromArgb(128, 255, 128);
         DrawingColor resetMixed = DrawingColor.FromArgb(255, 255, 128);
         DrawingColor resetHard = DrawingColor.FromArgb(255, 128, 128);
-        DrawingColor warningPanel = DrawingColor.FromArgb(230, 99, 99);
+        DrawingColor warningPanel = DrawingColor.FromArgb(230, 99, 99).AdaptBackColor(adaptationSettings);
         DrawingColor interactiveAction = DrawingColor.LightSkyBlue.AdaptBackColor(adaptationSettings);
         DrawingColor interactiveConflict = DrawingColor.Orange.AdaptBackColor(adaptationSettings);
         DrawingColor commitSummaryTags = DrawingColor.LightSteelBlue.AdaptBackColor(adaptationSettings);
@@ -231,7 +231,6 @@ internal static class AvaloniaThemeResources
             resetSoft = resetSoft.DimColor();
             resetMixed = resetMixed.DimColor();
             resetHard = resetHard.DimColor();
-            warningPanel = warningPanel.DimColor();
         }
 
         DrawingColor alternatingRow = panel.MakeDarkerBy(isDark ? -0.018 : 0.025);
@@ -620,6 +619,10 @@ internal static class AvaloniaThemeResources
                 new GradientStop(ToMediaColor(nativeButtonFace), 1),
             ],
         };
+
+        resources["GitExtensionsStandaloneToolStripBackgroundBrush"] = settings.UseSystemVisualStyle
+            ? resources["GitExtensionsNativeButtonFaceBrush"]
+            : resources["GitExtensionsProfessionalToolbarBackgroundBrush"];
 
         resources["GitExtensionsNativeMenuOpenBackgroundBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBrush"];
         resources["GitExtensionsNativeMenuOpenBorderBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBorderBrush"];

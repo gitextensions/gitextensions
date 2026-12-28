@@ -92,6 +92,7 @@ internal static class NativeIconRendering
         private readonly BitmapInterpolationMode _interpolation;
         private MatrixTransform? _alignment;
         private IDisposable? _transform;
+        private IDisposable? _clip;
         private double _scale;
         private IImage? _source;
         private NativeIconMode _mode;
@@ -146,7 +147,22 @@ internal static class NativeIconRendering
                 // when an odd-sized button centres its even-sized bitmap on a half pixel.
                 bool unscaled = scale == 1 || _source is NativeTreeImageListImage.ScaledImage;
                 RenderOptions.SetBitmapInterpolationMode(_image, unscaled ? BitmapInterpolationMode.None : BitmapInterpolationMode.HighQuality);
-                RenderOptions.SetEdgeMode(_image, unscaled ? EdgeMode.Aliased : _edges);
+                _clip?.Dispose();
+                _clip = null;
+                if (mode == NativeIconMode.Standard && pixels > width && pixels < 2 * width
+                    && NativeMenuImage.GetOriginal(_source) is Bitmap bitmap
+                    && bitmap.PixelSize == new PixelSize((int)width, (int)width))
+                {
+                    // The sample phase starts before the native slot. GDI+ blends with transparent
+                    // pixels beyond the source, so only one source step contributes to the last sample.
+                    double step = width / pixels;
+                    double start = (1 - step) / 2;
+                    double span = width - ((1 - step) * step);
+                    RectangleGeometry clip = new(new Rect(start, start, span, span));
+                    _clip = _image.SetValue(Visual.ClipProperty, clip, BindingPriority.Style);
+                }
+
+                RenderOptions.SetEdgeMode(_image, unscaled || _clip is not null ? EdgeMode.Aliased : _edges);
                 if (scale == 1)
                 {
                     ClearTransform();
@@ -184,6 +200,7 @@ internal static class NativeIconRendering
         public void Dispose()
         {
             _image.LayoutUpdated -= OnLayoutUpdated;
+            _clip?.Dispose();
             if (_image.Source is NativeTreeImageListImage.ScaledImage scaled)
             {
                 _image.SetCurrentValue(Image.SourceProperty, scaled.Original);

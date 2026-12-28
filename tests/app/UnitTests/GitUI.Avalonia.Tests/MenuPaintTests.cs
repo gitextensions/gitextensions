@@ -117,6 +117,90 @@ public sealed class MenuPaintTests
     }
 
     [AvaloniaTest]
+    public void Disabled_toolbar_icons_should_keep_the_original_source_in_menu_copies_and_overflow()
+    {
+        using WriteableBitmap source = CreateSource(Color.FromRgb(225, 29, 29));
+        Image image = new() { Width = 16, Height = 16, Source = source };
+        Button command = new() { Content = image, Width = 23, Height = 22, IsEnabled = false };
+        command.Classes.Add("gitextensions-toolbar-button");
+        using NativeToolStrip strip = new() { Height = 25, Items = { command } };
+        Window window = new() { Width = 180, Height = 80, Content = strip };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(1.5);
+            Settle();
+            using WriteableBitmap frame = window.CaptureRenderedFrame() ?? throw new AssertionException("Missing toolbar frame.");
+            Bitmap disabled = ConvertedBitmap(image);
+            Color gray = ReadPixel(disabled);
+            gray.R.Should().Be(gray.G);
+            gray.G.Should().Be(gray.B);
+            Image copy = NativeMenuImage.GetToolbarItemIcon(command)!;
+            command.IsEnabled = true;
+            Settle();
+            AssertDisposed(disabled);
+            image.Source.Should().BeSameAs(source);
+            copy.Source.Should().BeSameAs(source);
+
+            NativeToolStrip.SetItemOverflow(command, NativeToolStripItemOverflow.Always);
+            Settle();
+            strip.ShowOverflow();
+            Settle();
+            strip.OverflowContent.GetVisualDescendants().Should().Contain(image);
+            image.Source.Should().BeSameAs(source);
+            strip.CloseOverflow();
+            NativeToolStrip.SetItemOverflow(command, NativeToolStripItemOverflow.AsNeeded);
+            Settle();
+            image.Source.Should().BeSameAs(source);
+            ReadPixel(source).Should().Be(Color.FromRgb(225, 29, 29));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Settle()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, "#B26B6B6B")]
+    [TestCase(true, "#CC191919")]
+    public void Templated_toolbar_button_should_use_the_disabled_toolstrip_palette(bool dark, string expected)
+    {
+        using WriteableBitmap source = CreateSource(Color.FromRgb(225, 29, 29));
+        using MenuFixture menu = new("context", dark ? "dark" : "light", initiallyDisabled: false);
+        IconButton button = new()
+        {
+            Classes = { "gitextensions-toolbar-button", "gitextensions-icon-only" },
+            Icon = source,
+            IsEnabled = false,
+        };
+        Window window = new() { RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light, Content = button };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Image image = button.GetVisualDescendants().OfType<Image>().Single();
+            using WriteableBitmap frame = window.CaptureRenderedFrame()!;
+            ReadPremultipliedPixel((WriteableBitmap)ConvertedBitmap(image)).Should().Be(Color.Parse(expected));
+            menu.DisabledMode.Should().Be(dark ? 1 : 0);
+            button.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            image.Source.Should().BeSameAs(source);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Dialog_button_should_keep_the_native_disabled_icon_color_in_each_theme(bool dark)
