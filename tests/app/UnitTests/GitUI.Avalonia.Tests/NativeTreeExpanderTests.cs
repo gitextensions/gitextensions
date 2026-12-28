@@ -1,5 +1,8 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
@@ -150,6 +153,139 @@ public sealed class NativeTreeExpanderTests
             settings.Dispose();
             AvaloniaThemeSettings.ApplyAppSettings();
             application.RequestedThemeVariant = originalVariant;
+        }
+
+        void Layout()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("repo")]
+    [TestCase("settings")]
+    [TestCase("dialog")]
+    public void Collapsing_should_move_the_caret_without_drawing_keyboard_focus_across_the_row(string host)
+    {
+        TreeViewItem leaf = new() { Header = "Leaf" };
+        TreeViewItem branch = new() { Header = "Branch", Items = { leaf }, IsExpanded = true };
+        TreeViewItem parent = host == "dialog" ? new TreeViewItem() : new NativeTreeViewItem();
+        TextBlock caption = new() { Text = "Parent" };
+        parent.Header = caption;
+        parent.Items.Add(branch);
+        parent.IsExpanded = true;
+        TreeViewItem sibling = new() { Header = "Sibling" };
+        TreeView tree = new()
+        {
+            Classes = { "gitextensions-native-tree", "gitextensions-explorer-tree" },
+            Items = { parent, sibling },
+        };
+        tree.Classes.Set("gitextensions-dialog-tree", host == "dialog");
+        tree.Classes.Set("gitextensions-hot-track-tree", host == "settings");
+        tree.Classes.Set("gitextensions-hide-tree-selection", host != "settings");
+        if (host == "repo")
+        {
+            _ = new NativeTreeKeyboardAdapter(tree);
+        }
+
+        TextBox editor = new();
+        Window window = new() { Width = 320, Height = 180, Content = new StackPanel { Children = { tree, editor } } };
+        try
+        {
+            window.Show();
+            editor.Focus().Should().BeTrue();
+            tree.SelectedItem = leaf;
+            Layout();
+            leaf.Focus(NavigationMethod.Directional).Should().BeTrue();
+            Layout();
+            WinFormsFocusAdorner cue = window.GetVisualDescendants().OfType<WinFormsFocusAdorner>().Single();
+            Border selection = leaf.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeSelectionBorder");
+            AdornerLayer.GetAdornedElement(cue).Should().BeSameAs(selection);
+            cue.Bounds.Size.Should().Be(selection.Bounds.Size);
+
+            Border frame = parent.GetVisualDescendants().OfType<Border>()
+                .Single(border => border.Name == "PART_NativeSelectionBorder" && border.TemplatedParent == parent);
+            Point label = caption.TranslatePoint(new Rect(caption.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(label);
+            Layout();
+            caption.IsPointerOver.Should().BeTrue();
+            caption.TextDecorations.Should().BeNullOrEmpty();
+            if (host == "settings")
+            {
+                tree.TryFindResource("GitExtensionsNativeTreeHotBackgroundBrush", tree.ActualThemeVariant, out object? hot).Should().BeTrue();
+                frame.Background.Should().BeSameAs(hot);
+            }
+            else
+            {
+                (frame.Background is null or ISolidColorBrush { Color.A: 0 }).Should().BeTrue();
+            }
+
+            NativeTreeExpander arrow = Expander(parent);
+            Point point = arrow.TranslatePoint(new Rect(arrow.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(point);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Layout();
+            parent.IsExpanded.Should().BeFalse();
+            parent.IsSelected.Should().BeTrue();
+            tree.SelectedItem.Should().BeSameAs(parent);
+            tree.SelectedItems.Cast<object>().Should().ContainSingle();
+            parent.IsKeyboardFocusWithin.Should().BeTrue();
+            leaf.IsKeyboardFocusWithin.Should().BeFalse();
+            window.GetVisualDescendants().OfType<WinFormsFocusAdorner>().Should().BeEmpty();
+
+            window.MouseMove(label);
+            Layout();
+            caption.TextDecorations.Should().BeNullOrEmpty();
+            leaf.IsEffectivelyVisible.Should().BeFalse();
+            IExpandCollapseProvider provider = (IExpandCollapseProvider)ControlAutomationPeer.CreatePeerForElement(parent)!;
+            provider.Expand();
+            Layout();
+            leaf.IsEffectivelyVisible.Should().BeTrue();
+            tree.SelectedItem.Should().BeSameAs(parent);
+            tree.SelectedItem = leaf;
+            editor.Focus().Should().BeTrue();
+            provider.Collapse();
+            Layout();
+            tree.SelectedItem.Should().BeSameAs(parent);
+            leaf.IsEffectivelyVisible.Should().BeFalse();
+            editor.IsFocused.Should().BeTrue();
+
+            provider.Expand();
+            Layout();
+            parent.Focus(NavigationMethod.Directional).Should().BeTrue();
+            Press(Key.Left, PhysicalKey.ArrowLeft);
+            parent.IsExpanded.Should().BeFalse();
+            parent.IsKeyboardFocusWithin.Should().BeTrue();
+            leaf.IsEffectivelyVisible.Should().BeFalse();
+            Press(Key.Down, PhysicalKey.ArrowDown);
+            tree.SelectedItem.Should().BeSameAs(sibling);
+
+            parent.IsExpanded = true;
+            parent.IsExpanded = false;
+            tree.SelectedItem.Should().BeSameAs(sibling);
+            parent.IsEnabled = false;
+            window.MouseMove(point);
+            window.MouseMove(label);
+            Layout();
+            arrow.IsEffectivelyEnabled.Should().BeFalse();
+            (frame.Background is null or ISolidColorBrush { Color.A: 0 }).Should().BeTrue();
+            caption.TextDecorations.Should().BeNullOrEmpty();
+            tree.SelectedItem.Should().BeSameAs(sibling);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        return;
+
+        void Press(Key key, PhysicalKey physicalKey)
+        {
+            window.KeyPress(key, RawInputModifiers.None, physicalKey, keySymbol: null);
+            window.KeyRelease(key, RawInputModifiers.None, physicalKey, keySymbol: null);
+            Layout();
         }
 
         void Layout()

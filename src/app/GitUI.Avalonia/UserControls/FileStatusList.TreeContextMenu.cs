@@ -103,7 +103,7 @@ partial class FileStatusList
     private void ExpandAll_Click(object? sender, EventArgs e)
     {
         TreeView tree = _isFileTreeMode ? tvFiles : tvDiffFiles;
-        object[] selectedNodes = [.. GetSelectedTreeNodes()];
+        IEnumerable<object> selectedNodes = GetSelectedTreeNodes();
         foreach (object node in selectedNodes)
         {
             ExpandAll(node);
@@ -115,7 +115,7 @@ partial class FileStatusList
     private void SelectAll_Click(object? sender, EventArgs e)
     {
         TreeView tree = _isFileTreeMode ? tvFiles : tvDiffFiles;
-        object[] selectedNodes = [.. GetSelectedTreeNodes()];
+        IEnumerable<object> selectedNodes = GetSelectedTreeNodes();
         HashSet<object> selectedItems = [];
         foreach (object node in selectedNodes)
         {
@@ -135,11 +135,13 @@ partial class FileStatusList
         FocusFileStatusRow(tree, selectedNodes.LastOrDefault());
     }
 
+    // Unlike MultiSelectTreeView's replaced set, Avalonia mutates SelectedItems in place
+    // when a collapsed branch becomes the selection during a bulk operation.
     private IEnumerable<object> GetSelectedTreeNodes()
         => _isFileTreeMode
-            ? tvFiles.SelectedItems?.Cast<object>() ?? []
+            ? [.. tvFiles.SelectedItems.Cast<object>()]
             : ShowDiffTree
-                ? tvDiffFiles.SelectedItems?.Cast<object>() ?? []
+                ? [.. tvDiffFiles.SelectedItems.Cast<object>()]
                 : [];
 
     private static bool HasChildren(object node)

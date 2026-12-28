@@ -3138,7 +3138,11 @@
   <!-- Fluent deliberately omits the dotted hierarchy drawn by WinForms NativeTreeView.
        Keep Fluent's selection states and template part names, but share one desktop tree
        template across repository, settings, diff-group, and full File tree surfaces. -->
+  <Style Selector="TreeView.gitextensions-native-tree">
+    <Setter Property="compat:NativeTreeKeyboardAdapter.SelectOnCollapse" Value="True" />
+  </Style>
   <Style Selector="TreeView.gitextensions-native-tree TreeViewItem">
+    <Setter Property="FocusAdorner" Value="{StaticResource GitExtensionsToggleFocusAdorner}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="MinHeight" Value="18" />
     <Setter Property="BorderThickness" Value="0" />
@@ -3151,8 +3155,7 @@
                   BorderBrush="{TemplateBinding BorderBrush}"
                   BorderThickness="{TemplateBinding BorderThickness}"
                   CornerRadius="{TemplateBinding CornerRadius}"
-                  MinHeight="{TemplateBinding MinHeight}"
-                  TemplatedControl.IsTemplateFocusTarget="True">
+                  MinHeight="{TemplateBinding MinHeight}">
             <Grid x:Name="PART_Header">
               <leftpanel:TreeConnectorControl Indent="{DynamicResource GitExtensionsTreeViewItemIndent}"
                                               IsHitTestVisible="False" />
@@ -3172,7 +3175,8 @@
                                              IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}" />
                 </Panel>
                 <Grid Grid.Column="1">
-                  <Border x:Name="PART_NativeSelectionBorder">
+                  <!-- Keyboard focus follows the native selection bounds, excluding the expander and empty row. -->
+                  <Border x:Name="PART_NativeSelectionBorder" TemplatedControl.IsTemplateFocusTarget="True">
                     <ContentPresenter x:Name="PART_HeaderPresenter"
                                       Focusable="False"
                                       Background="Transparent"
@@ -3226,12 +3230,18 @@
                    TreeView.gitextensions-native-tree TreeViewItem:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="Transparent" />
   </Style>
-  <!-- NativeTreeView highlights the icon/label, not the expander or hierarchy lines. -->
-  <Style Selector="TreeView.gitextensions-native-tree:focus-within TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+  <!-- The native tree paints the caret icon independently of the owner-drawn text selection. -->
+  <Style Selector="TreeView.gitextensions-native-tree TreeViewItem > StackPanel > Border.filestatus-icon">
+    <Setter Property="BorderThickness" Value="1,1,0,1" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsPanelBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsPanelBackgroundBrush}" />
+  </Style>
+  <!-- FileStatusList paints selected text separately from the Explorer caret icon. -->
+  <Style Selector="TreeView.gitextensions-native-tree:not(.gitextensions-explorer-tree):focus-within TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsFileStatusSelectionForegroundBrush}" />
   </Style>
-  <Style Selector="TreeView.gitextensions-native-tree:not(:focus-within) TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+  <Style Selector="TreeView.gitextensions-native-tree:not(.gitextensions-explorer-tree):not(:focus-within) TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsInactiveSelectionBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
@@ -3251,10 +3261,8 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeHotBackgroundBrush}" />
     <Setter Property="CornerRadius" Value="2" />
   </Style>
-  <Style Selector="TreeView.gitextensions-explorer-tree TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="TreeView.gitextensions-explorer-tree:focus-within TreeViewItem:selected /template/ Border#PART_NativeSelectionBorder">
+  <Style Selector="TreeView.gitextensions-explorer-tree:focus-within TreeViewItem:selected /template/ Border#PART_NativeSelectionBorder,
+                   TreeView.gitextensions-native-tree:focus-within TreeViewItem.filestatus-caret > StackPanel > Border.filestatus-icon">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeSelectionBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTreeSelectionBorderBrush}" />
   </Style>
@@ -3273,7 +3281,8 @@
   <Style Selector="TreeView.gitextensions-dialog-tree:focus-within TreeViewItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDialogTreeSelectionForegroundBrush}" />
   </Style>
-  <Style Selector="TreeView.gitextensions-explorer-tree:not(:focus-within) TreeViewItem:selected /template/ Border#PART_NativeSelectionBorder">
+  <Style Selector="TreeView.gitextensions-explorer-tree:not(:focus-within) TreeViewItem:selected /template/ Border#PART_NativeSelectionBorder,
+                   TreeView.gitextensions-native-tree:not(:focus-within) TreeViewItem.filestatus-caret > StackPanel > Border.filestatus-icon">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeInactiveSelectionBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTreeInactiveSelectionBorderBrush}" />
   </Style>

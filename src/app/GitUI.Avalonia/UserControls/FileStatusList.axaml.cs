@@ -210,7 +210,7 @@ public partial class FileStatusList : GitModuleControl
             // Avalonia's data-bound tree needs native arrow expansion even without a root expander.
             if (fileStatusListView is TreeView tree)
             {
-                NativeTreeKeyboardAdapter.AttachExpansionKeys(tree);
+                NativeTreeKeyboardAdapter.AttachExpansionKeys(tree, RememberFileStatusCaret);
 
                 // The original PathFormatter draws every label with the owning tree's font.
                 UpdateLabelPadding();
