@@ -893,7 +893,7 @@ internal sealed class ComponentStateDriver(Window host)
         });
         Disable(input, () =>
         {
-            Brush("disabled", input.Background, ControlBackground);
+            Brush("disabled", input.Background, input is NumericUpDown ? "NativeDisabledEditBackground" : ControlBackground);
             Brush("disabled foreground", input.Foreground, DisabledForeground);
         });
 
@@ -1634,15 +1634,27 @@ internal sealed class ComponentStateDriver(Window host)
     {
         Border chrome = Part<Border>(spinner, "PART_SpinnerChrome");
         PathIcon arrow = (PathIcon)spinner.Content!;
-        Brush("enabled arrow", arrow.Foreground, WindowText);
-        Brush("enabled", chrome.Background, "Transparent");
-        Hover(spinner,
-            () => Brush("hover", chrome.Background, "ControlPointerOverBackground"),
-            () => Brush("pressed", chrome.Background, "ControlPressedBackground"));
-        Disable(spinner, () =>
+        Brush("enabled arrow", arrow.Foreground, "NativeSpinnerArrow");
+        Brush("enabled", chrome.Background, "NativeSpinnerBackground");
+        Brush("enabled border", chrome.BorderBrush, "NativeSpinnerBorder");
+        Hover(spinner, () =>
         {
-            Brush("disabled", chrome.Background, "Transparent");
-            Brush("disabled arrow", arrow.Foreground, DisabledForeground);
+            Brush("hover", chrome.Background, "NativeSpinnerHoverBackground");
+            Brush("hover border", chrome.BorderBrush, "NativeSpinnerHoverBorder");
+            Brush("hover arrow", arrow.Foreground, "NativeSpinnerHoverArrow");
+        }, () =>
+        {
+            Brush("pressed", chrome.Background, "NativeSpinnerPressedBackground");
+            Brush("pressed border", chrome.BorderBrush, "NativeSpinnerPressedBorder");
+            Brush("pressed arrow", arrow.Foreground, "NativeSpinnerPressedArrow");
+        });
+
+        // UpDownBase disables its buttons together. A range limit affects only the spin direction.
+        Disable((ButtonSpinner)spinner.TemplatedParent!, () =>
+        {
+            Brush("disabled", chrome.Background, "NativeSpinnerDisabledBackground");
+            Brush("disabled border", chrome.BorderBrush, "NativeSpinnerDisabledBorder");
+            Brush("disabled arrow", arrow.Foreground, "NativeSpinnerDisabledArrow");
         });
     }
 

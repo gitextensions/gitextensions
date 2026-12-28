@@ -9,6 +9,9 @@
         xmlns:media="using:Avalonia.Media">
   <Styles.Resources>
     <ResourceDictionary>
+      <SolidColorBrush x:Key="GitExtensionsNativeSpinnerSeparatorBrush" Color="#BCBCBC" />
+      <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverSeparatorBrush" Color="#006BBE" />
+      <SolidColorBrush x:Key="GitExtensionsNativeSpinnerEditBorderBrush" Color="#ABADB3" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBorderBrush" Color="#FBFBFB" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateBackgroundBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateForegroundBrush" Color="#6D6D6D" />
@@ -431,18 +434,58 @@
           <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
         </Style>
       </ControlTheme>
+      <ControlTheme x:Key="GitExtensionsNumericArrowTheme" TargetType="PathIcon">
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Path Data="{TemplateBinding Data}" Fill="{TemplateBinding Foreground}" Stretch="Fill" />
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+      <ControlTheme x:Key="GitExtensionsNumericButtonTheme" TargetType="RepeatButton"
+                    BasedOn="{StaticResource GitExtensionsCompactSpinnerButtonTheme}">
+        <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSpinnerBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeSpinnerBorderBrush}" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
+                    Padding="{TemplateBinding Padding}">
+              <Grid>
+                <Border x:Name="PART_SpinnerChrome"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                  <ContentPresenter Content="{TemplateBinding Content}"
+                                    HorizontalContentAlignment="Center"
+                                    VerticalContentAlignment="Center" />
+                </Border>
+                <Border x:Name="PART_SpinnerSeparator"
+                        Height="{DynamicResource GitExtensionsSpinnerSeparatorHeight}"
+                        VerticalAlignment="Bottom"
+                        IsHitTestVisible="False" />
+              </Grid>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover, ^:disabled.gitextensions-limit-hover">
+          <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSpinnerHoverBackgroundBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeSpinnerHoverBorderBrush}" />
+        </Style>
+        <Style Selector="^:pressed">
+          <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSpinnerPressedBackgroundBrush}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeSpinnerPressedBorderBrush}" />
+        </Style>
+      </ControlTheme>
       <ControlTheme x:Key="GitExtensionsCompactButtonSpinnerTheme"
                     TargetType="ButtonSpinner">
         <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
         <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonBorderBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeSpinnerEditBorderBrush}" />
         <Setter Property="BorderThickness" Value="{DynamicResource TextControlBorderThemeThickness}" />
         <Setter Property="Template">
           <ControlTemplate>
-            <Border Background="{TemplateBinding Background}"
-                    BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}">
-              <Grid ColumnDefinitions="*,18"
+            <compat:NativeNumericSpinnerFrame Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}">
+              <Grid ColumnDefinitions="*,16"
                     RowDefinitions="*,*">
                 <ContentPresenter x:Name="PART_ContentPresenter"
                                   Grid.RowSpan="2"
@@ -453,11 +496,8 @@
                               Grid.Column="1"
                               Focusable="False"
                               ClickMode="Press"
-                              Theme="{StaticResource GitExtensionsCompactSpinnerButtonTheme}"
-                              BorderBrush="{TemplateBinding BorderBrush}"
-                              BorderThickness="1,0,0,1">
-                  <PathIcon Width="8"
-                            Height="4"
+                              Theme="{StaticResource GitExtensionsNumericButtonTheme}">
+                  <PathIcon Theme="{StaticResource GitExtensionsNumericArrowTheme}"
                             Data="{StaticResource GitExtensionsSpinnerIncreaseIcon}" />
                 </RepeatButton>
                 <RepeatButton x:Name="PART_DecreaseButton"
@@ -465,15 +505,12 @@
                               Grid.Column="1"
                               Focusable="False"
                               ClickMode="Press"
-                              Theme="{StaticResource GitExtensionsCompactSpinnerButtonTheme}"
-                              BorderBrush="{TemplateBinding BorderBrush}"
-                              BorderThickness="1,0,0,0">
-                  <PathIcon Width="8"
-                            Height="4"
+                              Theme="{StaticResource GitExtensionsNumericButtonTheme}">
+                  <PathIcon Theme="{StaticResource GitExtensionsNumericArrowTheme}"
                             Data="{StaticResource GitExtensionsSpinnerDecreaseIcon}" />
                 </RepeatButton>
               </Grid>
-            </Border>
+            </compat:NativeNumericSpinnerFrame>
           </ControlTemplate>
         </Setter>
       </ControlTheme>
@@ -644,6 +681,18 @@
           <SolidColorBrush x:Key="GitExtensionsNativeTabHoverBackgroundBrush" Color="#EDEDED" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabSelectedBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerBackgroundBrush" Color="#FAFAFA" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerBorderBrush" Color="#D2D2D2" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerArrowBrush" Color="#1A1A1A" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverBackgroundBrush" Color="#D8E6F1" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverArrowBrush" Color="#17181A" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerPressedBackgroundBrush" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerPressedBorderBrush" Color="#E5E5E5" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerPressedArrowBrush" Color="#5F5F5F" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerDisabledBackgroundBrush" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerDisabledBorderBrush" Color="#E5E5E5" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerDisabledArrowBrush" Color="#9B9B9B" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsScrollBarThumbBackgroundBrush" Color="#33000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#0066CC" />
@@ -954,6 +1003,18 @@
           <SolidColorBrush x:Key="GitExtensionsNativeTabHoverBackgroundBrush" Color="#232F43" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabSelectedBackgroundBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerBackgroundBrush" Color="#3C3C3C" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerBorderBrush" Color="#5A5A5A" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerArrowBrush" Color="#DCDCDC" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverBackgroundBrush" Color="#505050" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverBorderBrush" Color="#6E6E6E" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverArrowBrush" Color="#DCDCDC" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerPressedBackgroundBrush" Color="#464646" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerPressedBorderBrush" Color="#505050" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerPressedArrowBrush" Color="#DCDCDC" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerDisabledBackgroundBrush" Color="#2D2D2D" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerDisabledBorderBrush" Color="#323232" />
+          <SolidColorBrush x:Key="GitExtensionsNativeSpinnerDisabledArrowBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#171717" />
           <SolidColorBrush x:Key="GitExtensionsScrollBarThumbBackgroundBrush" Color="#33FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupTaskBrush" Color="#426B9F" />
@@ -1905,17 +1966,42 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
   </Style>
+  <Style Selector="ButtonSpinner:not(:disabled) /template/ RepeatButton:not(:pressed) /template/ Border#PART_SpinnerSeparator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSpinnerSeparatorBrush}" />
+  </Style>
+  <Style Selector="ButtonSpinner:not(:disabled) /template/ RepeatButton:pointerover:not(:pressed) /template/ Border#PART_SpinnerSeparator,
+                   ButtonSpinner:not(:disabled) /template/ RepeatButton.gitextensions-limit-hover /template/ Border#PART_SpinnerSeparator">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSpinnerHoverSeparatorBrush}" />
+  </Style>
+  <Style Selector="ButtonSpinner /template/ RepeatButton > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSpinnerArrowBrush}" />
+  </Style>
+  <Style Selector="ButtonSpinner /template/ RepeatButton:pointerover > PathIcon,
+                   ButtonSpinner /template/ RepeatButton:disabled.gitextensions-limit-hover > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSpinnerHoverArrowBrush}" />
+  </Style>
+  <Style Selector="ButtonSpinner /template/ RepeatButton:pressed > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSpinnerPressedArrowBrush}" />
+  </Style>
+  <Style Selector="ButtonSpinner:disabled /template/ RepeatButton > PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeSpinnerDisabledArrowBrush}" />
+  </Style>
+  <Style Selector="ButtonSpinner:disabled /template/ RepeatButton#PART_IncreaseButton,
+                   ButtonSpinner:disabled /template/ RepeatButton#PART_DecreaseButton">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSpinnerDisabledBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeSpinnerDisabledBorderBrush}" />
+  </Style>
   <Style Selector="NumericUpDown">
     <Setter Property="PlaceholderForeground" Value="{DynamicResource GitExtensionsPlaceholderForegroundBrush}" />
     <Setter Property="compat:NativeNumericInput.FilterTypedText" Value="True" />
-    <Setter Property="Height" Value="23" />
-    <Setter Property="MinHeight" Value="23" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="MinWidth" Value="0" />
-    <Setter Property="Padding" Value="3,1" />
+    <Setter Property="Padding" Value="0" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeSpinnerEditBorderBrush}" />
     <Setter Property="CornerRadius" Value="0" />
   </Style>
   <Style Selector="NumericUpDown.gitextensions-number-with-grouping">
@@ -1924,12 +2010,17 @@
   </Style>
   <Style Selector="NumericUpDown:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
   </Style>
   <Style Selector="NumericUpDown /template/ ButtonSpinner#PART_Spinner">
     <Setter Property="Theme" Value="{StaticResource GitExtensionsCompactButtonSpinnerTheme}" />
   </Style>
-  <Style Selector="NumericUpDown:not(:disabled) /template/ TextBox#PART_TextBox:not(:error) /template/ Border#PART_BorderElement">
+  <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+  </Style>
+  <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox:not(:error) /template/ Border#PART_BorderElement">
     <!-- The native numeric edit keeps the shared spinner border and background when its text receives focus. -->
     <Setter Property="Child" Value="{x:Null}" />
     <Setter Property="Background" Value="Transparent" />

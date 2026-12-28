@@ -1692,6 +1692,134 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, 1.0)]
+    [TestCase(false, 1.25)]
+    [TestCase(true, 1.5)]
+    public void Native_numeric_arrows_should_keep_equal_device_rows_and_the_source_state_colors(bool dark, double scale)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        NumericUpDown number = new() { Minimum = 0, Maximum = 2, Value = 0, Width = 120 };
+        Window window = Show(theme, new StackPanel { Children = { number } });
+        try
+        {
+            window.SetRenderScaling(scale);
+            Dispatcher.UIThread.RunJobs();
+            NativeNumericSpinnerFrame frame = number.GetVisualDescendants().OfType<NativeNumericSpinnerFrame>().Single();
+            int height = WinFormsGraphicsTextMeasurer.GetFontHeight(number, scale) + 7;
+            (frame.Bounds.Height * scale).Should().BeApproximately(height, 0.01);
+            frame.BorderThickness.Should().Be(new Thickness(1 / scale));
+            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeSpinnerEditBorderBrush", theme));
+            RepeatButton up = Find<RepeatButton>(number, "PART_IncreaseButton");
+            RepeatButton down = Find<RepeatButton>(number, "PART_DecreaseButton");
+            TextBox edit = Find<TextBox>(number, "PART_TextBox");
+            (edit.Bounds.Height * scale).Should().BeApproximately(height - 4, 0.01);
+            (edit.Bounds.Width * scale).Should().BeApproximately((104 * scale) - 4, 0.01);
+            up.Bounds.Size.Should().Be(down.Bounds.Size);
+            up.Bounds.Width.Should().BeApproximately(16, 0.01);
+            (up.Bounds.Height * scale).Should().BeApproximately((height - 2) / 2, 0.01);
+            down.IsEnabled.Should().BeFalse();
+            Verify(down, "");
+
+            Point lower = Center(down);
+            window.MouseMove(lower);
+            Dispatcher.UIThread.RunJobs();
+            Verify(down, "Hover");
+            number.Value.Should().Be(0);
+            Point upper = Center(up);
+            window.MouseMove(upper);
+            Dispatcher.UIThread.RunJobs();
+            Verify(up, "Hover");
+            Verify(down, "");
+            window.MouseDown(upper, Avalonia.Input.MouseButton.Left);
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                Verify(up, "Pressed");
+                number.Value.Should().Be(1);
+            }
+            finally
+            {
+                window.MouseUp(upper, Avalonia.Input.MouseButton.Left);
+            }
+
+            number.Value = number.Maximum;
+            window.MouseMove(lower);
+            Dispatcher.UIThread.RunJobs();
+            up.IsEnabled.Should().BeFalse();
+            Verify(up, "");
+            number.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            Verify(up, "Disabled");
+            Verify(down, "Disabled");
+
+            Point Center(Control button)
+                => button.TranslatePoint(button.Bounds.Center - button.Bounds.Position, window)!.Value;
+
+            void Verify(RepeatButton button, string state)
+            {
+                Border chrome = Find<Border>(button, "PART_SpinnerChrome");
+                GetColor(chrome.Background).Should().Be(GetResourceColor($"GitExtensionsNativeSpinner{state}BackgroundBrush", theme));
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor($"GitExtensionsNativeSpinner{state}BorderBrush", theme));
+                GetColor(((PathIcon)button.Content!).Foreground).Should().Be(GetResourceColor($"GitExtensionsNativeSpinner{state}ArrowBrush", theme));
+                Border separator = Find<Border>(button, "PART_SpinnerSeparator");
+                separator.Height.Should().Be(!dark && button == up ? 1 / scale : 0);
+                if (separator.Height > 0 && state is "" or "Hover")
+                {
+                    GetColor(separator.Background).Should().Be(GetResourceColor($"GitExtensionsNativeSpinner{state}SeparatorBrush", theme));
+                }
+                else if (state is "Pressed" or "Disabled")
+                {
+                    separator.Background.Should().BeNull();
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Native_numeric_focus_should_keep_a_caret_and_allow_explicit_selection()
+    {
+        NumericUpDown number = new() { Value = 80, Width = 120 };
+        Button other = new() { Content = "Next" };
+        Window window = Show(ThemeVariant.Light, new StackPanel { Children = { number, other } });
+        try
+        {
+            TextBox edit = Find<TextBox>(number, "PART_TextBox");
+            other.Focus();
+            edit.CaretIndex = 2;
+            edit.Focus(Avalonia.Input.NavigationMethod.Tab).Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            edit.SelectionStart.Should().Be(2);
+            edit.SelectionEnd.Should().Be(2);
+
+            other.Focus();
+            RepeatButton up = Find<RepeatButton>(number, "PART_IncreaseButton");
+            Point point = up.TranslatePoint(up.Bounds.Center - up.Bounds.Position, window)!.Value;
+            window.MouseMove(point);
+            window.MouseDown(point, Avalonia.Input.MouseButton.Left);
+            window.MouseUp(point, Avalonia.Input.MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            number.Value.Should().Be(81);
+            edit.SelectionStart.Should().Be(0);
+            edit.SelectionEnd.Should().Be(0);
+
+            // Go to Line explicitly selects the value after moving focus to the control.
+            other.Focus();
+            number.Focus();
+            edit.SelectAll();
+            Dispatcher.UIThread.RunJobs();
+            edit.SelectedText.Should().Be("81");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Native_numeric_edit_should_ignore_invalid_keys_and_accept_culture_specific_numbers()
     {
         NumericUpDown spinner = new() { Value = 123, NumberFormat = CultureInfo.GetCultureInfo("de-DE").NumberFormat };

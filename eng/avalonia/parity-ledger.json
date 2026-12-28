@@ -22928,14 +22928,18 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
-            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json"
+            "eng/avalonia/parity-evidence/run-20270105/common-driver/settings-actions.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FrameworkControlParityTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ComponentStateDriver.cs",
+            "eng/avalonia/parity-evidence/run-20270105/aux-numeric/review-baseline-baseline.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-numeric/review-paired2-stepper.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. A rendered page test covers caption clearance and the adjacent checkbox. The desktop pair covers the button hover without saving settings."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. A rendered page test covers caption clearance and the adjacent checkbox. The desktop pair covers the button hover without saving settings. The detached vertical ruler edit was compared at 100% light and 150% dark. Headless coverage includes focus, stepping, limits, hover, disabled paint, explicit selection and the two physical button rows at three scales."
         },
         "platform": {
           "status": "verified",
@@ -33870,14 +33874,17 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
-            "eng/avalonia/parity-evidence/run-20261228/view-proof.json"
+            "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FrameworkControlParityTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/TypographyAndMetricsTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerSearchTests.cs"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The shared numeric input tests check explicit selection after focus and preserve the unavailable spin direction at range limits."
         },
         "platform": {
           "status": "verified",

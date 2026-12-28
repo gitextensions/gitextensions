@@ -1101,7 +1101,7 @@ public sealed partial class PreviewabilityTests
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsControlPressedBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("read only GitExtensionsReadOnlyTextInputBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsNativeLinkActiveBrush"));
-            driver.Checks.Count(entry => entry.Contains("disabled arrow GitExtensionsDisabledForegroundBrush")).Should().Be(2);
+            driver.Checks.Count(entry => entry.Contains("disabled arrow GitExtensionsNativeSpinnerDisabledArrowBrush")).Should().Be(2);
             block.SelectionStart.Should().Be(block.SelectionEnd);
             block.GetPlainText().Should().Be("Revision");
             editor.IsReadOnly.Should().BeTrue();

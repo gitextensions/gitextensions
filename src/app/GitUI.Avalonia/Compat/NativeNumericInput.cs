@@ -14,11 +14,24 @@ internal sealed class NativeNumericInput : AvaloniaObject
     static NativeNumericInput()
     {
         InputElement.TextInputEvent.AddClassHandler<NumericUpDown>(OnTextInput, RoutingStrategies.Tunnel);
+        InputElement.GotFocusEvent.AddClassHandler<NumericUpDown>(OnGotFocus, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     public static bool GetFilterTypedText(NumericUpDown control) => control.GetValue(FilterTypedTextProperty);
 
     public static void SetFilterTypedText(NumericUpDown control, bool value) => control.SetValue(FilterTypedTextProperty, value);
+
+    private static void OnGotFocus(NumericUpDown control, FocusChangedEventArgs args)
+    {
+        // NumericUpDown selects all on entry. UpDownBase leaves a caret and lets the dialog request selection.
+        if (GetFilterTypedText(control)
+            && TopLevel.GetTopLevel(control)?.FocusManager?.GetFocusedElement() is TextBox { Name: "PART_TextBox" } edit
+            && edit.TemplatedParent == control && edit.SelectionStart == 0 && edit.SelectionEnd == edit.Text?.Length)
+        {
+            int caret = args.NavigationMethod == NavigationMethod.Tab ? edit.SelectionEnd : 0;
+            edit.SelectionStart = edit.SelectionEnd = caret;
+        }
+    }
 
     private static void OnTextInput(NumericUpDown control, TextInputEventArgs args)
     {

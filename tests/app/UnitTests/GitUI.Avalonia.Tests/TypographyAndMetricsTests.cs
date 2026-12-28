@@ -121,7 +121,7 @@ public sealed class TypographyAndMetricsTests
             maximum.GetVisualDescendants().OfType<TextBox>().Single().Bounds.Width.Should().BeGreaterThan(30);
             RepeatButton[] spinnerButtons = maximum.GetVisualDescendants().OfType<RepeatButton>().ToArray();
             spinnerButtons.Should().HaveCount(2);
-            spinnerButtons.Should().OnlyContain(button => button.Bounds.Width == 18);
+            spinnerButtons.Should().OnlyContain(button => button.Bounds.Size == new Size(16, 10));
             spinnerButtons[0].Bounds.Y.Should().BeLessThan(spinnerButtons[1].Bounds.Y);
             sortTop.Bounds.Height.Should().Be(19);
             sortTop.Margin.Should().Be(new Thickness(3));
