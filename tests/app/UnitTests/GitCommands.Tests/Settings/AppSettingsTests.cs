@@ -132,10 +132,12 @@ internal sealed class AppSettingsTests
 
     private static IEnumerable<TestCaseData> TemporaryDirectoriesDuringDiscovery()
     {
+#pragma warning disable S5443 // Read the isolated paths for assertions; no files are created here.
         yield return new TestCaseData(
             Path.GetTempPath(),
             Environment.GetEnvironmentVariable("TEMP"),
             Environment.GetEnvironmentVariable("TMP"))
             .SetName(nameof(TestAppSettingsAttribute_should_isolate_temporary_storage_before_discovery));
+#pragma warning restore S5443
     }
 }
