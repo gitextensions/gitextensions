@@ -703,6 +703,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarArrowHoverBrush" Color="#666666" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#F9F9F9" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabPageEdgeBrush" Color="#F3F3F3" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorControlDarkBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorInfoBrush" Color="#FFFFE1" />
@@ -712,6 +713,13 @@
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBorderBrush" Color="#808080" />
           <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBackgroundBrush" Color="#B3D7F3" />
           <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBorderBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsProfessionalToolbarPressedBrush" Color="#80BCEB" />
+          <SolidColorBrush x:Key="GitExtensionsProfessionalToolbarSplitterBrush" Color="#0078D7" />
+          <LinearGradientBrush x:Key="GitExtensionsProfessionalToolbarBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#FCFCFC" Offset="0" />
+            <GradientStop Color="#F8F8F8" Offset="0.5" />
+            <GradientStop Color="#F0F0F0" Offset="1" />
+          </LinearGradientBrush>
           <LinearGradientBrush x:Key="GitExtensionsNativeMenuOpenBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
             <GradientStop Color="#FCFCFC" Offset="0" />
             <GradientStop Color="#F8F8F8" Offset="1" />
@@ -1025,6 +1033,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarArrowHoverBrush" Color="#CDCDCD" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#232323" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabPageEdgeBrush" Color="#3B3B3B" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorControlDarkBrush" Color="#4A4A4A" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorInfoBrush" Color="#50503C" />
@@ -1034,6 +1043,13 @@
           <SolidColorBrush x:Key="GitExtensionsMenuRenderedBorderBrush" Color="#6B6B6B" />
           <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBackgroundBrush" Color="#2F4159" />
           <SolidColorBrush x:Key="GitExtensionsNativeMenuSelectedBorderBrush" Color="#2864B4" />
+          <SolidColorBrush x:Key="GitExtensionsProfessionalToolbarPressedBrush" Color="#2D4B73" />
+          <SolidColorBrush x:Key="GitExtensionsProfessionalToolbarSplitterBrush" Color="#C0C0C0" />
+          <LinearGradientBrush x:Key="GitExtensionsProfessionalToolbarBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Color="#2E2E2E" Offset="0" />
+            <GradientStop Color="#292929" Offset="0.5" />
+            <GradientStop Color="#202020" Offset="1" />
+          </LinearGradientBrush>
           <LinearGradientBrush x:Key="GitExtensionsNativeMenuOpenBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
             <GradientStop Color="#2E2E2E" Offset="0" />
             <GradientStop Color="#292929" Offset="1" />
@@ -2277,7 +2293,11 @@
             <Border Classes="gitextensions-workspace-page-frame"
                     BorderBrush="{DynamicResource GitExtensionsNativeTabBorderBrush}"
                     BorderThickness="1,0,0,0"
-                    IsHitTestVisible="False" />
+                    Background="{DynamicResource GitExtensionsNativeTabPageBackgroundBrush}"
+                    IsHitTestVisible="False">
+              <Border BorderThickness="0,0,1,1"
+                      BorderBrush="{DynamicResource GitExtensionsNativeTabPageEdgeBrush}" />
+            </Border>
             <ContentPresenter x:Name="PART_SelectedContentHost"
                               Content="{TemplateBinding SelectedContent}"
                               ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
@@ -2539,6 +2559,10 @@
   <Style Selector="SplitButton.gitextensions-toolbar-button /template/ Button#PART_SecondaryButton > PathIcon">
     <Setter Property="Width" Value="7" />
     <Setter Property="Height" Value="5" />
+  </Style>
+  <!-- The framework parts' independent 23 and 13 DIP minima overflow an image-only ToolStripSplitButton. -->
+  <Style Selector="SplitButton.gitextensions-icon-split-button.gitextensions-toolbar-button.gitextensions-icon-only">
+    <Setter Property="compat:NativeToolStripSplitButton.UseNativeToolStripLayout" Value="True" />
   </Style>
   <!-- Native ToolStripSplitButton reserves 11px for its drop-down and 1px for the
        splitter. Borders are paint, not extra image/caption layout padding. The
@@ -3969,6 +3993,32 @@
   <Style Selector="Button.gitextensions-toolbar-button:pressed /template/ compat|NativeToolStripButtonChrome#PART_NativeToolStripButtonChrome,
                    ToggleButton.gitextensions-toolbar-button:pressed /template/ compat|NativeToolStripButtonChrome#PART_NativeToolStripButtonChrome">
     <Setter Property="IsPressed" Value="True" />
+  </Style>
+  <!-- Explicit Professional strips retain their renderer independently of the main ToolStrip. -->
+  <Style Selector="StackPanel.gitextensions-professional-toolbar">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsProfessionalToolbarBackgroundBrush}" />
+  </Style>
+  <Style Selector="StackPanel.gitextensions-professional-toolbar > SplitButton.gitextensions-native-toolstrip-split-button">
+    <Setter Property="compat:NativeToolStripSplitButton.UseSystemVisualStyle" Value="False" />
+    <Setter Property="compat:NativeToolStripSplitButton.ProfessionalSelectedBrush" Value="{DynamicResource GitExtensionsNativeMenuSelectedBackgroundBrush}" />
+    <Setter Property="compat:NativeToolStripSplitButton.ProfessionalPressedBrush" Value="{DynamicResource GitExtensionsProfessionalToolbarPressedBrush}" />
+    <Setter Property="compat:NativeToolStripSplitButton.ProfessionalBorderBrush" Value="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}" />
+    <Setter Property="compat:NativeToolStripSplitButton.ProfessionalSplitterBrush" Value="{DynamicResource GitExtensionsProfessionalToolbarSplitterBrush}" />
+  </Style>
+  <Style Selector="StackPanel.gitextensions-professional-toolbar > Button.gitextensions-toolbar-button /template/ compat|NativeToolStripButtonChrome,
+                   StackPanel.gitextensions-professional-toolbar > ToggleButton.gitextensions-toolbar-button /template/ compat|NativeToolStripButtonChrome">
+    <Setter Property="UseSystemVisualStyle" Value="False" />
+    <Setter Property="CheckedBrush" Value="Transparent" />
+    <Setter Property="SelectedBrush" Value="{DynamicResource GitExtensionsNativeMenuSelectedBackgroundBrush}" />
+    <Setter Property="PressedBrush" Value="{DynamicResource GitExtensionsProfessionalToolbarPressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}" />
+  </Style>
+  <Style Selector="StackPanel.gitextensions-professional-toolbar > DropDownButton.gitextensions-native-toolstrip-drop-down-button /template/ Border#RootBorder">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="StackPanel.gitextensions-professional-toolbar > DropDownButton.gitextensions-native-toolstrip-drop-down-button:native-selected /template/ Border#RootBorder">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeMenuSelectedBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeMenuSelectedBorderBrush}" />
   </Style>
   <Style Selector="Button.gitextensions-command-link:not(:disabled)">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsXhtmlLinkForegroundBrush}" />

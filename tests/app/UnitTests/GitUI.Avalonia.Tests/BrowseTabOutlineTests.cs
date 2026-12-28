@@ -10,7 +10,9 @@ using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitUI;
 using GitUI.CommandsDialogs;
+using Microsoft.VisualStudio.Threading;
 using SkiaSharp;
 using Point = Avalonia.Point;
 
@@ -21,6 +23,45 @@ namespace GitExtensionsTests;
 [Category("P8.6i.126")]
 public sealed class BrowseTabOutlineTests
 {
+    [AvaloniaTest]
+    public void Workspace_pages_and_the_diff_splitter_should_show_the_same_live_page_brush()
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        JoinableTaskContext? previous = ThreadHelper.HasJoinableTaskContext ? ThreadHelper.JoinableTaskContext : null;
+        using JoinableTaskContext context = new(Thread.CurrentThread, SynchronizationContext.Current);
+        ThreadHelper.JoinableTaskContext = context;
+        try
+        {
+            using TabFixture fixture = new("#FFE5E5E5", "#FFF9F9F9");
+            RevisionDiffControl diff = new() { Margin = new Thickness(1, 0, 1, 1) };
+            fixture.SelectedBodies[1].Child = diff;
+            fixture.Tabs.SelectedIndex = 1;
+            fixture.Layout();
+            GridSplitter splitter = diff.FindControl<GridSplitter>("DiffSplitter")!;
+            Point origin = fixture.GetOrigin(splitter);
+            splitter.Bounds.Width.Should().Be(6);
+            foreach (string color in new[] { "#F9F9F9", "#202020", "#F6F2DE" })
+            {
+                SolidColorBrush page = new(Color.Parse(color));
+                fixture.Window.Resources["GitExtensionsNativeTabPageBackgroundBrush"] = page;
+                SolidColorBrush edge = new(Color.Parse(color == "#F9F9F9" ? "#F3F3F3" : "#3B3B3B"));
+                fixture.Window.Resources["GitExtensionsNativeTabPageEdgeBrush"] = edge;
+                fixture.Layout();
+                Border frame = fixture.Tabs.GetVisualDescendants().OfType<Border>()
+                    .Single(border => border.Classes.Contains("gitextensions-workspace-page-frame"));
+                frame.Background.Should().BeSameAs(page);
+                using SKBitmap bitmap = fixture.Capture();
+                bitmap.GetPixel(bitmap.Width - 1, bitmap.Height - 10).Should().Be(ToSkColor(edge.Color));
+                bitmap.GetPixel(bitmap.Width - 10, bitmap.Height - 1).Should().Be(ToSkColor(edge.Color));
+                bitmap.GetPixel((int)origin.X + 3, (int)origin.Y + 80).Should().Be(ToSkColor(page.Color));
+            }
+        }
+        finally
+        {
+            ThreadHelper.JoinableTaskContext = previous!;
+        }
+    }
+
     [AvaloniaTest]
     [TestCase("#FFE5E5E5", "#FFF9F9F9")]
     [TestCase("#FF424242", "#FF202020")]

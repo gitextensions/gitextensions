@@ -12,7 +12,9 @@ using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitUI;
 using GitUI.Compat;
+using Microsoft.VisualStudio.Threading;
 using Size = Avalonia.Size;
 
 namespace GitExtensionsTests;
@@ -22,6 +24,80 @@ namespace GitExtensionsTests;
 [Category("P8.6i.126")]
 public sealed class NativeToolStripSplitButtonTests
 {
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FileStatusList_split_buttons_should_frame_both_halves_inside_the_item(bool dark)
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        JoinableTaskContext? previous = ThreadHelper.HasJoinableTaskContext ? ThreadHelper.JoinableTaskContext : null;
+        using JoinableTaskContext context = new(Thread.CurrentThread, SynchronizationContext.Current);
+        ThreadHelper.JoinableTaskContext = context;
+        Window window = new() { Width = 640, Height = 300, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
+        try
+        {
+            FileStatusList list = new() { CanUseFindInCommitFilesGitGrep = true };
+            window.Content = list;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            StackPanel strip = list.FindControl<StackPanel>("Toolbar")!;
+            strip.Background.Should().BeAssignableTo<ILinearGradientBrush>();
+            Color border = Color.Parse(dark ? "#2864B4" : "#0078D7");
+            Color fill = Color.Parse(dark ? "#2F4159" : "#B3D7F3");
+            ToggleButton byPath = list.FindControl<ToggleButton>("btnByPath")!;
+            byPath.IsChecked = true;
+            foreach (Button item in new Button[] { byPath, list.FindControl<IconDropDownButton>("btnSettings")! })
+            {
+                Point itemOrigin = item.TranslatePoint(default, window)!.Value;
+                window.MouseMove(itemOrigin + new Point(3, 3));
+                using WriteableBitmap hovered = Capture(window);
+                int left = (int)itemOrigin.X;
+                int top = (int)itemOrigin.Y;
+                int right = left + (int)item.Bounds.Width - 1;
+                ReadPixel(hovered, new PixelPoint(left, top + 1)).Should().Be(border);
+                ReadPixel(hovered, new PixelPoint(right, top + 1)).Should().Be(border);
+                ReadPixel(hovered, new PixelPoint(left + 2, top + 21)).Should().Be(border);
+                Color checkedFill = Color.Parse(dark ? "#2D4B73" : "#80BCEB");
+                ReadPixel(hovered, new PixelPoint(left + 2, top + 1)).Should().Be(item == byPath ? checkedFill : fill);
+            }
+
+            foreach (string name in new[] { "btnAsTree", "btnFindInFilesGitGrep" })
+            {
+                IconSplitButton button = list.FindControl<IconSplitButton>(name)!;
+                button.IsEffectivelyVisible.Should().BeTrue();
+                button.UseNativeToolStripLayout.Should().BeTrue();
+                button.UseSystemVisualStyle.Should().BeFalse();
+                Point origin = button.TranslatePoint(default, window)!.Value;
+                foreach (Rect half in new[] { button.ButtonBounds, button.DropDownButtonBounds })
+                {
+                    window.MouseMove(origin + Centre(half));
+                    using WriteableBitmap frame = Capture(window);
+                    Part(button, "PART_PrimaryButton").Bounds.Should().Be(new Rect(0, 0, 20, 22));
+                    Part(button, "PART_SecondaryButton").Bounds.Should().Be(new Rect(21, 0, 11, 22));
+                    int left = (int)origin.X;
+                    int top = (int)origin.Y;
+                    for (int row = 0; row < 22; row++)
+                    {
+                        ReadPixel(frame, new PixelPoint(left, top + row)).Should().Be(border);
+                        ReadPixel(frame, new PixelPoint(left + 31, top + row)).Should().Be(border);
+                    }
+
+                    ReadPixel(frame, new PixelPoint(left + 20, top + 2)).Should().Be(dark ? Colors.Silver : border);
+                    ReadPixel(frame, new PixelPoint(left + 1, top + 2)).Should().Be(fill);
+                    ReadPixel(frame, new PixelPoint(left + 30, top + 2)).Should().Be(fill);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            ThreadHelper.JoinableTaskContext = previous!;
+        }
+    }
+
     [AvaloniaTest]
     [TestCase(32, false)]
     [TestCase(32, true)]

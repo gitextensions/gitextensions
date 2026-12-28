@@ -882,6 +882,34 @@ public sealed class FileHistoryTests
     }
 
     [AvaloniaTest]
+    public void FormFileHistory_load_split_should_keep_both_hit_areas_inside_the_toolbar_item()
+    {
+        FormFileHistory form = new() { Width = 1200, Height = 700 };
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            IconSplitButton load = form.FindControl<IconSplitButton>("toolStripSplitLoad")!;
+            load.UseNativeToolStripLayout.Should().BeTrue();
+            load.Bounds.Width.Should().Be(32);
+            Button[] parts = load.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Name is "PART_PrimaryButton" or "PART_SecondaryButton").ToArray();
+            parts.Should().HaveCount(2);
+            foreach (Button part in parts)
+            {
+                Rect bounds = new(part.TranslatePoint(default, load)!.Value, part.Bounds.Size);
+                bounds.Should().Be(part.Name == "PART_PrimaryButton" ? load.ButtonBounds : load.DropDownButtonBounds);
+            }
+        }
+        finally
+        {
+            form.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("ShowFullHistory")]
     [TestCase("toolStripBlameOptions")]
     public void FormFileHistory_icon_dropdowns_should_retain_source_owner_paint_and_image_bounds_with_actual_popup_hover(string fieldName)

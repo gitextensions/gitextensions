@@ -400,6 +400,7 @@ internal static class AvaloniaThemeResources
             ? darkSystemTabs ? nativeTabSelectedBackground : DrawingColor.FromArgb(237, 237, 237)
             : ColorHelper.Lerp(control, ResolveSystemColor(settings, KnownColor.HotTrack), 64f / 255f));
         SetBrush(resources, "GitExtensionsNativeTabPageBackgroundBrush", nativeTabPageBackground);
+        SetBrush(resources, "GitExtensionsNativeTabPageEdgeBrush", settings.UseSystemVisualStyle && !isDark ? nativeTabUnselectedBackground : nativeTabBorder);
         SetBrush(resources, "GitExtensionsCommitMessageBackgroundBrush", commitMessageBackground);
         SetBrush(resources, "GitExtensionsControlBackgroundBrush", control);
         SetBrush(resources, "GitExtensionsControlForegroundBrush", controlText);
@@ -588,6 +589,22 @@ internal static class AvaloniaThemeResources
         DrawingColor menuHighlight = isDark ? nativeHighlight : ResolveNativeSystemColor(false, KnownColor.MenuHighlight);
         SetBrush(resources, "GitExtensionsNativeMenuSelectedBackgroundBrush", BlendNativeColors(nativeWindow, menuHighlight, 30));
         SetBrush(resources, "GitExtensionsNativeMenuSelectedBorderBrush", menuHighlight);
+
+        // Explicit ToolStripRenderMode.Professional uses the menu highlight even in a System toolbar theme.
+        SetBrush(resources, "GitExtensionsProfessionalToolbarSplitterBrush", isDark ? DrawingColor.Silver : menuHighlight);
+        SetBrush(resources, "GitExtensionsProfessionalToolbarPressedBrush", BlendNativeColors(nativeWindow, menuHighlight, 50));
+        resources["GitExtensionsProfessionalToolbarBackgroundBrush"] = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops =
+            [
+                new GradientStop(ToMediaColor(openBegin), 0),
+                new GradientStop(ToMediaColor(openEnd), 0.5),
+                new GradientStop(ToMediaColor(nativeButtonFace), 1),
+            ],
+        };
+
         resources["GitExtensionsNativeMenuOpenBackgroundBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBrush"];
         resources["GitExtensionsNativeMenuOpenBorderBrush"] = resources["GitExtensionsNativeToolStripSplitProfessionalOpenBorderBrush"];
 
