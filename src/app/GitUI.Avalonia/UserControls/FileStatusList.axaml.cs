@@ -211,6 +211,24 @@ public partial class FileStatusList : GitModuleControl
             if (fileStatusListView is TreeView tree)
             {
                 NativeTreeKeyboardAdapter.AttachExpansionKeys(tree);
+
+                // The original PathFormatter draws every label with the owning tree's font.
+                UpdateLabelPadding();
+                tree.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == TreeView.SelectedItemProperty)
+                    {
+                        UpdateTreeCaret(tree, GetFileStatusCaret(e.OldValue), GetFileStatusCaret(e.NewValue));
+                    }
+                    else if (e.Property == TemplatedControl.FontFamilyProperty || e.Property == TemplatedControl.FontSizeProperty
+                        || e.Property == TemplatedControl.FontStyleProperty || e.Property == TemplatedControl.FontWeightProperty)
+                    {
+                        UpdateLabelPadding();
+                    }
+                };
+
+                void UpdateLabelPadding()
+                    => tree.Resources["GitExtensionsFileStatusLabelPadding"] = WinFormsTextMeasurer.GetTextRendererPadding(tree);
             }
 
             FileRangeSelection rangeSelection = new(fileStatusListView);
@@ -904,10 +922,7 @@ public partial class FileStatusList : GitModuleControl
         // Avalonia separates the realized keyboard caret from the selected data row.
         Control? focused = view.IsKeyboardFocusWithin ? TopLevel.GetTopLevel(view)?.FindFocusedControl() : null;
         object? selected = GetSelectedFileStatusRow();
-        object? remembered = _lastFileStatusCaret is { } caret && (selected is null || ReferenceEquals(selected, caret.Selection))
-            ? caret.Row
-            : null;
-        object? currentItem = GetFocusedFileStatusRow(focused) ?? remembered ?? selected;
+        object? currentItem = GetFocusedFileStatusRow(focused) ?? GetFileStatusCaret(selected);
         if (currentItem is null)
         {
             return null;
@@ -951,6 +966,41 @@ public partial class FileStatusList : GitModuleControl
 
     private object? GetSelectedFileStatusRow()
         => _isFileTreeMode ? tvFiles.SelectedItem : ShowDiffTree ? tvDiffFiles.SelectedItem : lstFiles.SelectedItem;
+
+    private object? GetFileStatusCaret(object? selected)
+        => _lastFileStatusCaret is { } caret && (selected is null || ReferenceEquals(selected, caret.Selection))
+            ? caret.Row
+            : selected;
+
+    private void RememberFileStatusCaret(object row)
+    {
+        object? selected = GetSelectedFileStatusRow();
+        object? previous = GetFileStatusCaret(selected);
+        _lastFileStatusCaret = (row, selected);
+        if (row is FileTreeNode or DiffTreeNode)
+        {
+            UpdateTreeCaret(row is FileTreeNode ? tvFiles : tvDiffFiles, previous, row);
+        }
+    }
+
+    // MultiSelectTreeView paints the Explorer icon for base.SelectedNode, even when several labels are selected.
+    private static void UpdateTreeCaret(TreeView tree, object? previous, object? current)
+    {
+        if (ReferenceEquals(previous, current))
+        {
+            return;
+        }
+
+        if (previous is not null)
+        {
+            tree.TreeContainerFromItem(previous)?.Classes.Remove("filestatus-caret");
+        }
+
+        if (current is not null)
+        {
+            tree.TreeContainerFromItem(current)?.Classes.Set("filestatus-caret", true);
+        }
+    }
 
     private static object? GetFocusedFileStatusRow(Control? focused)
         => focused?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.DataContext
@@ -1275,7 +1325,7 @@ public partial class FileStatusList : GitModuleControl
 
             if (_lastFileStatusCaret is not null)
             {
-                _lastFileStatusCaret = (node, GetSelectedFileStatusRow());
+                RememberFileStatusCaret(node);
             }
         }
         finally
@@ -1426,6 +1476,13 @@ public partial class FileStatusList : GitModuleControl
             {
                 lstFiles.SelectedItems?.Add(item);
             }
+        }
+
+        // SetSelectedNodes explicitly resets the caret to the first match even if the selection is unchanged.
+        object? firstSelectedItem = GetSelectedFileStatusRow();
+        if (firstSelectedItem is FileTreeNode or DiffTreeNode)
+        {
+            RememberFileStatusCaret(firstSelectedItem);
         }
     }
 
@@ -2293,7 +2350,7 @@ public partial class FileStatusList : GitModuleControl
         object? row = GetFocusedFileStatusRow(e.Source as Control);
         if (row is FileTreeNode or DiffTreeNode or FileStatusItem)
         {
-            _lastFileStatusCaret = (row, GetSelectedFileStatusRow());
+            RememberFileStatusCaret(row);
         }
 
         if (_hasKeyboardFocus)
@@ -2866,7 +2923,7 @@ public partial class FileStatusList : GitModuleControl
             _hasKeyboardFocus = false;
             if (_lastFileStatusCaret is { } caret)
             {
-                _lastFileStatusCaret = (caret.Row, GetSelectedFileStatusRow());
+                RememberFileStatusCaret(caret.Row);
             }
         }
     }
@@ -3099,7 +3156,7 @@ public partial class FileStatusList : GitModuleControl
             Height = 16,
             Stretch = Stretch.Uniform,
             Source = node.Image,
-            Margin = new Avalonia.Thickness(1, 0, 3, 0),
+            Margin = new Avalonia.Thickness(0, 0, 3, 0),
         };
         if (node.Item is not null)
         {
@@ -3117,15 +3174,7 @@ public partial class FileStatusList : GitModuleControl
             }
         }
 
-        return new StackPanel
-        {
-            Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Children =
-            {
-                image,
-                text,
-            },
-        };
+        return CreateTreeHeader(image, text);
     }
 
     private Control CreateTreeRow(FileTreeNode node)
@@ -3146,7 +3195,7 @@ public partial class FileStatusList : GitModuleControl
                 : _isFileTreeMode && !node.Item.Item.IsSubmodule
                     ? Images.File
                     : GetItemImage(node.Item.Item),
-            Margin = new Avalonia.Thickness(1, 0, 3, 0),
+            Margin = new Avalonia.Thickness(0, 0, 3, 0),
         };
         if (node.Item is not null)
         {
@@ -3165,15 +3214,31 @@ public partial class FileStatusList : GitModuleControl
             }
         }
 
-        return new StackPanel
+        return CreateTreeHeader(image, text);
+    }
+
+    private StackPanel CreateTreeHeader(Image image, TextBlock text)
+    {
+        StackPanel row = new()
         {
             Orientation = Avalonia.Layout.Orientation.Horizontal,
             Children =
             {
-                image,
+                new Border { Classes = { "filestatus-icon" }, Child = image },
                 text,
             },
         };
+        row.AttachedToVisualTree += TreeHeaderAttached;
+        return row;
+    }
+
+    // A programmatic selection can precede realization of a nested native row.
+    private void TreeHeaderAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is StackPanel header && header.FindAncestorOfType<TreeViewItem>() is { } item)
+        {
+            item.Classes.Set("filestatus-caret", item.DataContext is { } node && ReferenceEquals(node, GetFileStatusCaret(GetSelectedFileStatusRow())));
+        }
     }
 
     private void BindCommands(IGitUICommands commands)
@@ -3315,7 +3380,8 @@ public partial class FileStatusList : GitModuleControl
             && text.FindAncestorOfType<ScrollContentPresenter>() is { Bounds.Width: > 0 } viewport
             && text.TranslatePoint(default, viewport) is Avalonia.Point origin)
         {
-            int width = (int)Math.Max(0, Math.Floor(viewport.Bounds.Width - origin.X));
+            // Avalonia's formatted width excludes the glyph margins included in TextRenderer.MeasureText.
+            int width = (int)Math.Max(0, Math.Floor(viewport.Bounds.Width - origin.X - text.Padding.Left - text.Padding.Right));
             Typeface typeface = new(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
             var format = (mode, width, typeface, text.FontSize);
             if (!layoutChanged || label.LastFormat != format)

@@ -307,6 +307,8 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         // Avalonia's previewer constructs the parameterless form without runtime services.
         if (_checkSettingsLogic is not null)
         {
+            // Application.DoEvents realizes the new page before OnPageShown sizes columns and selects a control.
+            panelCurrentSettingsPage.UpdateLayout();
             using (WaitCursorScope.Enter())
             {
                 settingsPage.OnPageShown();

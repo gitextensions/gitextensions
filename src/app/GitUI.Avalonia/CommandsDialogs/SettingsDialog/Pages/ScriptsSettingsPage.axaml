@@ -2,6 +2,7 @@
                                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                                  xmlns:compat="using:GitUI.Compat"
                                  xmlns:properties="using:GitUI.Properties"
+                                 xmlns:usercontrols="using:GitUI.UserControls"
                                  xmlns:settings="using:GitUI.CommandsDialogs.SettingsDialog"
                                  x:Class="GitUI.CommandsDialogs.SettingsDialog.Pages.ScriptsSettingsPage"
                                  Text="Scripts">
@@ -10,18 +11,19 @@
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorGrayTextBrush}" />
     </Style>
   </settings:SettingsPageWithHeader.Styles>
+  <!-- The two designer panels each have a three-DIP margin on either side of the eight-DIP spacer. -->
   <Grid x:Name="tableLayoutPanel1"
-        Margin="8"
-        RowDefinitions="260,8,*">
+        Margin="3"
+        RowDefinitions="259,14,*">
     <Grid x:Name="panel2"
           ColumnDefinitions="*,36">
       <Border BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
               BorderThickness="1">
         <Grid RowDefinitions="24,*" ClipToBounds="True">
           <Grid Background="{DynamicResource GitExtensionsNativeListHeaderBackgroundBrush}"
-                ColumnDefinitions="28,24,200,130,*">
+                ColumnDefinitions="20,16,164,130,*">
             <TextBlock x:Name="chdrNames"
-                       Grid.Column="2"
+                       Grid.ColumnSpan="3"
                        Margin="5,0"
                        VerticalAlignment="Center"
                        Text="Name" />
@@ -36,40 +38,42 @@
                        VerticalAlignment="Center"
                        Text="Command" />
           </Grid>
-          <ListBox x:Name="lvScripts"
-                   Grid.Row="1"
-                   Classes="gitextensions-native-list-items"
-                   ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                   SelectionMode="Single" />
+          <usercontrols:NativeListView x:Name="lvScripts"
+                                       Grid.Row="1"
+                                       Classes="gitextensions-native-list-items gitextensions-one-click"
+                                       BorderThickness="0"
+                                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                       SelectionMode="Single" />
         </Grid>
       </Border>
       <StackPanel x:Name="panelButtons"
                   Grid.Column="1"
-                  Margin="6,0,0,0"
+                  Margin="7,3,3,3"
                   Spacing="6">
         <compat:IconButton x:Name="btnAdd"
-                           Classes="gitextensions-icon-only"
+                           Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                            Width="26"
                            Height="26"
                            Icon="{x:Static properties:Images.RemoteAdd}" />
         <compat:IconButton x:Name="btnDelete"
-                           Classes="gitextensions-icon-only"
+                           Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                            Width="26"
                            Height="26"
                            Icon="{x:Static properties:Images.RemoteDelete}" />
         <compat:IconButton x:Name="btnMoveUp"
-                           Classes="gitextensions-icon-only"
+                           Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                            Width="26"
                            Height="26"
                            IsEnabled="False"
                            Icon="{x:Static properties:Images.ArrowUp}" />
         <compat:IconButton x:Name="btnMoveDown"
-                           Classes="gitextensions-icon-only"
+                           Classes="gitextensions-icon-only gitextensions-native-dialog-action"
                            Width="26"
                            Height="26"
                            IsEnabled="False"
                            Icon="{x:Static properties:Images.ArrowDown}" />
         <Button x:Name="btnArgumentsHelp"
+                Classes="gitextensions-native-dialog-action"
                 Width="26"
                 Height="26"
                 Padding="0"
@@ -79,6 +83,7 @@
 
     <ScrollViewer x:Name="propertyGrid1"
                   Grid.Row="2"
+                  Margin="0,0,33,0"
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
       <StackPanel>

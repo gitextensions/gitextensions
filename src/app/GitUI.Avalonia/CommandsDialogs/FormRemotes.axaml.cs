@@ -170,19 +170,15 @@ Inactive remote is completely invisible to git.");
             {
                 if (entry?.Remote is null)
                 {
-                    return new TextBlock
-                    {
-                        Text = entry?.Header ?? string.Empty,
-                        [!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupHeadingBrush"),
-                        FontWeight = FontWeight.SemiBold,
-                        Margin = new Avalonia.Thickness(4, 4, 4, 2),
-                    };
+                    // Avalonia supplies native ListView groups as non-selectable header rows.
+                    return Remotes.CreateGroupHeader(entry, entry?.Header ?? string.Empty);
                 }
 
                 TextBlock item = new()
                 {
                     Text = entry.Remote.Name ?? string.Empty,
-                    Margin = new Avalonia.Thickness(12, 1, 4, 1),
+                    Margin = new Avalonia.Thickness(4, 0),
+                    VerticalAlignment = VerticalAlignment.Center,
                 };
                 item[!TextBlock.ForegroundProperty] = new DynamicResourceExtension(entry.Remote.Disabled
                     ? "GitExtensionsKnownColorGrayTextBrush"

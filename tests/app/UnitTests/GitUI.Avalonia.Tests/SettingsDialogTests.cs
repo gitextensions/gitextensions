@@ -3402,6 +3402,69 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Scripts_settings_should_focus_the_list_or_add_button_and_keep_details_columns_aligned([Values] bool empty)
+    {
+        System.ComponentModel.BindingList<ScriptInfo> scripts = [];
+        if (!empty)
+        {
+            scripts.Add(new ScriptInfo { Name = "Commit check", Command = "git", Arguments = "status" });
+        }
+
+        IScriptsManager manager = Substitute.For<IScriptsManager>();
+        manager.GetScripts().Returns(scripts);
+        IServiceProvider services = Substitute.For<IServiceProvider>();
+        services.GetService(typeof(IScriptsManager)).Returns(manager);
+        ScriptsSettingsPage page = new(services);
+        Window window = new() { Content = page, Width = 820, Height = 550 };
+        try
+        {
+            window.Show();
+            page.LoadSettings();
+            page.OnPageShown();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            StackPanel actions = page.FindControl<StackPanel>("panelButtons")!;
+            foreach ((int index, Button action) in actions.Children.OfType<Button>().Index())
+            {
+                action.Bounds.Size.Should().Be(new Size(26, 26));
+                action.TranslatePoint(default, (Grid)actions.Parent!)!.Value.Should().Be(new Point(actions.Bounds.X, 3 + (index * 32)));
+                action.GetVisualDescendants().OfType<Border>().Should().ContainSingle(border => border.Name == "PART_NativeButtonChrome");
+            }
+
+            if (empty)
+            {
+                page.FindControl<Button>("btnAdd")!.IsFocused.Should().BeTrue();
+                return;
+            }
+
+            ListBox list = page.FindControl<ListBox>("lvScripts")!;
+            list.IsKeyboardFocusWithin.Should().BeTrue();
+            list.SelectedIndex.Should().Be(0);
+            ListBoxItem first = (ListBoxItem)list.SelectedItem!;
+            Grid row = (Grid)first.Content!;
+            Grid header = (Grid)page.FindControl<TextBlock>("chdrNames")!.Parent!;
+            foreach (Grid columns in new[] { header, row })
+            {
+                columns.ColumnDefinitions.Take(3).Sum(column => column.ActualWidth).Should().Be(200,
+                    $"the {(columns == header ? "header" : "row")} has columns {string.Join(", ", columns.ColumnDefinitions.Select(column => column.ActualWidth))}");
+                columns.ColumnDefinitions[3].ActualWidth.Should().Be(130);
+            }
+
+            Grid.GetColumnSpan(page.FindControl<TextBlock>("chdrNames")!).Should().Be(3);
+            first.Bounds.Height.Should().Be(19);
+            TextBox name = page.FindControl<TextBox>("txtName")!;
+            name.Focus().Should().BeTrue();
+            name.Text = "New check";
+            Dispatcher.UIThread.RunJobs();
+            name.IsFocused.Should().BeTrue("editing a displayed property must not send the next keystroke to the list");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Scripts_settings_should_keep_rows_when_only_execution_behavior_changes()
     {
         System.ComponentModel.BindingList<ScriptInfo> scripts =

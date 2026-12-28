@@ -27,6 +27,29 @@
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     </Style>
+    <!-- OwnerDrawText fills the row height and uses TextRenderer's glyph margins for the label. -->
+    <Style Selector="TreeView.gitextensions-native-tree TreeViewItem /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TreeView.gitextensions-native-tree TreeViewItem > StackPanel > TextBlock">
+      <Setter Property="Padding" Value="{DynamicResource GitExtensionsFileStatusLabelPadding}" />
+    </Style>
+    <!-- The native tree paints the caret icon independently of the owner-drawn text selection. -->
+    <Style Selector="TreeView.gitextensions-native-tree TreeViewItem > StackPanel > Border.filestatus-icon">
+      <Setter Property="BorderThickness" Value="1,1,0,1" />
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsPanelBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsPanelBackgroundBrush}" />
+    </Style>
+    <Style Selector="TreeView:focus-within TreeViewItem.filestatus-caret > StackPanel > Border.filestatus-icon">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeSelectionBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTreeSelectionBorderBrush}" />
+    </Style>
+    <Style Selector="TreeView:not(:focus-within) TreeViewItem.filestatus-caret > StackPanel > Border.filestatus-icon">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeInactiveSelectionBackgroundBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTreeInactiveSelectionBorderBrush}" />
+    </Style>
     <Style Selector="TextBlock.filestatus-item-label">
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWindowTextBrush}" />
     </Style>

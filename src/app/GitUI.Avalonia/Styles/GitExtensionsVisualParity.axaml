@@ -17,6 +17,7 @@
       <!-- Raw ToolStripRenderer system text colors do not consume custom CSS's
            configurable HighlightText/GrayText/ControlDark resources. -->
       <SolidColorBrush x:Key="GitExtensionsWorkingDirectorySelectedForegroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GitExtensionsNativeListHotSelectionBorderBrush" Color="#000000" />
       <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionBackgroundBrush" Color="#0078D7" />
       <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionForegroundBrush" Color="#FFFFFF" />
       <FontStyle x:Key="GitExtensionsUiFontStyle">Normal</FontStyle>
@@ -459,6 +460,9 @@
                            Color="#CCE8FF" />
           <SolidColorBrush x:Key="GitExtensionsNativeListInactiveSelectionBackgroundBrush"
                            Color="#D9D9D9" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListSelectionBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListInactiveSelectionBorderBrush" Color="#949494" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListHotBackgroundBrush" Color="#E5F3FF" />
           <SolidColorBrush x:Key="GitExtensionsNativeListHotTrackBrush"
                            Color="#0066CC" />
           <SolidColorBrush x:Key="GitExtensionsSelectionBackgroundBrush"
@@ -748,6 +752,9 @@
                            Color="#28445B" />
           <SolidColorBrush x:Key="GitExtensionsNativeListInactiveSelectionBackgroundBrush"
                            Color="#2B2B2B" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListSelectionBorderBrush" Color="#0078D4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListInactiveSelectionBorderBrush" Color="#1D1D1D" />
+          <SolidColorBrush x:Key="GitExtensionsNativeListHotBackgroundBrush" Color="#2D3B47" />
           <SolidColorBrush x:Key="GitExtensionsNativeListHotTrackBrush"
                            Color="#2D5FAF" />
           <SolidColorBrush x:Key="GitExtensionsSelectionBackgroundBrush"
@@ -2813,7 +2820,7 @@
     <!-- Native ListView does not paint Fluent's full-row hover fill unless hot tracking is enabled. -->
     <Setter Property="Background" Value="Transparent" />
   </Style>
-  <Style Selector="ListBox.gitextensions-native-list-items:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+  <Style Selector="ListBox.gitextensions-native-list-items:not(.gitextensions-explorer-list):focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
@@ -2822,6 +2829,38 @@
             Value="{DynamicResource GitExtensionsNativeListInactiveSelectionBackgroundBrush}" />
     <Setter Property="Foreground"
             Value="{DynamicResource GitExtensionsWindowTextBrush}" />
+  </Style>
+
+  <Style Selector="ListBox.gitextensions-native-list-items.gitextensions-explorer-list">
+    <Setter Property="UseLayoutRounding" Value="True" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-one-click ListBoxItem">
+    <!-- A native details row reserves three pixels around the small image list at 96 DPI. -->
+    <Setter Property="MinHeight" Value="19" />
+  </Style>
+  <!-- Native list views reserve the same outline space for idle, focused and inactive rows. -->
+  <Style Selector="ListBox.gitextensions-native-list-items.gitextensions-explorer-list ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+    <!-- Round the list and item slots only. A rounded details Grid distributes spare pixels
+         across every fixed column and moves the cells away from their header boundaries. -->
+    <Setter Property="UseLayoutRounding" Value="False" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsNativeListOutlineThickness}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsTransparentBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-list-items.gitextensions-explorer-list:focus-within ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeListSelectionBorderBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-list-items.gitextensions-explorer-list:not(:focus-within) ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeListInactiveSelectionBorderBrush}" />
+  </Style>
+
+  <!-- ItemActivation.OneClick tracks the full hot row even while another control has focus. -->
+  <Style Selector="ListBox.gitextensions-one-click ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeListHotBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeListHotBackgroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-one-click ListBoxItem:pointerover:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeListSelectionBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeListHotSelectionBorderBrush}" />
   </Style>
 
   <Style Selector="TreeViewItem">

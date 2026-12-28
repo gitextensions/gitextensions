@@ -2572,6 +2572,36 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task Scripts_settings_tree_navigation_should_focus_the_selected_script_after_sizing_the_command_column()
+    {
+        GitModule module = CreateRepositoryWithInitialCommit();
+        GitUICommands commands = new(_serviceContainer, module);
+        IScriptsManager scripts = _serviceContainer.GetRequiredService<IScriptsManager>();
+        scripts.GetScripts().Clear();
+        scripts.GetScripts().Add(new ScriptInfo { Name = "Example", Command = "git", Arguments = new string('W', 120) });
+        using FormSettings form = new(commands, HotkeysSettingsPage.GetPageReference()) { Width = 1000, Height = 790 };
+        form.Show();
+        try
+        {
+            TreeView tree = form.GetTestAccessor().SettingsTreeView.FindControl<TreeView>("treeView1")!;
+            await WaitUntilAsync(() => tree.SelectedItem is TreeViewItem { Tag: HotkeysSettingsPage });
+            TreeViewItem node = tree.GetVisualDescendants().OfType<TreeViewItem>().Single(item => item.Tag is ScriptsSettingsPage);
+            await ClickSettingsTreeItemAsync(form, node);
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            ListBox list = ((ScriptsSettingsPage)node.Tag!).FindControl<ListBox>("lvScripts")!;
+            list.SelectedIndex.Should().Be(0);
+            list.IsKeyboardFocusWithin.Should().BeTrue();
+            list.Scroll!.Extent.Width.Should().BeGreaterThan(list.Scroll.Viewport.Width + 100);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Scripts_settings_input_should_restore_the_command_arguments_and_execution_options()
     {
         GitModule module = CreateRepositoryWithInitialCommit();

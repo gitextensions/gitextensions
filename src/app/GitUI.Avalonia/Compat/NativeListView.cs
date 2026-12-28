@@ -2,8 +2,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using GitUI.Compat;
 using GitUI.Compat.WinFormsControls;
 
 namespace GitUI.UserControls;
@@ -19,6 +22,23 @@ public class NativeListView : ListBox
 {
     private Grid? _header;
     private ScrollViewer? _viewer;
+
+    /// <summary>Initializes the native details selection outline.</summary>
+    public NativeListView()
+    {
+        // Explorer paints a one-device-pixel outline without changing the row when focus moves.
+        Classes.Add("gitextensions-explorer-list");
+        Initialized += (_, _) =>
+        {
+            if (Classes.Contains("gitextensions-native-list-items"))
+            {
+                PixelStrokeAlignment.AlignFrame(this);
+            }
+        };
+
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+            Resources["GitExtensionsNativeListOutlineThickness"] = new Thickness(1 / WinFormsTextMeasurer.GetRenderScaling(this)));
+    }
 
     public IList<ColumnHeader> Columns { get; } = [];
 
@@ -87,6 +107,38 @@ public class NativeListView : ListBox
             translation.X = -offset;
             clip.Rect = new Rect(offset, 0, _viewer.Viewport.Width, _header.Bounds.Height);
         }
+    }
+
+    internal Grid CreateGroupHeader(object? group, string title)
+    {
+        // The native grouped ListView reserves a 21px header at 96 DPI,
+        // with a 3px gap between groups (LVM_GETGROUPRECT, not bitmap offsets).
+        Grid header = new()
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+            [!Grid.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsTransparentBrush"),
+            Height = 21,
+            Margin = new Thickness(0, Items.IndexOf(group) == 0 ? 0 : 3, 0, 0),
+        };
+        TextBlock caption = new()
+        {
+            Text = title,
+            Margin = new Thickness(10, 2, 0, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+            IsHitTestVisible = false,
+        };
+        caption[!TextBlock.ForegroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupHeadingBrush");
+        header.Children.Add(caption);
+        Border rule = new()
+        {
+            Height = 1,
+            Margin = new Thickness(4, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        rule[!Border.BackgroundProperty] = new DynamicResourceExtension("GitExtensionsNativeListGroupDividerBrush");
+        Grid.SetColumn(rule, 1);
+        header.Children.Add(rule);
+        return header;
     }
 
     public void AddColumns(params ColumnHeader[] columns)

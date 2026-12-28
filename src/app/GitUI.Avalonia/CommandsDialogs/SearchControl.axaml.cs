@@ -70,7 +70,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         _getCandidates = getCandidates;
         _onSizeChanged = onSizeChanged;
         WireEvents();
-        PixelStrokeAlignment.AlignEditFrame(SearchTextBoxBorder);
+        PixelStrokeAlignment.AlignFrame(SearchTextBoxBorder);
         WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
         {
             if (SearchBoxBorderStyle == WinFormsBorderStyle.FixedSingle)

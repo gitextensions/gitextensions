@@ -129,10 +129,21 @@ Diff selection:
     protected void OnParentChanged(EventArgs e)
         => _argumentsCheatSheet?.Close();
 
+    // The original returns focus to its property grid after an edit. The Avalonia editor rebinds
+    // on each keystroke, so take list focus only on page entry.
     public override void OnPageShown()
     {
         base.OnPageShown();
         BindScripts(_scripts, selectedScript: null);
+
+        if (lvScripts.ItemCount == 0)
+        {
+            btnAdd.Focus();
+        }
+        else
+        {
+            lvScripts.Focus();
+        }
     }
 
     protected override void SettingsToPage()
@@ -267,14 +278,17 @@ Diff selection:
 
     private Grid CreateScriptRow(ScriptInfoProxy script)
     {
+        // Native details rows include the state image and the small icon inside the 200-DIP Name column.
         Grid row = new()
         {
-            Height = 24,
-            ColumnDefinitions = new ColumnDefinitions("28,24,200,130,*"),
+            ColumnDefinitions = new ColumnDefinitions("20,16,164,130,*"),
         };
         CheckBox enabled = new()
         {
             IsChecked = script.Enabled,
+            Width = 13,
+            MinWidth = 0,
+            MinHeight = 0,
             IsHitTestVisible = false,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,

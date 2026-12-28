@@ -223,8 +223,10 @@
 
         <wf:Panel x:Name="panel1" Padding="8">
           <Grid ColumnDefinitions="*,36">
+            <!-- HeaderStyle.None leaves all four edges of the list frame visible. -->
             <usercontrols:NativeListView x:Name="Remotes"
-                                         Classes="gitextensions-native-list-items" />
+                                         Classes="gitextensions-native-list-items gitextensions-one-click"
+                                         BorderThickness="1" />
             <wf:ColumnHeader x:Name="columnHeader1"
                              Text=""
                              IsVisible="False" />

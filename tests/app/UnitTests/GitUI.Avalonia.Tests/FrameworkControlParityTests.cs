@@ -701,6 +701,82 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    public void Native_list_selection_should_keep_the_outline_and_label_bounds_when_focus_changes(
+        [Values] bool dark, [Values(1, 1.25, 1.5)] double scale, [Values] bool oneClick)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBlock label = new() { Text = "origin" };
+        NativeListView list = new() { Classes = { "gitextensions-native-list-items" }, Items = { label, "local" } };
+        list.Classes.Set("gitextensions-one-click", oneClick);
+        Button outside = new() { Content = "Outside" };
+        Window host = Show(theme, new StackPanel { Children = { list, outside } });
+        try
+        {
+            host.SetRenderScaling(scale);
+            outside.Focus().Should().BeTrue();
+            host.UpdateLayout();
+            ListBoxItem item = (ListBoxItem)list.ContainerFromIndex(0)!;
+            ContentPresenter surface = Find<ContentPresenter>(item, "PART_ContentPresenter");
+            Rect bounds = label.Bounds;
+            Point point = item.TranslatePoint(new Point(10, 5), host)!.Value;
+            host.MouseMove(point);
+            Dispatcher.UIThread.RunJobs();
+            item.IsPointerOver.Should().BeTrue();
+            item.IsSelected.Should().BeFalse();
+            if (oneClick)
+            {
+                GetColor(surface.Background).Should().Be(Color.Parse(dark ? "#2D3B47" : "#E5F3FF"));
+                GetColor(surface.BorderBrush).Should().Be(GetColor(surface.Background));
+            }
+            else
+            {
+                GetColor(surface.BorderBrush).A.Should().Be(0);
+            }
+
+            host.MouseDown(point, Avalonia.Input.MouseButton.Left);
+            try
+            {
+                CheckSelection(active: true);
+            }
+            finally
+            {
+                host.MouseUp(point, Avalonia.Input.MouseButton.Left);
+            }
+
+            CheckSelection(active: true);
+            host.MouseMove(outside.TranslatePoint(new Point(8, 5), host)!.Value);
+            CheckSelection(active: true);
+            outside.Focus().Should().BeTrue();
+            host.MouseMove(point);
+            CheckSelection(active: false);
+            host.MouseMove(outside.TranslatePoint(new Point(8, 5), host)!.Value);
+            CheckSelection(active: false);
+            list.SelectedIndex = -1;
+            host.UpdateLayout();
+            GetColor(surface.BorderBrush).A.Should().Be(0);
+            label.Bounds.Should().Be(bounds);
+
+            void CheckSelection(bool active)
+            {
+                Dispatcher.UIThread.RunJobs();
+                host.UpdateLayout();
+                list.IsKeyboardFocusWithin.Should().Be(active);
+                item.IsSelected.Should().BeTrue();
+                bool hot = oneClick && item.IsPointerOver;
+                GetColor(surface.Background).Should().Be(GetResourceColor(
+                    active || hot ? "GitExtensionsNativeListSelectionBackgroundBrush" : "GitExtensionsNativeListInactiveSelectionBackgroundBrush", theme));
+                GetColor(surface.BorderBrush).Should().Be(Color.Parse(hot ? "#000000" : active ? "#0078D4" : dark ? "#1D1D1D" : "#949494"));
+                surface.BorderThickness.Should().Be(new Thickness(1 / scale));
+                label.Bounds.Should().Be(bounds);
+            }
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Grid_hover_should_preserve_the_row_background_behind_cells([Values] bool dark, [Values] bool revisions)
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;

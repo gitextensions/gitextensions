@@ -20,11 +20,11 @@ internal static class PixelStrokeAlignment
             : default;
 
     /// <summary>
-    ///  Keeps a one-pixel edit frame on device edges without rounding the containing layout.
+    ///  Keeps a one-pixel frame on device edges without rounding the containing layout.
     /// </summary>
-    internal static void AlignEditFrame(Control frame)
+    internal static void AlignFrame(Control frame)
     {
-        // A centered edit can start on a half pixel. Aliasing alone can then discard one side of the border.
+        // A centered control can start on a half pixel. Aliasing alone can then discard one side of the border.
         TranslateTransform offset = new();
         frame.RenderTransform = offset;
         frame.EffectiveViewportChanged += (_, _) => UpdateOffset();

@@ -312,6 +312,10 @@ public sealed class RemotesTests
             ListBox remotes = form.FindControl<ListBox>("Remotes")!;
             palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "Active").Foreground,
                 "GitExtensionsNativeListGroupHeadingBrush");
+            remotes.BorderThickness.Should().Be(new Thickness(1));
+            Grid header = (Grid)remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "Active").Parent!;
+            header.Height.Should().Be(21);
+            palette.Check(() => header.Children.OfType<Border>().Single().Background, "GitExtensionsNativeListGroupDividerBrush");
             palette.Check(() => remotes.GetVisualDescendants().OfType<TextBlock>().Single(label => label.Text == "origin").Foreground,
                 "GitExtensionsKnownColorWindowTextBrush");
 
