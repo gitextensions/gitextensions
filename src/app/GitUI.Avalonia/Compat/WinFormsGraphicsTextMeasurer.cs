@@ -22,7 +22,17 @@ internal static class WinFormsGraphicsTextMeasurer
     private static readonly Dictionary<MeasurementKey, Size> Measurements = [];
 
     public static Size MeasureSize(TemplatedControl owner, string value)
-        => MeasureSize(value, owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize);
+    {
+        // GDI+ cannot measure the embedded family. The split presenter draws inside
+        // TextRenderer's insets even after squeezing the image to zero width.
+        if (owner is NativeToolStripSplitButton { UseNativeToolStripLayout: true }
+            && AvaloniaFontSettings.IsBundled(owner.FontFamily.Name))
+        {
+            return WinFormsTextMeasurer.MeasureDisplayText(owner, value);
+        }
+
+        return MeasureSize(value, owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize);
+    }
 
     public static Size MeasureSize(
         string value,

@@ -18,6 +18,7 @@ using GitUI.CommandsDialogs.Menus;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using Size = Avalonia.Size;
+using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
 
@@ -497,6 +498,86 @@ public sealed class NativeToolStripSplitContentTests
         {
             AppSettings.RecentReposComboMinWidth.Value = previousMinimum;
             AppSettings.ShorteningRecentRepoPathStrategy.Value = previousShortening;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(1d, 200, ShorteningRecentRepoPathStrategy.MiddleDots)]
+    [TestCase(1.25d, 200, ShorteningRecentRepoPathStrategy.MiddleDots)]
+    [TestCase(1.5d, 200, ShorteningRecentRepoPathStrategy.MiddleDots)]
+    [TestCase(1d, 260, ShorteningRecentRepoPathStrategy.MiddleDots)]
+    [TestCase(1.5d, 260, ShorteningRecentRepoPathStrategy.MiddleDots)]
+    [TestCase(1.5d, 200, ShorteningRecentRepoPathStrategy.None)]
+    [TestCase(1.5d, 260, ShorteningRecentRepoPathStrategy.MostSignDir)]
+    [TestCase(1.5d, 0, ShorteningRecentRepoPathStrategy.MiddleDots)]
+    [TestCase(1d, 0, ShorteningRecentRepoPathStrategy.MostSignDir)]
+    public void Working_directory_should_fit_the_path_inside_the_split_caption(double scale, int minimum, ShorteningRecentRepoPathStrategy strategy)
+    {
+        const string RepositoryName = "repository";
+        GitUI.ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using AppSettingsTestScope settings = new();
+        if (minimum > 0 || strategy != ShorteningRecentRepoPathStrategy.MostSignDir)
+        {
+            AppSettings.RecentReposComboMinWidth.Value = minimum;
+            AppSettings.ShorteningRecentRepoPathStrategy.Value = strategy;
+        }
+
+        string path = Path.Join(Path.GetPathRoot(Path.GetTempPath()), "projects", "an-organization", "sites", "x", "integration-service", RepositoryName)
+            + Path.DirectorySeparatorChar;
+        using NativeToolStrip strip = new();
+        WorkingDirectoryToolStripSplitButton button = new() { UseNativeToolStripLayout = true, Classes = { "gitextensions-toolbar-button" } };
+        NativeToolStrip.SetItemAutoSize(button, minimum == 0);
+        strip.Items.Add(button);
+        Window window = new() { Width = 800, Height = 100, Content = strip };
+        WinFormsShims.ITextMeasurer original = WinFormsShims.ShimHost.TextMeasurer;
+        try
+        {
+            WinFormsShims.ShimHost.TextMeasurer = new AvaloniaTextMeasurer();
+            window.Show();
+            window.SetRenderScaling(scale);
+            button.GetTestAccessor().RefreshContent(path, []);
+            window.UpdateLayout();
+
+            TextBlock caption = Caption(button);
+            caption.FontFamily.Should().Be(AvaloniaFontSettings.UiFamily);
+            string text = button.Content.Should().BeOfType<string>().Which;
+            caption.Text.Should().Be(text);
+            double line = caption.TextLayout.WidthIncludingTrailingWhitespace;
+            caption.Bounds.Width.Should().BeGreaterThanOrEqualTo(caption.Padding.Left + line);
+            if (strategy == ShorteningRecentRepoPathStrategy.MostSignDir)
+            {
+                text.Should().Be(RepositoryName);
+            }
+            else if (strategy == ShorteningRecentRepoPathStrategy.None)
+            {
+                text.Should().Be(path);
+            }
+            else if (minimum != 0)
+            {
+                text.Should().Contain("..").And.EndWith(RepositoryName + Path.DirectorySeparatorChar);
+                using WinFormsShims.Font font = new(button.FontFamily.Name, AvaloniaFontSettings.ToPoints(button.FontSize * scale));
+                int measured = WinFormsShims.TextRenderer.MeasureText(text, font).Width;
+                Thickness insets = WinFormsTextMeasurer.GetTextRendererPadding(button, scale);
+                (measured + insets.Left + insets.Right).Should().BeLessThanOrEqualTo(minimum - 10);
+            }
+
+            if (minimum == 0)
+            {
+                double.IsNaN(button.Width).Should().BeTrue();
+                text.Should().EndWith(RepositoryName);
+            }
+            else
+            {
+                double padded = line + caption.Padding.Left + caption.Padding.Right;
+                int pixels = (int)((float)(padded * scale) + Math.Round(11 * scale) + 5);
+                (button.Width * scale).Should().BeApproximately(Math.Max(minimum, pixels), 0.001);
+                AppSettings.RecentReposComboMinWidth.Value.Should().Be(minimum);
+            }
+        }
+        finally
+        {
+            WinFormsShims.ShimHost.TextMeasurer = original;
+            window.Close();
         }
     }
 

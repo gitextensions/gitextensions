@@ -25,8 +25,8 @@ internal static class WinFormsTextMeasurer
     public static Avalonia.Thickness GetTextRendererPadding(TextBlock owner)
         => GetTextRendererPadding(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize);
 
-    internal static Avalonia.Thickness GetTextRendererPadding(TemplatedControl owner)
-        => GetTextRendererPadding(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize);
+    internal static Avalonia.Thickness GetTextRendererPadding(TemplatedControl owner, double renderScaling = 1)
+        => GetTextRendererPadding(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize * renderScaling);
 
     private static Avalonia.Thickness GetTextRendererPadding(FontFamily fontFamily, FontStyle fontStyle, FontWeight fontWeight, double fontSize)
     {

@@ -271,13 +271,23 @@ internal sealed class WorkingDirectoryToolStripSplitButton : IconSplitButton, IT
                 () => LocalRepositoryHistory.Manager.AddAsMostRecentAsync(path));
 
             List<RecentRepoInfo> pinnedRepos = [];
-            using GitExtensions.Shims.WinForms.Font measurementFont = new(button.FontFamily.Name, (float)(button.FontSize * 72 / 96),
+
+            // The stored minimum and the source splitter threshold are device pixels.
+            double scale = graphicsForm.RenderScaling;
+            using GitExtensions.Shims.WinForms.Font measurementFont = new(button.FontFamily.Name, AvaloniaFontSettings.ToPoints(button.FontSize * scale),
                 (button.FontWeight >= Avalonia.Media.FontWeight.Bold ? GitExtensions.Shims.WinForms.FontStyle.Bold : GitExtensions.Shims.WinForms.FontStyle.Regular)
                 | (button.FontStyle == Avalonia.Media.FontStyle.Italic ? GitExtensions.Shims.WinForms.FontStyle.Italic : GitExtensions.Shims.WinForms.FontStyle.Regular));
             RecentRepoSplitter splitter = new()
             {
                 MeasureFont = measurementFont,
             };
+
+            // The shim measures just the shaped text. Reserve the native overhang before shortening.
+            if (splitter.RecentReposComboMinWidth > 0)
+            {
+                Thickness padding = WinFormsTextMeasurer.GetTextRendererPadding(button, scale);
+                splitter.RecentReposComboMinWidth = Math.Max(1, splitter.RecentReposComboMinWidth - (int)(padding.Left + padding.Right));
+            }
 
             splitter.SplitRecentRepos(recentRepositoryHistory, pinnedRepos, pinnedRepos);
 
@@ -289,9 +299,9 @@ internal sealed class WorkingDirectoryToolStripSplitButton : IconSplitButton, IT
             if (AppSettings.RecentReposComboMinWidth > 0)
             {
                 button.MinWidth = 0;
-                float captionWidth = (float)WinFormsGraphicsTextMeasurer.MeasureSize(button, button.Content as string ?? string.Empty).Width;
-                captionWidth = captionWidth + 11 + 5;
-                button.Width = Math.Max(AppSettings.RecentReposComboMinWidth, (int)captionWidth);
+                float captionWidth = (float)(WinFormsGraphicsTextMeasurer.MeasureSize(button, button.Content as string ?? string.Empty).Width * scale);
+                captionWidth = captionWidth + NativeToolStrip.GetSplitButtonDropDownWidth(scale) + 5;
+                button.Width = Math.Max(AppSettings.RecentReposComboMinWidth, (int)captionWidth) / scale;
             }
             else
             {

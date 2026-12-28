@@ -864,6 +864,8 @@ public sealed class NativeToolStrip : Control, IDisposable
         ReleaseControlHostMargin(item);
     }
 
+    internal static int GetSplitButtonDropDownWidth(double scale) => (int)Math.Round(SplitButtonArrowWidth * scale);
+
     private static double GetScaledItemWidth(Control item, double width, double scale)
     {
         if (scale == 1 || !GetItemAutoSize(item))
@@ -882,7 +884,7 @@ public sealed class NativeToolStrip : Control, IDisposable
             // WinForms scales the drop-down arrow and keeps the item borders and
             // divider as device pixels. The primary content still follows the host DPI.
             int fixedWidth = (2 * ItemBorderSize) + SplitButtonDividerWidth;
-            double chromeWidth = (Math.Round(SplitButtonArrowWidth * scale) + fixedWidth) / scale;
+            double chromeWidth = (GetSplitButtonDropDownWidth(scale) + fixedWidth) / scale;
             return Math.Max(0, width - SplitButtonArrowWidth - fixedWidth + chromeWidth);
         }
 

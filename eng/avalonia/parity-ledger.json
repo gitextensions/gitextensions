@@ -16117,6 +16117,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "7551f224412c25f16ddf20f7a91461e4174ca7a0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/path/before/cells.json",
+            "eng/avalonia/parity-evidence/run-20270106/path/afterPath/cells.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-182352-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-183657-edit/receipt.json",
@@ -16127,7 +16129,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Exercise split primary and arrow, popup search, modifiers, history and new-instance routing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W4-functional.json."
+          "note": "Working_directory_should_fit_the_path_inside_the_split_caption checks default, middle, full and automatic sizing, including fractional scaling. Native pairs exercise five settings on the same repository. Exercise split primary and arrow, popup search, modifiers, history and new-instance routing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W4-functional.json."
         },
         "visual": {
           "status": "notApplicable",
