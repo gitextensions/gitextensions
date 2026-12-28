@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Point = Avalonia.Point;
@@ -92,6 +93,10 @@ internal sealed class NativeNumericSpinnerFrame : Border
         double pixel = 1 / scale;
         Height = height * pixel;
         BorderThickness = new Thickness(pixel);
+
+        // The preferred height belongs to the control, so a tight layout slot cannot shrink its
+        // bounds below the painted frame, as TextBox keeps its minimum height.
+        _number.SetCurrentValue(Layoutable.MinHeightProperty, Height);
 
         // UpDownButtons paints two equal halves. An odd leftover pixel belongs to the edit.
         grid.RowDefinitions[0].Height = grid.RowDefinitions[1].Height = new GridLength(button * pixel);
