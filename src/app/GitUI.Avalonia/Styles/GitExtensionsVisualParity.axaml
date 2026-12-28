@@ -2661,8 +2661,11 @@
     <Setter Property="Width" Value="7" />
     <Setter Property="Height" Value="5" />
   </Style>
-  <!-- The framework parts' independent 23 and 13 DIP minima overflow an image-only ToolStripSplitButton. -->
-  <Style Selector="SplitButton.gitextensions-icon-split-button.gitextensions-toolbar-button.gitextensions-icon-only">
+  <!-- Both captioned and image-only ToolStripSplitButtons share one 22 DIP item frame.
+       The framework parts' independent 23 and 13 DIP minima can overflow that frame. -->
+  <Style Selector="SplitButton.gitextensions-icon-split-button.gitextensions-toolbar-button">
+    <Setter Property="Height" Value="22" />
+    <Setter Property="MinHeight" Value="22" />
     <Setter Property="compat:NativeToolStripSplitButton.UseNativeToolStripLayout" Value="True" />
   </Style>
   <!-- Native ToolStripSplitButton reserves 11px for its drop-down and 1px for the

@@ -13,6 +13,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitUI;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using Microsoft.VisualStudio.Threading;
 using Size = Avalonia.Size;
@@ -95,6 +96,59 @@ public sealed class NativeToolStripSplitButtonTests
             window.Close();
             Dispatcher.UIThread.RunJobs();
             ThreadHelper.JoinableTaskContext = previous!;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Revision_links_Add_should_frame_both_halves_and_keep_the_icon_and_caption(bool dark)
+    {
+        using RevisionLinksSettingsPage page = new();
+        Window window = new() { Content = page.GuiControl, Width = 900, Height = 640, RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            IconSplitButton button = page.FindControl<IconSplitButton>("Add")!;
+            button.IsEffectivelyEnabled.Should().BeTrue();
+            button.UseNativeToolStripLayout.Should().BeTrue();
+            int width = (int)button.Bounds.Width;
+            button.ButtonBounds.Should().Be(new Rect(0, 0, width - 12, 22));
+            button.DropDownButtonBounds.Should().Be(new Rect(width - 11, 0, 11, 22));
+            Button primary = Part(button, "PART_PrimaryButton");
+            primary.GetVisualDescendants().OfType<Image>().Single(image => image.IsEffectivelyVisible).Source.Should().BeSameAs(button.Icon);
+            primary.GetVisualDescendants().OfType<TextBlock>().Single(text => text.IsEffectivelyVisible).Text.Should().Be((string)button.Content!);
+
+            Color border = Color.Parse(dark ? "#2864B4" : "#0078D7");
+            Point origin = button.TranslatePoint(default, window)!.Value;
+            foreach (Rect half in new[] { button.ButtonBounds, button.DropDownButtonBounds })
+            {
+                window.MouseMove(origin + Centre(half));
+                using WriteableBitmap frame = Capture(window);
+                int left = (int)origin.X;
+                int top = (int)origin.Y;
+                for (int row = 0; row < 22; row++)
+                {
+                    ReadPixel(frame, new PixelPoint(left, top + row)).Should().Be(border);
+                    ReadPixel(frame, new PixelPoint(left + width - 1, top + row)).Should().Be(border);
+                }
+
+                ReadPixel(frame, new PixelPoint(left + width - 12, top + 2)).Should().Be(dark ? Colors.Silver : border);
+            }
+
+            Point arrow = origin + Centre(button.DropDownButtonBounds);
+            window.MouseDown(arrow, MouseButton.Left);
+            window.MouseUp(arrow, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            button.Flyout!.IsOpen.Should().BeTrue();
+            button.Flyout.Hide();
+        }
+        finally
+        {
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
         }
     }
 

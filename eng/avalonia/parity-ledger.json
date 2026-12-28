@@ -24941,6 +24941,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "c707644f3142b4fa98dd03e5caabe3ea70320c02",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revision-links/addLive.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revision-links/addZone.json",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-paired-review.csv",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-dense-final/96-light/WinForms/settings-git-extensions-revision-links.png",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-dense-final/96-light/Avalonia/settings-git-extensions-revision-links.png",
@@ -24955,7 +24957,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C3 paired native Windows visual review of the representative Settings route. The list uses the original workspace color. Avalonia composes link editing with native list rows and separate actions instead of DataGridView."
+          "note": "The shared toolbar split layout keeps the caption, icon, arrow and outline within the Add item on both hover routes. Paired light 100% and dark 150% captures retain all four sides. 20261219 C3 paired native Windows visual review of the representative Settings route. The list uses the original workspace color. Avalonia composes link editing with native list rows and separate actions instead of DataGridView."
         },
         "themingAndColor": {
           "status": "verified",
@@ -24984,6 +24986,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revision-links/addZone.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/focused.trx",
@@ -24999,7 +25002,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Revision Links Add was disabled in Effective and enabled in Local. Direct hits on its primary and arrow parts retain the frame. NativeToolStripSplitButtonTests checks both parts and opens the menu from the arrow centre. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
         },
         "platform": {
           "status": "verified",
