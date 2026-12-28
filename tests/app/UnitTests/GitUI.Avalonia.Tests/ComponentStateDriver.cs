@@ -843,20 +843,25 @@ internal sealed class ComponentStateDriver(Window host)
                     Brush("pressed list fill", chrome.Background, "NativeButtonPressedBackground");
                 });
             }
-            else if (IsStandardEdit(combo))
+            else if (IsNativeEdit(combo))
             {
-                Brush("normal border", chrome.BorderBrush, "NativeComboEditBorder");
-                Brush("normal edit fill", chrome.Background, "NativeComboEditBackground");
-                Hover(combo, () => Brush("hover border", chrome.BorderBrush, "NativeComboEditHoverBorder"), () =>
+                bool system = combo.Classes.Contains("gitextensions-system-combo");
+                string hover = system ? "NativeComboSystemEditBorder" : "NativeComboEditHoverBorder";
+                Brush("normal border", chrome.BorderBrush, system ? "NativeComboSystemEditBorder" : "NativeComboEditBorder");
+                Brush("normal edit fill", chrome.Background, system ? "NativeComboFace" : "NativeComboEditBackground");
+                if (combo.Classes.Contains("gitextensions-native-editable-list"))
                 {
-                    Brush("pressed border", chrome.BorderBrush, "NativeComboEditHoverBorder");
-                    Brush("pressed arrow fill", Part<Border>(combo, "DropDownOverlay").Background, "NativeButtonPressedBackground");
+                    Border inset = Part<Border>(combo, "EditInset");
+                    Require(inset.IsVisible, "visible list edit");
+                    Brush("normal list fill", inset.Background, "WindowBackground");
+                }
+
+                Hover(combo, () => Brush("hover border", chrome.BorderBrush, hover), () =>
+                {
+                    Brush("pressed border", chrome.BorderBrush, hover);
+                    Brush("pressed arrow fill", Part<Border>(combo, "DropDownOverlay").Background,
+                        system ? "NativeComboSystemPressedBackground" : "NativeButtonPressedBackground");
                 });
-            }
-            else if (combo.IsEditable && combo.Classes.Contains("gitextensions-native-editable-list"))
-            {
-                Brush("normal border", chrome.BorderBrush, "NativeComboIdleBorder");
-                Brush("normal list fill", chrome.Background, "WindowBackground");
             }
             else
             {
@@ -869,7 +874,7 @@ internal sealed class ComponentStateDriver(Window host)
                 Brush("normal border", chrome.BorderBrush, border);
             }
 
-            if (!IsListButton(combo) && !IsStandardEdit(combo))
+            if (!IsListButton(combo) && !IsNativeEdit(combo))
             {
                 Hover(combo, () => Brush("hover border", chrome.BorderBrush, Highlight), () => Brush("pressed border", chrome.BorderBrush, Highlight));
             }
@@ -888,7 +893,9 @@ internal sealed class ComponentStateDriver(Window host)
                 string border = selector switch
                 {
                     _ when IsListButton(selector) => "NativeComboListBorder",
-                    _ when IsStandardEdit(selector) => "NativeComboEditFocusBorder",
+                    _ when IsNativeEdit(selector) => selector.Classes.Contains("gitextensions-system-combo")
+                        ? "NativeComboSystemFocusBorder"
+                        : "NativeComboEditFocusBorder",
                     _ when selector.Classes.Contains("gitextensions-flat-combo") => background,
                     _ when selector.Classes.Contains("gitextensions-branch-picker") => "NativeComboIdleBorder",
                     { IsEditable: true } => "NativeComboFocusBorder",
@@ -903,9 +910,8 @@ internal sealed class ComponentStateDriver(Window host)
             Brush("disabled foreground", input.Foreground, DisabledForeground);
         });
 
-        static bool IsStandardEdit(ComboBox box)
-            => box.IsEditable && !box.Classes.Any(c => c is "gitextensions-system-combo" or "gitextensions-flat-combo"
-                or "gitextensions-branch-picker" or "gitextensions-native-editable-list");
+        static bool IsNativeEdit(ComboBox box)
+            => box.IsEditable && !box.Classes.Any(c => c is "gitextensions-flat-combo" or "gitextensions-branch-picker");
 
         static bool IsListButton(ComboBox box)
             => !box.IsEditable && !box.Classes.Contains("gitextensions-system-combo") && !box.Classes.Contains("gitextensions-toolbar-input");
@@ -1688,7 +1694,7 @@ internal sealed class ComponentStateDriver(Window host)
                 : text.Classes.Contains("gitextensions-info-edit") ? "KnownColorInfo" : null;
             // The editable system combo supplies a separate fill inside the arrow well. The read-only edit inherits it.
             bool systemEdit = text.TemplatedParent is ComboBox combo && combo.Classes.Contains("gitextensions-system-combo");
-            string background = systemEdit ? TextBackground : editor is not null ? "CommitEditorBackground" : fixedFill ?? (transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground);
+            string background = systemEdit ? "WindowBackground" : editor is not null ? "CommitEditorBackground" : fixedFill ?? (transparent ? "Transparent" : cleanup ? "CleanupPreviewBackground" : TextBackground);
             Require(!text.IsReadOnly, "editable");
             Brush("editable", border.Background, background);
             string foreground = text.Classes.Contains("winforms-watermark") ? "KnownColorGrayText"

@@ -47,13 +47,13 @@ public sealed class FrameworkControlParityTests
             system.Height = 21;
             host.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
-            GetColor(Chrome(system).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            GetColor(Chrome(system).BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboSystemEditBorderBrush", theme));
             TextBox inner = Find<TextBox>(system, "PART_EditableTextBox");
             inner.Margin.Should().Be(new Thickness(1, 1, 0, 1));
             Point origin = inner.TranslatePoint(default, system)!.Value;
             origin.Y.Should().BeGreaterThanOrEqualTo(1);
             (origin.Y + inner.Bounds.Height).Should().BeLessThanOrEqualTo(system.Bounds.Height - 1);
-            GetColor(inner.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            GetColor(inner.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
             GetColor(progress.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeProgressForegroundBrush", theme));
             if (dark)
             {
@@ -1001,18 +1001,114 @@ public sealed class FrameworkControlParityTests
             try
             {
                 Border chrome = Find<Border>(combo, "Background");
+                Border inset = Find<Border>(combo, "EditInset");
                 other.Focus().Should().BeTrue();
-                GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
-                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+                inset.IsVisible.Should().BeTrue();
+                GetColor(inset.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+                GetColor(chrome.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBackgroundBrush", theme));
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBorderBrush", theme));
                 Find<TextBox>(combo, "PART_EditableTextBox").Focus().Should().BeTrue();
-                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboFocusBorderBrush", theme));
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboEditFocusBorderBrush", theme));
                 other.Focus().Should().BeTrue();
-                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboIdleBorderBrush", theme));
+                GetColor(inset.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+                GetColor(chrome.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBorderBrush", theme));
             }
             finally
             {
                 host.Close();
             }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Editable_combo_should_keep_the_frame_and_arrow_states_separate([Values] bool dark, [Values] bool system)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ComboBox combo = new()
+        {
+            Classes = { system ? "gitextensions-system-combo" : "gitextensions-native-editable-list" },
+            Width = 200,
+            Height = system ? 21 : 23,
+            IsEditable = true,
+            ItemsSource = new[] { "main", "work" },
+            SelectedIndex = 0,
+        };
+        Button other = new() { Content = "Other" };
+        Window host = Show(theme, new StackPanel { Children = { other, combo } });
+        try
+        {
+            other.Focus().Should().BeTrue();
+            Border frame = Find<Border>(combo, "Background");
+            Border arrow = Find<Border>(combo, "DropDownOverlay");
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            Color idle = Color.Parse(system || !dark ? "#8D8D8D" : "#9B9B9B");
+            Color border = Color.Parse(system || !dark ? "#8D8D8D" : "#C8C8C8");
+            Color hover = Color.Parse(system || !dark ? "#E5F1FB" : "#454545");
+            Color focus = Color.Parse(system || !dark ? "#0078D4" : "#FFFFFF");
+            Color open = Color.Parse(system || !dark ? "#CCE4F7" : "#666666");
+            Color face = Color.Parse(system || !dark ? "#FFFFFF" : "#383838");
+            Point text = combo.TranslatePoint(new Point(20, 10), host)!.Value;
+            Point button = combo.TranslatePoint(new Point(combo.Bounds.Width - 8, 10), host)!.Value;
+
+            GetColor(frame.BorderBrush).Should().Be(idle);
+            GetColor(frame.Background).Should().Be(face);
+            host.MouseMove(text);
+            Dispatcher.UIThread.RunJobs();
+            editor.IsPointerOver.Should().BeTrue();
+            GetColor(frame.BorderBrush).Should().Be(border);
+            GetColor(frame.Background).Should().Be(face);
+            GetColor(arrow.Background).A.Should().Be(0);
+            if (system)
+            {
+                GetColor(Find<Border>(editor, "PART_BorderElement").Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+                GetColor(Find<PathIcon>(combo, "DropDownGlyph").Foreground).Should().Be(GetResourceColor("GitExtensionsNativeComboTextBrush", theme));
+            }
+
+            host.MouseMove(button);
+            Dispatcher.UIThread.RunJobs();
+            arrow.IsPointerOver.Should().BeTrue();
+            GetColor(arrow.Background).Should().Be(hover);
+            GetColor(frame.BorderBrush).Should().Be(border);
+            GetColor(frame.Background).Should().Be(face);
+            other.IsFocused.Should().BeTrue();
+            combo.IsDropDownOpen.Should().BeFalse();
+            combo.SelectedIndex.Should().Be(0);
+
+            host.MouseMove(default);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(arrow.Background).A.Should().Be(0);
+            GetColor(frame.BorderBrush).Should().Be(idle);
+            editor.Focus().Should().BeTrue();
+            GetColor(frame.BorderBrush).Should().Be(focus);
+            host.MouseMove(button);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(frame.BorderBrush).Should().Be(focus);
+            GetColor(arrow.Background).Should().Be(hover);
+            host.MouseMove(default);
+            other.Focus().Should().BeTrue();
+            combo.IsEnabled = false;
+            host.MouseMove(button);
+            Dispatcher.UIThread.RunJobs();
+            arrow.IsVisible.Should().BeFalse();
+            GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
+            GetColor(Find<PathIcon>(combo, "DropDownGlyph").Foreground).Should().Be(GetResourceColor("GitExtensionsDisabledForegroundBrush", theme));
+
+            host.MouseMove(default);
+            combo.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            host.MouseMove(button);
+            host.MouseDown(button, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+            GetColor(frame.BorderBrush).Should().Be(focus);
+            GetColor(arrow.Background).Should().Be(open);
+            host.MouseUp(button, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+            GetColor(arrow.Background).Should().Be(open);
+            combo.IsDropDownOpen = false;
+        }
+        finally
+        {
+            host.Close();
         }
     }
 
@@ -1425,6 +1521,102 @@ public sealed class FrameworkControlParityTests
             host.MouseDown(start, Avalonia.Input.MouseButton.Left);
             host.MouseUp(start, Avalonia.Input.MouseButton.Left);
             editor.SelectedText.Should().Be(value);
+            combo.Text.Should().Be(value);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Editable_combo_should_resolve_the_first_edit_click_on_release([Values] bool system, [Values] bool beyond)
+    {
+        const string value = "main";
+        ComboBox combo = new() { Width = 220, IsEditable = true, ItemsSource = new[] { value, "work" }, SelectedIndex = 0 };
+        if (system)
+        {
+            combo.Classes.Add("gitextensions-system-combo");
+        }
+
+        Button other = new() { Content = "Other" };
+        Window host = Show(ThemeVariant.Light, new StackPanel { Children = { other, combo } });
+        try
+        {
+            other.Focus().Should().BeTrue();
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            Point edit = editor.TranslatePoint(new Point(beyond ? 166 : 12, editor.Bounds.Height / 2), host)!.Value;
+            host.MouseDown(edit, Avalonia.Input.MouseButton.Left);
+            editor.SelectedText.Should().Be(value);
+            host.MouseUp(edit, Avalonia.Input.MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            editor.IsFocused.Should().BeTrue();
+            combo.IsDropDownOpen.Should().BeFalse();
+            if (system)
+            {
+                editor.SelectedText.Should().BeNullOrEmpty();
+                if (beyond)
+                {
+                    editor.CaretIndex.Should().Be(value.Length);
+                }
+                else
+                {
+                    editor.CaretIndex.Should().BeInRange(1, value.Length - 1);
+                }
+            }
+            else
+            {
+                editor.SelectedText.Should().Be(value);
+            }
+
+            Point arrow = combo.TranslatePoint(new Point(combo.Bounds.Width - 8, combo.Bounds.Height / 2), host)!.Value;
+            host.MouseDown(arrow, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+            if (system)
+            {
+                editor.SelectedText.Should().Be(value);
+            }
+
+            host.MouseUp(arrow, Avalonia.Input.MouseButton.Left);
+            combo.IsDropDownOpen.Should().BeTrue();
+            combo.IsDropDownOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            editor.SelectedText.Should().Be(value);
+            combo.Text.Should().Be(value);
+            combo.SelectedIndex.Should().Be(0);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Editable_system_combo_should_ignore_lost_capture_and_disabled_clicks()
+    {
+        const string value = "main";
+        ComboBox combo = new() { Width = 220, IsEditable = true, Text = value, Classes = { "gitextensions-system-combo" } };
+        Button other = new() { Content = "Other" };
+        Window host = Show(ThemeVariant.Dark, new StackPanel { Children = { other, combo } });
+        try
+        {
+            Avalonia.Input.IPointer? pointer = null;
+            host.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Tunnel);
+            other.Focus().Should().BeTrue();
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            Point point = editor.TranslatePoint(new Point(12, editor.Bounds.Height / 2), host)!.Value;
+            host.MouseDown(point, Avalonia.Input.MouseButton.Left);
+            Avalonia.Input.IPointer captured = pointer ?? throw new AssertionException("The first press did not reach the window.");
+            captured.Captured.Should().BeSameAs(combo);
+            captured.Capture(other);
+            host.MouseUp(point, Avalonia.Input.MouseButton.Left);
+            editor.SelectedText.Should().Be(value);
+            other.Focus().Should().BeTrue();
+            combo.IsEnabled = false;
+            host.MouseDown(point, Avalonia.Input.MouseButton.Left);
+            host.MouseUp(point, Avalonia.Input.MouseButton.Left);
+            editor.IsFocused.Should().BeFalse();
+            combo.IsDropDownOpen.Should().BeFalse();
             combo.Text.Should().Be(value);
         }
         finally

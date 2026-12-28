@@ -313,6 +313,10 @@
       <SolidColorBrush x:Key="GitExtensionsRebaseDropBrush" Color="Red" />
       <SolidColorBrush x:Key="GitExtensionsBranchSearchBorderBrush" Color="LightGray" />
       <SolidColorBrush x:Key="GitExtensionsNativeLinkForegroundBrush" Color="Blue" />
+      <SolidColorBrush x:Key="GitExtensionsNativeComboSystemEditBorderBrush" Color="#8D8D8D" />
+      <SolidColorBrush x:Key="GitExtensionsNativeComboSystemHoverBackgroundBrush" Color="#E5F1FB" />
+      <SolidColorBrush x:Key="GitExtensionsNativeComboSystemFocusBorderBrush" Color="#0078D4" />
+      <SolidColorBrush x:Key="GitExtensionsNativeComboSystemPressedBackgroundBrush" Color="#CCE4F7" />
       <SolidColorBrush x:Key="GitExtensionsNativeComboFaceBrush" Color="White" />
       <SolidColorBrush x:Key="GitExtensionsNativeComboTextBrush" Color="Black" />
       <SolidColorBrush x:Key="GitExtensionsSystemLinkForegroundBrush" Color="Blue" />
@@ -1488,12 +1492,12 @@
     </Style>
   </Style>
   <!-- The system drop-down face excludes the nested text edit. Keep its own theme and input states. -->
-  <Style Selector="ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
+  <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=False]:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboFaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
   </Style>
-  <Style Selector="ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ PathIcon#DropDownGlyph,
-                   ComboBox.gitextensions-system-combo:not(:disabled):not(:pointerover):not(:pressed) /template/ ContentControl#ContentPresenter">
+  <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=False]:not(:disabled):not(:pointerover):not(:pressed) /template/ PathIcon#DropDownGlyph,
+                   ComboBox.gitextensions-system-combo[IsEditable=False]:not(:disabled):not(:pointerover):not(:pressed) /template/ ContentControl#ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeComboTextBrush}" />
   </Style>
   <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True] /template/ TextBox#PART_EditableTextBox">
@@ -1501,9 +1505,6 @@
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="Margin" Value="1,1,0,1" />
-  </Style>
-  <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True]:not(:disabled):not(:pointerover):not(:pressed) /template/ TextBox#PART_EditableTextBox">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
   </Style>
   <!-- FlatStyle.Flat keeps the field flat on hover and paints a separate Control-colored button. -->
   <Style Selector="ComboBox.gitextensions-flat-combo:not(:disabled)">
@@ -1523,11 +1524,6 @@
       <Setter Property="Data" Value="M0,0 L5,0 L2.5,3 Z" />
     </Style>
   </Style>
-  <Style Selector="ComboBox.gitextensions-native-editable-list[IsEditable=True]:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
-    <!-- An idle drop-down uses the list surface. The focused edit keeps its native focus rim. -->
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
-  </Style>
   <Style Selector="ComboBox[IsEditable=True]:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboFocusBorderBrush}" />
   </Style>
@@ -1538,8 +1534,37 @@
   <Style Selector="ComboBox.gitextensions-branch-picker:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
   </Style>
-  <!-- An editable DropDown has an inset edit and an independently hot arrow button. -->
-  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker):not(.gitextensions-native-editable-list)">
+  <!-- Windows keeps a system-painted button and frame around the themed edit. -->
+  <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True]:not(:disabled)">
+    <Style Selector="^ /template/ TextBox#PART_EditableTextBox">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+    </Style>
+    <Style Selector="^ /template/ TextBox#PART_EditableTextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
+    </Style>
+    <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeComboTextBrush}" />
+    </Style>
+    <Style Selector="^ /template/ Border#Background">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboFaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboSystemEditBorderBrush}" />
+    </Style>
+    <Style Selector="^:focus-within /template/ Border#Background, ^[IsDropDownOpen=True] /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboSystemFocusBorderBrush}" />
+    </Style>
+    <Style Selector="^ /template/ Border#DropDownOverlay">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^ /template/ Border#DropDownOverlay:pointerover">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboSystemHoverBackgroundBrush}" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#DropDownOverlay, ^[IsDropDownOpen=True] /template/ Border#DropDownOverlay">
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboSystemPressedBackgroundBrush}" />
+    </Style>
+  </Style>
+  <!-- An editable DropDown has an inset edit and an independently hot arrow button.
+       Editable lists show the list surface in the inset and the native focus rim around it. -->
+  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker)">
     <Style Selector="^ /template/ Border#Background">
       <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboEditBorderBrush}" />
       <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboEditBackgroundBrush}" />

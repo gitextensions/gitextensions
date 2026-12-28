@@ -153,9 +153,10 @@ internal static class AvaloniaThemeResources
         DrawingColor nativeButtonBorder = isDark
             ? DrawingColor.FromArgb(155, 155, 155)
             : DrawingColor.FromArgb(208, 208, 208);
+        DrawingColor systemButtonPressedBackground = DrawingColor.FromArgb(204, 228, 247);
         DrawingColor nativeButtonPressedBackground = isDark
             ? DrawingColor.FromArgb(102, 102, 102)
-            : DrawingColor.FromArgb(204, 228, 247);
+            : systemButtonPressedBackground;
         DrawingColor nativeButtonPressedBorder = isDark
             ? DrawingColor.FromArgb(160, 160, 160)
             : DrawingColor.FromArgb(0, 84, 153);
@@ -478,11 +479,18 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeEditBorderBrush", isDark ? windowText : controlDark);
 
         // Native combo faces created with the system palette keep the system glyph and arrow well.
+        DrawingColor systemComboBorder = DrawingColor.FromArgb(141, 141, 141);
+        DrawingColor systemComboHover = DrawingColor.FromArgb(229, 241, 251);
+        DrawingColor systemComboFocus = ResolveNativeSystemColor(false, KnownColor.Highlight);
+        SetBrush(resources, "GitExtensionsNativeComboSystemEditBorderBrush", systemComboBorder);
+        SetBrush(resources, "GitExtensionsNativeComboSystemHoverBackgroundBrush", systemComboHover);
+        SetBrush(resources, "GitExtensionsNativeComboSystemFocusBorderBrush", systemComboFocus);
+        SetBrush(resources, "GitExtensionsNativeComboSystemPressedBackgroundBrush", systemButtonPressedBackground);
         SetBrush(resources, "GitExtensionsNativeComboFaceBrush", ResolveNativeSystemColor(false, KnownColor.Window));
         SetBrush(resources, "GitExtensionsNativeComboTextBrush", ResolveNativeSystemColor(false, KnownColor.WindowText));
         SetBrush(resources, "GitExtensionsNativeComboFocusBorderBrush", isDark ? windowText : highlight);
         SetBrush(resources, "GitExtensionsNativeComboIdleBorderBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDarkDark) : controlDark);
-        DrawingColor comboEditBorder = isDark ? nativeButtonBorder : DrawingColor.FromArgb(141, 141, 141);
+        DrawingColor comboEditBorder = isDark ? nativeButtonBorder : systemComboBorder;
         SetBrush(resources, "GitExtensionsNativeComboEditBackgroundBrush", isDark ? DrawingColor.FromArgb(56, 56, 56) : window);
         DrawingColor disabledComboBorder = isDark ? DrawingColor.FromArgb(64, 64, 64) : DrawingColor.FromArgb(200, 200, 200);
         SetBrush(resources, "GitExtensionsNativeComboDisabledEditBrush", isDark ? disabledComboBorder : window);
@@ -491,9 +499,9 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeComboDisabledTextBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));
         SetBrush(resources, "GitExtensionsNativeComboEditBorderBrush", comboEditBorder);
         SetBrush(resources, "GitExtensionsNativeComboEditHoverBorderBrush", isDark ? DrawingColor.FromArgb(200, 200, 200) : comboEditBorder);
-        SetBrush(resources, "GitExtensionsNativeComboEditFocusBorderBrush", isDark ? DrawingColor.White : ResolveNativeSystemColor(false, KnownColor.Highlight));
+        SetBrush(resources, "GitExtensionsNativeComboEditFocusBorderBrush", isDark ? DrawingColor.White : systemComboFocus);
         SetBrush(resources, "GitExtensionsNativeComboListBorderBrush", isDark ? nativeButtonBorder : DrawingColor.FromArgb(210, 210, 210));
-        SetBrush(resources, "GitExtensionsNativeComboHoverBackgroundBrush", isDark ? DrawingColor.FromArgb(69, 69, 69) : DrawingColor.FromArgb(229, 241, 251));
+        SetBrush(resources, "GitExtensionsNativeComboHoverBackgroundBrush", isDark ? DrawingColor.FromArgb(69, 69, 69) : systemComboHover);
         SetBrush(resources, "GitExtensionsNativeComboHoverBorderBrush", isDark ? nativeButtonBorder : ResolveNativeSystemColor(false, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsNativeComboOpenBorderBrush", isDark ? nativeButtonBorder : DrawingColor.FromArgb(0, 95, 183));
         SetBrush(resources, "GitExtensionsNativeEditFocusUnderlineBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));

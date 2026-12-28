@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -16,6 +17,7 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
     static NativeComboBoxInteraction()
     {
         InputElement.PointerPressedEvent.AddClassHandler<ComboBox>(OnPointerPressed, RoutingStrategies.Tunnel);
+        InputElement.PointerReleasedEvent.AddClassHandler<ComboBox>(OnPointerReleased, RoutingStrategies.Tunnel);
         InputElement.IsPointerOverProperty.Changed.AddClassHandler<ComboBoxItem>(OnItemPointerOverChanged);
         ItemsControl.ItemsSourceProperty.Changed.AddClassHandler<ComboBox>(OnItemsSourceChanged);
         ComboBox.IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>((comboBox, _) =>
@@ -113,6 +115,37 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
         // The WinForms list opens on mouse-down. Handling the press leaves Avalonia's release toggle idle.
         comboBox.Focus(NavigationMethod.Pointer, args.KeyModifiers);
         comboBox.SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
+        if (comboBox.IsDropDownOpen && args.Pointer.Type == PointerType.Mouse)
+        {
+            GetSystemEditor(comboBox)?.SelectAll();
+        }
+
         args.Handled = true;
     }
+
+    private static void OnPointerReleased(ComboBox comboBox, PointerReleasedEventArgs args)
+    {
+        // Only the first edit press captures the combo. The native system edit keeps the initial
+        // selection while held, places its caret on release and selects the value again on opening.
+        if (args.Pointer.Captured != comboBox || args.InitialPressMouseButton != MouseButton.Left
+            || args.Pointer.Type != PointerType.Mouse || !GetOpenOnPress(comboBox) || comboBox.IsDropDownOpen
+            || GetSystemEditor(comboBox) is not { IsFocused: true, IsEffectivelyEnabled: true } editor
+            || !new Rect(editor.Bounds.Size).Contains(args.GetPosition(editor)))
+        {
+            return;
+        }
+
+        if (editor.GetVisualDescendants().OfType<TextPresenter>().FirstOrDefault(part => part.Name == "PART_TextPresenter") is { } presenter)
+        {
+            int position = presenter.TextLayout.HitTestPoint(args.GetPosition(presenter)).TextPosition;
+            editor.SetCurrentValue(TextBox.CaretIndexProperty, position);
+            editor.SetCurrentValue(TextBox.SelectionStartProperty, position);
+            editor.SetCurrentValue(TextBox.SelectionEndProperty, position);
+        }
+    }
+
+    private static TextBox? GetSystemEditor(ComboBox comboBox)
+        => comboBox.IsEditable && comboBox.Classes.Contains("gitextensions-system-combo")
+            ? comboBox.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(editor => editor.Name == "PART_EditableTextBox")
+            : null;
 }
