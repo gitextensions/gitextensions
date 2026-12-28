@@ -210,7 +210,7 @@ public partial class FileStatusList : GitModuleControl
             // Avalonia's data-bound tree needs native arrow expansion even without a root expander.
             if (fileStatusListView is TreeView tree)
             {
-                NativeTreeKeyboardAdapter.AttachExpansionKeys(tree, RememberFileStatusCaret);
+                NativeTreeKeyboardAdapter.AttachExpansionKeys(tree, GetFileStatusCaret, RememberFileStatusCaret);
 
                 // The original PathFormatter draws every label with the owning tree's font.
                 UpdateLabelPadding();
@@ -2290,7 +2290,12 @@ public partial class FileStatusList : GitModuleControl
         // DRAG
         if (point.Properties.PointerUpdateKind == PointerUpdateKind.LeftButtonPressed)
         {
-            _rangeSelection?.ConfirmPress();
+            // A Ctrl-click can change Avalonia's primary selection after the row received focus.
+            if (_rangeSelection?.ConfirmPress() is { } deselected)
+            {
+                RememberFileStatusCaret(deselected);
+            }
+
             if (_fileDropPress && SelectedItems.Any())
             {
                 // Remember the point where the mouse down occurred.

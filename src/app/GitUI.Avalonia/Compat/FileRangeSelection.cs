@@ -92,7 +92,6 @@ internal sealed class FileRangeSelection
         End();
         if (e.Source is not Visual source
             || source.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null
-            || source.FindAncestorOfType<ToggleButton>(includeSelf: true) is not null
             || GetRow(source) is not { DataContext: { } item } row
             || SelectedItems is not { } selected)
         {
@@ -100,6 +99,20 @@ internal sealed class FileRangeSelection
         }
 
         KeyModifiers modifiers = e.KeyModifiers;
+        if (source.FindAncestorOfType<ToggleButton>(includeSelf: true) is { } toggle)
+        {
+            // MultiSelectTreeView.OnMouseDown also hit-tests the node under the expander.
+            // Keep the chevron's own toggle, without starting a range or a file drag.
+            if (toggle is NativeTreeExpander { IsEffectivelyEnabled: true } && modifiers == KeyModifiers.None
+                && _view is TreeView tree && row is TreeViewItem { IsSelected: false })
+            {
+                tree.SelectedItem = item;
+                row.Focus(NavigationMethod.Pointer);
+            }
+
+            return false;
+        }
+
         const KeyModifiers addModifiers = KeyModifiers.Control | KeyModifiers.Meta;
         if ((modifiers & ~(addModifiers | KeyModifiers.Shift)) != KeyModifiers.None)
         {
@@ -136,12 +149,20 @@ internal sealed class FileRangeSelection
     internal void BeginFileDrop() => _deferredClick = null;
 
     /// <summary>Records the framework's ordinary single-press selection for drag backtracking.</summary>
-    internal void ConfirmPress()
+    /// <returns>The tree row that retained the native caret when Ctrl-click removed it from the selection.</returns>
+    internal object? ConfirmPress()
     {
         if (_gesture is { PressSelection: null } gesture && SelectedItems is { } selected)
         {
             gesture.PressSelection = [.. selected.Cast<object>()];
+            if (_view is TreeView && gesture.BaseSelection.Contains(gesture.PressedItem)
+                && !gesture.PressSelection.Contains(gesture.PressedItem))
+            {
+                return gesture.PressedItem;
+            }
         }
+
+        return null;
     }
 
     /// <summary>Extends the native selection over visible items while the original pointer remains held.</summary>
