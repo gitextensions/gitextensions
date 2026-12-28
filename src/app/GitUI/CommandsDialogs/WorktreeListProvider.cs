@@ -35,7 +35,7 @@ namespace GitUI.CommandsDialogs;
 internal sealed class WorktreeListProvider : IDisposable
 {
     private readonly CancellationTokenSequence _fetchSequence = new();
-    private readonly Func<IGitModule> _moduleAccessor;
+    private readonly ICurrentGitModuleProvider _moduleProvider;
 
     // Guards the reset epoch, the fetch chain and the published list, so the publication check
     // and assignment cannot interleave with Reset or a newer StartFetch.
@@ -50,13 +50,13 @@ internal sealed class WorktreeListProvider : IDisposable
     /// <summary>
     ///  Initializes the provider.
     /// </summary>
-    /// <param name="moduleAccessor">
-    ///  Returns the current module; a fetch publishes its result only while the repository is
-    ///  still the one it was started for.
+    /// <param name="moduleProvider">
+    ///  Provides the repository's current module. A fetch publishes its result only while
+    ///  the repository is still the one it was started for.
     /// </param>
-    public WorktreeListProvider(Func<IGitModule> moduleAccessor)
+    public WorktreeListProvider(ICurrentGitModuleProvider moduleProvider)
     {
-        _moduleAccessor = moduleAccessor;
+        _moduleProvider = moduleProvider;
     }
 
     /// <summary>
@@ -74,7 +74,7 @@ internal sealed class WorktreeListProvider : IDisposable
 #pragma warning disable VSTHRD200 // Use "Async" suffix in names of methods that return an awaitable type
     public Task<IReadOnlyList<GitWorktree>> StartFetch()
     {
-        IGitModule module = _moduleAccessor();
+        IGitModule module = _moduleProvider.Get();
         lock (_sync)
         {
             return StartFetchAsync(module);
@@ -89,7 +89,7 @@ internal sealed class WorktreeListProvider : IDisposable
     /// </summary>
     public Task<IReadOnlyList<GitWorktree>> GetWorktreesAsync()
     {
-        IGitModule module = _moduleAccessor();
+        IGitModule module = _moduleProvider.Get();
         lock (_sync)
         {
             return _fetchTask is not null && ReferenceEquals(_fetchModule, module)
@@ -108,7 +108,7 @@ internal sealed class WorktreeListProvider : IDisposable
     /// </summary>
     public Task<IReadOnlyList<GitWorktree>> RefreshWorktreesAsync()
     {
-        IGitModule module = _moduleAccessor();
+        IGitModule module = _moduleProvider.Get();
         lock (_sync)
         {
             return _fetchTask is { IsCompleted: false } && ReferenceEquals(_fetchModule, module)
@@ -132,7 +132,7 @@ internal sealed class WorktreeListProvider : IDisposable
     /// <param name="cancellationToken">Abandons the wait, e.g. when the dropdown is reopened.</param>
     public async Task WaitForNewestFetchAsync(Task<IReadOnlyList<GitWorktree>> fetch, CancellationToken cancellationToken)
     {
-        IGitModule module = _moduleAccessor();
+        IGitModule module = _moduleProvider.Get();
         while (true)
         {
             try
@@ -146,7 +146,7 @@ internal sealed class WorktreeListProvider : IDisposable
                 // Superseded while still queued; continue with the fetch that superseded it.
             }
 
-            IGitModule currentModule = _moduleAccessor();
+            IGitModule currentModule = _moduleProvider.Get();
             Task<IReadOnlyList<GitWorktree>>? newest;
             lock (_sync)
             {
@@ -240,7 +240,7 @@ internal sealed class WorktreeListProvider : IDisposable
         // will publish after this one, and until then the dropdown shows this completed list.
         // The check and the assignment are done under the same lock as Reset, so a reset
         // cannot slip in between them.
-        IGitModule currentModule = _moduleAccessor();
+        IGitModule currentModule = _moduleProvider.Get();
         lock (_sync)
         {
             if (_resetEpoch == resetEpoch && ReferenceEquals(currentModule, module))

@@ -258,9 +258,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     internal FormBrowse(IGitUICommands commands, BrowseArguments args, SettingsSource settingsSource)
         : base(commands)
     {
-        _workTreeListProvider = new(() => new WorktreeListProvider(() => Module));
         _commitDataManager = ServiceProvider.GetRequiredService<ICommitDataManager>();
         _moduleProvider = ServiceProvider.GetRequiredService<ICurrentGitModuleProvider>();
+        _workTreeListProvider = new(() => new WorktreeListProvider(_moduleProvider));
         _executorProvider = ServiceProvider.GetRequiredService<IGitExecutorProvider>();
         _outputHistoryProvider = ServiceProvider.GetRequiredService<IOutputHistoryProvider>();
         _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGrid.Invalidate(invalidateChildren: true);

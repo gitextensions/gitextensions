@@ -1,3 +1,4 @@
+using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;
 using NSubstitute;
@@ -16,7 +17,7 @@ public sealed class WorktreeListProviderTests
             return new[] { Worktree("a") };
         });
 
-        WorktreeListProvider provider = new(() => module);
+        WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
 
         Task<IReadOnlyList<GitWorktree>> first = provider.GetWorktreesAsync();
         Task<IReadOnlyList<GitWorktree>> second = provider.GetWorktreesAsync();
@@ -33,7 +34,7 @@ public sealed class WorktreeListProviderTests
     public async Task StartFetch_should_publish_the_newest_list_when_the_older_fetch_is_slower()
     {
         (IGitModule module, ManualResetEventSlim gate, ManualResetEventSlim firstFetchStarted, _) = CreateGatedWorktreeModule();
-        WorktreeListProvider provider = new(() => module);
+        WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
 
         try
         {
@@ -58,7 +59,7 @@ public sealed class WorktreeListProviderTests
     public async Task StartFetch_should_skip_a_fetch_superseded_while_still_queued()
     {
         (IGitModule module, ManualResetEventSlim gate, ManualResetEventSlim firstFetchStarted, Func<int> callCount) = CreateGatedWorktreeModule();
-        WorktreeListProvider provider = new(() => module);
+        WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
 
         try
         {
@@ -85,7 +86,7 @@ public sealed class WorktreeListProviderTests
         IGitModule module = Substitute.For<IGitModule>();
         module.GetWorktrees().Returns(new[] { Worktree("a"), Worktree("b") });
 
-        WorktreeListProvider provider = new(() => module);
+        WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
 
         await provider.GetWorktreesAsync();
         provider.Worktrees.Should().HaveCount(2);
@@ -111,7 +112,9 @@ public sealed class WorktreeListProviderTests
         });
         module2.GetWorktrees().Returns(new[] { Worktree("repo2") });
 
-        WorktreeListProvider provider = new(() => current);
+        ICurrentGitModuleProvider moduleProvider = Substitute.For<ICurrentGitModuleProvider>();
+        moduleProvider.Get().Returns(_ => current);
+        WorktreeListProvider provider = new(moduleProvider);
 
         Task<IReadOnlyList<GitWorktree>> first = provider.StartFetch();
         try
@@ -155,7 +158,7 @@ public sealed class WorktreeListProviderTests
             return new[] { Worktree($"worktree-{n}") };
         });
 
-        using WorktreeListProvider provider = new(() => module);
+        using WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
         Task<IReadOnlyList<GitWorktree>> first = provider.StartFetch();
         Task<IReadOnlyList<GitWorktree>>? second = null;
 
@@ -187,7 +190,7 @@ public sealed class WorktreeListProviderTests
     public async Task RefreshWorktreesAsync_should_join_the_fetch_in_flight_instead_of_starting_a_concurrent_one()
     {
         (IGitModule module, ManualResetEventSlim gate, ManualResetEventSlim firstFetchStarted, Func<int> callCount) = CreateGatedWorktreeModule();
-        using WorktreeListProvider provider = new(() => module);
+        using WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
 
         Task<IReadOnlyList<GitWorktree>> inFlight = provider.StartFetch();
         Task<IReadOnlyList<GitWorktree>> first;
@@ -233,7 +236,7 @@ public sealed class WorktreeListProviderTests
             return new[] { Worktree($"worktree-{n}") };
         });
 
-        using WorktreeListProvider provider = new(() => module);
+        using WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
         Task<IReadOnlyList<GitWorktree>> joined = provider.RefreshWorktreesAsync();
         Task wait = provider.WaitForNewestFetchAsync(joined, CancellationToken.None);
         Task<IReadOnlyList<GitWorktree>>? queued = null;
@@ -276,7 +279,7 @@ public sealed class WorktreeListProviderTests
         IReadOnlyList<GitWorktree> current = [main];
         IGitModule module = Substitute.For<IGitModule>();
         module.GetWorktrees().Returns(_ => current);
-        using WorktreeListProvider provider = new(() => module);
+        using WorktreeListProvider provider = new(new PinnedGitModuleProvider(module));
 
         await provider.GetWorktreesAsync();
         provider.Worktrees.Should().Equal(main);
@@ -315,7 +318,10 @@ public sealed class WorktreeListProviderTests
             return new[] { Worktree("repo1") };
         });
         module2.GetWorktrees().Returns(new[] { Worktree("repo2") });
-        using WorktreeListProvider provider = new(() => current);
+
+        ICurrentGitModuleProvider moduleProvider = Substitute.For<ICurrentGitModuleProvider>();
+        moduleProvider.Get().Returns(_ => current);
+        using WorktreeListProvider provider = new(moduleProvider);
 
         Task<IReadOnlyList<GitWorktree>> deadFetch = provider.StartFetch();
         try
