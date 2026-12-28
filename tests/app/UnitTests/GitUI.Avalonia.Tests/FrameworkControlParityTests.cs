@@ -1893,16 +1893,46 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
-    public void Scrollbars_splitters_and_tooltips_should_use_desktop_chrome_metrics()
+    public void Tooltip_should_keep_its_native_horizontal_insets_when_the_popup_scale_changes()
     {
+        NativeToolTipFrame frame = new();
+        Window window = new() { Content = frame, Width = 200, Height = 48 };
+        try
+        {
+            window.Show();
+            foreach (double scale in new[] { 1.25, 1.5, 1.0 })
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                frame.BorderThickness.Should().Be(new Thickness(1 / scale));
+                (frame.Padding.Left * scale).Should().BeApproximately(5, 0.001);
+                (frame.Padding.Right * scale).Should().BeApproximately(5, 0.001);
+                frame.Padding.Top.Should().Be(1);
+                frame.Padding.Bottom.Should().Be(1);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Scrollbars_splitters_and_tooltips_should_use_desktop_chrome_metrics(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         ScrollBar vertical = new() { Orientation = Avalonia.Layout.Orientation.Vertical };
         ScrollBar horizontal = new() { Orientation = Avalonia.Layout.Orientation.Horizontal };
         GridSplitter splitter = new();
         Button target = new() { Content = "Hover" };
+        Button toolbar = new() { Classes = { "gitextensions-toolbar-button" } };
+        IconSplitButton split = new() { Classes = { "gitextensions-toolbar-button", "gitextensions-icon-only" } };
         ToolTip toolTip = new() { Content = "Line one\nLine two" };
         Window window = Show(
-            ThemeVariant.Light,
-            new StackPanel { Children = { vertical, horizontal, splitter, target } });
+            theme,
+            new StackPanel { Children = { vertical, horizontal, splitter, target, toolbar, split } });
         try
         {
             vertical.Width.Should().Be(17);
@@ -1913,15 +1943,27 @@ public sealed class FrameworkControlParityTests
             target.GetValue(ToolTip.ShowDelayProperty).Should().Be(500);
             target.GetValue(ToolTip.BetweenShowDelayProperty).Should().Be(100);
             target.GetValue(ToolTip.PlacementProperty).Should().Be(PlacementMode.Pointer);
+            ToolTip.GetShowDelay(toolbar).Should().Be(NativeMouseHover.Delay);
+            ToolTip.GetShowDelay(split).Should().Be(NativeMouseHover.Delay);
+            ToolTip.SetShowDelay(split, 60);
+            split.Classes.Remove("gitextensions-toolbar-button");
+            split.Classes.Add("gitextensions-toolbar-button");
+            ToolTip.GetShowDelay(split).Should().Be(60);
             ToolTip.SetTip(target, toolTip);
             ToolTip.SetIsOpen(target, true);
             Dispatcher.UIThread.RunJobs();
             toolTip.IsAttachedToVisualTree().Should().BeTrue();
             toolTip.MaxWidth.Should().Be(500);
-            toolTip.Padding.Should().Be(new Thickness(4, 2));
-            toolTip.CornerRadius.Should().Be(new CornerRadius(0));
-            GetColor(toolTip.Background).Should().Be(GetResourceColor("GitExtensionsToolTipBackgroundBrush", ThemeVariant.Light));
-            GetColor(toolTip.Foreground).Should().Be(GetResourceColor("GitExtensionsToolTipForegroundBrush", ThemeVariant.Light));
+            NativeToolTipFrame frame = toolTip.GetVisualDescendants().OfType<NativeToolTipFrame>().Single();
+            frame.Padding.Should().Be(new Thickness(5, 1));
+            frame.BorderThickness.Should().Be(new Thickness(1));
+            frame.Background.Should().BeSameAs(toolTip.Background);
+            frame.BorderBrush.Should().BeSameAs(toolTip.BorderBrush);
+            toolTip.CornerRadius.Should().Be(new CornerRadius(4));
+            GetColor(toolTip.Background).Should().Be(GetResourceColor("GitExtensionsNativeToolTipBackgroundBrush", theme)).And.Be(Color.Parse("#F9F9F9"));
+            GetColor(toolTip.Foreground).Should().Be(GetResourceColor("GitExtensionsNativeToolTipForegroundBrush", theme)).And.Be(Color.Parse("#575757"));
+            GetColor(toolTip.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeToolTipBorderBrush", theme)).And.Be(Color.Parse("#E5E5E5"));
+            GetResourceColor("GitExtensionsKnownColorInfoBrush", theme).Should().Be(Color.Parse(dark ? "#50503C" : "#FFFFE1"));
         }
         finally
         {

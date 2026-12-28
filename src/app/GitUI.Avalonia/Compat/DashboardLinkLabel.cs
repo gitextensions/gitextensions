@@ -1,10 +1,8 @@
-using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
-using GitExtensions.Platform;
 using Point = Avalonia.Point;
 using Size = Avalonia.Size;
 
@@ -15,9 +13,6 @@ namespace GitUI.Compat;
 /// </summary>
 internal sealed class DashboardLinkLabel : WinFormsControls.LinkLabel
 {
-    private const uint GetMouseHoverWidth = 0x0062;
-    private const uint GetMouseHoverHeight = 0x0064;
-    private const uint GetMouseHoverTime = 0x0066;
     private static readonly DashStyle DottedLine = new([1, 1], 0);
     private static readonly Cursor ArrowCursor = new(StandardCursorType.Arrow);
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
@@ -31,10 +26,10 @@ internal sealed class DashboardLinkLabel : WinFormsControls.LinkLabel
     {
         // WinForms MouseHover uses the OS tracking rectangle/time, not immediate pointerover.
         // Avalonia has no hover event; retain that timing with the native default off Windows.
-        _hoverSize = new Size(GetHoverSetting(GetMouseHoverWidth, 4), GetHoverSetting(GetMouseHoverHeight, 4));
+        _hoverSize = NativeMouseHover.TrackingSize;
         _hoverTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(GetHoverSetting(GetMouseHoverTime, 400)),
+            Interval = TimeSpan.FromMilliseconds(NativeMouseHover.Delay),
         };
         _hoverTimer.Tick += (_, _) =>
         {
@@ -203,10 +198,6 @@ internal sealed class DashboardLinkLabel : WinFormsControls.LinkLabel
         }
     }
 
-    private static uint GetHoverSetting(uint setting, uint fallback)
-        => AppPlatform.IsWindows && SystemParametersInfo(setting, 0, out uint value, 0) && value > 0
-            ? value : fallback;
-
     private Rect GetCaptionBounds(bool includeOverhang)
     {
         if (Content is not Grid grid || grid.Children.OfType<TextBlock>().SingleOrDefault() is not { } caption)
@@ -238,8 +229,4 @@ internal sealed class DashboardLinkLabel : WinFormsControls.LinkLabel
 
     private void UpdateCaptionCursor(Point point)
         => Cursor = IsEffectivelyEnabled && CaptionHitBounds.Contains(point) ? HandCursor : ArrowCursor;
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SystemParametersInfo(uint action, uint parameter, out uint value, uint flags);
 }

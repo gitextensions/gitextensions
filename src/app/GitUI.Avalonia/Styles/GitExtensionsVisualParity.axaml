@@ -283,6 +283,10 @@
            theme. Native Fixed3D inputs retain a light rim and focus underline,
            independently of KnownColor.Highlight or the user's desktop accent. -->
       <SolidColorBrush x:Key="GitExtensionsNativeSearchRimBrush" Color="#ECECEC" />
+      <!-- The native tooltip follows desktop visual styles even when the app changes its Info colors. -->
+      <SolidColorBrush x:Key="GitExtensionsNativeToolTipBackgroundBrush" Color="#F9F9F9" />
+      <SolidColorBrush x:Key="GitExtensionsNativeToolTipBorderBrush" Color="#E5E5E5" />
+      <SolidColorBrush x:Key="GitExtensionsNativeToolTipForegroundBrush" Color="#575757" />
       <SolidColorBrush x:Key="GitExtensionsNativeSearchInnerRimBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="GitExtensionsNativeSearchUnderlineBrush" Color="#838383" />
       <SolidColorBrush x:Key="GitExtensionsNativeSearchFocusedUnderlineBrush" Color="#0067C0" />
@@ -4695,14 +4699,30 @@
     <!-- Embedded popups have no native client to truncate and keep fractional size limits. -->
     <Setter Property="UseLayoutRounding" Value="False" />
   </Style>
+  <!-- ToolStrip items open on MouseHover. A Designer component can still set its own delay locally. -->
+  <Style Selector=":is(Control).gitextensions-toolbar-button">
+    <Setter Property="ToolTip.ShowDelay" Value="{x:Static compat:NativeMouseHover.Delay}" />
+  </Style>
   <Style Selector="ToolTip">
     <Setter Property="MaxWidth" Value="500" />
-    <Setter Property="Padding" Value="4,2" />
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsToolTipForegroundBrush}" />
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsToolTipBackgroundBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="FontFamily" Value="{DynamicResource GitExtensionsUiFontFamily}" />
+    <Setter Property="FontSize" Value="{DynamicResource GitExtensionsUiFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeToolTipForegroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToolTipBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToolTipBorderBrush}" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <compat:NativeToolTipFrame Background="{TemplateBinding Background}"
+                                   BorderBrush="{TemplateBinding BorderBrush}"
+                                   CornerRadius="{TemplateBinding CornerRadius}">
+          <ContentPresenter x:Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            TextWrapping="Wrap" />
+        </compat:NativeToolTipFrame>
+      </ControlTemplate>
+    </Setter>
   </Style>
   <Style Selector="Button, ToggleButton, CheckBox, RadioButton, TextBox, ComboBox, NumericUpDown, ListBox, TreeView, MenuItem, TabItem">
     <Setter Property="ToolTip.ShowDelay" Value="500" />
