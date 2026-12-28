@@ -18377,14 +18377,16 @@
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/linux-focused.trx",
             "eng/avalonia/parity-evidence/run-20261228/view-proof.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
-            "eng/avalonia/parity-evidence/run-20270105/grid-states/comparison.json"
+            "eng/avalonia/parity-evidence/run-20270105/grid-states/comparison.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SearchControlEventTimingTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/aux-search/candidate/measurements.json"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The source default Fixed3D, FixedSingle and None border modes are preserved, including the four-pixel Fixed3D client inset, one custom tree border and HotTrack focus-color identity. Current standalone normal/focus comparisons retain image findings; complete hover/disabled/popup auditing remains open. Scope: standalone matrix; 0 recorded behavioralState diagnostics, not exhaustive debt. Parent image records are not assigned to embedded components. Native 100% light/dark/custom only; higher scales deferred. All images and unmeasured interaction states remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-03 batch75: The portable TextChanging event preserves the original synchronous TextChanged notification and candidate-load ordering; queued post-render notifications could leave native-tree criteria/search paint stale. Six standalone normal/focused cells are freshly captured on both sides; owner128 coverage remains corroborating, not added to owner126. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The earlier state review predates the new input or refresh route. Search border tests exercise default, hover, focus, host resources and scaling. The Browse panel pairs also cover the native flat button that invokes search."
+          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The source default Fixed3D, FixedSingle and None border modes are preserved, including the four-pixel Fixed3D client inset, one custom tree border and HotTrack focus-color identity. Current standalone normal/focus comparisons retain image findings; complete hover/disabled/popup auditing remains open. Scope: standalone matrix; 0 recorded behavioralState diagnostics, not exhaustive debt. Parent image records are not assigned to embedded components. Native 100% light/dark/custom only; higher scales deferred. All images and unmeasured interaction states remain open. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. 2026-10-03 batch75: The portable TextChanging event preserves the original synchronous TextChanged notification and candidate-load ordering; queued post-render notifications could leave native-tree criteria/search paint stale. Six standalone normal/focused cells are freshly captured on both sides; owner128 coverage remains corroborating, not added to owner126. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The earlier state review predates the new input or refresh route. Search border tests exercise default, hover, focus, host resources and scaling. The Browse panel pairs also cover the native flat button that invokes search. The 100% isolated candidate in both applications has background #0078D7 and white text before and during hover. The dark headless test asserts a real pointer hit, the selected index and both brushes."
         },
         "platform": {
           "status": "verified",
@@ -47800,13 +47802,17 @@
             "eng/avalonia/parity-evidence/run-20261219/C5-direct-corrected/144-light/FormCommitSpell/Avalonia/dialog.png",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
-            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.SpellChecker.EditNetSpell.functional-findings.json"
+            "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.SpellChecker.EditNetSpell.functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/EditNetSpellTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/MainWindowMenuChromeTests.cs",
+            "eng/avalonia/parity-evidence/run-20270105/aux-spelling/owned/100-light/WinForms/complete.json",
+            "eng/avalonia/parity-evidence/run-20270105/aux-spelling/scoped/100-light/Avalonia/complete.json"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The same representative misspelling appears in the Commit message and is marked in both frameworks. The message area remains readable in each theme."
+          "note": "20261219 C5 paired native Windows visual review. The same representative misspelling appears in the Commit message and is marked in both frameworks. The message area remains readable in each theme. The native 100% spelling popup measures 206 by 374 at the same caret position. The Windows headless test retains that size check. Three scales exercise detached items and a local font override."
         },
         "themingAndColor": {
           "status": "verified",

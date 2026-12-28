@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -100,8 +102,18 @@ public sealed class SearchControlEventTimingTests
             Dispatcher.UIThread.RunJobs();
             ContentPresenter row = results.ContainerFromIndex(0)!.GetVisualDescendants()
                 .OfType<ContentPresenter>().Single(presenter => presenter.Name == "PART_ContentPresenter");
-            row.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.FromRgb(0, 120, 212));
-            row.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.White);
+            AssertNativeSelection();
+            window.MouseMove(row.TranslatePoint(row.Bounds.Center - row.Bounds.Position, window)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            row.IsPointerOver.Should().BeTrue();
+            AssertNativeSelection();
+
+            void AssertNativeSelection()
+            {
+                results.SelectedIndex.Should().Be(0);
+                row.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.FromRgb(0, 120, 215));
+                row.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Colors.White);
+            }
         }
         finally
         {

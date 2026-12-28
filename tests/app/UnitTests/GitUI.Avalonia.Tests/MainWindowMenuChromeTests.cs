@@ -466,6 +466,30 @@ public sealed class MainWindowMenuChromeTests
     }
 
     [AvaloniaTest]
+    [TestCase(1.0)]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void Context_popup_should_reserve_only_the_native_tab_overhang_with_a_bundled_font(double scale)
+    {
+        using MenuFixture fixture = new("light");
+        MenuItem item = new() { Header = "Provide auto completion" };
+        SourceControls.ContextMenuStrip menu = new() { ItemsSource = new[] { item } };
+        menu.FontFamily = AvaloniaFontSettings.UiFamily;
+        menu.FontSize = AvaloniaFontSettings.DefaultUiFontSize;
+        NativeToolStripDropDownLayout.Group group = new(menu, [item], null, null, scale);
+        TextBlock font = new() { FontFamily = menu.FontFamily, FontSize = menu.FontSize * scale };
+        Thickness padding = WinFormsTextMeasurer.GetTextRendererPadding(font);
+        Size text = WinFormsTextMeasurer.MeasureSize(font.FontFamily, font.FontStyle, font.FontWeight, font.FontSize,
+            (string)item.Header!, useTextRendererPadding: true);
+        double expected = 25 + 8 + Math.Ceiling(text.Width) + padding.Left + padding.Right + 9 + 10 + 8;
+        group.ItemWidth.Should().Be((int)expected);
+
+        item.FontSize = 18;
+        NativeToolStripDropDownLayout.Group enlarged = new(menu, [item], null, null, scale);
+        enlarged.ItemWidth.Should().BeGreaterThan(group.ItemWidth);
+    }
+
+    [AvaloniaTest]
     public void Context_popup_should_fit_scaled_icons_even_with_a_small_font()
     {
         using MenuFixture fixture = new("light");

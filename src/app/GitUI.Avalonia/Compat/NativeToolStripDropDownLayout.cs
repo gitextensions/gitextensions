@@ -271,16 +271,24 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
             RightToLeft = owner.FlowDirection == FlowDirection.RightToLeft;
             int textWidth = 0;
             int textHeight = 0;
-            int tabWidth = (int)Math.Ceiling(Measure(owner, "\t").Width);
+            TextBlock menuFont = CreateFontMetrics(owner, scale);
+            TextPadding = WinFormsTextMeasurer.GetTextRendererPadding(menuFont);
+
+            // ContextMenuStrip uses an unexpanded tab. Hosted selectors and split-button flyouts use the full tab stop.
+            int tabWidth = owner is ContextMenu
+                ? (int)(TextPadding.Left + TextPadding.Right)
+                : (int)Math.Ceiling(Measure(owner, menuFont, "\t").Width);
             foreach (MenuItem item in items.OfType<MenuItem>().Where(item => item != filterHost))
             {
-                Size caption = Measure(item, ToSourceText(item.Header as string ?? string.Empty));
+                // ItemsSource rows can still be detached when ContextMenu opens. Resolve inherited font values before sizing.
+                TemplatedControl? parent = owner is ContextMenu { ItemsSource: not null } && item.Parent is null ? owner : null;
+                TextBlock label = CreateFontMetrics(item, scale, parent);
+                Size caption = Measure(item, label, ToSourceText(item.Header as string ?? string.Empty));
                 string shortcutText = GetShortcut(item);
-                Size shortcut = Measure(item, shortcutText);
+                Size shortcut = Measure(item, label, shortcutText);
                 textWidth = Math.Max(textWidth, (int)Math.Ceiling(caption.Width + tabWidth + shortcut.Width));
                 textHeight = Math.Max(textHeight, (int)Math.Ceiling(Math.Max(caption.Height, shortcut.Height)));
 
-                TextBlock label = CreateFontMetrics(item, scale);
                 textHeight = Math.Max(textHeight, MeasureCaptionHeight(item, label));
                 _itemTextPadding.Add(item, WinFormsTextMeasurer.GetTextRendererPadding(label));
                 _shortcutHeights.Add(item, (int)Math.Ceiling(shortcut.Height));
@@ -315,12 +323,10 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
             ImageRectangle = new Rect(RightToLeft ? ItemWidth - 5 - imageSize : 5, (ItemHeight - imageSize) / 2, imageSize, imageSize);
             ArrowRectangle = new Rect(RightToLeft ? 8 : ItemWidth - 8 - 10, (ItemHeight - height) / 2, 10, height);
             Padding = RightToLeft ? new Thickness(1, 2, ImageMarginWidth + 9, 2) : new Thickness(ImageMarginWidth + 8, 2, 1, 2);
-            TextPadding = WinFormsTextMeasurer.GetTextRendererPadding(CreateFontMetrics(owner, scale));
 
-            Size Measure(TemplatedControl control, string text)
+            Size Measure(TemplatedControl control, TextBlock font, string text)
                 => contextMenuScale.HasValue
-                    ? WinFormsTextMeasurer.MeasureSize(control.FontFamily, control.FontStyle, control.FontWeight,
-                        control.FontSize * scale, text, useTextRendererPadding: true)
+                    ? WinFormsTextMeasurer.MeasureTextRenderer(font, text)
                     : MeasureSourceText(control, text);
         }
 
@@ -389,13 +395,13 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
                 ?? item.InputGesture?.ToString()
                 ?? string.Empty;
 
-        private static TextBlock CreateFontMetrics(TemplatedControl owner, double scale)
+        private static TextBlock CreateFontMetrics(TemplatedControl owner, double scale, TemplatedControl? parent = null)
             => new()
             {
-                FontFamily = owner.FontFamily,
-                FontSize = owner.FontSize * scale,
-                FontStyle = owner.FontStyle,
-                FontWeight = owner.FontWeight,
+                FontFamily = parent is null || owner.IsSet(TemplatedControl.FontFamilyProperty) ? owner.FontFamily : parent.FontFamily,
+                FontSize = (parent is null || owner.IsSet(TemplatedControl.FontSizeProperty) ? owner.FontSize : parent.FontSize) * scale,
+                FontStyle = parent is null || owner.IsSet(TemplatedControl.FontStyleProperty) ? owner.FontStyle : parent.FontStyle,
+                FontWeight = parent is null || owner.IsSet(TemplatedControl.FontWeightProperty) ? owner.FontWeight : parent.FontWeight,
             };
 
         private static string ToSourceText(string text)
