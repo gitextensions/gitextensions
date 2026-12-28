@@ -40,16 +40,19 @@ internal static class PixelStrokeAlignment
                 offset.Y = GetOffset(origin.Y, frame.Bounds.Height, root.RenderScaling);
             }
         }
+    }
 
-        static double GetOffset(double start, double length, double scale)
-        {
-            // Share the fractional size between both edges. Snapping the start alone can lose the far edge.
-            double pixels = length * scale;
-            double anchor = (start * scale) + ((pixels - Math.Round(pixels)) / 2);
+    /// <summary>
+    ///  Gets the offset to the nearest device edge for a final paint rectangle.
+    /// </summary>
+    internal static double GetOffset(double start, double length, double scale)
+    {
+        // Share the fractional size between both edges. Snapping the start alone can lose the far edge.
+        double pixels = length * scale;
+        double anchor = (start * scale) + ((pixels - Math.Round(pixels)) / 2);
 
-            // Round a half pixel toward the inside of the left or top clip, where a parent can clip the border.
-            return (Math.Round(anchor, MidpointRounding.AwayFromZero) - anchor) / scale;
-        }
+        // Round a half pixel toward the inside of the left or top clip, where a parent can clip the border.
+        return (Math.Round(anchor, MidpointRounding.AwayFromZero) - anchor) / scale;
     }
 
     /// <summary>

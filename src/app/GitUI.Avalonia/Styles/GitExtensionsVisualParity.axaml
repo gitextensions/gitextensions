@@ -4,6 +4,7 @@
         xmlns:editorRendering="clr-namespace:AvaloniaEdit.Rendering;assembly=AvaloniaEdit"
         xmlns:compat="using:GitUI.Compat"
         xmlns:converters="using:Avalonia.Controls.Converters"
+        xmlns:gitUI="using:GitUI"
         xmlns:leftpanel="using:GitUI.LeftPanel"
         xmlns:settings="using:GitUI.UserControls.Settings"
         xmlns:media="using:Avalonia.Media">
@@ -2063,6 +2064,12 @@
         </StackPanel>
       </DataTemplate>
     </Setter>
+  </Style>
+  <Style Selector=":is(Image)">
+    <Setter Property="compat:NativeIconRendering.Mode" Value="Standard" />
+  </Style>
+  <Style Selector="gitUI|FileStatusList TreeViewItem Image, gitUI|FileStatusList ListBoxItem Image">
+    <Setter Property="compat:NativeIconRendering.Mode" Value="FileStatus" />
   </Style>
   <Style Selector="Image.gitextensions-icon-16">
     <Setter Property="Width" Value="16" />

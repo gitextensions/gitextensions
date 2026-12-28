@@ -8156,6 +8156,9 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/icon-paths.md",
+            "eng/avalonia/parity-evidence/run-20270106/icons-before.json",
+            "eng/avalonia/parity-evidence/run-20270106/icons-afterIcons.json",
             "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormBrowse/WinForms/dialog.png",
@@ -8226,7 +8229,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The selected revision, main pane divisions, author and commit content use the expected layout and palette. Native tab, scrollbar and focus drawing differ."
+          "note": "The toolbar toggles, repository menu and tree, tabs and file list have additional PNG and native sampling checks in NativeIconRenderingTests and the light 100% and dark 150% pairs. 20261219 C4 paired native Windows visual review. The selected revision, main pane divisions, author and commit content use the expected layout and palette. Native tab, scrollbar and focus drawing differ."
         },
         "themingAndColor": {
           "status": "verified",
