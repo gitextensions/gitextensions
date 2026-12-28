@@ -12,7 +12,8 @@
         Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}"
         WindowStartupLocation="CenterOwner"
         Title="Stash">
-  <wf:SplitContainer x:Name="splitContainer1" ColumnDefinitions="280,5,*">
+  <!-- ControlDpiExtensions overrides the Designer's splitter width with six scaled pixels. -->
+  <wf:SplitContainer x:Name="splitContainer1" ColumnDefinitions="280,6,*">
     <wf:TableLayoutPanel x:Name="tableLayoutPanel2"
                          RowDefinitions="27,*,18,75,Auto">
       <Grid x:Name="toolStrip1"
@@ -26,6 +27,7 @@
                Height="20"
                VerticalAlignment="Top" />
         <compat:ToolbarComboBox x:Name="Stashes"
+                  Classes="gitextensions-popup-combo"
                   compat:TranslationCompat.UseToolTipText="True"
                   ToolTip.Tip="Select a stash"
                   Grid.Column="1"
@@ -37,6 +39,8 @@
                   VerticalAlignment="Center" />
       </Grid>
 
+      <!-- The System ToolStrip paints its bottom edge over the client area. -->
+      <compat:NativeToolStripEdge Grid.Row="0" />
       <wf:Panel x:Name="panel1" Grid.Row="1">
         <Grid>
         <local:FileStatusList x:Name="Stashed" GroupByRevision="True" />
@@ -112,7 +116,6 @@
     </wf:TableLayoutPanel>
 
     <GridSplitter Grid.Column="1"
-                  Width="6"
                   ResizeDirection="Columns" />
 
     <editor:FileViewer x:Name="View" Grid.Column="2" />

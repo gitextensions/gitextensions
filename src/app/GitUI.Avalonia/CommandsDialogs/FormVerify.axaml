@@ -61,7 +61,7 @@
           Grid.Row="1"
           Margin="0,0,0,6"
           ColumnDefinitions="700,6,*">
-      <Border Classes="gitextensions-grid-frame">
+      <compat:NativeDataGridViewFrame>
         <Grid RowDefinitions="Auto,*">
             <Grid>
               <Border Classes="gitextensions-list-header-cell" Padding="0"
@@ -132,7 +132,7 @@
               </ListBox.ContextMenu>
           </ListBox>
         </Grid>
-      </Border>
+      </compat:NativeDataGridViewFrame>
 
       <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
 

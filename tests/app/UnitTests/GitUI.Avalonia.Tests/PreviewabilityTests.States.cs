@@ -1088,7 +1088,8 @@ public sealed partial class PreviewabilityTests
         HyperlinkButton plain = new() { Content = "Privacy" };
         XhtmlTextBlock block = new();
         block.SetXHTMLText("Revision");
-        StackPanel content = new() { Children = { button, editor, link, number, plain, block } };
+        NativeToolStripTextBox author = new() { Width = 230, Classes = { "gitextensions-fixed-single" } };
+        StackPanel content = new() { Children = { button, editor, link, number, plain, block, author } };
         Window host = new() { Content = content };
         try
         {
@@ -1101,6 +1102,7 @@ public sealed partial class PreviewabilityTests
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsControlPressedBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("read only GitExtensionsReadOnlyTextInputBackgroundBrush"));
             driver.Checks.Should().Contain(entry => entry.Contains("pressed GitExtensionsNativeLinkActiveBrush"));
+            driver.Checks.Count(entry => entry.Contains("fixed single rim GitExtensionsNativeFixedSingleBorderBrush")).Should().Be(2);
             driver.Checks.Count(entry => entry.Contains("disabled arrow GitExtensionsNativeSpinnerDisabledArrowBrush")).Should().Be(2);
             block.SelectionStart.Should().Be(block.SelectionEnd);
             block.GetPlainText().Should().Be("Revision");

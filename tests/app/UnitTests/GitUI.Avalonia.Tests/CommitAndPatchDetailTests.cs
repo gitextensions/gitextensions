@@ -94,6 +94,31 @@ public sealed class CommitAndPatchDetailTests
     }
 
     [AvaloniaTest]
+    public void FormViewPatch_should_reserve_the_splitter_between_the_grid_and_the_unframed_viewer()
+    {
+        using FormViewPatch form = new();
+        form.Show();
+        try
+        {
+            form.UpdateLayout();
+            Grid split = form.FindControl<Grid>("splitContainer1")!;
+            Control frame = split.Children.OfType<Border>().Single();
+            GridSplitter splitter = split.Children.OfType<GridSplitter>().Single();
+            frame.Classes.Should().Contain("gitextensions-grid-frame");
+            splitter.Bounds.Y.Should().Be(frame.Bounds.Bottom);
+            splitter.Bounds.Height.Should().Be(6);
+            form.ChangesList.Bounds.Y.Should().Be(splitter.Bounds.Bottom);
+            form.ChangesList.Bounds.X.Should().Be(0);
+            form.ChangesList.Bounds.Right.Should().Be(split.Bounds.Width);
+            form.ChangesList.Bounds.Bottom.Should().Be(split.Bounds.Height);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormViewPatch_should_use_existing_translation_keys_once()
     {
         FormViewPatch form = new();

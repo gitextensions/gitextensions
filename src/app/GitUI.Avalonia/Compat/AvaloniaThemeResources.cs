@@ -340,6 +340,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeDiscussionAuthorBrush", ResolveNativeSystemColor(isDark, KnownColor.Highlight));
         SetBrush(resources, "GitExtensionsCleanupPreviewBackgroundBrush", isDark ? controlLight : control);
         SetBrush(resources, "GitExtensionsDataGridViewGridLineBrush", dataGridViewGridLine);
+        SetBrush(resources, "GitExtensionsDataGridViewFrameBrush", ResolveNativeSystemColor(isDark, KnownColor.ControlText));
 
         // DataGridView check cells are painted by the native checkbox renderer in both application themes.
         SetBrush(resources, "GitExtensionsGridCheckBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
@@ -535,6 +536,7 @@ internal static class AvaloniaThemeResources
         resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"] = settings.UseSystemVisualStyle;
         SetBrush(resources, "GitExtensionsToolStripSeparatorDarkBrush", separatorDark);
         SetBrush(resources, "GitExtensionsToolStripSeparatorLightBrush", ResolveNativeSystemColor(isDark, KnownColor.ButtonHighlight));
+        SetBrush(resources, "GitExtensionsStatusStripTopBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ButtonHighlight) : control);
         SetBrush(resources, "GitExtensionsNativeToolStripGripDarkBrush", ResolveNativeSystemColor(isDark, KnownColor.ControlText));
         SetBrush(resources, "GitExtensionsNativeToolStripArrowBrush", ResolveNativeSystemColor(isDark, KnownColor.ControlText));
         SetBrush(resources, "GitExtensionsNativeMenuDisabledArrowBrush", ResolveNativeSystemColor(isDark, KnownColor.ControlDark));
@@ -584,6 +586,12 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeWindowBrush", nativeWindow);
         SetBrush(resources, "GitExtensionsNativeButtonShadowBrush", separatorShadow);
         SetBrush(resources, "GitExtensionsNativeButtonFaceBrush", nativeButtonFace);
+
+        // ThemeFix replaces System with Professional. ProfessionalColorTable.ToolStripBorder
+        // uses 165 parts Window per thousand over ButtonFace in its high-resolution palette.
+        SetBrush(resources, "GitExtensionsToolStripEdgeBrush", settings.UseSystemVisualStyle
+            ? ResolveNativeSystemColor(isDark, KnownColor.InactiveBorder)
+            : BlendNativeColors(nativeButtonFace, nativeWindow, 165, 1000));
 
         // MenuStrip and ContextMenuStrip default to Professional, even when a
         // neighbouring toolbar uses System. Their paint uses native system colors,
@@ -885,11 +893,11 @@ internal static class AvaloniaThemeResources
                 ? light
                 : DrawingColor.FromKnownColor(name);
 
-    private static DrawingColor BlendNativeColors(DrawingColor window, DrawingColor highlight, int highlightPercent)
+    private static DrawingColor BlendNativeColors(DrawingColor window, DrawingColor highlight, int weight, int total = 100)
         => DrawingColor.FromArgb(
-            ((window.R * (100 - highlightPercent)) + (highlight.R * highlightPercent) + 50) / 100,
-            ((window.G * (100 - highlightPercent)) + (highlight.G * highlightPercent) + 50) / 100,
-            ((window.B * (100 - highlightPercent)) + (highlight.B * highlightPercent) + 50) / 100);
+            ((window.R * (total - weight)) + (highlight.R * weight) + (total / 2)) / total,
+            ((window.G * (total - weight)) + (highlight.G * weight) + (total / 2)) / total,
+            ((window.B * (total - weight)) + (highlight.B * weight) + (total / 2)) / total);
 
     private static bool TryGetLightSystemColor(KnownColor name, out DrawingColor color)
     {

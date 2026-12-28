@@ -282,6 +282,7 @@
       <!-- ThemeFix deliberately leaves native EDIT chrome unchanged, even in a dark CSS
            theme. Native Fixed3D inputs retain a light rim and focus underline,
            independently of KnownColor.Highlight or the user's desktop accent. -->
+      <SolidColorBrush x:Key="GitExtensionsNativeFixedSingleBorderBrush" Color="#646464" />
       <SolidColorBrush x:Key="GitExtensionsNativeSearchRimBrush" Color="#ECECEC" />
       <!-- The native tooltip follows desktop visual styles even when the app changes its Info colors. -->
       <SolidColorBrush x:Key="GitExtensionsNativeToolTipBackgroundBrush" Color="#F9F9F9" />
@@ -620,6 +621,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#646464" />
+          <SolidColorBrush x:Key="GitExtensionsDataGridViewFrameBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckGlyphBrush" Color="#FFFFFF" />
@@ -650,8 +652,10 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledGutterBackgroundBrush" Color="#F4F7FC" />
           <SolidColorBrush x:Key="GitExtensionsNativeGrayTextBrush" Color="#6D6D6D" />
           <x:Boolean x:Key="GitExtensionsToolStripSeparatorUseSystemVisualStyle">True</x:Boolean>
+          <SolidColorBrush x:Key="GitExtensionsToolStripEdgeBrush" Color="#F4F7FC" />
           <SolidColorBrush x:Key="GitExtensionsToolStripSeparatorDarkBrush" Color="#BDBDBD" />
           <SolidColorBrush x:Key="GitExtensionsToolStripSeparatorLightBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsStatusStripTopBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripGripDarkBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripArrowBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeWindowBrush" Color="#FFFFFF" />
@@ -952,6 +956,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledRichEditBackgroundBrush" Color="#474747" />
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#282828" />
+          <SolidColorBrush x:Key="GitExtensionsDataGridViewFrameBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckGlyphBrush" Color="#FFFFFF" />
@@ -982,8 +987,10 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDisabledGutterBackgroundBrush" Color="#3C3F41" />
           <SolidColorBrush x:Key="GitExtensionsNativeGrayTextBrush" Color="#969696" />
           <x:Boolean x:Key="GitExtensionsToolStripSeparatorUseSystemVisualStyle">False</x:Boolean>
+          <SolidColorBrush x:Key="GitExtensionsToolStripEdgeBrush" Color="#232323" />
           <SolidColorBrush x:Key="GitExtensionsToolStripSeparatorDarkBrush" Color="#404040" />
           <SolidColorBrush x:Key="GitExtensionsToolStripSeparatorLightBrush" Color="#101010" />
+          <SolidColorBrush x:Key="GitExtensionsStatusStripTopBrush" Color="#101010" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripGripDarkBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeToolStripArrowBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeWindowBrush" Color="#323232" />
@@ -1742,6 +1749,29 @@
     <Setter Property="Width" Value="7" />
     <Setter Property="Height" Value="5" />
     <Setter Property="Margin" Value="0,0,5,0" />
+  </Style>
+  <!-- ToolStripComboBox defaults to FlatStyle.Popup. Both renderers use a Window edge at rest,
+       but only Professional uses the menu title gradient for the drop-down button. -->
+  <Style Selector="ComboBox.gitextensions-toolbar-input.gitextensions-popup-combo[IsEditable=False]:not(:disabled)">
+    <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsNativeToolStripButtonUseSystemVisualStyle}" />
+    <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Width" Value="5" />
+      <Setter Property="Height" Value="3" />
+      <Setter Property="Data" Value="M0,0 L5,0 L2.5,3 Z" />
+      <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeToolStripArrowBrush}" />
+    </Style>
+    <Style Selector="^[IsDropDownOpen=False]:not(:focus-within):not(:pointerover):not(:pressed)">
+      <Style Selector="^ /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeWindowBrush}" />
+      </Style>
+      <Style Selector="^ /template/ Border#DropDownOverlay">
+        <Setter Property="IsVisible" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonFaceBrush}" />
+      </Style>
+      <Style Selector="^[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false] /template/ Border#DropDownOverlay">
+        <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalOpenBrush}" />
+      </Style>
+    </Style>
   </Style>
   <Style Selector="TextBlock.gitextensions-dialog-action-notice">
     <Setter Property="VerticalAlignment" Value="Center" />
@@ -2620,6 +2650,11 @@
     <Setter Property="Height" Value="3" />
     <Setter Property="Data" Value="M0,0 L5,0 L2,3 Z" />
   </Style>
+  <Style Selector="compat|NativeToolStripEdge">
+    <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsToolStripSeparatorUseSystemVisualStyle}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsToolStripEdgeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsToolStripSeparatorLightBrush}" />
+  </Style>
   <Style Selector="Border.gitextensions-toolbar-separator">
     <Setter Property="Width" Value="1" />
     <Setter Property="Height" Value="17" />
@@ -2911,7 +2946,7 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsGridCheckGlyphBrush}" />
   </Style>
   <Style Selector="Border.gitextensions-grid-frame">
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDataGridViewFrameBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="Border.gitextensions-grid-row-header">

@@ -860,7 +860,13 @@ internal sealed class ComponentStateDriver(Window host)
             }
             else
             {
-                Brush("normal border", chrome.BorderBrush, combo.IsEditable ? "NativeEditBorder" : "ControlBorder");
+                string border = combo switch
+                {
+                    { IsEditable: true } => "NativeEditBorder",
+                    _ when combo.Classes.Contains("gitextensions-popup-combo") => "NativeWindow",
+                    _ => "ControlBorder",
+                };
+                Brush("normal border", chrome.BorderBrush, border);
             }
 
             if (!IsListButton(combo) && !IsStandardEdit(combo))
@@ -1717,13 +1723,24 @@ internal sealed class ComponentStateDriver(Window host)
                 text.SelectionEnd = end;
             }
 
+            void CheckFixedSingleFrame()
+            {
+                Brush("fixed single rim", Part<Border>(text, "NativeFrame").BorderBrush, "NativeFixedSingleBorder");
+                Require(!Part<Border>(text, "NativeInnerRim").IsVisible, "no inner rim");
+                Require(!Part<Border>(text, "NativeUnderline").IsVisible, "no accent underline");
+            }
+
             string activeBorder = editor is null ? Highlight : "Transparent";
             Hover(text, () => Brush("hover", text.BorderBrush, activeBorder), () => Brush("pressed", text.BorderBrush, activeBorder));
             Focus(text, () =>
             {
                 Brush("focus", text.BorderBrush, activeBorder);
                 Brush("focus fill", border.Background, background);
-                if (search || border.Child is NativeSingleLineEditChrome)
+                if (text.Classes.Contains("gitextensions-fixed-single"))
+                {
+                    CheckFixedSingleFrame();
+                }
+                else if (search || border.Child is NativeSingleLineEditChrome)
                 {
                     Brush("focus rim", Part<Border>(text, "NativeFrame").BorderBrush, "NativeSearchRim");
                     Brush("focus underline", Part<Border>(text, "NativeUnderline").Background, "NativeSearchFocusedUnderline");
@@ -1740,7 +1757,11 @@ internal sealed class ComponentStateDriver(Window host)
                 }
             });
             Brush("unfocused", text.BorderBrush, text.TemplatedParent is NumericUpDown || editor is not null ? "Transparent" : "ControlBorder");
-            if (search || border.Child is NativeSingleLineEditChrome)
+            if (text.Classes.Contains("gitextensions-fixed-single"))
+            {
+                CheckFixedSingleFrame();
+            }
+            else if (search || border.Child is NativeSingleLineEditChrome)
             {
                 Brush("unfocused underline", Part<Border>(text, "NativeUnderline").Background, "NativeSearchUnderline");
             }

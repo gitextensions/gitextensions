@@ -22,7 +22,7 @@ internal static class PixelStrokeAlignment
     /// <summary>
     ///  Keeps a one-pixel frame on device edges without rounding the containing layout.
     /// </summary>
-    internal static void AlignFrame(Control frame)
+    internal static void AlignFrame(Control frame, bool alignBottom = false)
     {
         // A centered control can start on a half pixel. Aliasing alone can then discard one side of the border.
         TranslateTransform offset = new();
@@ -37,7 +37,7 @@ internal static class PixelStrokeAlignment
                 && frame.GetVisualParent()?.TranslatePoint(frame.Bounds.Position, root) is Point origin)
             {
                 offset.X = GetOffset(origin.X, frame.Bounds.Width, root.RenderScaling);
-                offset.Y = GetOffset(origin.Y, frame.Bounds.Height, root.RenderScaling);
+                offset.Y = GetOffset(origin.Y, frame.Bounds.Height, root.RenderScaling, alignBottom);
             }
         }
     }
@@ -45,14 +45,15 @@ internal static class PixelStrokeAlignment
     /// <summary>
     ///  Gets the offset to the nearest device edge for a final paint rectangle.
     /// </summary>
-    internal static double GetOffset(double start, double length, double scale)
+    internal static double GetOffset(double start, double length, double scale, bool alignEnd = false)
     {
         // Share the fractional size between both edges. Snapping the start alone can lose the far edge.
         double pixels = length * scale;
         double anchor = (start * scale) + ((pixels - Math.Round(pixels)) / 2);
 
-        // Round a half pixel toward the inside of the left or top clip, where a parent can clip the border.
-        return (Math.Round(anchor, MidpointRounding.AwayFromZero) - anchor) / scale;
+        // A half pixel at the lower edge must round inward, away from the next row's background.
+        double edge = alignEnd ? Math.Ceiling(anchor - 0.5) : Math.Round(anchor, MidpointRounding.AwayFromZero);
+        return (edge - anchor) / scale;
     }
 
     /// <summary>

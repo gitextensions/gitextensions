@@ -970,6 +970,9 @@ public sealed class FormCommitTests
     [AvaloniaTest]
     public async Task FormCommit_should_match_the_96_dpi_designer_shell_and_control_order()
     {
+        using DialogThemeProbe palette = new();
+        AppSettings.ThemeId = ThemeId.DefaultLight;
+        AvaloniaThemeSettings.ApplyAppSettings();
         FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithStagedAndUnstagedChanges()));
         try
         {
@@ -1007,6 +1010,35 @@ public sealed class FormCommitTests
                 new GridLength(1, GridUnitType.Star));
             splitLeft.Bounds.Size.Should().Be(new Size(391, 610));
             splitRight.Bounds.Size.Should().Be(new Size(509, 610));
+            foreach (Grid split in new[] { splitLeft, splitRight })
+            {
+                foreach (int row in new[] { 0, 2 })
+                {
+                    Border frame = split.Children.OfType<Border>().Single(border => Grid.GetRow(border) == row);
+                    Grid panel = split.Children.OfType<Grid>().Single(grid => Grid.GetRow(grid) == row);
+                    frame.IsHitTestVisible.Should().BeFalse();
+                    frame.BorderThickness.Should().Be(new Thickness(1));
+                    frame.BorderBrush.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsSectionBorderBrush"));
+                    panel.Bounds.Should().Be(frame.Bounds.Deflate(frame.BorderThickness));
+                }
+            }
+
+            form.Background.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsOtherBackgroundBrush"));
+            foreach (Grid split in new[] { splitMain, splitLeft, splitRight })
+            {
+                GridSplitter splitter = split.Children.OfType<GridSplitter>().Single();
+                splitter.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.A.Should().Be(0);
+            }
+
+            Border status = form.FindControl<Border>("commitStatusStrip")!;
+            status.BorderBrush.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsStatusStripTopBrush"));
+            status.Background.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsKnownColorControlBrush"));
+            tableLayoutPanel1.Background.Should().BeSameAs(status.Background);
+            foreach (FileStatusList list in new[] { unstaged, staged })
+            {
+                list.FindControl<StackPanel>("Toolbar")!.Background.Should().BeAssignableTo<Avalonia.Media.ILinearGradientBrush>();
+            }
+
             flowCommitButtons.Bounds.Width.Should().Be(171);
             toolbarCommit.Bounds.Width.Should().Be(324);
             topToolStripPanel.GetVisualAncestors().Should().Contain(toolStripContainer);
@@ -1375,6 +1407,60 @@ public sealed class FormCommitTests
                 $"the {kind} mode should preserve the original autosquash message format");
             message.IsEnabled.Should().Be(editable);
             modifyMessage.IsVisible.Should().Be(!editable);
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormCommit_options_should_fit_the_framed_author_and_GPG_key()
+    {
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+        form.Show();
+        try
+        {
+            await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+            DropDownButton options = form.FindControl<DropDownButton>("tsmiOptions")!;
+            Flyout flyout = (Flyout)options.Flyout!;
+            Border body = (Border)flyout.Content!;
+            TextBox author = form.FindControl<TextBox>("toolAuthor")!;
+            TextBox key = form.FindControl<TextBox>("toolStripGpgKeyTextBox")!;
+            ComboBox signing = form.FindControl<ComboBox>("gpgSignCommitToolStripComboBox")!;
+            signing.SelectedIndex = 0;
+            flyout.ShowAt(options);
+            await WaitUntilAsync(() => flyout.IsOpen && body.Bounds.Height > 0);
+            double collapsedHeight = body.Bounds.Height;
+            key.IsVisible.Should().BeFalse();
+            signing.Classes.Should().Contain("gitextensions-popup-combo");
+            signing.Classes.Should().Contain("gitextensions-toolbar-input");
+
+            signing.SelectedIndex = 3;
+            await WaitUntilAsync(() => key.Bounds.Height > 0);
+            body.Bounds.Height.Should().BeGreaterThan(collapsedHeight);
+            key.TranslatePoint(new Point(0, key.Bounds.Height), body)!.Value.Y.Should()
+                .BeLessThanOrEqualTo(body.Bounds.Height - body.BorderThickness.Bottom - 2);
+            foreach (TextBox input in new[] { author, key })
+            {
+                input.Should().BeOfType<NativeToolStripTextBox>();
+                (input.Bounds.Width * WinFormsTextMeasurer.GetRenderScaling(input)).Should().BeApproximately(230, 0.01);
+                input.TranslatePoint(new Point(0, input.Bounds.Height), body)!.Value.Y.Should()
+                    .BeLessThanOrEqualTo(body.Bounds.Height - body.BorderThickness.Bottom);
+                Border frame = input.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "NativeFrame");
+                frame.BorderThickness.Should().Be(new Thickness(1 / WinFormsTextMeasurer.GetRenderScaling(input)));
+                frame.BorderBrush.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.Should().Be(AvaloniaThemeResources.ToMediaColor(
+                    AvaloniaThemeResources.ResolveNativeSystemColor(false, System.Drawing.KnownColor.WindowFrame)));
+                input.Focus().Should().BeTrue();
+                frame.BorderBrush.Should().BeSameAs(AvaloniaThemeResources.GetThemeBrush("GitExtensionsNativeFixedSingleBorderBrush"));
+                input.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "NativeUnderline").IsVisible.Should().BeFalse();
+            }
+
+            signing.SelectedIndex = 0;
+            await WaitUntilAsync(() => body.Bounds.Height == collapsedHeight);
+            key.IsVisible.Should().BeFalse();
+            flyout.Hide();
         }
         finally
         {

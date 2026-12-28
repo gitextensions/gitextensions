@@ -9083,6 +9083,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20270103/report.md",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormCommit/WinForms/dialog.png",
@@ -9103,7 +9104,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
+          "note": "Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
         },
         "themingAndColor": {
           "status": "verified",
@@ -12495,13 +12496,14 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20261228/paired-review.json"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "Reviewed the representative light 100% and dark 150% pairs for src/app/GitUI.Avalonia/CommandsDialogs/FormReflog.axaml. No remaining layout finding."
+          "note": "Measured the shared grid frame with the Reflog header and row list. Reviewed the representative light 100% and dark 150% pairs for src/app/GitUI.Avalonia/CommandsDialogs/FormReflog.axaml. No remaining layout finding."
         },
         "themingAndColor": {
           "status": "verified",
@@ -13074,6 +13076,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormResolveConflicts/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormResolveConflicts/Avalonia/dialog.png",
@@ -13089,7 +13092,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The conflict for portal.txt and the complete wrapped explanation are visible. Frameworks paint the workspace and selected row differently."
+          "note": "Measured the shared grid frame around the unresolved file, header and unused workspace. 20261219 C4 paired native Windows visual review. The conflict for portal.txt and the complete wrapped explanation are visible. Frameworks paint the workspace and selected row differently."
         },
         "themingAndColor": {
           "status": "verified",
@@ -13638,6 +13641,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-native100/96-light/FormStash/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-native100/96-light/FormStash/Avalonia/dialog.png",
@@ -13654,7 +13658,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The same parked change is present in the message and patch surfaces. Both editors use the chosen theme canvas."
+          "note": "Measured the selector, toolbar, file pane, splitter and viewer at both native profiles. 20261219 C4 paired native Windows visual review. The same parked change is present in the message and patch surfaces. Both editors use the chosen theme canvas."
         },
         "themingAndColor": {
           "status": "verified",
@@ -14044,13 +14048,14 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20261228/paired-review.json"
           ],
           "platforms": [
             "windows"
           ],
           "findingCount": 0,
-          "note": "Reviewed the representative light 100% and dark 150% pairs for src/app/GitUI.Avalonia/CommandsDialogs/FormVerify.axaml. No remaining layout finding."
+          "note": "Measured the shared single grid frame and splitter with matching redirected fsck output. Reviewed the representative light 100% and dark 150% pairs for src/app/GitUI.Avalonia/CommandsDialogs/FormVerify.axaml. No remaining layout finding."
         },
         "themingAndColor": {
           "status": "verified",
@@ -14143,6 +14148,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormViewPatch/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-final/96-light/FormViewPatch/Avalonia/dialog.png",
@@ -14157,7 +14163,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C4 paired native Windows visual review. The selected patch and ChangeFile classification fit their columns. The parent window and selection draw in their framework styles."
+          "note": "Measured the grid, viewer and actual splitter gap after restoring the six-DIP track. 20261219 C4 paired native Windows visual review. The selected patch and ChangeFile classification fit their columns. The parent window and selection draw in their framework styles."
         },
         "themingAndColor": {
           "status": "verified",

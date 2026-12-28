@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:compat="using:GitUI.Compat"
         xmlns:editor="using:GitUI.Editor"
         x:Class="GitUI.CommandsDialogs.FormViewPatch"
         Width="689"
@@ -33,8 +34,9 @@
 
     <Grid x:Name="splitContainer1"
           Grid.Row="1"
-          RowDefinitions="270,0,*">
-      <Border Classes="gitextensions-grid-frame">
+          RowDefinitions="270,6,*"
+          Background="{DynamicResource GitExtensionsKnownColorControlBrush}">
+      <compat:NativeDataGridViewFrame>
         <Grid RowDefinitions="Auto,*"
               ColumnDefinitions="*,70,50">
           <Border x:Name="FileNameA"
@@ -67,15 +69,11 @@
                    Grid.ColumnSpan="3"
                    SelectionMode="Single" />
         </Grid>
-      </Border>
+      </compat:NativeDataGridViewFrame>
 
-      <GridSplitter Grid.Row="1"
-                    Height="6"
-                    ResizeDirection="Rows" />
-
-      <Border Grid.Row="2" Classes="gitextensions-section">
-        <editor:FileViewer x:Name="ChangesList" />
-      </Border>
+      <!-- The native splitter occupies the gap between two docked controls. -->
+      <GridSplitter Grid.Row="1" ResizeDirection="Rows" />
+      <editor:FileViewer x:Name="ChangesList" Grid.Row="2" />
     </Grid>
   </Grid>
 </Window>

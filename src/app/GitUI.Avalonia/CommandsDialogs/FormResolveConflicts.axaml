@@ -12,7 +12,7 @@
   <Grid x:Name="tableLayoutPanel4" Margin="9" ColumnDefinitions="*,Auto" RowDefinitions="*,Auto,24" RowSpacing="8">
     <Grid x:Name="tableLayoutPanel5" ColumnDefinitions="*" RowDefinitions="Auto,*,Auto" RowSpacing="3">
       <TextBlock x:Name="label1" Text="Unresolved merge conflicts" />
-      <Border Grid.Row="1" Classes="gitextensions-grid-frame">
+      <compat:NativeDataGridViewFrame Grid.Row="1">
         <Grid RowDefinitions="Auto,*">
           <Grid>
             <wf:DataGridViewTextBoxColumn x:Name="FileName"
@@ -59,7 +59,7 @@
             </ListBox.ContextMenu>
           </wf:DataGridView>
         </Grid>
-      </Border>
+      </compat:NativeDataGridViewFrame>
       <Grid x:Name="tableLayoutPanel3" Grid.Row="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="3">
         <Image Classes="gitextensions-icon-16" x:Name="pictureBox1"
                Source="{x:Static properties:Images.Information}"

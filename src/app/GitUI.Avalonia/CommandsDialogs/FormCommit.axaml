@@ -16,9 +16,6 @@
         Foreground="{DynamicResource GitExtensionsKnownColorControlTextBrush}"
         Title="Commit">
   <Window.Styles>
-    <Style Selector="gitui|FileStatusList StackPanel#Toolbar">
-      <Setter Property="Background" Value="{DynamicResource GitExtensionsPaneBorderBrush}" />
-    </Style>
     <Style Selector="gitui|FileStatusList StackPanel#Toolbar Button,
                      gitui|FileStatusList StackPanel#Toolbar ToggleButton,
                      gitui|FileStatusList StackPanel#Toolbar compat|IconSplitButton,
@@ -34,6 +31,9 @@
             Grid.Column="0"
             Margin="6,6,0,6"
             RowDefinitions="268,6,*">
+        <!-- The source paints each SplitterPanel behind the one-pixel inset of its contents. -->
+        <Border Grid.Row="0" Classes="gitextensions-section" IsHitTestVisible="False" />
+        <Border Grid.Row="2" Classes="gitextensions-section" IsHitTestVisible="False" />
         <Grid x:Name="toolStripContainer1"
               Grid.Row="0"
               Margin="1"
@@ -130,6 +130,8 @@
                                Icon="{x:Static properties:Images.StageAll}"
                                IsEnabled="False" />
           </Grid>
+          <!-- Setting RenderMode.System after DrawBorder=false replaces the renderer that checks DrawBorder. -->
+          <compat:NativeToolStripEdge Grid.Row="0" />
           <Grid Grid.Row="1">
             <gitui:FileStatusList x:Name="Staged" SelectFirstItemOnSetItems="False" />
             <ProgressBar x:Name="LoadingStaged"
@@ -158,6 +160,8 @@
             Grid.Column="2"
             Margin="0,6,6,6"
             RowDefinitions="*,6,192">
+        <Border Grid.Row="0" Classes="gitextensions-section" IsHitTestVisible="False" />
+        <Border Grid.Row="2" Classes="gitextensions-section" IsHitTestVisible="False" />
         <Grid Grid.Row="0"
               Margin="1">
           <editor:FileViewer x:Name="SelectedDiff" />
@@ -178,6 +182,7 @@
                       ResizeDirection="Rows" />
 
         <Grid x:Name="tableLayoutPanel1"
+              Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
               Grid.Row="2"
               Margin="1"
               ColumnDefinitions="Auto,*"
@@ -309,7 +314,7 @@
                         FlyoutPresenterClasses="gitextensions-toolstrip-flyout">
                   <Border Classes="gitextensions-toolstrip-flyout-body"
                           Width="315"
-                          Height="222"
+                          MinHeight="222"
                           Padding="0"
                           BorderThickness="1">
                     <StackPanel Spacing="0">
@@ -341,7 +346,8 @@
                                                 Header="Author: (Format: &quot;name &lt;mail&gt;&quot;)"
                                                 IsEnabled="False"
                                                 ToggleType="CheckBox" />
-                      <TextBox x:Name="toolAuthor"
+                      <compat:NativeToolStripTextBox x:Name="toolAuthor"
+                               Classes="gitextensions-fixed-single"
                                Width="230"
                                Height="23"
                                Margin="33,1,0,0"
@@ -354,6 +360,7 @@
                                                  Height="6"
                                                  Margin="0" />
                       <ComboBox x:Name="gpgSignCommitToolStripComboBox"
+                                 Classes="gitextensions-toolbar-input gitextensions-popup-combo"
                                  compat:TranslationCompat.TranslateText="False"
                                  Width="230"
                                  Height="23"
@@ -365,10 +372,11 @@
                         <ComboBoxItem Content="Sign with default GPG" />
                         <ComboBoxItem Content="Sign with specific GPG" />
                       </ComboBox>
-                      <TextBox x:Name="toolStripGpgKeyTextBox"
+                      <compat:NativeToolStripTextBox x:Name="toolStripGpgKeyTextBox"
+                               Classes="gitextensions-fixed-single"
                                Width="230"
                                Height="23"
-                               Margin="33,3,0,0"
+                               Margin="33,3,0,2"
                                HorizontalAlignment="Left"
                                IsVisible="False" />
                     </StackPanel>
@@ -399,6 +407,7 @@
                                Content="Create _branch"
                                ToolTip.Tip="Create branch" />
           </compat:NativeToolStrip>
+          <compat:NativeToolStripEdge Grid.Row="0" Grid.Column="1" />
 
           <Grid Grid.Row="1"
                 Grid.Column="1">
@@ -426,7 +435,8 @@
     <Border x:Name="commitStatusStrip"
             Grid.Row="1"
             Padding="1,0,11,0"
-            BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
+            Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
+            BorderBrush="{DynamicResource GitExtensionsStatusStripTopBrush}"
             BorderThickness="0,1,0,0">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,1">
         <HyperlinkButton x:Name="commitAuthorStatus"

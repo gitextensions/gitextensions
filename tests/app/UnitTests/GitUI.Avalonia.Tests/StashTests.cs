@@ -185,6 +185,45 @@ public sealed class StashTests
     }
 
     [AvaloniaTest]
+    public async Task FormStash_popup_selector_should_use_the_window_edge_only_at_rest([Values] bool dark)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        using FormStash form = new(commands) { RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light };
+        try
+        {
+            form.Show();
+            await WaitUntilAsync(() => form.Stashes.ItemCount == 1 && form.Stashes.IsEnabled);
+            form.StashMessage.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            ToolbarComboBox combo = form.Stashes;
+            Border face = combo.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Background");
+            Border arrow = combo.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "DropDownOverlay");
+            form.TryFindResource("GitExtensionsNativeWindowBrush", form.ActualThemeVariant, out object? window).Should().BeTrue();
+            face.BorderBrush.Should().BeSameAs(window);
+            arrow.IsVisible.Should().BeTrue();
+            string button = NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(combo)
+                ? "GitExtensionsNativeButtonFaceBrush" : "GitExtensionsNativeToolStripSplitProfessionalOpenBrush";
+            form.TryFindResource(button, form.ActualThemeVariant, out object? expected).Should().BeTrue();
+            arrow.Background.Should().BeSameAs(expected);
+
+            form.MouseMove(combo.TranslatePoint(new Point(5, 5), form)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            combo.IsPointerOver.Should().BeTrue();
+            face.BorderBrush.Should().BeSameAs(combo.BorderBrush).And.NotBeSameAs(window);
+            form.MouseMove(form.StashMessage.TranslatePoint(new Point(5, 5), form)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            face.BorderBrush.Should().BeSameAs(window);
+            combo.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            face.BorderBrush.Should().BeSameAs(combo.BorderBrush).And.NotBeSameAs(window);
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormStash_should_let_the_selector_reach_the_new_toolbar_edge_after_the_split_moves()
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
@@ -199,6 +238,10 @@ public sealed class StashTests
             Dispatcher.UIThread.RunJobs();
             form.UpdateLayout();
 
+            GridSplitter splitter = split.Children.OfType<GridSplitter>().Single();
+            splitter.Bounds.Width.Should().Be(6);
+            splitter.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.A.Should().Be(0);
+            split.ColumnDefinitions[1].ActualWidth.Should().Be(splitter.Bounds.Width);
             double toolbarWidth = form.FindControl<Grid>("toolStrip1")!.Bounds.Width;
             double captionWidth = form.FindControl<Label>("showToolStripLabel")!.Bounds.Width;
             form.Stashes.Bounds.Width.Should().BeApproximately(toolbarWidth - captionWidth - 5, 1);

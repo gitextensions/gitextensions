@@ -1893,6 +1893,27 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    public void ToolStripTextBox_should_keep_its_specified_width_when_the_menu_scale_changes()
+    {
+        NativeToolStripTextBox editor = new() { Width = 230 };
+        Window window = new() { Content = editor, Width = 315, Height = 30 };
+        try
+        {
+            window.Show();
+            foreach (double scale in new[] { 1.25, 1.5, 1.0 })
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                (editor.Bounds.Width * scale).Should().BeApproximately(230, 0.01);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Tooltip_should_keep_its_native_horizontal_insets_when_the_popup_scale_changes()
     {
         NativeToolTipFrame frame = new();
@@ -1978,12 +1999,25 @@ public sealed class FrameworkControlParityTests
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         CheckBox check = new() { Classes = { "gitextensions-grid-check" } };
-        Border frame = new() { Classes = { "gitextensions-grid-frame" }, Child = check };
-        Window window = Show(theme, frame);
+        NativeDataGridViewFrame frame = new() { Child = check };
+        Window window = Show(theme, new Border { Padding = new Thickness(2.3, 4.7, 0, 0), Child = frame });
         try
         {
             frame.BorderThickness.Should().Be(new Thickness(1));
-            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeEditBorderBrush", theme));
+            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsDataGridViewFrameBrush", theme));
+            GetColor(frame.BorderBrush).Should().Be(dark ? Colors.White : Colors.Black);
+            foreach (double scale in new[] { 1.25, 1.5, 1.0 })
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                frame.BorderThickness.Should().Be(new Thickness(1 / scale));
+                double width = frame.Bounds.Width * scale;
+                double height = frame.Bounds.Height * scale;
+                width.Should().BeApproximately(Math.Round(width), 0.001);
+                height.Should().BeApproximately(Math.Round(height), 0.001);
+                GetColor(frame.BorderBrush).Should().Be(dark ? Colors.White : Colors.Black);
+            }
+
             Find<Border>(check, "PART_Indicator").CornerRadius.Should().Be(new CornerRadius(0));
             GetColor(check.Background).Should().Be(Colors.White);
             check.IsChecked = true;

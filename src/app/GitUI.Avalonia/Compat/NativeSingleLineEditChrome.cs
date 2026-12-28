@@ -68,6 +68,16 @@ internal sealed class NativeSingleLineEditChrome : Panel
         // The two rim strokes and the accent underline use physical pixels at every scale.
         double pixel = 1 / WinFormsTextMeasurer.GetRenderScaling(this);
         _rim.BorderThickness = new Thickness(pixel);
+
+        // FixedSingle uses the native WS_BORDER frame, including when focused.
+        bool fixedSingle = owner.Classes.Contains("gitextensions-fixed-single");
+        _inner.IsVisible = _underline.IsVisible = !fixedSingle;
+        if (fixedSingle)
+        {
+            _rim.BorderBrush = AvaloniaThemeResources.GetThemeBrush("GitExtensionsNativeFixedSingleBorderBrush");
+            return;
+        }
+
         _rim.BorderBrush = AvaloniaThemeResources.GetThemeBrush("GitExtensionsNativeSearchRimBrush");
         _inner.Margin = new Thickness(pixel);
         _inner.BorderThickness = new Thickness(pixel);

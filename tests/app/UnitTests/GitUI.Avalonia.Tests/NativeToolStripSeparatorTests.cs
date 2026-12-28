@@ -181,6 +181,48 @@ public sealed class NativeToolStripSeparatorTests
     }
 
     [AvaloniaTest]
+    public void Toolbar_edge_should_use_device_pixels_without_reserving_item_space(
+        [Values] bool dark, [Values(1, 1.25, 1.5)] double scale)
+    {
+        NativeToolStripEdge edge = new();
+        Border items = new() { Background = Brushes.Red };
+        Grid toolbar = new() { Width = 48, Height = 28, Children = { items, edge } };
+        Window window = new()
+        {
+            Width = 80,
+            Height = 60,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = new Canvas { Children = { toolbar } },
+        };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            window.UpdateLayout();
+            edge.IsHitTestVisible.Should().BeFalse();
+            items.Bounds.Size.Should().Be(toolbar.Bounds.Size);
+            using WriteableBitmap frame = Capture(window);
+            int bottom = (int)(toolbar.Bounds.Height * scale) - 1;
+            ReadPixel(frame, new PixelPoint(20, bottom)).Should().Be(dark ? Color.Parse("#232323") : Colors.White);
+            ReadPixel(frame, new PixelPoint(20, bottom - 1)).Should().Be(dark ? Colors.Red : Color.Parse("#F4F7FC"));
+            ReadPixel(frame, new PixelPoint(20, bottom - 2)).Should().Be(Colors.Red);
+
+            if (scale == 1.5)
+            {
+                Canvas.SetTop(toolbar, 1);
+                window.UpdateLayout();
+                using WriteableBitmap shifted = Capture(window);
+                ReadPixel(shifted, new PixelPoint(20, bottom + 1)).Should().Be(dark ? Color.Parse("#232323") : Colors.White,
+                    "the next strip can cover a bottom edge rounded outward at a half pixel");
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false, "#BDBDBD", "#FFFFFF")]
     [TestCase(true, "#404040", "#101010")]
     public void Separator_palette_should_keep_native_renderer_colors_independent_of_custom_css(bool dark, string expectedDark, string expectedLight)
@@ -206,6 +248,7 @@ public sealed class NativeToolStripSeparatorTests
             GetColor((IBrush)resources["GitExtensionsToolStripSeparatorDarkBrush"]!).Should().Be(Color.Parse(expectedDark));
             GetColor((IBrush)resources["GitExtensionsToolStripSeparatorLightBrush"]!).Should().Be(Color.Parse(expectedLight));
             resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"].Should().Be(false);
+            GetColor((IBrush)resources["GitExtensionsToolStripEdgeBrush"]!).Should().Be(Color.Parse(dark ? "#232323" : "#F2F2F2"));
             GetColor((IBrush)resources["GitExtensionsWindowBackgroundBrush"]!).Should().Be(Colors.Lime,
                 "the separator renderer boundary must not disable separately configurable control resources");
         }
