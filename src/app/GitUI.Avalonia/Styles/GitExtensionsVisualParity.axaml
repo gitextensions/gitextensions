@@ -597,8 +597,9 @@
           <SolidColorBrush x:Key="GitExtensionsNativeSecondaryButtonDisabledForegroundBrush" Color="#A0A0A0" />
           <SolidColorBrush x:Key="GitExtensionsNativeImageButtonDisabledForegroundBrush" Color="#555555" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#E5E5E5" />
-          <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="GitExtensionsNativeTabUnselectedBackgroundBrush" Color="#F0F0F0" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#F9F9F9" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabUnselectedBackgroundBrush" Color="#F3F3F3" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabHoverBackgroundBrush" Color="#EDEDED" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabSelectedBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#F3F3F3" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#F0F0F0" />
@@ -608,6 +609,7 @@
           <SolidColorBrush x:Key="GitExtensionsListGridLineBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#B2C1E0" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#858585" />
+          <SolidColorBrush x:Key="GitExtensionsNativeScrollBarArrowHoverBrush" Color="#666666" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#F9F9F9" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#F0F0F0" />
@@ -886,6 +888,7 @@
           <SolidColorBrush x:Key="GitExtensionsNativeTabBorderBrush" Color="#3B3B3B" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabSelectedBackgroundBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabUnselectedBackgroundBrush" Color="#202020" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTabHoverBackgroundBrush" Color="#232F43" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabSelectedBackgroundBrush" Color="#323232" />
           <SolidColorBrush x:Key="GitExtensionsBrowseTabUnselectedBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarBackgroundBrush" Color="#171717" />
@@ -895,6 +898,7 @@
           <SolidColorBrush x:Key="GitExtensionsListGridLineBrush" Color="#D7D7D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#2D2D2D" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#959595" />
+          <SolidColorBrush x:Key="GitExtensionsNativeScrollBarArrowHoverBrush" Color="#CDCDCD" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#232323" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsControlBackgroundBrush" Color="#202020" />
@@ -1135,6 +1139,9 @@
   <Style Selector="ComboBox[IsEditable=True]:not(:disabled) /template/ Border#Background">
     <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
   </Style>
+  <Style Selector="ComboBox.gitextensions-flat-combo[IsEditable=True]:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  </Style>
   <Style Selector="TextBox.file-filter-active">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsValidFilterBackgroundBrush}" />
   </Style>
@@ -1329,10 +1336,23 @@
   <Style Selector="ComboBox.gitextensions-system-combo[IsEditable=True]:not(:disabled):not(:pointerover):not(:pressed) /template/ TextBox#PART_EditableTextBox">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
   </Style>
-  <!-- FlatStyle.Flat omits the idle frame while keeping the native editor's input states. -->
-  <Style Selector="ComboBox.gitextensions-flat-combo:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="Padding" Value="1" />
+  <!-- FlatStyle.Flat keeps the field flat on hover and paints a separate Control-colored button. -->
+  <Style Selector="ComboBox.gitextensions-flat-combo:not(:disabled)">
+    <Style Selector="^:not(:focus-within) /template/ Border#Background">
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="1" />
+    </Style>
+    <Style Selector="^ /template/ Border#DropDownOverlay">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
+    </Style>
+    <Style Selector="^ /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Width" Value="5" />
+      <Setter Property="Height" Value="3" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="Data" Value="M0,0 L5,0 L2.5,3 Z" />
+    </Style>
   </Style>
   <Style Selector="ComboBox.gitextensions-native-editable-list[IsEditable=True]:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
     <!-- An idle drop-down uses the list surface. The focused edit keeps its native focus rim. -->
@@ -1341,6 +1361,10 @@
   </Style>
   <Style Selector="ComboBox[IsEditable=True]:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboFocusBorderBrush}" />
+  </Style>
+  <Style Selector="ComboBox.gitextensions-flat-combo:focus-within:not(:disabled) /template/ Border#Background">
+    <!-- The native Flat edit keeps its inset in focus, painted with the current field color. -->
+    <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].Background}" />
   </Style>
   <Style Selector="ComboBox.gitextensions-branch-picker:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboIdleBorderBrush}" />
@@ -2200,6 +2224,10 @@
     <Setter Property="Margin" Value="0" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabSelectedBackgroundBrush}" />
   </Style>
+  <Style Selector="TabControl.gitextensions-workspace-tabs TabItem.gitextensions-workspace-tab:pointerover:not(:selected):not(:disabled) /template/ Border#PART_LayoutRoot,
+                   TabControl.gitextensions-native-tabs TabItem.gitextensions-dialog-tab:pointerover:not(:selected):not(:disabled) /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabHoverBackgroundBrush}" />
+  </Style>
   <Style Selector="TabControl.gitextensions-native-tabs.gitextensions-dialog-inset-tabs /template/ ContentPresenter#PART_SelectedContentHost">
     <Setter Property="Margin" Value="4,3,4,2" />
   </Style>
@@ -2659,9 +2687,10 @@
   <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
   </Style>
-  <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
-    <!-- DataGridView keeps the cell background when the pointer moves across a row. -->
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBox.revision-grid ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
+    <!-- DataGridView keeps the row background, including the transparent layer behind custom-painted cells. -->
+    <Setter Property="Background" Value="{Binding $parent[ListBoxItem].Background}" />
   </Style>
   <Style Selector="ListBox.gitextensions-data-grid-rows ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDataGridViewGridLineBrush}" />
@@ -3633,7 +3662,9 @@
                    ToggleButton.gitextensions-toolbar-button:pressed">
     <Setter Property="RenderTransform" Value="none" />
   </Style>
-  <Style Selector="Button.gitextensions-toolbar-button:not(.gitextensions-native-flat-button) /template/ ContentPresenter#PART_ContentPresenter,
+  <!-- Both ToolStrip and flat buttons paint their own states behind the icon. -->
+  <Style Selector="Button.gitextensions-toolbar-button /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.gitextensions-native-flat-button /template/ ContentPresenter#PART_ContentPresenter,
                    ToggleButton.gitextensions-toolbar-button /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderBrush" Value="Transparent" />
@@ -4152,6 +4183,17 @@
                    ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
   </Style>
+  <!-- The native bar keeps its full track and button hit areas while the indicator is narrow.
+       Entering the bar reveals both arrows. Only the hovered arrow grows and changes color. -->
+  <Style Selector="ScrollBar[AllowAutoHide=False]:not(:pointerover):not(:disabled) /template/ RepeatButton#PART_LineUpButton:not(:pressed) PathIcon,
+                   ScrollBar[AllowAutoHide=False]:not(:pointerover):not(:disabled) /template/ RepeatButton#PART_LineDownButton:not(:pressed) PathIcon">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton:pointerover:not(:pressed):not(:disabled) PathIcon,
+                   ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton:pointerover:not(:pressed):not(:disabled) PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarArrowHoverBrush}" />
+    <Setter Property="RenderTransform" Value="scale(1.25)" />
+  </Style>
   <Style Selector="ScrollBar[AllowAutoHide=False] /template/ Thumb">
     <!-- Keep the original template background. The border inside the thumb paints the native indicator. -->
     <Setter Property="Background" Value="{DynamicResource GitExtensionsScrollBarThumbBackgroundBrush}" />
@@ -4165,6 +4207,12 @@
   </Style>
   <Style Selector="ScrollBar:horizontal[AllowAutoHide=False] /template/ Thumb /template/ Border">
     <Setter Property="Height" Value="6" />
+  </Style>
+  <Style Selector="ScrollBar:vertical[AllowAutoHide=False]:not(:pointerover):not(:disabled) /template/ Thumb:not(:pressed) /template/ Border">
+    <Setter Property="Width" Value="2" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal[AllowAutoHide=False]:not(:pointerover):not(:disabled) /template/ Thumb:not(:pressed) /template/ Border">
+    <Setter Property="Height" Value="2" />
   </Style>
   <Style Selector="ScrollBar:vertical[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton PathIcon">
     <Setter Property="Data" Value="M0,6 L4,0 8,6 Z" />

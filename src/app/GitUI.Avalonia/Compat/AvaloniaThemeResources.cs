@@ -168,10 +168,18 @@ internal static class AvaloniaThemeResources
         DrawingColor nativeButtonDisabledForeground = isDark
             ? DrawingColor.FromArgb(204, 204, 204)
             : DrawingColor.FromArgb(160, 160, 160);
-        DrawingColor nativeTabBorder = isDark
-            ? DrawingColor.FromArgb(59, 59, 59)
-            : DrawingColor.FromArgb(229, 229, 229);
-        DrawingColor nativeTabSelectedBackground = isDark ? controlLight : window;
+
+        // Win32's dark system tabs keep the same face on selection and hover. ThemeFix paints its own tabs otherwise.
+        bool darkSystemTabs = isDark && settings.UseSystemVisualStyle;
+        DrawingColor nativeTabBorder = darkSystemTabs
+            ? DrawingColor.Black
+            : isDark ? DrawingColor.FromArgb(59, 59, 59) : DrawingColor.FromArgb(229, 229, 229);
+        DrawingColor nativeTabSelectedBackground = settings.UseSystemVisualStyle
+            ? darkSystemTabs ? DrawingColor.FromArgb(51, 51, 51) : DrawingColor.FromArgb(249, 249, 249)
+            : window;
+        DrawingColor nativeTabUnselectedBackground = settings.UseSystemVisualStyle
+            ? darkSystemTabs ? nativeTabSelectedBackground : DrawingColor.FromArgb(243, 243, 243)
+            : control;
         DrawingColor nativeTabPageBackground = isDark ? control : DrawingColor.FromArgb(249, 249, 249);
         DrawingColor highlight = ResolveSystemColor(settings, KnownColor.Highlight);
         DrawingColor highlightText = ResolveSystemColor(settings, KnownColor.HighlightText);
@@ -383,7 +391,13 @@ internal static class AvaloniaThemeResources
         SetBrush(application.Resources, "GitExtensionsNativeTabArrowDisabledBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));
         SetBrush(application.Resources, "GitExtensionsNativeTabArrowActiveBrush", ResolveNativeSystemColor(false, KnownColor.ControlLight));
         SetBrush(resources, "GitExtensionsNativeTabSelectedBackgroundBrush", nativeTabSelectedBackground);
-        SetBrush(resources, "GitExtensionsNativeTabUnselectedBackgroundBrush", control);
+        SetBrush(resources, "GitExtensionsNativeTabUnselectedBackgroundBrush", nativeTabUnselectedBackground);
+        SetBrush(resources, "GitExtensionsBrowseTabSelectedBackgroundBrush", nativeTabSelectedBackground);
+        SetBrush(resources, "GitExtensionsBrowseTabUnselectedBackgroundBrush", nativeTabUnselectedBackground);
+
+        SetBrush(resources, "GitExtensionsNativeTabHoverBackgroundBrush", settings.UseSystemVisualStyle
+            ? darkSystemTabs ? nativeTabSelectedBackground : DrawingColor.FromArgb(237, 237, 237)
+            : ColorHelper.Lerp(control, ResolveSystemColor(settings, KnownColor.HotTrack), 64f / 255f));
         SetBrush(resources, "GitExtensionsNativeTabPageBackgroundBrush", nativeTabPageBackground);
         SetBrush(resources, "GitExtensionsCommitMessageBackgroundBrush", commitMessageBackground);
         SetBrush(resources, "GitExtensionsControlBackgroundBrush", control);

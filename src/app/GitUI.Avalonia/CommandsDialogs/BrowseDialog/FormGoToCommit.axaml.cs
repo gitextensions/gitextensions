@@ -6,6 +6,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Shims.WinForms;
+using GitUI.Compat;
 using Control = Avalonia.Controls.Control;
 
 namespace GitUI.CommandsDialogs.BrowseDialog;
@@ -289,7 +290,7 @@ public sealed partial class FormGoToCommit : GitModuleForm
         goButton.Click += goButton_Click;
         textboxCommitExpression.TextChanged += commitExpression_TextChanged;
         linkGitRevParse.Click += linkGitRevParse_LinkClicked;
-        comboBoxTags.GotFocus += comboBoxTags_Enter;
+        NativeComboBoxInteraction.AddEnterHandler(comboBoxTags, comboBoxTags_Enter);
         comboBoxTags.PropertyChanged += (_, e) =>
         {
             if (e.Property == Avalonia.Controls.ComboBox.TextProperty)
@@ -305,7 +306,7 @@ public sealed partial class FormGoToCommit : GitModuleForm
             _tagsSelectionChangedWhileOpen = false;
         };
         comboBoxTags.DropDownClosed += comboBoxTags_SelectionChangeCommitted;
-        comboBoxBranches.GotFocus += comboBoxBranches_Enter;
+        NativeComboBoxInteraction.AddEnterHandler(comboBoxBranches, comboBoxBranches_Enter);
         comboBoxBranches.PropertyChanged += (_, e) =>
         {
             if (e.Property == Avalonia.Controls.ComboBox.TextProperty)

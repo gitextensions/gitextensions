@@ -86,6 +86,109 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    public void Flat_combo_hover_should_keep_the_edit_and_button_separate([Values] bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        WatermarkComboBox combo = new() { Width = 200, Watermark = "Filter files", Classes = { "gitextensions-flat-combo" } };
+        Button other = new() { Content = "Other" };
+        Window host = Show(theme, new StackPanel { Children = { other, combo } });
+        try
+        {
+            other.Focus().Should().BeTrue();
+            Border frame = Find<Border>(combo, "Background");
+            Border arrow = Find<Border>(combo, "DropDownOverlay");
+            PathIcon glyph = Find<PathIcon>(combo, "DropDownGlyph");
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            arrow.IsVisible.Should().BeTrue();
+            arrow.Bounds.Width.Should().Be(16);
+            glyph.Bounds.Size.Should().Be(new Size(5, 3));
+            Rect allocation = editor.Bounds;
+            foreach (Control part in new Control[] { other, editor, arrow })
+            {
+                host.MouseMove(part.TranslatePoint(new Point(part.Bounds.Width / 2, part.Bounds.Height / 2), host)!.Value);
+                Dispatcher.UIThread.RunJobs();
+                part.IsPointerOver.Should().BeTrue();
+                editor.Bounds.Should().Be(allocation);
+                frame.BorderThickness.Should().Be(new Thickness(0));
+                GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+                GetColor(arrow.Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
+            }
+
+            editor.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            GetColor(frame.BorderBrush).Should().Be(GetColor(frame.Background));
+            combo.Classes.Add("file-filter-invalid");
+            Dispatcher.UIThread.RunJobs();
+            GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsInvalidFilterBackgroundBrush", theme));
+            GetColor(editor.Background).Should().Be(GetColor(frame.Background));
+            GetColor(frame.BorderBrush).Should().Be(GetColor(frame.Background));
+            GetColor(arrow.Background).Should().Be(GetResourceColor("GitExtensionsControlBackgroundBrush", theme));
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Tab_hover_should_repaint_only_the_unselected_header([Values] bool dark, [Values] bool workspace)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        string tabClass = workspace ? "gitextensions-workspace-tab" : "gitextensions-dialog-tab";
+        string prefix = workspace ? "GitExtensionsBrowseTab" : "GitExtensionsNativeTab";
+        TabItem selected = new() { Header = "First", Classes = { tabClass } };
+        TabItem other = new() { Header = "Second", Classes = { tabClass } };
+        TabControl tabs = new()
+        {
+            Classes = { workspace ? "gitextensions-workspace-tabs" : "gitextensions-native-tabs" },
+            Items = { selected, other },
+            SelectedIndex = 0,
+        };
+        Window host = Show(theme, tabs);
+        try
+        {
+            Border active = Find<Border>(selected, "PART_LayoutRoot");
+            Border inactive = Find<Border>(other, "PART_LayoutRoot");
+            Color activeColor = GetResourceColor(prefix + "SelectedBackgroundBrush", theme);
+            Color idleColor = GetResourceColor(prefix + "UnselectedBackgroundBrush", theme);
+            Rect allocation = inactive.Bounds;
+            Point first = Center(selected);
+            host.MouseMove(first);
+            host.MouseDown(first, Avalonia.Input.MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(active.Background).Should().Be(activeColor);
+            host.MouseUp(first, Avalonia.Input.MouseButton.Left);
+            GetColor(inactive.Background).Should().Be(idleColor);
+
+            host.MouseMove(Center(other));
+            Dispatcher.UIThread.RunJobs();
+            other.IsPointerOver.Should().BeTrue();
+            GetColor(active.Background).Should().Be(activeColor);
+            GetColor(inactive.Background).Should().Be(GetResourceColor("GitExtensionsNativeTabHoverBackgroundBrush", theme));
+            GetColor(inactive.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeTabBorderBrush", theme));
+            inactive.Bounds.Should().Be(allocation);
+            tabs.SelectedIndex.Should().Be(0);
+
+            host.Resources["GitExtensionsNativeTabHoverBackgroundBrush"] = Brushes.Magenta;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(inactive.Background).Should().Be(Colors.Magenta);
+            host.MouseMove(first);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(inactive.Background).Should().Be(idleColor);
+            other.IsEnabled = false;
+            host.MouseMove(Center(other));
+            Dispatcher.UIThread.RunJobs();
+            GetColor(inactive.Background).Should().NotBe(Colors.Magenta);
+        }
+        finally
+        {
+            host.Close();
+        }
+
+        Point Center(TabItem tab) => tab.TranslatePoint(new Point(tab.Bounds.Width / 2, tab.Bounds.Height / 2), host)!.Value;
+    }
+
+    [AvaloniaTest]
     public void Native_multiline_edit_should_reserve_requested_scrollbars([Values] bool both)
     {
         TextBox edit = new()
@@ -590,6 +693,41 @@ public sealed class FrameworkControlParityTests
                 GetColor(header.BorderBrush).Should().Be(line);
                 header.BorderThickness.Should().Be(header == headers[0] ? new Thickness(1) : new Thickness(0, 1, 1, 1));
             }
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Grid_hover_should_preserve_the_row_background_behind_cells([Values] bool dark, [Values] bool revisions)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        ListBox rows = new() { Classes = { revisions ? "revision-grid" : "gitextensions-data-grid-rows" }, Items = { "main", "origin" } };
+        Window host = Show(theme, rows);
+        try
+        {
+            rows.SelectedIndex = 0;
+            ListBoxItem first = (ListBoxItem)rows.ContainerFromIndex(0)!;
+            ListBoxItem second = (ListBoxItem)rows.ContainerFromIndex(1)!;
+            first.Focus().Should().BeTrue();
+            host.MouseMove(first.TranslatePoint(new Point(10, 5), host)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            ContentPresenter selected = Find<ContentPresenter>(first, "PART_ContentPresenter");
+            ContentPresenter cell = Find<ContentPresenter>(second, "PART_ContentPresenter");
+            IBrush? normal = cell.Background;
+            GetColor(selected.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewSelectionBackgroundBrush", theme));
+
+            host.MouseMove(second.TranslatePoint(new Point(10, 5), host)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            second.IsPointerOver.Should().BeTrue();
+            cell.Background.Should().BeSameAs(normal);
+            second.Background = Brushes.Magenta;
+            Dispatcher.UIThread.RunJobs();
+            cell.Background.Should().BeSameAs(Brushes.Magenta);
+            rows.SelectedIndex.Should().Be(0);
+            GetColor(selected.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewSelectionBackgroundBrush", theme));
         }
         finally
         {

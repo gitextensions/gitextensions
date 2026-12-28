@@ -2,6 +2,7 @@
 using Avalonia.Headless.NUnit;
 using Avalonia.Threading;
 using AwesomeAssertions;
+using GitUI.Compat;
 using TextChangedComboBox = GitUI.Compat.WinFormsEvents.ComboBox;
 using ValidatingTextBox = GitUI.Compat.WinFormsEvents.TextBox;
 
@@ -56,6 +57,73 @@ public sealed class WinFormsEventControlsTests
         finally
         {
             window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Editable_combo_box_should_enter_and_validate_only_at_the_boundary_of_the_edit_and_list()
+    {
+        TextChangedComboBox combo = new() { IsEditable = true, ItemsSource = new[] { "main", "origin" }, SelectedIndex = 0 };
+        Button other = new() { Content = "Other" };
+        Window host = new() { Width = 300, Height = 200, Content = new StackPanel { Children = { other, combo } } };
+        try
+        {
+            host.Show();
+            other.Focus().Should().BeTrue();
+            int entries = 0;
+            int leaves = 0;
+            int validating = 0;
+            int validated = 0;
+            bool cancel = true;
+            NativeComboBoxInteraction.AddEnterHandler(combo, (_, _) => entries++);
+            NativeComboBoxInteraction.AddLeaveHandler(combo, (_, _) => leaves++);
+            combo.Validating += (_, e) =>
+            {
+                validating++;
+                e.Cancel = cancel;
+            };
+            combo.Validated += (_, _) => validated++;
+
+            combo.Focus();
+            Dispatcher.UIThread.RunJobs();
+            combo.IsKeyboardFocusWithin.Should().BeTrue();
+            entries.Should().Be(1);
+            combo.IsDropDownOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            Control selected = combo.ContainerFromIndex(0)!;
+            selected.Should().BeOfType<ComboBoxItem>();
+            NativeComboBoxInteraction.OwnsFocusTarget(combo, other).Should().BeFalse();
+            NativeComboBoxInteraction.OwnsFocusTarget(combo, selected).Should().BeTrue();
+            combo.ItemsSource = new[] { "main", "other" };
+            combo.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            combo.IsDropDownOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            entries.Should().Be(1);
+            leaves.Should().Be(0);
+            validating.Should().Be(0);
+            validated.Should().Be(0);
+
+            other.Focus();
+            Dispatcher.UIThread.RunJobs();
+            validating.Should().Be(1);
+            combo.IsKeyboardFocusWithin.Should().BeTrue();
+            leaves.Should().Be(0);
+            validated.Should().Be(0);
+
+            cancel = false;
+            other.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            validating.Should().Be(2);
+            leaves.Should().Be(1);
+            validated.Should().Be(1);
+            combo.Focus();
+            Dispatcher.UIThread.RunJobs();
+            entries.Should().Be(2);
+        }
+        finally
+        {
+            host.Close();
         }
     }
 

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitUI.Compat;
 
 namespace GitUI.UserControls;
 
@@ -38,11 +39,11 @@ public class CaseSensitiveComboBox : ComboBox
         AddHandler(KeyDownEvent, Suggestions_KeyDown, RoutingStrategies.Tunnel);
 
         // Avalonia validates the editable combobox when routed keyboard focus leaves it.
-        LostFocus += (_, e) =>
+        NativeComboBoxInteraction.AddLeaveHandler(this, (_, e) =>
         {
             CloseSuggestions();
             OnValidating(e);
-        };
+        });
     }
 
     // Framework constraint: Avalonia derived controls must opt into the base ComboBox theme template.

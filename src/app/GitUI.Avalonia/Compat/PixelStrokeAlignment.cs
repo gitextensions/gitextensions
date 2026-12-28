@@ -20,6 +20,39 @@ internal static class PixelStrokeAlignment
             : default;
 
     /// <summary>
+    ///  Keeps a one-pixel edit frame on device edges without rounding the containing layout.
+    /// </summary>
+    internal static void AlignEditFrame(Control frame)
+    {
+        // A centered edit can start on a half pixel. Aliasing alone can then discard one side of the border.
+        TranslateTransform offset = new();
+        frame.RenderTransform = offset;
+        frame.EffectiveViewportChanged += (_, _) => UpdateOffset();
+        frame.SizeChanged += (_, _) => UpdateOffset();
+        WinFormsTextMeasurer.ObserveRenderScaling(frame, UpdateOffset);
+
+        void UpdateOffset()
+        {
+            if (TopLevel.GetTopLevel(frame) is { } root
+                && frame.GetVisualParent()?.TranslatePoint(frame.Bounds.Position, root) is Point origin)
+            {
+                offset.X = GetOffset(origin.X, frame.Bounds.Width, root.RenderScaling);
+                offset.Y = GetOffset(origin.Y, frame.Bounds.Height, root.RenderScaling);
+            }
+        }
+
+        static double GetOffset(double start, double length, double scale)
+        {
+            // Share the fractional size between both edges. Snapping the start alone can lose the far edge.
+            double pixels = length * scale;
+            double anchor = (start * scale) + ((pixels - Math.Round(pixels)) / 2);
+
+            // Round a half pixel toward the inside of the left or top clip, where a parent can clip the border.
+            return (Math.Round(anchor, MidpointRounding.AwayFromZero) - anchor) / scale;
+        }
+    }
+
+    /// <summary>
     ///  Aligns the path from a grid anchor in the drawing context's units.
     /// </summary>
     internal static DrawingContext.PushedState Push(DrawingContext context, int pixelWidth, double renderScaling, Point anchor)

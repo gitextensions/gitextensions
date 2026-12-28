@@ -70,7 +70,14 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         _getCandidates = getCandidates;
         _onSizeChanged = onSizeChanged;
         WireEvents();
-        ApplySearchBoxBorderColor();
+        PixelStrokeAlignment.AlignEditFrame(SearchTextBoxBorder);
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+        {
+            if (SearchBoxBorderStyle == WinFormsBorderStyle.FixedSingle)
+            {
+                SearchBoxBorderStyle = WinFormsBorderStyle.FixedSingle;
+            }
+        });
         AutoFit();
 
         void CloseDropDownWhenLostFocus()
@@ -93,7 +100,6 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
-        ApplySearchBoxBorderColor();
 
         // Avalonia cannot focus an unattached control; preserve the original Select() at the attachment boundary.
         Dispatcher.UIThread.Post(
@@ -136,11 +142,16 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
             // Native TextBoxEx paints a custom border only in FixedSingle mode. Fixed3D
             // retains TextBox chrome and its two-pixel non-client inset; None has neither.
             SearchTextBox.BorderThickness = value == WinFormsBorderStyle.Fixed3D ? new Thickness(2) : default;
-            SearchTextBoxBorder.BorderThickness = value == WinFormsBorderStyle.FixedSingle ? new Thickness(1) : default;
-            SearchTextBox.Margin = value == WinFormsBorderStyle.FixedSingle ? new Thickness(-1) : default;
+
+            // ControlPaint.DrawBorder uses one solid device pixel even when the editor is centered between pixels.
+            bool fixedSingle = value == WinFormsBorderStyle.FixedSingle;
+            double inset = fixedSingle ? 1 / WinFormsTextMeasurer.GetRenderScaling(this) : 0;
+            RenderOptions.SetEdgeMode(SearchTextBoxBorder, fixedSingle ? EdgeMode.Aliased : default);
+            SearchTextBoxBorder.BorderThickness = new Thickness(inset);
+            SearchTextBox.Margin = new Thickness(-inset);
 
             // Avalonia draws the editor over its parent's border when their bounds match.
-            SearchTextBox.Classes.Set("gitextensions-search-fixed-single", value == WinFormsBorderStyle.FixedSingle);
+            SearchTextBox.Classes.Set("gitextensions-search-fixed-single", fixedSingle);
             ApplySearchBoxBorderColor();
         }
     }

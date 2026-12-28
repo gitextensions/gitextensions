@@ -36,7 +36,7 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
     {
         InitializeComponent();
         cboTerminal.SelectionChanged += cboTerminal_SelectionChangeCommitted;
-        cboTerminal.GotFocus += cboTerminal_Enter;
+        NativeComboBoxInteraction.AddEnterHandler(cboTerminal, cboTerminal_Enter);
 
         // The native page can measure translated content when it enters the layout.
         Loaded += (_, _) => OnRuntimeLoad();

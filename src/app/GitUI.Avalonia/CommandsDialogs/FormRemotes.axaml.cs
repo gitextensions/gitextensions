@@ -226,8 +226,8 @@ Inactive remote is completely invisible to git.");
         Save.Click += SaveClick;
         RemoteName.TextChanged += RemoteName_TextChanged;
         RemoteName.GotFocus += RemoteName_Enter;
-        Url.GotFocus += Url_Enter;
-        comboBoxPushUrl.GotFocus += ComboBoxPushUrl_Enter;
+        NativeComboBoxInteraction.AddEnterHandler(Url, Url_Enter);
+        NativeComboBoxInteraction.AddEnterHandler(comboBoxPushUrl, ComboBoxPushUrl_Enter);
         checkBoxSepPushUrl.IsCheckedChanged += checkBoxSepPushUrl_CheckedChanged;
         folderBrowserButtonUrl.PathShowingControl = Url;
         folderBrowserButtonPushUrl.PathShowingControl = comboBoxPushUrl;
@@ -238,8 +238,8 @@ Inactive remote is completely invisible to git.");
         TestConnection.Click += TestConnectionClick;
 
         RemoteBranches.SelectionChanged += RemoteBranchesSelectionChanged;
-        RemoteRepositoryCombo.LostFocus += RemoteRepositoryComboValidated;
-        DefaultMergeWithCombo.LostFocus += DefaultMergeWithComboValidated;
+        NativeComboBoxInteraction.AddLeaveHandler(RemoteRepositoryCombo, RemoteRepositoryComboValidated);
+        NativeComboBoxInteraction.AddLeaveHandler(DefaultMergeWithCombo, DefaultMergeWithComboValidated);
         DefaultMergeWithCombo.DropDownOpened += DefaultMergeWithComboDropDown;
         SaveDefaultPushPull.Click += SaveDefaultPushPullClick;
     }

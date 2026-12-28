@@ -21,6 +21,7 @@ internal sealed class NativeSingleLineEditChrome : Panel
     {
         IsHitTestVisible = false;
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
+        PixelStrokeAlignment.AlignEditFrame(this);
         Children.Add(_rim);
         Children.Add(_inner);
         Children.Add(_underline);

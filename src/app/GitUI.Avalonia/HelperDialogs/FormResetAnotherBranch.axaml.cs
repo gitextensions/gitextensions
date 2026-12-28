@@ -47,7 +47,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
         Cancel.Click += Cancel_Click;
         ForceReset.IsCheckedChanged += Validate;
         Branches.DropDownClosed += Validate;
-        Branches.GotFocus += Validate;
+        NativeComboBoxInteraction.AddEnterHandler(Branches, Validate);
         Branches.KeyUp += Branches_KeyUp;
         Branches.TextChanged += Validate;
 

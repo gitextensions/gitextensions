@@ -107,6 +107,64 @@ public sealed class RemotesTests
     }
 
     [AvaloniaTest]
+    [TestCase("Url", "fetch")]
+    [TestCase("comboBoxPushUrl", "push")]
+    public async Task FormRemotes_should_generate_candidates_once_on_entry_even_when_the_list_restores_focus(string controlName, string path)
+    {
+        using AppSettingsTestScope settings = new();
+        await RepositoryHistoryManager.Remotes.SaveRecentHistoryAsync([new("ssh://example.invalid/history.git")]);
+        GitModule module = CreateRepositoryWithCommit();
+        module.AddRemote("origin", "ssh://example.invalid/origin/fetch.git").Should().BeEmpty();
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("remote") { "set-url", "--push", "origin", "ssh://example.invalid/origin/push.git" }).Should().BeTrue();
+        using FormRemotes form = new(CreateCommands(module));
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            ComboBox url = form.FindControl<ComboBox>(controlName)!;
+            string expected = $"ssh://example.invalid/origin/{path}.git";
+            url.Text.Should().Be(expected);
+            int replacements = 0;
+            url.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ItemsControl.ItemsSourceProperty)
+                {
+                    replacements++;
+                }
+            };
+
+            Point arrow = url.TranslatePoint(new Point(url.Bounds.Width - 8, url.Bounds.Height / 2), form)!.Value;
+            form.MouseMove(arrow);
+            form.MouseDown(arrow, MouseButton.Left);
+            form.MouseUp(arrow, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            url.IsDropDownOpen.Should().BeTrue();
+            replacements.Should().Be(1);
+            url.SelectedIndex.Should().Be(0);
+            url.Text.Should().Be(expected);
+            url.Items.Cast<string>().Should().Contain($"ssh://example.invalid/TO_REPLACE/{path}.git");
+
+            url.IsDropDownOpen = false;
+            Dispatcher.UIThread.RunJobs();
+            replacements.Should().Be(1);
+            TextBox name = form.FindControl<TextBox>("RemoteName")!;
+            name.Focus().Should().BeTrue();
+            name.Text = "partner";
+            TextBox editor = url.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "PART_EditableTextBox");
+            editor.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            replacements.Should().Be(2);
+            url.Text.Should().Be(expected);
+            url.Items.Cast<string>().Should().Contain($"ssh://example.invalid/partner/{path}.git");
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("Url")]
     [TestCase("comboBoxPushUrl")]
     public async Task FormRemotes_should_suggest_and_append_remote_history_in_the_editable_url(string controlName)

@@ -566,7 +566,7 @@ internal sealed class ComponentStateDriver(Window host)
                     TextState(text);
                     break;
                 case ComboBox combo:
-                    InputState(combo, combo.IsEditable ? TextBackground : "WindowBackground");
+                    InputState(combo, combo.IsEditable && !combo.Classes.Contains("gitextensions-flat-combo") ? TextBackground : "WindowBackground");
                     Select(combo);
                     break;
                 case NumericUpDown numeric:
@@ -874,6 +874,7 @@ internal sealed class ComponentStateDriver(Window host)
                 {
                     _ when IsListButton(selector) => "NativeComboListBorder",
                     _ when IsStandardEdit(selector) => "NativeComboEditFocusBorder",
+                    _ when selector.Classes.Contains("gitextensions-flat-combo") => background,
                     _ when selector.Classes.Contains("gitextensions-branch-picker") => "NativeComboIdleBorder",
                     { IsEditable: true } => "NativeComboFocusBorder",
                     _ => "ControlBorder",
@@ -1377,6 +1378,10 @@ internal sealed class ComponentStateDriver(Window host)
                         list.SelectedIndex = (index + 1) % list.ItemCount;
                         Layout();
                         Brush("unselected tab", tab.Background, prefix + "UnselectedBackground");
+                        Hover(item,
+                            () => Brush("unselected tab hover", tab.Background, "NativeTabHoverBackground"),
+                            () => Brush("unselected tab pressed", tab.Background, "NativeTabHoverBackground"));
+                        Brush("tab after pointer leave", tab.Background, prefix + "UnselectedBackground");
                     }
                     else
                     {
@@ -1538,7 +1543,10 @@ internal sealed class ComponentStateDriver(Window host)
         {
             Brush(state, presenter.Background, "Transparent");
             Brush($"{state} border", presenter.BorderBrush, "Transparent");
-            Brush($"{state} arrow", arrow.Foreground, "NativeScrollBarThumb");
+            Brush($"{state} arrow", arrow.Foreground,
+                state == "hover" && button.TemplatedParent is ScrollBar { AllowAutoHide: false }
+                    ? "NativeScrollBarArrowHover"
+                    : "NativeScrollBarThumb");
         }
     }
 

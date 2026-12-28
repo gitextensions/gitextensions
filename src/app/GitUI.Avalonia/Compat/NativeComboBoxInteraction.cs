@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 
@@ -30,6 +31,34 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
     public static bool GetOpenOnPress(ComboBox comboBox) => comboBox.GetValue(OpenOnPressProperty);
 
     public static void SetOpenOnPress(ComboBox comboBox, bool value) => comboBox.SetValue(OpenOnPressProperty, value);
+
+    // WinForms raises Enter once. Avalonia routes GotFocus again when the popup focuses the selected
+    // item and returns to the editor. Rebuilding ItemsSource on that handoff recursively restores focus.
+    internal static void AddEnterHandler(ComboBox comboBox, EventHandler<FocusChangedEventArgs> handler)
+    {
+        comboBox.GotFocus += (_, e) =>
+        {
+            if (!OwnsFocusTarget(comboBox, e.OldFocusedElement))
+            {
+                handler(comboBox, e);
+            }
+        };
+    }
+
+    internal static void AddLeaveHandler(ComboBox comboBox, EventHandler<FocusChangedEventArgs> handler)
+    {
+        comboBox.LostFocus += (_, e) =>
+        {
+            if (!OwnsFocusTarget(comboBox, e.NewFocusedElement))
+            {
+                handler(comboBox, e);
+            }
+        };
+    }
+
+    // The edit belongs to the visual template. The list items have a separate popup root.
+    internal static bool OwnsFocusTarget(ComboBox comboBox, IInputElement? target)
+        => target is Visual visual && (visual == comboBox || comboBox.IsVisualAncestorOf(visual) || comboBox.IsLogicalAncestorOf(visual));
 
     private static void OnItemPointerOverChanged(ComboBoxItem item, AvaloniaPropertyChangedEventArgs change)
     {

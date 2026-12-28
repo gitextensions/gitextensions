@@ -844,38 +844,63 @@ public sealed class NavigationDialogTests
     }
 
     [AvaloniaTest]
-    public void SearchControl_should_apply_the_original_default_and_focused_border_colors()
+    [TestCase(1.0)]
+    [TestCase(1.25)]
+    [TestCase(1.5)]
+    public void SearchControl_should_apply_the_original_default_and_focused_border_colors(double scale)
     {
-        SearchControl<string> search = new(_ => [], _ => { })
+        using SearchControl<string> search = new(_ => [], _ => { })
         {
+            Height = 23,
+            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
             SearchBoxBorderDefaultColor = DrawingColor.Red,
+            SearchBoxBorderHoveredColor = DrawingColor.Green,
             SearchBoxBorderFocusedColor = DrawingColor.Blue,
             SearchBoxBorderStyle = WinFormsShims.BorderStyle.FixedSingle,
         };
         Button outside = new() { Content = "Outside" };
         StackPanel layout = new();
-        layout.Children.Add(search);
+        layout.Children.Add(new Border { Height = 26, Child = search });
         layout.Children.Add(outside);
-        Window host = new() { Content = layout };
+        Window host = new() { Content = layout, Width = 300, Height = 90 };
         host.Show();
         try
         {
+            host.SetRenderScaling(scale);
             Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
             TextBox searchBox = search.FindControl<TextBox>("txtSearchBox")!;
             Border border = (Border)searchBox.Parent!;
+            border.BorderThickness.Should().Be(new Thickness(1 / scale));
+            searchBox.Bounds.Size.Should().Be(border.Bounds.Size);
+            searchBox.TranslatePoint(default, border).Should().Be(default(Point));
+            searchBox.Bounds.Height.Should().Be(23);
 
+            host.MouseMove(new Point(5, 32));
             searchBox.Focus();
             Dispatcher.UIThread.RunJobs();
             border.BorderBrush.Should().BeOfType<Avalonia.Media.SolidColorBrush>()
                 .Which.Color.Should().Be(Avalonia.Media.Colors.Blue);
             AssertPaintedOutline(host, border, SkiaSharp.SKColors.Blue);
-            border.BorderThickness.Should().Be(new Thickness(1));
 
             outside.Focus();
             Dispatcher.UIThread.RunJobs();
             border.BorderBrush.Should().BeOfType<Avalonia.Media.SolidColorBrush>()
                 .Which.Color.Should().Be(Avalonia.Media.Colors.Red);
             AssertPaintedOutline(host, border, SkiaSharp.SKColors.Red);
+            host.MouseMove(new Point(35, 13));
+            Dispatcher.UIThread.RunJobs();
+            searchBox.IsPointerOver.Should().BeTrue();
+            AssertPaintedOutline(host, border, SkiaSharp.SKColors.Green);
+
+            layout.ClipToBounds = true;
+            foreach (double inset in new[] { 1.5 / scale, 10.5 / scale })
+            {
+                layout.Margin = new Thickness(inset, 0, inset, 0);
+                host.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                AssertPaintedOutline(host, border, SkiaSharp.SKColors.Green);
+            }
         }
         finally
         {
@@ -886,12 +911,29 @@ public sealed class NavigationDialogTests
         {
             using Avalonia.Media.Imaging.WriteableBitmap frame = window.CaptureRenderedFrame()
                 ?? throw new AssertionException("The search field did not render.");
+            Point origin = outline.TranslatePoint(default, window)!.Value;
+            double left = origin.X * window.RenderScaling;
+            double top = origin.Y * window.RenderScaling;
+            double right = left + (outline.Bounds.Width * window.RenderScaling);
+            double bottom = top + (outline.Bounds.Height * window.RenderScaling);
+            foreach (double edge in new[] { left, top, right, bottom })
+            {
+                edge.Should().BeApproximately(Math.Round(edge), 0.25 + 1e-6);
+            }
+
             Point sample = outline.TranslatePoint(new Point(0, (int)(outline.Bounds.Height / 2)), window)!.Value;
             using MemoryStream encoded = new();
             frame.Save(encoded, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
             encoded.Position = 0;
             using SkiaSharp.SKBitmap pixels = SkiaSharp.SKBitmap.Decode(encoded);
-            pixels.GetPixel((int)sample.X, (int)sample.Y).Should().Be(expected);
+            PixelPoint side = new((int)Math.Round(left), (int)Math.Round(sample.Y * window.RenderScaling));
+            pixels.GetPixel(side.X, side.Y).Should().Be(expected);
+            pixels.GetPixel(side.X + 1, side.Y).Should().NotBe(expected);
+            pixels.GetPixel((int)Math.Round(right) - 1, side.Y).Should().Be(expected);
+            int center = side.X + (int)(outline.Bounds.Width * window.RenderScaling / 2);
+            int panelHeight = (int)Math.Ceiling(26 * window.RenderScaling);
+            Enumerable.Range(0, panelHeight).Count(y => pixels.GetPixel(center, y) == expected).Should().Be(2,
+                "the centered field must paint one solid pixel on each horizontal edge");
         }
     }
 

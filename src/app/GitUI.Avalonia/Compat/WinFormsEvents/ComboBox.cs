@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.VisualTree;
 
 namespace GitUI.Compat.WinFormsEvents;
 
@@ -17,7 +16,7 @@ public sealed class ComboBox : Avalonia.Controls.ComboBox
     public ComboBox()
     {
         LosingFocus += OnLosingFocus;
-        LostFocus += OnLostFocus;
+        NativeComboBoxInteraction.AddLeaveHandler(this, OnLostFocus);
     }
 
     /// <summary>
@@ -50,7 +49,7 @@ public sealed class ComboBox : Avalonia.Controls.ComboBox
 
     private void OnLosingFocus(object? sender, FocusChangingEventArgs e)
     {
-        if (e.NewFocusedElement is Visual next && (next == this || this.IsVisualAncestorOf(next)))
+        if (NativeComboBoxInteraction.OwnsFocusTarget(this, e.NewFocusedElement))
         {
             return;
         }
@@ -64,10 +63,5 @@ public sealed class ComboBox : Avalonia.Controls.ComboBox
     }
 
     private void OnLostFocus(object? sender, RoutedEventArgs e)
-    {
-        if (!IsKeyboardFocusWithin)
-        {
-            Validated?.Invoke(this, EventArgs.Empty);
-        }
-    }
+        => Validated?.Invoke(this, EventArgs.Empty);
 }

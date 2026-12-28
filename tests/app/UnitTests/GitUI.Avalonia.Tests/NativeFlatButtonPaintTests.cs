@@ -202,9 +202,11 @@ public sealed class NativeFlatButtonPaintTests
             window.MouseMove(position);
             Dispatcher.UIThread.RunJobs();
             GetColor(chrome.Background).Should().Be(Color.Parse(dark ? "#454545" : "#D8D8D8"));
+            AssertVisibleFill();
             window.MouseDown(position, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             GetColor(chrome.Background).Should().Be(Color.Parse(dark ? "#666666" : "#E5E5E5"));
+            AssertVisibleFill();
             button.IsEnabled = false;
             Dispatcher.UIThread.RunJobs();
             chrome.ShowKeyboardFocus.Should().BeFalse();
@@ -219,6 +221,15 @@ public sealed class NativeFlatButtonPaintTests
             Dispatcher.UIThread.RunJobs();
             GetColor(chrome.Background).Should().Be(Colors.Green, "the live source-theme resource boundary must remain attached");
             button.Bounds.Size.Should().Be(new Avalonia.Size(26, 26));
+
+            void AssertVisibleFill()
+            {
+                using WriteableBitmap frame = window.CaptureRenderedFrame()
+                    ?? throw new InvalidOperationException("The search button did not render.");
+                Point sample = chrome.TranslatePoint(new Point(3, 13), window)!.Value;
+                ReadPixel(frame, new PixelPoint((int)sample.X, (int)sample.Y)).Should().Be(GetColor(chrome.Background),
+                    "the content presenter must leave the flat state visible beside the search icon");
+            }
         }
         finally
         {
