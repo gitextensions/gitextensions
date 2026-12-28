@@ -35,6 +35,7 @@ internal sealed class NativeTreeKeyboardAdapter
 
     static NativeTreeKeyboardAdapter()
     {
+        InputElement.GettingFocusEvent.AddClassHandler<TreeView>(OnGettingFocus);
         TreeViewItem.CollapsedEvent.AddClassHandler<TreeView>(OnItemCollapsed, RoutingStrategies.Tunnel);
     }
 
@@ -327,6 +328,28 @@ internal sealed class NativeTreeKeyboardAdapter
                 _tree.SelectedItem = null;
                 _caretPath.Clear();
                 _caretHadFocus = false;
+            }
+        }
+    }
+
+    private static void OnGettingFocus(TreeView tree, FocusChangingEventArgs e)
+    {
+        // Avalonia moves pointer focus to the first focusable ancestor of the chevron.
+        // Native expansion leaves the caret on the current item unless collapse hides it.
+        if (e.NavigationMethod == NavigationMethod.Pointer
+            && e.NewFocusedElement is Border { TemplatedParent: TreeViewItem { IsSelected: false } } header
+            && GetSelectOnCollapse(tree)
+            && tree.SelectedItem is { } selected
+            && tree.TreeContainerFromItem(selected) is TreeViewItem caret
+            && header.FindDescendantOfType<NativeTreeExpander>() is { IsPointerOver: true })
+        {
+            if (tree.IsKeyboardFocusWithin)
+            {
+                e.TryCancel();
+            }
+            else
+            {
+                e.TrySetNewFocusedElement(caret);
             }
         }
     }

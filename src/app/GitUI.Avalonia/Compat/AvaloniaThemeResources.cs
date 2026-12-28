@@ -506,6 +506,8 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeDialogTreeSelectionBackgroundBrush", isDark ? treeSelection.Background : ToMediaColor(highlight));
         SetBrush(resources, "GitExtensionsNativeDialogTreeSelectionForegroundBrush", isDark ? treeSelection.Foreground : ToMediaColor(highlightText));
         SetBrush(resources, "GitExtensionsNativeTreeHotBackgroundBrush", isDark ? DrawingColor.FromArgb(77, 77, 77) : DrawingColor.FromArgb(229, 243, 255));
+        SetBrush(resources, "GitExtensionsNativeTreeSelectedHotBackgroundBrush", isDark ? MediaColor.FromRgb(80, 80, 80) : treeSelection.Background);
+        SetBrush(resources, "GitExtensionsNativeTreeSelectedHotBorderBrush", isDark ? DrawingColor.FromArgb(195, 195, 195) : DrawingColor.Black);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionBackgroundBrush", treeSelection.Background);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionForegroundBrush", treeSelection.Foreground);
         SetBrush(resources, "GitExtensionsNativeTreeSelectionBorderBrush", treeSelection.Border);

@@ -984,6 +984,22 @@ public sealed class FileStatusListFamilyTests
             leaf.IsEffectivelyVisible.Should().BeFalse();
             tree.SelectedItem.Should().BeSameAs(folder.DataContext);
             CheckTreeIcon(label, "NativeTreeSelectionBackground", "NativeTreeSelectionBorder");
+
+            TreeViewItem root = folder.FindAncestorOfType<TreeViewItem>()!;
+            Click(Header(root));
+            root.IsSelected.Should().BeTrue();
+            CheckTreeIcon(Header(root), "NativeTreeSelectionBackground", "NativeTreeSelectionBorder");
+            Click(arrow);
+            folder.IsExpanded.Should().BeTrue();
+            tree.SelectedItem.Should().BeSameAs(root.DataContext);
+            CheckTreeIcon(Header(root), "NativeTreeSelectionBackground", "NativeTreeSelectionBorder");
+            CheckTreeIcon(label, "PanelBackground", "PanelBackground");
+            editor.Focus().Should().BeTrue();
+            Click(arrow);
+            folder.IsExpanded.Should().BeFalse();
+            tree.SelectedItem.Should().BeSameAs(root.DataContext);
+            CheckTreeIcon(Header(root), "NativeTreeSelectionBackground", "NativeTreeSelectionBorder");
+            CheckTreeIcon(label, "PanelBackground", "PanelBackground");
         }
         finally
         {

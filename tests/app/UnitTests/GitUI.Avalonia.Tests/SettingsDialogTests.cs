@@ -316,7 +316,9 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
-    public void Settings_tree_should_hot_track_only_the_unselected_icon_and_label_and_keep_selection_when_focus_leaves()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Settings_tree_should_hot_track_the_icon_and_label_and_keep_selection_when_focus_leaves(bool dark)
     {
         SettingsTreeViewUserControl control = new();
         TestPage group = new("General");
@@ -325,7 +327,13 @@ public sealed class SettingsDialogTests
         TreeView tree = control.FindControl<TreeView>("treeView1")!;
         TreeViewItem parent = (TreeViewItem)tree.Items[0]!;
         TreeViewItem child = (TreeViewItem)parent.Items[0]!;
-        Window window = new() { Content = control, Width = 300, Height = 250, RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light };
+        Window window = new()
+        {
+            Content = control,
+            Width = 300,
+            Height = 250,
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
         try
         {
             window.Show();
@@ -343,7 +351,7 @@ public sealed class SettingsDialogTests
             NativeTreeExpander arrow = parent.GetVisualDescendants().OfType<NativeTreeExpander>()
                 .Single(toggle => toggle.TemplatedParent == parent);
             ISolidColorBrush hot = Brush("GitExtensionsNativeTreeHotBackgroundBrush");
-            hot.Color.Should().Be(Color.Parse("#E5F3FF"));
+            hot.Color.Should().Be(Color.Parse(dark ? "#4D4D4D" : "#E5F3FF"));
 
             Move(Center(header.Children.OfType<Image>().Single()));
             parentBorder.Background.Should().BeSameAs(hot);
@@ -364,7 +372,14 @@ public sealed class SettingsDialogTests
             Dispatcher.UIThread.RunJobs();
             tree.SelectedItem.Should().BeSameAs(parent);
             tree.IsKeyboardFocusWithin.Should().BeTrue();
+            parentBorder.Background.Should().BeSameAs(Brush("GitExtensionsNativeTreeSelectedHotBackgroundBrush"));
+            parentBorder.BorderBrush.Should().BeSameAs(Brush("GitExtensionsNativeTreeSelectedHotBorderBrush"));
+            Brush("GitExtensionsNativeTreeSelectedHotBorderBrush").Color.Should().Be(Color.Parse(dark ? "#C3C3C3" : "#000000"));
+            Brush("GitExtensionsNativeTreeSelectedHotBackgroundBrush").Color.Should().Be(Color.Parse(dark ? "#505050" : "#CCE8FF"));
+            caption.TextDecorations.Should().BeNullOrEmpty();
+            Move(Center(arrow));
             parentBorder.Background.Should().BeSameAs(Brush("GitExtensionsNativeTreeSelectionBackgroundBrush"));
+            parentBorder.BorderBrush.Should().BeSameAs(Brush("GitExtensionsNativeTreeSelectionBorderBrush"));
             AssertClear(childBorder);
             control.FindControl<TextBox>("textBoxFind")!.Focus().Should().BeTrue();
             Dispatcher.UIThread.RunJobs();

@@ -588,6 +588,8 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionBackgroundBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeHotBackgroundBrush" Color="#E5F3FF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectedHotBackgroundBrush" Color="#CCE8FF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectedHotBorderBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBackgroundBrush" Color="#CCE8FF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionForegroundBrush" Color="#000000" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBorderBrush" Color="#0078D4" />
@@ -918,6 +920,8 @@
           <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionBackgroundBrush" Color="#626262" />
           <SolidColorBrush x:Key="GitExtensionsNativeDialogTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeHotBackgroundBrush" Color="#4D4D4D" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectedHotBackgroundBrush" Color="#505050" />
+          <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectedHotBorderBrush" Color="#C3C3C3" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBackgroundBrush" Color="#626262" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionForegroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTreeSelectionBorderBrush" Color="#60CDFF" />
@@ -3265,6 +3269,10 @@
                    TreeView.gitextensions-native-tree:focus-within TreeViewItem.filestatus-caret > StackPanel > Border.filestatus-icon">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeSelectionBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTreeSelectionBorderBrush}" />
+  </Style>
+  <Style Selector="TreeView.gitextensions-hot-track-tree:focus-within TreeViewItem:selected:not(:disabled) /template/ Border#PART_NativeSelectionBorder:pointerover">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTreeSelectedHotBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeTreeSelectedHotBorderBrush}" />
   </Style>
   <Style Selector="TreeView.gitextensions-explorer-tree:focus-within TreeViewItem:selected /template/ compat|NativeTreeSelectionCorners#PART_NativeSelectionCorners">
     <Setter Property="CornerBrush" Value="{DynamicResource GitExtensionsNativeTreeSelectionCornerBrush}" />
