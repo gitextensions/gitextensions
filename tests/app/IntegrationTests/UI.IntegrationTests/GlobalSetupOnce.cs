@@ -11,13 +11,9 @@ public class GlobalSetupOnce
     [OneTimeSetUp]
     public void RunBeforeAnyTests()
     {
-        // Some forms create temp files by display name. Keep those and any child git processes inside this run.
         string profile = TestAppSettingsAttribute.DataDirectory;
-        string temp = Directory.CreateDirectory(Path.Combine(profile, "tmp")).FullName;
         string gitConfig = Path.Combine(profile, ".gitconfig");
         File.WriteAllText(gitConfig, string.Empty);
-        SetVariable("TEMP", temp);
-        SetVariable("TMP", temp);
         SetVariable("GIT_CONFIG_GLOBAL", gitConfig);
 
         Application.EnableVisualStyles();

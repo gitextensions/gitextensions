@@ -83,8 +83,9 @@ $uiTests = '.\tests\app\IntegrationTests\UI.IntegrationTests\UI.IntegrationTests
 dotnet test --project $uiTests -c Release --no-build --filter 'FullyQualifiedName~RunCommandTests'
 ```
 
-Each test process has private Git Extensions settings files and registry storage. The UI integration
-host also has its own temporary directory and global Git config. You can run the same command in two
+Before discovery, each test process selects private Git Extensions settings files, registry storage,
+and a temporary directory (`TEMP`/`TMP`). The UI integration host also has its own global Git config.
+You can run the same command in two
 worktrees at once. Keep WinForms cases sequential **within** each host: they share the UI thread,
 open forms, and static settings.
 

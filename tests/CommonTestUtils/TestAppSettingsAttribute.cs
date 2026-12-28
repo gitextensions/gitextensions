@@ -14,6 +14,11 @@ public sealed class TestAppSettingsAttribute : Attribute, ITestAction
 
     static TestAppSettingsAttribute()
     {
+        // Some forms create temp files by display name. Keep those and any child git processes inside this run.
+        string temp = Directory.CreateDirectory(Path.Combine(DataDirectory, "tmp")).FullName;
+        Environment.SetEnvironmentVariable("TEMP", temp);
+        Environment.SetEnvironmentVariable("TMP", temp);
+
         AppSettings.TestAccessor.ConfigureStorage(new(() => DataDirectory), _registryKey);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => CleanUpProfile();
     }
