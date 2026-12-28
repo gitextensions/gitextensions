@@ -6745,6 +6745,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/edit-frames-afterDisabledFields.json",
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
@@ -6755,7 +6756,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "PatchDir uses the common inactive edit template. Its disabled fill matches the light and dark native fields in both neutral and pointer frames. Fractional outer edges still differ. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "verified",
@@ -12162,6 +12163,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/edit-frames-afterDisabledFields.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100",
@@ -12177,7 +12179,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native button template projects the source middle-left image with its independently centered caption."
+          "note": "localBranch uses the common inactive edit template. Its disabled fill matches the light and dark native fields in both neutral and pointer frames. Fractional outer edges still differ. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Progress 83 records zero color diagnostics across all 36 measured light/dark/custom pairs. Exhaustive theme settings and interaction states remain unverified, so the axis stays open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared native button template projects the source middle-left image with its independently centered caption."
         },
         "behavioralState": {
           "status": "verified",
@@ -12416,6 +12418,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/edit-frames-afterDisabledFields.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
@@ -12435,7 +12438,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Bounded theme and color coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared disabled input style preserves the original read-only appearance for the unavailable Rebase From and Onto fields."
+          "note": "txtFrom uses the common inactive edit template. Its disabled fill matches the light and dark native fields in both neutral and pointer frames. Fractional outer edges still differ. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Bounded theme and color coverage for this mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Native Windows 100% comparisons used light, dark, and custom profiles. The shared disabled input style preserves the original read-only appearance for the unavailable Rebase From and Onto fields."
         },
         "behavioralState": {
           "status": "verified",
@@ -27428,6 +27431,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/settings-offline/afterDisabled-captions.json",
             "eng/avalonia/parity-evidence/run-20261212/report.md#wave-6--settings-and-git-dialogs-at-native-windows-100",
             "eng/avalonia/parity-evidence/run-20261228/composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
@@ -27440,7 +27444,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The header and group layout apply the shared native settings frame."
+          "note": "Matched 36 disabled checkbox and radio captions across five pages in light and dark. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The header and group layout apply the shared native settings frame."
         },
         "behavioralState": {
           "status": "partial",
@@ -27713,6 +27717,8 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/disabledcombo/after.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/disabledcombo/baseline.json",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/receipt.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/focused.trx",
@@ -27740,7 +27746,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
+          "note": "Matched 26 full ordinary edit fills and 30 editable combo fills and arrow faces. The encoding selector, valid message count and fractional edges are separate cases. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
           "status": "verified",

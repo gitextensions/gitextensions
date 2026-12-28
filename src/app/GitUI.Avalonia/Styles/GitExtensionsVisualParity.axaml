@@ -17,7 +17,7 @@
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerSeparatorBrush" Color="#BCBCBC" />
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerHoverSeparatorBrush" Color="#006BBE" />
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerEditBorderBrush" Color="#ABADB3" />
-      <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBorderBrush" Color="#FBFBFB" />
+      <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBorderBrush" Color="#ECECEC" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateBackgroundBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateForegroundBrush" Color="#6D6D6D" />
       <!-- WinForms stores fonts in points; these defaults are the equivalent Avalonia
@@ -1661,14 +1661,11 @@
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled Label">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
-  <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBox /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsDialogControlsBackgroundBrush}" />
-  </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBox#PART_EditableTextBox /template/ Border#PART_BorderElement">
-    <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
+    <!-- The combo paints its own disabled inset beneath the embedded editor. -->
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTransparentBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=True] /template/ Border#Background">
-    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonDisabledBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=True] /template/ TextBox#PART_EditableTextBox">
@@ -1676,7 +1673,8 @@
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Margin" Value="1" />
   </Style>
-  <Style Selector="ComboBox.gitextensions-native-disabled-combo[IsEditable=True]:disabled">
+  <Style Selector="ComboBox.gitextensions-native-disabled-combo[IsEditable=True]:disabled,
+                   ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=True]">
     <!-- WinForms keeps a separate inset edit when the disabled drop-down button is painted. -->
     <Style Selector="^ /template/ Border#Background">
       <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboDisabledFaceBrush}" />
@@ -1690,8 +1688,7 @@
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeComboDisabledTextBrush}" />
     </Style>
   </Style>
-  <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox /template/ Border#Background,
-                   TextBox.gitextensions-native-disabled-text:disabled /template/ Border#PART_BorderElement">
+  <Style Selector="ContentControl.gitextensions-settings-scope:disabled ComboBox[IsEditable=False] /template/ Border#Background">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonDisabledBackgroundBrush}" />
   </Style>
   <Style Selector="HeaderedContentControl.remote-source-group">
@@ -2036,7 +2033,10 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledBorderBrush}" />
   </Style>
-  <Style Selector="CheckBox.gitextensions-native-disabled-caption:disabled">
+  <!-- Settings pages inherit the native Control surface, unlike the dialog's Window panel. -->
+  <Style Selector="CheckBox.gitextensions-native-disabled-caption:disabled,
+                   .gitextensions-settings-page CheckBox:disabled,
+                   .gitextensions-settings-page RadioButton:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlDarkBrush}" />
   </Style>
   <Style Selector="RadioButton:disabled:not(:checked) /template/ Border#PART_Indicator">

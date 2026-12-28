@@ -1794,7 +1794,6 @@ internal sealed class ComponentStateDriver(Window host)
 
                 Brush("disabled foreground", text.Foreground, DisabledForeground);
                 Brush("disabled background", border.Background, search ? "DashboardSearchBackground" : stash ? "KnownColorInfo" : cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
-                    : text.Classes.Contains("gitextensions-native-disabled-text") ? "NativeButtonDisabledBackground"
                     : text.Classes.Contains("gitextensions-native-disabled-edit") ? "NativeDisabledEditBackground" : ControlBackground);
             });
         }
@@ -1900,8 +1899,9 @@ internal sealed class ComponentStateDriver(Window host)
                         Brush("disabled glyph", Glyph(), toggle is RadioButton ? "NativeRadioInactiveCenter" : "NativeToggleDisabledGlyph");
                     }
 
-                    Brush("disabled caption", toggle.Foreground, toggle.Classes.Contains("gitextensions-native-disabled-caption")
-                        ? "KnownColorControlDark" : "NativeToggleDisabledText");
+                    bool controlSurface = toggle.Classes.Contains("gitextensions-native-disabled-caption")
+                        || toggle.FindAncestorOfType<GitUI.CommandsDialogs.SettingsDialog.SettingsPageBase>() is not null;
+                    Brush("disabled caption", toggle.Foreground, controlSurface ? "KnownColorControlDark" : "NativeToggleDisabledText");
                     Brush("disabled indicator", indicator.Background, marked ? "NativeToggleDisabledFill"
                         : toggle is RadioButton ? "NativeRadioUncheckedDisabled" : ControlBackground);
                 });

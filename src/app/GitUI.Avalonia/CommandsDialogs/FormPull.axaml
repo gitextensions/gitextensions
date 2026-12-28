@@ -111,7 +111,7 @@
                      Content="_Local branch"
                      Target="{Binding #localBranch}" />
               <TextBox x:Name="localBranch"
-                       Classes="gitextensions-native-disabled-text"
+                       Classes="gitextensions-native-disabled-edit"
                        Width="288"
                        Height="23"
                        Margin="150,14,0,0"

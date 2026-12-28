@@ -45,7 +45,7 @@
                    GroupName="PatchSource"
                    Content="Patch _directory" />
       <TextBox x:Name="PatchDir"
-               Classes="gitextensions-native-disabled-text"
+               Classes="gitextensions-native-disabled-edit"
                Canvas.Left="163"
                Canvas.Top="35"
                Width="281"

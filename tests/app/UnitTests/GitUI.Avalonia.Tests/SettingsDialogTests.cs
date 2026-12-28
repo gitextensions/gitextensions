@@ -1351,6 +1351,60 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, "#A0A0A0")]
+    [TestCase(true, "#4A4A4A")]
+    public void Disabled_settings_toggles_should_use_the_control_surface_caption(bool dark, string expected)
+    {
+        using AppSettingsTestScope settings = new();
+        using DetailedSettingsPage detailed = new();
+        using GitConfigSettingsPage config = new();
+        using InitializedTestForm window = new()
+        {
+            Width = 890,
+            Height = 655,
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        window.Show();
+
+        Check(detailed, detailed.FindControl<CheckBox>("chkMergeGraphLanesHavingCommonParent")!);
+        Check(config, config.FindControl<RadioButton>("globalAutoCrlfInput")!);
+
+        void Check(SettingsPageBase page, ToggleButton toggle)
+        {
+            window.Content = page.GuiControl;
+            Dispatcher.UIThread.RunJobs();
+            // The revision graph group starts disabled outside the global settings layer.
+            if (page is DetailedSettingsPage)
+            {
+                page.FindControl<GroupBox>("gbRevisionGraph")!.IsEnabled = true;
+            }
+
+            toggle.IsEffectivelyEnabled.Should().BeTrue();
+            toggle.IsChecked = true;
+            Color enabled = Caption();
+            enabled.Should().NotBe(Color.Parse(expected));
+
+            page.IsEnabled = false;
+            Caption().Should().Be(Color.Parse(expected));
+            page.IsEnabled = true;
+            Caption().Should().Be(enabled);
+
+            toggle.IsChecked = false;
+            toggle.IsEnabled = false;
+            Caption().Should().Be(Color.Parse(expected));
+            toggle.IsEnabled = true;
+            Caption().Should().Be(enabled);
+
+            ComponentStateDriver driver = new(window);
+            driver.Inspect(toggle);
+            driver.Issues.Should().BeEmpty();
+            driver.Passed.Should().BeTrue();
+
+            Color Caption() => toggle.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color;
+        }
+    }
+
+    [AvaloniaTest]
     public void FormSettings_should_register_and_navigate_to_both_git_config_pages()
     {
         FormSettings form = new();

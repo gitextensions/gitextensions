@@ -2284,6 +2284,73 @@ public sealed class FrameworkControlParityTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, "#F0F0F0")]
+    [TestCase(true, "#2E2E2E")]
+    public void Disabled_native_edits_should_keep_the_edit_frame_and_restore_the_live_colors(bool dark, string fill)
+    {
+        TextBox edit = new() { Classes = { "gitextensions-native-disabled-edit" }, Text = "main" };
+        Window host = Show(dark ? ThemeVariant.Dark : ThemeVariant.Light, edit);
+        try
+        {
+            Border border = Find<Border>(edit, "PART_BorderElement");
+            Color background = GetColor(border.Background);
+            Color edge = GetColor(border.BorderBrush);
+            edit.IsEnabled = false;
+            GetColor(border.Background).Should().Be(Color.Parse(fill));
+            GetColor(border.BorderBrush).Should().Be(Color.Parse("#ECECEC"));
+            edit.IsEnabled = true;
+            GetColor(border.Background).Should().Be(background);
+            GetColor(border.BorderBrush).Should().Be(edge);
+        }
+        finally
+        {
+            host.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Read_only_settings_scope_should_keep_disabled_edit_and_combo_surfaces_distinct(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBox text = new() { Text = "User" };
+        ComboBox combo = new() { IsEditable = true, Width = 241, Text = "editor" };
+        ContentControl page = new()
+        {
+            Classes = { "gitextensions-settings-scope" },
+            Content = new StackPanel { Children = { text, combo } },
+            IsEnabled = false,
+        };
+        Window window = Show(theme, page);
+        try
+        {
+            Border textBorder = Find<Border>(text, "PART_BorderElement");
+            Border frame = Find<Border>(combo, "Background");
+            Border field = Find<Border>(combo, "EditInset");
+            TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
+            Border editorBorder = Find<Border>(editor, "PART_BorderElement");
+            GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledEditBackgroundBrush", theme));
+            GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledFaceBrush", theme));
+            GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledBorderBrush", theme));
+            field.IsVisible.Should().BeTrue();
+            GetColor(field.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledEditBrush", theme));
+            GetColor(editorBorder.Background).A.Should().Be(0, "the editor must leave the disabled inset visible");
+
+            page.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsTextInputBackgroundBrush", theme));
+            GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBackgroundBrush", theme));
+            GetColor(field.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+            editor.Text.Should().Be("editor");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Capture_reader_should_emit_framework_neutral_resolved_color_roles()
     {
         Window window = Show(ThemeVariant.Light, new TextBlock { Text = "capture" });
