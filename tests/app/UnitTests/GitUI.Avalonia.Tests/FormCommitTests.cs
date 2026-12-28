@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -1507,6 +1508,40 @@ public sealed class FormCommitTests
         {
             AppSettings.UseFormCommitMessage.Value = useFormCommitMessage;
             form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormCommit_should_underline_only_the_hovered_status_link()
+    {
+        GitModule module = CreateCleanRepository();
+        FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        try
+        {
+            form.Show();
+            HyperlinkButton author = form.FindControl<HyperlinkButton>("commitAuthorStatus")!;
+            HyperlinkButton remote = form.FindControl<HyperlinkButton>("remoteNameLabel")!;
+            await WaitUntilAsync(() => author.Content is string { Length: > 0 } && remote.Content is string { Length: > 0 } name && name != "(Remote name)");
+            form.UpdateLayout();
+            form.MouseMove(new Point(1, 1), RawInputModifiers.None);
+            foreach (HyperlinkButton link in new[] { author, remote })
+            {
+                TextBlock text = link.GetVisualDescendants().OfType<TextBlock>().Single();
+                text.TextDecorations.Should().BeNullOrEmpty();
+                Point point = text.TranslatePoint(new Point(text.Bounds.Width / 2, text.Bounds.Height / 2), form)!.Value;
+                form.MouseMove(point, RawInputModifiers.None);
+                link.IsPointerOver.Should().BeTrue();
+                text.TextDecorations.Should().ContainSingle().Which.Location.Should().Be(Avalonia.Media.TextDecorationLocation.Underline);
+                ContentPresenter presenter = link.GetVisualDescendants().OfType<ContentPresenter>().Single(c => c.Name == "PART_ContentPresenter");
+                presenter.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.A.Should().Be(0);
+                form.MouseMove(new Point(1, 1), RawInputModifiers.None);
+                text.TextDecorations.Should().BeNullOrEmpty();
+            }
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
         }
     }
 

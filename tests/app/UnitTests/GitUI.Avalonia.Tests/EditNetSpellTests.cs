@@ -372,6 +372,50 @@ public sealed class EditNetSpellTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void EditNetSpell_should_paint_the_watermark_only_in_an_empty_unfocused_editor(bool dark)
+    {
+        EditNetSpell control = new() { WatermarkText = "Enter commit message" };
+        Button other = new() { Content = "Other" };
+        Window window = new()
+        {
+            Content = new StackPanel { Children = { other, control } },
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        try
+        {
+            window.Show();
+            other.Focus().Should().BeTrue();
+            window.UpdateLayout();
+            TextBox box = control.GetSpellTestAccessor().TextBox;
+            TextBlock hint = box.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_Placeholder");
+            hint.IsEffectivelyVisible.Should().BeTrue();
+            hint.FontStyle.Should().Be(FontStyle.Italic);
+            hint.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#969696" : "#6D6D6D"));
+            hint.Opacity.Should().Be(1);
+
+            box.Focus().Should().BeTrue();
+            window.UpdateLayout();
+            box.IsFocused.Should().BeTrue();
+            hint.Text.Should().BeNullOrEmpty();
+            control.Text.Should().BeEmpty();
+            control.Text = "Summary";
+            other.Focus().Should().BeTrue();
+            window.UpdateLayout();
+            hint.IsEffectivelyVisible.Should().BeFalse();
+            control.Text = string.Empty;
+            window.UpdateLayout();
+            hint.IsEffectivelyVisible.Should().BeTrue();
+            hint.Text.Should().Be("Enter commit message");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void EditNetSpell_should_preserve_the_original_editor_boundary_and_line_marks()
     {
         AppSettings.Dictionary = "None";

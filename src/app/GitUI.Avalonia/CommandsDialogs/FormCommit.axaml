@@ -440,6 +440,7 @@
             BorderThickness="0,1,0,0">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,1">
         <HyperlinkButton x:Name="commitAuthorStatus"
+                         Classes="gitextensions-hover-underline"
                          compat:TranslationCompat.TranslateToolTip="False"
                          Grid.Column="0"
                          Height="17"
@@ -467,6 +468,7 @@
                    VerticalAlignment="Center"
                    Text="(Branch name)" />
         <HyperlinkButton x:Name="remoteNameLabel"
+                         Classes="gitextensions-hover-underline"
                          Grid.Column="4"
                          Margin="0,0,25,0"
                          Height="17"

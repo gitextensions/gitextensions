@@ -9141,6 +9141,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-audit/statusPaint.json",
             "eng/avalonia/parity-evidence/run-20270106/tooltip-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C1-matched-overflow-routes.csv",
             "eng/avalonia/parity-evidence/P8.6i/primary-windows-103/avalonia-final4/manifest.json",
@@ -9160,7 +9161,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
+          "note": "Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
         },
         "platform": {
           "status": "verified",
@@ -47882,6 +47883,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-audit/statusPaint-regions.json",
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
@@ -47892,13 +47894,14 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "Commit prompt and native editor use GrayText at 100% light and 150% dark. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "verified",
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/frame-audit/FOCUS/afterFocus.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/extraction-proof.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-68/types/GitUI.SpellChecker.EditNetSpell.functional-findings.json",
@@ -47919,7 +47922,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The headless spelling popup includes owner content and uses one row size before and after a 150% remeasure."
+          "note": "Physical focus clears the prompt in both native pairs and the editor remains empty. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-02 batch68 working-tree evidence based on 03cea46cf1b98dda17993dbf7d6ddb23a4241773: shared declaration extraction is pixel-neutral across 45 cells; not source parity or full-axis closure. Verification counts/platform limitations: verification.json. Existing finding counts/statuses remain open. The headless spelling popup includes owner content and uses one row size before and after a 150% remeasure."
         },
         "platform": {
           "status": "verified",

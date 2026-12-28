@@ -1445,7 +1445,8 @@
   <Style Selector="ComboBox:pointerover, ComboBox[IsEditable=True]:focus-within">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
-  <Style Selector="TextBox.gitextensions-combo-watermark /template/ TextBlock#PART_Placeholder,
+  <Style Selector="TextBox.winforms-watermark /template/ TextBlock#PART_Placeholder,
+                   TextBox.gitextensions-combo-watermark /template/ TextBlock#PART_Placeholder,
                    TextBox.gitextensions-combo-watermark /template/ TextBlock#PART_FloatingPlaceholder">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeGrayTextBrush}" />
     <Setter Property="FontStyle" Value="Italic" />
@@ -2486,6 +2487,13 @@
   </Style>
   <Style Selector="HyperlinkButton.gitextensions-native-link-label /template/ ContentPresenter#PART_ContentPresenter TextBlock">
     <Setter Property="TextDecorations" Value="Underline" />
+  </Style>
+  <!-- ToolStripStatusLabel.LinkBehavior can reserve the underline for a hovered link. -->
+  <Style Selector="HyperlinkButton.gitextensions-hover-underline:not(:pointerover)">
+    <Setter Property="TextBlock.TextDecorations" Value="{x:Null}" />
+  </Style>
+  <Style Selector="HyperlinkButton.gitextensions-hover-underline:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource GitExtensionsTransparentBrush}" />
   </Style>
   <Style Selector="HyperlinkButton.gitextensions-system-link">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsSystemLinkForegroundBrush}" />

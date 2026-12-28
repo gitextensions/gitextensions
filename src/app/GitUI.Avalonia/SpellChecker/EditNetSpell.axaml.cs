@@ -244,7 +244,6 @@ public partial class EditNetSpell : GitModuleControl
         {
             HideWatermark();
             _watermarkText = value;
-            TextBox.PlaceholderText = value;
             ShowWatermark();
         }
     }
@@ -829,12 +828,15 @@ public partial class EditNetSpell : GitModuleControl
         TextBox.FontStyle = _isWatermarkShowing || _textBoxFont.Italic
             ? Avalonia.Media.FontStyle.Italic
             : Avalonia.Media.FontStyle.Normal;
-        TextBox.PlaceholderText = _watermarkText;
+        TextBox.PlaceholderText = _isWatermarkShowing ? _watermarkText : null;
     }
 
     private void HideWatermark()
     {
         _isWatermarkShowing = false;
+
+        // Fluent displays an empty editor's placeholder even while the editor has focus.
+        TextBox.PlaceholderText = null;
         TextBox.Classes.Set("winforms-watermark", false);
         TextBox.FontStyle = _textBoxFont.Italic
             ? Avalonia.Media.FontStyle.Italic
