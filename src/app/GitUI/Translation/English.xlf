@@ -1395,6 +1395,15 @@ and must be explicitly saved to become persistent defaults.</source>
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target />
       </trans-unit>
+      <trans-unit id="chkEnableTemporaryLabels.Text">
+        <source>Enable temporary labels for files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="chkEnableTemporaryLabels.ToolTipText">
+        <source>Show the temporary labels drop-down in the file list toolbar.
+Labels can be toggled with the hotkeys 1-9, 0 clears.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="chkOmitUninterestingDiff.Text">
         <source>Omit uninteresting changes from combined diff</source>
         <target />
@@ -1794,10 +1803,6 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="tsmiEditWorkingDirectoryFile.Text">
         <source>&amp;Edit working directory file</source>
-        <target />
-      </trans-unit>
-      <trans-unit id="tsmiEnableTemporaryLabels.Text">
-        <source>&amp;Enable temporary labels</source>
         <target />
       </trans-unit>
       <trans-unit id="tsmiFileHistory.Text">
