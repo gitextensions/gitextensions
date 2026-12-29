@@ -56,7 +56,7 @@ public static class ServiceContainerRegistry
         serviceContainer.AddService<IShellProvider>(new ShellProvider());
 
         IConsoleEmulator[] consoleEmulators
-            = OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.Arm
+            = OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.Arm64
                 ? []
                 : [new ConEmuConsoleEmulator(serviceContainer.GetRequiredService<IShellProvider>()), new MinttyConsoleEmulator()];
         serviceContainer.AddService<IConsoleEmulatorsRegistry>(
