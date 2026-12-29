@@ -61,11 +61,13 @@ public sealed class NativeSystemPaletteTests
     [TestCase(false, "GitExtensionsNativeTreeSearchBackgroundBrush", KnownColor.Info, "#FFFFE1")]
     [TestCase(false, "GitExtensionsNativeTreeSearchForegroundBrush", KnownColor.InfoText, "#000000")]
     [TestCase(false, "GitExtensionsNativeTreeDefaultBackgroundBrush", KnownColor.Window, "#FFFFFF")]
+    [TestCase(false, "GitExtensionsNativeDisabledNumberEditBackgroundBrush", KnownColor.Control, "#F0F0F0")]
     [TestCase(false, "GitExtensionsNativeDisabledGutterBackgroundBrush", KnownColor.InactiveBorder, "#F4F7FC")]
     [TestCase(false, "GitExtensionsNativeGrayTextBrush", KnownColor.GrayText, "#6D6D6D")]
     [TestCase(true, "GitExtensionsNativeTreeSearchBackgroundBrush", KnownColor.Info, "#50503C")]
     [TestCase(true, "GitExtensionsNativeTreeSearchForegroundBrush", KnownColor.InfoText, "#BEBEBE")]
     [TestCase(true, "GitExtensionsNativeTreeDefaultBackgroundBrush", KnownColor.Window, "#323232")]
+    [TestCase(true, "GitExtensionsNativeDisabledNumberEditBackgroundBrush", KnownColor.Window, "#323232")]
     [TestCase(true, "GitExtensionsNativeDisabledGutterBackgroundBrush", KnownColor.InactiveBorder, "#3C3F41")]
     [TestCase(true, "GitExtensionsNativeGrayTextBrush", KnownColor.GrayText, "#969696")]
     public void Raw_system_consumers_should_not_take_the_custom_css_override(bool dark, string key, KnownColor sourceColor, string expected)
@@ -83,6 +85,7 @@ public sealed class NativeSystemPaletteTests
                 [KnownColor.Info] = DrawingColor.Magenta,
                 [KnownColor.InfoText] = DrawingColor.Cyan,
                 [KnownColor.Window] = DrawingColor.Lime,
+                [KnownColor.Control] = DrawingColor.Coral,
                 [KnownColor.InactiveBorder] = DrawingColor.Red,
                 [KnownColor.GrayText] = DrawingColor.Yellow,
             },

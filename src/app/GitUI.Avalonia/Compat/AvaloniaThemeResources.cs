@@ -332,6 +332,7 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeTreeDefaultBackgroundBrush", ResolveNativeSystemColor(isDark, KnownColor.Window));
         SetBrush(resources, "GitExtensionsNativeDisabledGutterBackgroundBrush", ResolveNativeSystemColor(isDark, KnownColor.InactiveBorder));
         SetBrush(resources, "GitExtensionsNativeDisabledEditBackgroundBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.ControlLight : KnownColor.Control));
+        SetBrush(resources, "GitExtensionsNativeDisabledNumberEditBackgroundBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.Window : KnownColor.Control));
         SetBrush(resources, "GitExtensionsNativeDisabledRichEditBackgroundBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.ControlDark) : control);
 
         // RichEdit's non-client edge retains the system bevel even when the app themes its client area.

@@ -1123,10 +1123,16 @@ public sealed class FormBrowseTests
                     TextBox name = page.FindControl<TextBox>("GlobalUserName")!;
                     TextBox email = page.FindControl<TextBox>("GlobalUserEmail")!;
                     TextBox commitTemplate = page.FindControl<TextBox>("txtCommitTemplatePath")!;
+                    ComboBox encodings = page.FindControl<ComboBox>("Global_FilesEncoding")!;
                     Click(form, header.FindControl<RadioButton>("EffectiveRB")!, MouseButton.Left);
                     page.ReadOnly.Should().BeTrue();
+                    encodings.IsEditable.Should().BeTrue();
+                    EditablePart(encodings).IsEffectivelyVisible.Should().BeTrue();
+                    EditablePart(encodings).IsEffectivelyEnabled.Should().BeFalse();
                     Click(form, header.FindControl<RadioButton>("LocalRB")!, MouseButton.Left);
                     page.ReadOnly.Should().BeFalse();
+                    EditablePart(encodings).IsEffectivelyEnabled.Should().BeTrue();
+                    EditablePart(encodings).Text.Should().BeNullOrEmpty();
                     Replace(form, name, "Local Name");
                     Replace(form, email, "local@example.test");
                     ComboBox editor = page.FindControl<ComboBox>("GlobalEditor")!;
@@ -1210,7 +1216,8 @@ public sealed class FormBrowseTests
                     Click(form, configureEncoding, MouseButton.Left);
                     encodingFailure.Should().BeNull();
                     AppSettings.AvailableEncodings.Keys.Should().Contain(Encoding.Unicode.WebName);
-                    ComboBox encodings = page.FindControl<ComboBox>("Global_FilesEncoding")!;
+                    Replace(form, EditablePart(encodings), "UTF");
+                    EditablePart(encodings).Text.Should().Be("UTF");
                     encodingChoice = encodings.Items.OfType<Encoding>()
                         .Single(candidate => candidate.CodePage == Encoding.Unicode.CodePage);
                     Point toggle = encodings.TranslatePoint(
@@ -1220,11 +1227,13 @@ public sealed class FormBrowseTests
                     await WaitUntilAsync(() => encodings.IsDropDownOpen
                         && encodings.ContainerFromItem(encodingChoice) is { IsEffectivelyVisible: true });
                     Control choice = encodings.ContainerFromItem(encodingChoice)!;
+                    choice.GetVisualDescendants().OfType<TextBlock>().Should().Contain(block => block.Text == encodingChoice.EncodingName);
                     TopLevel menu = TopLevel.GetTopLevel(choice)!;
                     Point pick = choice.TranslatePoint(new Rect(choice.Bounds.Size).Center, menu)!.Value;
                     menu.MouseDown(pick, MouseButton.Left);
                     menu.MouseUp(pick, MouseButton.Left);
                     encodings.SelectedItem.Should().Be(encodingChoice);
+                    EditablePart(encodings).Text.Should().Be(encodingChoice.EncodingName);
                     Button browse = page.FindControl<Button>("btnCommitTemplateBrowse")!;
                     string? initial = commitTemplate.Text;
                     Click(form, browse, MouseButton.Left);
@@ -1267,7 +1276,9 @@ public sealed class FormBrowseTests
                 TextBox name = page.FindControl<TextBox>("GlobalUserName")!;
                 name.Text.Should().Be("Local Name");
                 page.FindControl<TextBox>("txtCommitTemplatePath")!.Text.Should().Be(template);
-                (page.FindControl<ComboBox>("Global_FilesEncoding")!.SelectedItem as Encoding).Should().Be(encodingChoice);
+                ComboBox encodings = page.FindControl<ComboBox>("Global_FilesEncoding")!;
+                (encodings.SelectedItem as Encoding).Should().Be(encodingChoice);
+                EditablePart(encodings).Text.Should().Be(encodingChoice!.EncodingName);
                 page.FindControl<TextBox>("txtDiffToolCommand")!.Text.Should().Be("fixture-diff");
                 page.FindControl<TextBox>("txtMergeToolCommand")!.Text.Should().Be("fixture-merge");
                 Replace(reopened, name, "Unapproved");

@@ -207,7 +207,8 @@
                 Grid.Row="13"
                 Grid.Column="1"
                 Width="241"
-                HorizontalAlignment="Left" />
+                HorizontalAlignment="Left"
+                IsEditable="True" />
       <Button x:Name="ConfigureEncoding"
               Classes="gitextensions-dialog-action"
               Grid.Row="13"

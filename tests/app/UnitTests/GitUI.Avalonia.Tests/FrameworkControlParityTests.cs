@@ -12,8 +12,10 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitExtensions.Extensibility.Settings;
 using GitExtensions.ParityCapture;
 using GitUI.Compat;
+using GitUI.SettingControlBindings;
 using GitUI.UserControls;
 using NSubstitute;
 using AvaloniaEllipse = Avalonia.Controls.Shapes.Ellipse;
@@ -2372,22 +2374,28 @@ public sealed class FrameworkControlParityTests
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         TextBox text = new() { Text = "User" };
+        TextBox number = new();
+        _ = SettingControlBindingsProvider.CreateControlBinding(new NumberSetting<int>("Count", 20), number);
+        number.Text = "20";
         ComboBox combo = new() { IsEditable = true, Width = 241, Text = "editor" };
         ContentControl page = new()
         {
             Classes = { "gitextensions-settings-scope" },
-            Content = new StackPanel { Children = { text, combo } },
+            Content = new StackPanel { Children = { text, number, combo } },
             IsEnabled = false,
         };
         Window window = Show(theme, page);
         try
         {
             Border textBorder = Find<Border>(text, "PART_BorderElement");
+            Border numberBorder = Find<Border>(number, "PART_BorderElement");
             Border frame = Find<Border>(combo, "Background");
             Border field = Find<Border>(combo, "EditInset");
             TextBox editor = Find<TextBox>(combo, "PART_EditableTextBox");
             Border editorBorder = Find<Border>(editor, "PART_BorderElement");
             GetColor(textBorder.Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledEditBackgroundBrush", theme));
+            GetColor(numberBorder.Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledNumberEditBackgroundBrush", theme));
+            GetColor(numberBorder.BorderBrush).Should().Be(GetColor(textBorder.BorderBrush));
             GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledFaceBrush", theme));
             GetColor(frame.BorderBrush).Should().Be(GetResourceColor("GitExtensionsNativeComboDisabledBorderBrush", theme));
             field.IsVisible.Should().BeTrue();
@@ -2400,6 +2408,18 @@ public sealed class FrameworkControlParityTests
             GetColor(frame.Background).Should().Be(GetResourceColor("GitExtensionsNativeComboEditBackgroundBrush", theme));
             GetColor(field.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
             editor.Text.Should().Be("editor");
+            GetColor(numberBorder.Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+
+            number.Text = "invalid";
+            Dispatcher.UIThread.RunJobs();
+            GetColor(numberBorder.Background).Should().Be(GetResourceColor("GitExtensionsInvalidSettingBackgroundBrush", theme));
+            page.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(numberBorder.Background).Should().Be(GetColor(textBorder.Background));
+
+            number.Text = "";
+            Dispatcher.UIThread.RunJobs();
+            GetColor(numberBorder.Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledNumberEditBackgroundBrush", theme));
         }
         finally
         {

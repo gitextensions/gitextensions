@@ -22697,6 +22697,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/numbers/afterEncoding.json",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/receipt.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/focused.trx",
@@ -22724,7 +22725,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
+          "note": "The disabled message count retains the explicit numeric setting background, Control at light 100 and Window at dark 150. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
           "status": "verified",
@@ -23881,6 +23882,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/disabledcombo/encoding.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/focused.trx",
@@ -23896,13 +23898,14 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
+          "note": "The Effective file encoding editor and arrow match both disabled colors at light 100 and dark 150. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
           "status": "verified",
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/encoding-local/results/afterEncoding/complete.json",
             "eng/avalonia/parity-evidence/run-20261228/composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
@@ -23916,7 +23919,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The six action bounds and enabled, hovered and inherited disabled colors are checked in the page. The native desktop fixture opened the read-only effective scope."
+          "note": "The encoding editor follows Effective and Local access, receives pointer focus and opens and closes its list at light 100 and dark 150. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The six action bounds and enabled, hovered and inherited disabled colors are checked in the page. The native desktop fixture opened the read-only effective scope."
         },
         "platform": {
           "status": "verified",

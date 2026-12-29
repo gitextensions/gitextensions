@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Settings;
@@ -144,6 +145,8 @@ public sealed class CommonLogic : Translate, IDisposable
     public static void FillEncodings(ComboBox combo)
     {
         combo.ItemsSource = AppSettings.AvailableEncodings.Values.ToArray();
-        combo.ItemTemplate = NativeTextItemTemplate.Create<Encoding>(static encoding => encoding.EncodingName, supportsRecycling: true);
+
+        // Avalonia needs the display member for both the popup rows and the editable text.
+        combo.DisplayMemberBinding = CompiledBinding.Create<Encoding, string>(static encoding => encoding.EncodingName);
     }
 }
