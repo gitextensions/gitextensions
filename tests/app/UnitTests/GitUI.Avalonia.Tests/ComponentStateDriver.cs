@@ -564,7 +564,12 @@ internal sealed class ComponentStateDriver(Window host)
                     TextState(text);
                     break;
                 case ComboBox combo:
-                    InputState(combo, combo.IsEditable && !combo.Classes.Contains("gitextensions-flat-combo") ? TextBackground : "WindowBackground");
+                    InputState(combo, combo switch
+                    {
+                        { Name: "gpgSignCommitToolStripComboBox" } => ControlBackground,
+                        { IsEditable: true } when !combo.Classes.Contains("gitextensions-flat-combo") => TextBackground,
+                        _ => "WindowBackground",
+                    });
                     Select(combo);
                     break;
                 case NumericUpDown numeric:
@@ -824,6 +829,10 @@ internal sealed class ComponentStateDriver(Window host)
 
     private void InputState(TemplatedControl input, string background)
     {
+        string? popupRim = input is ComboBox { IsEditable: false, IsDropDownOpen: false } popup
+            && popup.Classes.Contains("gitextensions-toolbar-input") && popup.Classes.Contains("gitextensions-popup-combo")
+            ? NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(popup) ? "NativeButtonShadow" : "NativeToolStripSplitProfessionalBorder"
+            : null;
         Brush("enabled", input.Background, background);
         Brush("foreground", input.Foreground, WindowText);
         if (input is ComboBox combo)
@@ -876,7 +885,7 @@ internal sealed class ComponentStateDriver(Window host)
 
             if (!IsListButton(combo) && !IsNativeEdit(combo))
             {
-                Hover(combo, () => Brush("hover border", chrome.BorderBrush, Highlight), () => Brush("pressed border", chrome.BorderBrush, Highlight));
+                Hover(combo, () => Brush("hover border", chrome.BorderBrush, popupRim ?? Highlight), () => Brush("pressed border", chrome.BorderBrush, popupRim ?? Highlight));
             }
         }
 
@@ -889,9 +898,10 @@ internal sealed class ComponentStateDriver(Window host)
             Brush("focus", input.Foreground, WindowText);
             if (input is ComboBox selector)
             {
-                Brush("focus border", selector.BorderBrush, selector.IsEditable ? Highlight : "ControlBorder");
+                Brush("focus border", selector.BorderBrush, popupRim ?? (selector.IsEditable ? Highlight : "ControlBorder"));
                 string border = selector switch
                 {
+                    _ when popupRim is not null => popupRim,
                     _ when IsListButton(selector) => "NativeComboListBorder",
                     _ when IsNativeEdit(selector) => selector.Classes.Contains("gitextensions-system-combo")
                         ? "NativeComboSystemFocusBorder"

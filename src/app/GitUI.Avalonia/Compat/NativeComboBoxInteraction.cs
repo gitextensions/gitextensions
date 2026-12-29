@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -26,6 +27,18 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
             if (!comboBox.IsDropDownOpen)
             {
                 comboBox.Classes.Remove("gitextensions-combo-row-hover");
+
+                // Closing a nested dropdown can send focus past the flyout to its opener.
+                if (!comboBox.IsEditable && GetOpenOnPress(comboBox) && comboBox.FindLogicalAncestorOfType<Popup>() is { } host)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (host.IsOpen && !comboBox.IsDropDownOpen && host.PlacementTarget is { IsFocused: true })
+                        {
+                            comboBox.Focus();
+                        }
+                    });
+                }
             }
         });
     }

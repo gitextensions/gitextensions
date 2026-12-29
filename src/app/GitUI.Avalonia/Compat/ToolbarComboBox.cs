@@ -42,6 +42,17 @@ public class ToolbarComboBox : ComboBox
     {
         Classes.Add("gitextensions-toolbar-input");
         DropDownOpened += (_, _) => QueueResizeDropDownWidth();
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+        {
+            if (Classes.Contains("gitextensions-popup-combo"))
+            {
+                // FlatStyle.Popup uses a single device pixel for its frame and arrow divider.
+                double pixel = 1 / WinFormsTextMeasurer.GetRenderScaling(this);
+                Resources["GitExtensionsToolbarComboFrameThickness"] = new Thickness(pixel);
+                Resources["GitExtensionsToolbarComboArrowMargin"] = new Thickness(0, pixel, pixel, pixel);
+                Resources["GitExtensionsToolbarComboArrowDivider"] = new Thickness(pixel, 0, 0, 0);
+            }
+        });
     }
 
     /// <summary>

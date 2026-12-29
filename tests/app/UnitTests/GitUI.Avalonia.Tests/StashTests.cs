@@ -210,6 +210,14 @@ public sealed class StashTests
             Dispatcher.UIThread.RunJobs();
             combo.IsPointerOver.Should().BeTrue();
             face.BorderBrush.Should().BeSameAs(combo.BorderBrush).And.NotBeSameAs(window);
+            string hoverBorder = NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(combo)
+                ? "GitExtensionsNativeButtonShadowBrush" : "GitExtensionsNativeToolStripSplitProfessionalBorderBrush";
+            form.TryFindResource(hoverBorder, form.ActualThemeVariant, out object? hot).Should().BeTrue();
+            face.BorderBrush.Should().BeSameAs(hot);
+            face.UseLayoutRounding.Should().BeTrue();
+            face.BorderThickness.Should().Be(new Thickness(1 / WinFormsTextMeasurer.GetRenderScaling(combo)));
+            face.Background.Should().BeSameAs(combo.Background);
+            combo.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#323232" : "#FFFFFF"));
             form.MouseMove(form.StashMessage.TranslatePoint(new Point(5, 5), form)!.Value);
             Dispatcher.UIThread.RunJobs();
             face.BorderBrush.Should().BeSameAs(window);

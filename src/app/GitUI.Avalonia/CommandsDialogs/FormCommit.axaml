@@ -359,8 +359,9 @@
                       <wf:ToolStripSeparator x:Name="toolStripSeparator14"
                                                  Height="6"
                                                  Margin="0" />
-                      <ComboBox x:Name="gpgSignCommitToolStripComboBox"
-                                 Classes="gitextensions-toolbar-input gitextensions-popup-combo"
+                      <compat:ToolbarComboBox x:Name="gpgSignCommitToolStripComboBox"
+                                 Classes="gitextensions-popup-combo"
+                                 Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
                                  compat:TranslationCompat.TranslateText="False"
                                  Width="230"
                                  Height="23"
@@ -371,7 +372,7 @@
                         <ComboBoxItem Content="Do not sign commit" />
                         <ComboBoxItem Content="Sign with default GPG" />
                         <ComboBoxItem Content="Sign with specific GPG" />
-                      </ComboBox>
+                      </compat:ToolbarComboBox>
                       <compat:NativeToolStripTextBox x:Name="toolStripGpgKeyTextBox"
                                Classes="gitextensions-fixed-single"
                                Width="230"

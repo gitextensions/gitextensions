@@ -1797,16 +1797,35 @@
       <Setter Property="Data" Value="M0,0 L5,0 L2.5,3 Z" />
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeToolStripArrowBrush}" />
     </Style>
-    <Style Selector="^[IsDropDownOpen=False]:not(:focus-within):not(:pointerover):not(:pressed)">
-      <Style Selector="^ /template/ Border#Background">
-        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeWindowBrush}" />
-      </Style>
+    <Style Selector="^[IsDropDownOpen=False]">
+      <Setter Property="UseLayoutRounding" Value="True" />
+      <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsToolbarComboFrameThickness}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeWindowBrush}" />
       <Style Selector="^ /template/ Border#DropDownOverlay">
         <Setter Property="IsVisible" Value="True" />
         <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeButtonFaceBrush}" />
+        <Setter Property="Margin" Value="{DynamicResource GitExtensionsToolbarComboArrowMargin}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsToolbarComboArrowDivider}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
       </Style>
-      <Style Selector="^[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false] /template/ Border#DropDownOverlay">
-        <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalOpenBrush}" />
+      <Style Selector="^:focus-within, ^:pointerover">
+        <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeButtonShadowBrush}" />
+      </Style>
+      <Style Selector="^[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=false]">
+        <Style Selector="^ /template/ Border#DropDownOverlay">
+          <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalOpenBrush}" />
+        </Style>
+        <Style Selector="^:focus-within, ^:pointerover">
+          <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalBorderBrush}" />
+        </Style>
+        <Style Selector="^:focus-within /template/ Border#DropDownOverlay, ^:pointerover /template/ Border#DropDownOverlay">
+          <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToolStripSplitProfessionalSelectedBrush}" />
+        </Style>
+      </Style>
+      <!-- The hosted list highlights its displayed selection independently of the ToolStrip renderer. -->
+      <Style Selector="^:focus-within:not(ComboBox[SelectedIndex=-1]) /template/ ContentControl#ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
       </Style>
     </Style>
   </Style>

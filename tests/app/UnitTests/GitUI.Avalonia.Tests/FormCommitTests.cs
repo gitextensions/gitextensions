@@ -1432,6 +1432,139 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    public async Task FormCommit_signing_combo_should_keep_focus_after_picking_an_item()
+    {
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+        form.Show();
+        try
+        {
+            await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+            DropDownButton options = form.FindControl<DropDownButton>("tsmiOptions")!;
+            Flyout flyout = (Flyout)options.Flyout!;
+            ComboBox signing = form.FindControl<ComboBox>("gpgSignCommitToolStripComboBox")!;
+            Click(options);
+            await WaitUntilAsync(() => flyout.IsOpen && signing.Bounds.Height > 0);
+            Click(signing);
+            await WaitUntilAsync(() => signing.IsDropDownOpen && signing.ContainerFromIndex(1) is { Bounds.Height: > 0 });
+            Click(signing.ContainerFromIndex(1)!);
+            await WaitUntilAsync(() => !signing.IsDropDownOpen);
+            Dispatcher.UIThread.RunJobs();
+            flyout.IsOpen.Should().BeTrue();
+            signing.SelectedIndex.Should().Be(1);
+            signing.IsFocused.Should().BeTrue();
+            TextBox author = form.FindControl<TextBox>("toolAuthor")!;
+            Click(author);
+            author.IsFocused.Should().BeTrue();
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            signing.IsFocused.Should().BeFalse();
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+
+        static void Click(Control control)
+        {
+            TopLevel root = TopLevel.GetTopLevel(control)!;
+            Point point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), root)!.Value;
+            root.MouseMove(point);
+            root.MouseDown(point, MouseButton.Left);
+            root.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FormCommit_signing_combo_should_paint_the_popup_renderer_and_focused_selection([Values] bool dark)
+    {
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()))
+        {
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        form.Show();
+        try
+        {
+            await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+            DropDownButton options = form.FindControl<DropDownButton>("tsmiOptions")!;
+            Flyout flyout = (Flyout)options.Flyout!;
+            ComboBox signing = form.FindControl<ComboBox>("gpgSignCommitToolStripComboBox")!;
+            TextBox author = form.FindControl<TextBox>("toolAuthor")!;
+            flyout.ShowAt(options);
+            await WaitUntilAsync(() => flyout.IsOpen && signing.Bounds.Height > 0);
+            TopLevel popup = TopLevel.GetTopLevel(signing) ?? throw new AssertionException("The signing selector must be attached.");
+            Border face = signing.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "Background");
+            Border arrow = signing.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "DropDownOverlay");
+            ContentControl caption = signing.GetVisualDescendants().OfType<ContentControl>().Single(part => part.Name == "ContentPresenter");
+            signing.SelectedIndex = 1;
+            author.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            popup.UpdateLayout();
+            Point park = author.TranslatePoint(new Point(8, 8), popup)!.Value;
+            popup.MouseMove(park);
+            CheckState(false, false);
+            popup.MouseMove(signing.TranslatePoint(new Point(40, 10), popup)!.Value);
+            CheckState(true, false);
+            popup.MouseMove(signing.TranslatePoint(new Point(signing.Bounds.Width - 8, 10), popup)!.Value);
+            CheckState(true, false);
+            signing.Focus(NavigationMethod.Pointer).Should().BeTrue();
+            CheckState(true, true);
+            popup.MouseMove(park);
+            CheckState(false, true);
+            author.Focus().Should().BeTrue();
+            CheckState(false, false);
+            signing.SelectedIndex.Should().Be(1);
+            signing.IsDropDownOpen.Should().BeFalse();
+            form.FindControl<TextBox>("toolStripGpgKeyTextBox")!.IsVisible.Should().BeFalse();
+            flyout.Hide();
+
+            void CheckState(bool hovered, bool focused)
+            {
+                Dispatcher.UIThread.RunJobs();
+                popup.UpdateLayout();
+                signing.IsPointerOver.Should().Be(hovered);
+                signing.IsKeyboardFocusWithin.Should().Be(focused);
+                bool hot = hovered || focused;
+                string rim = hot ? dark ? "#2864B4" : "#A0A0A0" : dark ? "#323232" : "#FFFFFF";
+                double pixel = 1 / WinFormsTextMeasurer.GetRenderScaling(signing);
+                face.BorderThickness.Should().Be(new Thickness(pixel));
+                arrow.BorderThickness.Should().Be(new Thickness(pixel, 0, 0, 0));
+                arrow.Margin.Should().Be(new Thickness(0, pixel, pixel, pixel));
+                AssertColor(face.BorderBrush, rim);
+                AssertColor(face.Background, dark ? "#202020" : "#F0F0F0");
+                arrow.IsVisible.Should().BeTrue();
+                if (dark && !hot)
+                {
+                    arrow.Background.Should().BeAssignableTo<Avalonia.Media.ILinearGradientBrush>();
+                }
+                else
+                {
+                    AssertColor(arrow.Background, dark ? "#2F4159" : "#F0F0F0");
+                }
+
+                if (focused)
+                {
+                    AssertColor(caption.Background, "#0078D7");
+                    AssertColor(caption.Foreground, "#FFFFFF");
+                }
+                else
+                {
+                    caption.Background.Should().BeNull();
+                }
+            }
+
+            static void AssertColor(Avalonia.Media.IBrush? brush, string expected)
+                => brush.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.Should().Be(Avalonia.Media.Color.Parse(expected));
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormCommit_options_should_fit_the_framed_author_and_GPG_key()
     {
         using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));

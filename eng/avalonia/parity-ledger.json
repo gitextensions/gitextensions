@@ -9135,6 +9135,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/gpg-probe/signingRound.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/pen/README.md",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
@@ -9147,13 +9148,14 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The System toolbar highlight comes from Windows at theme application. Native reference colors remain the portable fallback. The Windows light session produced #0078D7 on the original and the port, with #2864B4 in dark mode. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "The signing combo uses a one-pixel renderer frame, Control face and native focused selection in both profiles. The dark idle arrow sample differs by one level. The System toolbar highlight comes from Windows at theme application. Native reference colors remain the portable fallback. The Windows light session produced #0078D7 on the original and the port, with #2864B4 in dark mode. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "verified",
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/gpg-probe/signingRound.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/RESIZE/resizeShort.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/statusPaint.json",
             "eng/avalonia/parity-evidence/run-20270106/tooltip-measurements.json",
@@ -9175,7 +9177,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
+          "note": "The selected signing item keeps keyboard focus through hover and leave, then releases it to Author. Eight states per profile match focus ownership. Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
         },
         "platform": {
           "status": "verified",
@@ -13708,6 +13710,7 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/stash-selector/measure-stashRound.json",
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
@@ -13718,7 +13721,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "The selector keeps the Window background. Its caption and arrow hovers match the frame and arrow samples in light and dark. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "verified",
