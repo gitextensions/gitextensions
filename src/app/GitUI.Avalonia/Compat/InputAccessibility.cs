@@ -51,6 +51,17 @@ internal static class InputAccessibility
 
     static InputAccessibility()
     {
+        // WinForms gives the editable child the same label as the combo that owns it.
+        TemplatedControl.TemplateAppliedEvent.AddClassHandler<ComboBox>((comboBox, e) =>
+        {
+            if (comboBox.IsEditable && AutomationProperties.GetLabeledBy(comboBox) is Label
+                && e.NameScope.Find<TextBox>("PART_EditableTextBox") is { } editor
+                && !editor.IsSet(AutomationProperties.NameProperty))
+            {
+                editor[!AutomationProperties.NameProperty] = comboBox[!AutomationProperties.NameProperty];
+            }
+        });
+
         TemplatedControl.TemplateAppliedEvent.AddClassHandler<MenuItem>((menuItem, _) =>
         {
             if (MenuCueHosts.TryAdd(menuItem, InitializedMarker))
@@ -195,7 +206,18 @@ internal static class InputAccessibility
             radioButton.IsCheckedChanged += (_, _) => ApplyRadioButtonTabStop(radioButton);
         }
 
-        foreach (Control control in EnumerateControls(host, fields))
+        // Associate the mnemonic target with its translated label before generating a fallback name.
+        IReadOnlyCollection<Control> controls = EnumerateControls(host, fields);
+        foreach (Label label in controls.OfType<Label>())
+        {
+            if (label.Target is Control target && target is TextBox { AcceptsReturn: false } or (ComboBox and not ToolbarComboBox)
+                && AutomationProperties.GetLabeledBy(target) is null && string.IsNullOrWhiteSpace(AutomationProperties.GetName(target)))
+            {
+                AutomationProperties.SetLabeledBy(target, label);
+            }
+        }
+
+        foreach (Control control in controls)
         {
             ApplyAutomationProperties(control);
         }
@@ -258,19 +280,20 @@ internal static class InputAccessibility
             string name = !string.IsNullOrWhiteSpace(text)
                 ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(text)
                 : GetToolTip(control) ?? HumanizeName(control.Name ?? control.GetType().Name);
-            AutomationProperties.SetName(control, name);
-            if (control is MenuItem item && string.IsNullOrWhiteSpace(labelText))
+            if (string.IsNullOrWhiteSpace(labelText)
+                && (control is MenuItem
+                    || (control is Button && !string.IsNullOrWhiteSpace(text))
+                    || (control is HyperlinkButton { Content: null or "" } && GetToolTip(control) is not null)))
             {
-                // A plugin can replace a placeholder after translation. Retain explicit automation names.
-                item.PropertyChanged += (_, change) =>
-                {
-                    if (change.Property == MenuItem.HeaderProperty && AutomationProperties.GetName(item) == name
-                        && GetContentText(item.Header) is { Length: > 0 } caption)
-                    {
-                        name = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(caption);
-                        AutomationProperties.SetName(item, name);
-                    }
-                };
+                // Menu headers and button captions can replace translated placeholders after initialization.
+                // A later explicit automation name takes precedence even when it has the same text.
+                control.SetCurrentValue(AutomationProperties.NameProperty, name);
+                control.PropertyChanged += CaptionChanged;
+                UpdateCaptionAccessKey(control, text);
+            }
+            else
+            {
+                AutomationProperties.SetName(control, name);
             }
         }
 
@@ -284,6 +307,49 @@ internal static class InputAccessibility
             && GetMnemonic(text) is char mnemonic)
         {
             AutomationProperties.SetAccessKey(control, $"Alt+{char.ToUpperInvariant(mnemonic)}");
+        }
+    }
+
+    private static void CaptionChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (sender is not Control control || (e.Property != MenuItem.HeaderProperty && e.Property != ContentControl.ContentProperty))
+        {
+            return;
+        }
+
+        if (!control.GetDiagnostic(AutomationProperties.NameProperty).IsOverriddenCurrentValue
+            || AutomationProperties.GetLabeledBy(control) is not null)
+        {
+            control.PropertyChanged -= CaptionChanged;
+            return;
+        }
+
+        if (control is HyperlinkButton { Content: string link })
+        {
+            // Runtime link text can contain literal underscores in author and branch names.
+            control.SetCurrentValue(AutomationProperties.NameProperty, link);
+            UpdateCaptionAccessKey(control, null);
+        }
+        else if (GetText(control) is { Length: > 0 } caption)
+        {
+            control.SetCurrentValue(AutomationProperties.NameProperty, AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(caption));
+            UpdateCaptionAccessKey(control, caption);
+        }
+    }
+
+    private static void UpdateCaptionAccessKey(Control control, string? text)
+    {
+        bool generated = control.GetDiagnostic(AutomationProperties.AccessKeyProperty).IsOverriddenCurrentValue;
+        if (GetMnemonic(text) is char mnemonic)
+        {
+            if (generated || string.IsNullOrWhiteSpace(AutomationProperties.GetAccessKey(control)))
+            {
+                control.SetCurrentValue(AutomationProperties.AccessKeyProperty, $"Alt+{char.ToUpperInvariant(mnemonic)}");
+            }
+        }
+        else if (generated)
+        {
+            control.SetCurrentValue(AutomationProperties.AccessKeyProperty, string.Empty);
         }
     }
 

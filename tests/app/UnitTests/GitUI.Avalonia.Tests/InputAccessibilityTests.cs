@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -294,6 +295,189 @@ public sealed class InputAccessibilityTests
 
         ((IDisposable)settings).Dispose();
         clone.Close();
+    }
+
+    [AvaloniaTest]
+    public void Generated_button_name_and_access_key_should_follow_the_caption()
+    {
+        CheckBox option = new() { Content = "_Push tag" };
+        InputAccessibility.Apply(option);
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(option)!;
+        peer.GetName().Should().Be("Push tag");
+        AutomationProperties.GetAccessKey(option).Should().Be("Alt+P");
+
+        option.Content = "Push _tag to 'release__mirror'";
+        peer.GetName().Should().Be("Push tag to 'release_mirror'");
+        AutomationProperties.GetAccessKey(option).Should().Be("Alt+T");
+
+        option.Content = "Push to 'release__mirror'";
+        peer.GetName().Should().Be("Push to 'release_mirror'");
+        AutomationProperties.GetAccessKey(option).Should().BeNullOrEmpty();
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, "Explicit name")]
+    [TestCase(false, "Explicit name")]
+    [TestCase(false, "Push tag")]
+    public void Generated_button_caption_should_yield_to_an_explicit_automation_name(bool before, string name)
+    {
+        CheckBox option = new() { Content = "_Push tag" };
+        if (before)
+        {
+            AutomationProperties.SetName(option, name);
+        }
+
+        InputAccessibility.Apply(option);
+        if (!before)
+        {
+            AutomationProperties.SetName(option, name);
+        }
+
+        option.Content = "Push tag to 'origin'";
+        ControlAutomationPeer.CreatePeerForElement(option)!.GetName().Should().Be(name);
+    }
+
+    [AvaloniaTest]
+    public void Generated_button_caption_should_preserve_external_labels_and_explicit_access_keys()
+    {
+        Button labeled = new() { Content = "Placeholder" };
+        AutomationProperties.SetLabeledBy(labeled, new TextBlock { Text = "External label" });
+        InputAccessibility.Apply(labeled);
+        labeled.Content = "New caption";
+        AutomationProperties.GetName(labeled).Should().Be("External label");
+
+        Button action = new() { Content = "Placeholder" };
+        AutomationProperties.SetAccessKey(action, "Alt+X");
+        InputAccessibility.Apply(action);
+        action.Content = "_Render";
+        AutomationProperties.GetName(action).Should().Be("Render");
+        AutomationProperties.GetAccessKey(action).Should().Be("Alt+X");
+
+        Button fromToolTip = new();
+        ToolTip.SetTip(fromToolTip, "Open repository");
+        InputAccessibility.Apply(fromToolTip);
+        fromToolTip.Content = "Recent";
+        AutomationProperties.GetName(fromToolTip).Should().Be("Open repository");
+    }
+
+    [AvaloniaTest]
+    public void Late_hyperlink_captions_should_keep_literal_underscores_and_tooltip_help()
+    {
+        HyperlinkButton link = new();
+        ToolTip.SetTip(link, "Change author");
+        InputAccessibility.Apply(link);
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(link)!;
+        peer.GetName().Should().Be("Change author");
+
+        link.Content = "Test_Author";
+        peer.GetName().Should().Be("Test_Author");
+        AutomationProperties.GetAccessKey(link).Should().BeNullOrEmpty();
+        AutomationProperties.GetHelpText(link).Should().Be("Change author");
+
+        AutomationProperties.SetName(link, "Explicit author");
+        link.Content = "Other_Author";
+        peer.GetName().Should().Be("Explicit author");
+    }
+
+    [AvaloniaTest]
+    public void Branch_fields_should_expose_their_label_names_and_access_keys()
+    {
+        using FormPull form = new();
+        TextBox local = form.FindControl<TextBox>("localBranch")!;
+        ComboBox remote = form.FindControl<ComboBox>("Branches")!;
+        local.IsEnabled = false;
+        local.Text = "main";
+
+        AutomationProperties.GetLabeledBy(local).Should().BeSameAs(form.FindControl<Label>("lblLocalBranch"));
+        AutomationProperties.GetName(local).Should().Be("Local branch");
+        AutomationProperties.GetAccessKey(local).Should().Be("Alt+L");
+        AutomationProperties.GetAutomationId(local).Should().Be("localBranch");
+        AutomationProperties.GetLabeledBy(remote).Should().BeSameAs(form.FindControl<Label>("lblRemoteBranch"));
+        AutomationProperties.GetName(remote).Should().Be("Remote branch");
+        AutomationProperties.GetAccessKey(remote).Should().Be("Alt+O");
+        AutomationProperties.GetAutomationId(remote).Should().Be("Branches");
+
+        using FormPush push = new();
+        ComboBox source = push.FindControl<ComboBox>("_NO_TRANSLATE_Branch")!;
+        AutomationProperties.GetName(source).Should().Be("Branch to push");
+        AutomationProperties.GetAccessKey(source).Should().Be("Alt+B");
+        AutomationProperties.GetName(push.FindControl<ComboBox>("RemoteBranch")!).Should().Be("to");
+
+        using FormClone clone = new();
+        ComboBox branch = clone.FindControl<ComboBox>("_NO_TRANSLATE_Branches")!;
+        AutomationProperties.GetName(branch).Should().Be("Branch:");
+        AutomationProperties.GetAccessKey(branch).Should().Be("Alt+A");
+    }
+
+    [AvaloniaTest]
+    public void Focused_combo_edit_should_expose_its_translated_label_without_mnemonic_markers()
+    {
+        ComboBox combo = new()
+        {
+            Name = "_NO_TRANSLATE_Branches",
+            IsEditable = true,
+            ItemsSource = new[] { "first", "topic_name" },
+            SelectedIndex = 1,
+        };
+        Label caption = new() { Content = "Br_anche__locale:", Target = combo };
+        Window window = new()
+        {
+            Width = 300,
+            Height = 100,
+            Content = new StackPanel { Children = { caption, combo } },
+        };
+        InputAccessibility.Apply(window);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            TextBox edit = combo.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "PART_EditableTextBox");
+            edit.Focus(NavigationMethod.Tab).Should().BeTrue();
+            ControlAutomationPeer.CreatePeerForElement(combo)!.GetName().Should().Be("Branche_locale:");
+            ControlAutomationPeer.CreatePeerForElement(edit)!.GetName().Should().Be("Branche_locale:");
+            AutomationProperties.GetAccessKey(combo).Should().Be("Alt+A");
+
+            AutomationProperties.SetName(combo, "Explicit replacement");
+            Dispatcher.UIThread.RunJobs();
+
+            ControlAutomationPeer.CreatePeerForElement(edit)!.GetName().Should().Be("Explicit replacement");
+            combo.SelectedIndex.Should().Be(1);
+            combo.SelectedItem.Should().Be("topic_name");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Target_labels_should_preserve_explicit_accessibility_properties_and_unlabeled_fallbacks()
+    {
+        TextBox named = new();
+        TextBox labeled = new();
+        TextBlock explicitLabel = new() { Text = "Repository" };
+        TextBox fallback = new() { Name = "txtBranchName" };
+        AutomationProperties.SetName(named, "Explicit name");
+        AutomationProperties.SetLabeledBy(labeled, explicitLabel);
+        StackPanel panel = new()
+        {
+            Children =
+            {
+                new Label { Content = "_First", Target = named },
+                named,
+                new Label { Content = "_Second", Target = labeled },
+                labeled,
+                explicitLabel,
+                fallback,
+            },
+        };
+
+        InputAccessibility.Apply(panel);
+
+        AutomationProperties.GetName(named).Should().Be("Explicit name");
+        AutomationProperties.GetLabeledBy(labeled).Should().BeSameAs(explicitLabel);
+        AutomationProperties.GetName(labeled).Should().Be("Repository");
+        AutomationProperties.GetName(fallback).Should().Be("Branch Name");
     }
 
     [AvaloniaTest]

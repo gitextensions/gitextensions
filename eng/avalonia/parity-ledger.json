@@ -8438,6 +8438,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
@@ -8454,7 +8455,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
+          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim."
         },
         "platform": {
           "status": "verified",
@@ -9039,6 +9040,8 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/after.json",
             "eng/avalonia/parity-evidence/run-20270106/combo-press/branch-press-final.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/dialogs-after.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
@@ -9048,7 +9051,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The held edit and arrow colors, released open state and dismissal agree on the fixture. The original briefly clears the selected default branch text while the arrow is held. The portable edit keeps the selection visible during that interval. The native pair covers popup highlights and editable-field focus. Selecting Blobless with recursive initialization enables the submodule option. The full state matrix remains open."
+          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. The focused edit retains its name after closing the branch list. The held edit and arrow colors, released open state and dismissal agree on the fixture. The original briefly clears the selected default branch text while the arrow is held. The portable edit keeps the selection visible during that interval. The native pair covers popup highlights and editable-field focus. Selecting Blobless with recursive initialization enables the submodule option. The full state matrix remains open."
         },
         "platform": {
           "status": "partial",
@@ -9156,6 +9159,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/runtimeAfter.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/gpg-probe/signingRound.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/RESIZE/resizeShort.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/statusPaint.json",
@@ -9178,7 +9182,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The selected signing item keeps keyboard focus through hover and leave, then releases it to Author. Eight states per profile match focus ownership. Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
+          "note": "The author and remote links expose the runtime captions in both profiles. The selected signing item keeps keyboard focus through hover and leave, then releases it to Author. Eight states per profile match focus ownership. Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
         },
         "platform": {
           "status": "verified",
@@ -9505,6 +9509,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
             "eng/avalonia/parity-evidence/run-20261224/W5-branch-french-readback.json",
             "eng/avalonia/parity-evidence/run-20261226/W1/composition.json",
             "eng/avalonia/parity-evidence/gates/20261215-174916-batch/receipt.json",
@@ -9529,7 +9534,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Nine native French Create Branch pairs cover the disabled checked owner and enablement after choosing Orphan. The enabled source tooltip and remaining interaction states are open."
+          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Nine native French Create Branch pairs cover the disabled checked owner and enablement after choosing Orphan. The enabled source tooltip and remaining interaction states are open."
         },
         "platform": {
           "status": "verified",
@@ -9629,6 +9634,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/runtimeAfter.json",
             "eng/avalonia/parity-evidence/run-20261226/W1/composition.json",
             "eng/avalonia/parity-evidence/gates/20261215-174916-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-174916-batch/focused.trx",
@@ -9653,7 +9659,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Physical checkbox press and cancellation cover the Push tag caption. The revision picker uses the shared button palette."
+          "note": "The Push tag checkbox and its remote expose the runtime captions in both profiles. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Physical checkbox press and cancellation cover the Push tag caption. The revision picker uses the shared button palette."
         },
         "platform": {
           "status": "verified",
@@ -12204,6 +12210,8 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/after.json",
             "eng/avalonia/parity-evidence/run-20270106/combo-press/branch-press-final.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/combo-states-after.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82/tests/windows/owned-final.trx",
@@ -12227,7 +12235,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Physical hover, first press, arrow hold, popup and dismissal matched the native rim and active arrow colors in the two tested profiles. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Focused tests and all-scale pairs exercise normal, remote-focus, and fetch-checked states with no state-tree diagnostic in that measured subset. Hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The disabled URL field and remote button were hovered without invoking a pull."
+          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. The focused edit retains its name after closing the branch list. Physical hover, first press, arrow hold, popup and dismissal matched the native rim and active arrow colors in the two tested profiles. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Focused tests and all-scale pairs exercise normal, remote-focus, and fetch-checked states with no state-tree diagnostic in that measured subset. Hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The disabled URL field and remote button were hovered without invoking a pull."
         },
         "platform": {
           "status": "verified",
@@ -12335,6 +12343,8 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/after.json",
             "eng/avalonia/parity-evidence/run-20270106/combo-press/branch-press-final.json",
             "eng/avalonia/parity-evidence/run-20270106/combo-press/branch-press-pair.json",
             "eng/avalonia/parity-evidence/P8.6i/remote-renderer-scales-82/tests/windows/owned-final.trx",
@@ -12356,7 +12366,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Two physical first-click offsets now reproduce initial highlight, release caret, pressed arrow, expanded popup and restored selection at 100% light and 150% dark. The second offset was measured before the last edit fill correction. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Progress 83 removes every state-tree diagnostic in the measured normal, remote-focus, and URL-checked matrix and pins selected-URL focus transfer. Live Pageant, hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. Push branch and remote lists were opened and hovered in both desktop profiles without executing a push. The footer, left edge of the remote icon, disabled folder selection and wider branch popup were inspected without invoking Push. The disabled editable field and its separate arrow face are sampled at both scales."
+          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. The focused edit retains its name after closing the branch list. Two physical first-click offsets now reproduce initial highlight, release caret, pressed arrow, expanded popup and restored selection at 100% light and 150% dark. The second offset was measured before the last edit fill correction. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Progress 83 removes every state-tree diagnostic in the measured normal, remote-focus, and URL-checked matrix and pins selected-URL focus transfer. Live Pageant, hover, disabled, popup, keyboard, restart, and exhaustive interactions remain open. Push branch and remote lists were opened and hovered in both desktop profiles without executing a push. The footer, left edge of the remote icon, disabled folder selection and wider branch popup were inspected without invoking Push. The disabled editable field and its separate arrow face are sampled at both scales."
         },
         "platform": {
           "status": "verified",
@@ -12463,6 +12473,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
             "eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
@@ -12482,7 +12493,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The range picker was compared disabled in the dialog. A long branch in the shared popup exercises its leading edge placement. The disabled editable field and its separate arrow face are sampled at both scales."
+          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. The range picker was compared disabled in the dialog. A long branch in the shared popup exercises its leading edge placement. The disabled editable field and its separate arrow face are sampled at both scales."
         },
         "platform": {
           "status": "verified",

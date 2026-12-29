@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
@@ -1665,8 +1667,10 @@ public sealed class FormCommitTests
             await WaitUntilAsync(() => author.Content is string { Length: > 0 } && remote.Content is string { Length: > 0 } name && name != "(Remote name)");
             form.UpdateLayout();
             form.MouseMove(new Point(1, 1), RawInputModifiers.None);
+            AutomationProperties.GetHelpText(author).Should().Be("Click to change author information.");
             foreach (HyperlinkButton link in new[] { author, remote })
             {
+                ControlAutomationPeer.CreatePeerForElement(link)!.GetName().Should().Be((string)link.Content!);
                 TextBlock text = link.GetVisualDescendants().OfType<TextBlock>().Single();
                 text.TextDecorations.Should().BeNullOrEmpty();
                 Point point = text.TranslatePoint(new Point(text.Bounds.Width / 2, text.Bounds.Height / 2), form)!.Value;
@@ -1710,6 +1714,7 @@ public sealed class FormCommitTests
 
             string detachedName = module.GetSelectedBranch();
             await WaitUntilAsync(() => branch.Text == detachedName && Equals(remote.Content, string.Empty));
+            AutomationProperties.GetName(remote).Should().BeNullOrEmpty();
             form.Title.Should().Be(trackedTitle);
         }
         finally
@@ -1734,6 +1739,8 @@ public sealed class FormCommitTests
             form.Show();
             HyperlinkButton remote = form.FindControl<HyperlinkButton>("remoteNameLabel")!;
             await WaitUntilAsync(() => (remote.Content as string)?.StartsWith($"origin/{currentBranch}", StringComparison.Ordinal) == true);
+            AutomationPeer remotePeer = ControlAutomationPeer.CreatePeerForElement(remote)!;
+            remotePeer.GetName().Should().Be((string)remote.Content!);
 
             string? preselectedBranch = null;
             using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
@@ -1763,6 +1770,7 @@ public sealed class FormCommitTests
                 preselectedBranch.Should().Be(currentBranch);
                 await WaitUntilAsync(() => Equals(remote.Content, "origin/integration"),
                     () => "closing the remotes dialog refreshes the label while notification is deferred");
+                remotePeer.GetName().Should().Be("origin/integration");
             }
             finally
             {

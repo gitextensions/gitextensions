@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Runtime.CompilerServices;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -84,6 +85,28 @@ public sealed class CreateTagTests
             message.Bounds.Height.Should().BeGreaterThan(0);
             create.Bounds.Width.Should().BeGreaterThan(0);
             form.CaptureRenderedFrame().Should().NotBeNull();
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("", "origin")]
+    [TestCase("upstream", "upstream")]
+    public void FormCreateTag_should_expose_the_remote_in_the_push_tag_automation_name(string remote, string expected)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetCurrentRemote().Returns(remote);
+        using FormCreateTag form = new(commands, RevisionId);
+        CheckBox push = form.FindControl<CheckBox>("pushTag")!;
+        AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(push)!;
+        form.Show();
+        try
+        {
+            push.Content.Should().Be($"Push tag to '{expected}'");
+            peer.GetName().Should().Be($"Push tag to '{expected}'");
         }
         finally
         {
