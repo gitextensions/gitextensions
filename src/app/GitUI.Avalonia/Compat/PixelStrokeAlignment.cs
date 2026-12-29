@@ -27,6 +27,18 @@ internal static class PixelStrokeAlignment
         // A centered control can start on a half pixel. Aliasing alone can then discard one side of the border.
         TranslateTransform offset = new();
         frame.RenderTransform = offset;
+        ObserveFrame(frame, (origin, scale) =>
+        {
+            offset.X = GetOffset(origin.X, frame.Bounds.Width, scale);
+            offset.Y = GetOffset(origin.Y, frame.Bounds.Height, scale, alignBottom);
+        });
+    }
+
+    /// <summary>
+    ///  Reports the untransformed frame origin when its position, size or render scale changes.
+    /// </summary>
+    internal static void ObserveFrame(Control frame, Action<Point, double> update)
+    {
         frame.EffectiveViewportChanged += (_, _) => UpdateOffset();
         frame.SizeChanged += (_, _) => UpdateOffset();
         WinFormsTextMeasurer.ObserveRenderScaling(frame, UpdateOffset);
@@ -36,8 +48,7 @@ internal static class PixelStrokeAlignment
             if (TopLevel.GetTopLevel(frame) is { } root
                 && frame.GetVisualParent()?.TranslatePoint(frame.Bounds.Position, root) is Point origin)
             {
-                offset.X = GetOffset(origin.X, frame.Bounds.Width, root.RenderScaling);
-                offset.Y = GetOffset(origin.Y, frame.Bounds.Height, root.RenderScaling, alignBottom);
+                update(origin, root.RenderScaling);
             }
         }
     }

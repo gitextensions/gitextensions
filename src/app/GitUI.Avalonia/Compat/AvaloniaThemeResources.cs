@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
+using GitExtensions.Platform;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 using GitUI.Theming;
@@ -106,6 +107,9 @@ internal static class AvaloniaThemeResources
     ];
 
     public static void Apply(Application application, ThemeSettings settings)
+        => ApplyPalette(application, settings, AppPlatform.WindowsHighlight);
+
+    internal static void ApplyPalette(Application application, ThemeSettings settings, DrawingColor? lightToolStripHighlight)
     {
         // WinForms applies its color mode before ColorHelper resolves the system color pairs.
         ThemeSettings adaptationSettings = CreatePortableAdaptationSettings(settings);
@@ -556,7 +560,11 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeMenuSelectedArrowBrush", ResolveNativeSystemColor(isDark, KnownColor.HighlightText));
         SetBrush(resources, "GitExtensionsNativeToolStripGripLightBrush", ResolveNativeSystemColor(isDark, KnownColor.ButtonHighlight));
         DrawingColor nativeWindow = ResolveNativeSystemColor(isDark, KnownColor.Window);
-        DrawingColor nativeHighlight = ResolveNativeSystemColor(isDark, KnownColor.Highlight);
+
+        // WinForms reads SystemColors.Highlight for both ToolStrip renderers. Its dark color mode supplies a separate palette.
+        DrawingColor nativeHighlight = !isDark && lightToolStripHighlight is { } highlightColor
+            ? highlightColor
+            : ResolveNativeSystemColor(isDark, KnownColor.Highlight);
         resources["GitExtensionsNativeToolStripButtonUseSystemVisualStyle"] = settings.UseSystemVisualStyle;
         SetBrush(resources, "GitExtensionsNativeToolStripButtonBorderBrush", nativeHighlight);
         SetBrush(resources, "GitExtensionsNativeToolStripButtonSelectedBrush", settings.UseSystemVisualStyle

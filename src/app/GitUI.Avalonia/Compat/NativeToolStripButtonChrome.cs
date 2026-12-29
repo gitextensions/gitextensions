@@ -40,6 +40,7 @@ internal sealed class NativeToolStripButtonChrome : Control
     private static readonly StyledProperty<bool> OwnerAllowsPressedPaintProperty =
         AvaloniaProperty.Register<NativeToolStripButtonChrome, bool>("OwnerAllowsPressedPaint", defaultValue: true);
     private Button? _owner;
+    private Rect? _itemBounds;
 
     static NativeToolStripButtonChrome()
     {
@@ -55,6 +56,21 @@ internal sealed class NativeToolStripButtonChrome : Control
         IsHitTestVisible = false;
         Focusable = false;
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
+        PixelStrokeAlignment.ObserveFrame(this, (origin, scale) =>
+        {
+            // A centered item can begin and end on different fractions of a pixel.
+            // Snap both edges inside the owner's clip without rounding the caption or the next item.
+            double left = PixelStrokeAlignment.GetOffset(origin.X, 0, scale);
+            double top = PixelStrokeAlignment.GetOffset(origin.Y, 0, scale);
+            double right = Bounds.Width + PixelStrokeAlignment.GetOffset(origin.X + Bounds.Width, 0, scale);
+            double bottom = Bounds.Height + PixelStrokeAlignment.GetOffset(origin.Y + Bounds.Height, 0, scale);
+            Rect item = new(left, top, right - left, bottom - top);
+            if (_itemBounds != item)
+            {
+                _itemBounds = item;
+                InvalidateVisual();
+            }
+        });
     }
 
     /// <summary>Gets or sets the original System versus Professional renderer choice.</summary>
@@ -109,8 +125,9 @@ internal sealed class NativeToolStripButtonChrome : Control
         IBrush? fill = IsChecked
             ? selected ? UseSystemVisualStyle ? SelectedBrush : PressedBrush : CheckedBrush
             : pressed ? PressedBrush : SelectedBrush;
-        Rect frame = new(0, 0, Bounds.Width, Bounds.Height - (UseSystemVisualStyle ? 1 : 0));
-        using DrawingContext.PushedState clip = context.PushClip(new Rect(Bounds.Size));
+        Rect item = _itemBounds ?? new Rect(Bounds.Size);
+        Rect frame = new(0, 0, item.Width, item.Height - (UseSystemVisualStyle ? 1 : 0));
+        using DrawingContext.PushedState offset = context.PushTransform(Matrix.CreateTranslation(item.X, item.Y));
         context.FillRectangle(fill ?? Brushes.Transparent, frame);
         if (UseSystemVisualStyle && frame.Width >= 6 && frame.Height >= 6)
         {

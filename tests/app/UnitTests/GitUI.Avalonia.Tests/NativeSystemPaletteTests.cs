@@ -89,7 +89,9 @@ public sealed class NativeSystemPaletteTests
             new ThemeId("native-system-consumers-custom"));
         try
         {
-            AvaloniaThemeResources.Apply(application, new ThemeSettings(theme, Theme.Default, ThemeVariations.None, useSystemVisualStyle: false));
+            // Reproduce the raw light palette from the original renderer capture on every host.
+            ThemeSettings settings = new(theme, Theme.Default, ThemeVariations.None, useSystemVisualStyle: false);
+            AvaloniaThemeResources.ApplyPalette(application, settings, lightToolStripHighlight: null);
             ((ISolidColorBrush)resources[key]!).Color.Should().Be(Color.Parse(expected));
             ((ISolidColorBrush)resources["GitExtensionsKnownColorGrayTextBrush"]!).Color.Should().Be(Colors.Yellow);
             DrawingColor native = AvaloniaThemeResources.ResolveNativeSystemColor(dark, sourceColor);

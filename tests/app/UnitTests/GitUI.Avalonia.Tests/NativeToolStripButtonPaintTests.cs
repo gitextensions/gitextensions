@@ -422,6 +422,55 @@ public sealed class NativeToolStripButtonPaintTests
         fixture.Chrome.Bounds.Should().Be(allocation);
     }
 
+    [AvaloniaTest]
+    [TestCase(false, 23)]
+    [TestCase(false, 57.5)]
+    [TestCase(true, 62)]
+    public void Half_pixel_toolbar_origins_should_keep_all_four_hover_edges(bool dropdown, double width)
+    {
+        Button item = dropdown ? new IconDropDownButton { Content = "_Options" } : new IconButton();
+        item.Classes.Add(ButtonClass);
+        item.Width = width;
+        item.Height = 23;
+        Canvas strip = new() { Children = { item }, UseLayoutRounding = false };
+        Canvas.SetLeft(item, 8.5);
+        Canvas.SetTop(item, 2.5);
+        Window window = new() { Content = strip, Width = 120, Height = 40, RequestedThemeVariant = ThemeVariant.Light };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Rect allocation = item.Bounds;
+            Color border = Color.Parse(dropdown ? "#0078D7" : "#0078D4");
+            window.MouseMove(new Point(18, 14));
+            Dispatcher.UIThread.RunJobs();
+            using WriteableBitmap frame = Capture(window);
+            using ILockedFramebuffer buffer = frame.Lock();
+            allocation.Should().Be(dropdown ? new Rect(8, 2, width, 23) : new Rect(8.5, 2.5, width, 23));
+            item.Bounds.Should().Be(allocation);
+            int left = (int)Math.Round(allocation.Left, MidpointRounding.AwayFromZero);
+            int right = (int)Math.Round(allocation.Right, MidpointRounding.AwayFromZero) - 1;
+            int top = (int)Math.Round(allocation.Top, MidpointRounding.AwayFromZero);
+            int bottom = top + (dropdown ? 22 : 21);
+            for (int column = left; column <= right; column++)
+            {
+                ReadPixel(buffer, column, top).Should().Be(border, "top edge at column {0}", column);
+                ReadPixel(buffer, column, bottom).Should().Be(border, "bottom edge at column {0}", column);
+            }
+
+            for (int row = top; row <= bottom; row++)
+            {
+                ReadPixel(buffer, left, row).Should().Be(border, "left edge at row {0}", row);
+                ReadPixel(buffer, right, row).Should().Be(border, "right edge at row {0}", row);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     /// <summary>
     ///  Distinguishes live renderer selection from color mode and checks the final source frame row after a resource change.
     /// </summary>
@@ -467,6 +516,54 @@ public sealed class NativeToolStripButtonPaintTests
         fixture.ResourceColor(SelectedResource).Should().Be(Color.Parse(system ? "#E5F3FF" : dark ? "#2F4159" : "#B3D7F2"));
         fixture.ResourceColor(PressedResource).Should().Be(Color.Parse(system ? "#CCE8FF" : dark ? "#2D4B73" : "#80BCEA"));
         fixture.Chrome.UseSystemVisualStyle.Should().Be(system);
+    }
+
+    /// <summary>
+    ///  Verifies the actual checked button after publishing the application's default light theme.
+    /// </summary>
+    [AvaloniaTest]
+    public void Checked_button_should_use_the_windows_highlight_or_the_portable_reference()
+    {
+        using PaintFixture fixture = new(SystemLight, toggle: false);
+        Button button = fixture.Button ?? throw new AssertionException("A toolbar owner is required.");
+        SetChecked(button, true);
+        AvaloniaThemeResources.Apply(Application.Current!, ThemeSettings.Default);
+        fixture.Layout();
+
+        Color expected = OperatingSystem.IsWindows()
+            ? AvaloniaThemeResources.ToMediaColor(System.Drawing.SystemColors.Highlight)
+            : Color.Parse("#0078D4");
+        fixture.ResourceColor(BorderResource).Should().Be(expected);
+        using WriteableBitmap frame = Capture(fixture.Window);
+        ReadPixel(frame, new PixelPoint(11, 0)).Should().Be(expected);
+    }
+
+    /// <summary>
+    ///  Checks both renderers against an independent light highlight through a live theme change.
+    /// </summary>
+    [AvaloniaTest]
+    public void Light_toolbar_highlight_should_drive_professional_blends_without_recoloring_css_or_dark_buttons()
+    {
+        using PaintFixture fixture = new(SystemLight, toggle: false);
+        fixture.ApplyTheme(SystemLight, DrawingColor.Blue);
+        fixture.ResourceColor(BorderResource).Should().Be(Colors.Blue);
+        fixture.ResourceColor(SelectedResource).Should().Be(Color.Parse("#E5F3FF"));
+        fixture.ResourceColor("GitExtensionsHighlightBackgroundBrush").Should().Be(Colors.Magenta);
+        fixture.ResourceColor("GitExtensionsNativeButtonFocusBorderBrush").Should().Be(Color.Parse("#0078D4"));
+
+        fixture.ApplyTheme(ProfessionalLight, DrawingColor.Blue);
+        fixture.ResourceColor(BorderResource).Should().Be(Colors.Blue);
+        fixture.ResourceColor(SelectedResource).Should().Be(Color.Parse("#B3B3FF"));
+        fixture.ResourceColor(PressedResource).Should().Be(Color.Parse("#8080FF"));
+        fixture.ResourceColor("GitExtensionsNativeToolStripSplitProfessionalBorderBrush").Should().Be(Colors.Blue);
+        fixture.ResourceColor("GitExtensionsNativeToolStripSplitProfessionalSelectedBrush").Should().Be(Color.Parse("#B3B3FF"));
+
+        fixture.ApplyTheme(ProfessionalDark, DrawingColor.Blue);
+        fixture.ResourceColor(BorderResource).Should().Be(Color.Parse("#2864B4"));
+        fixture.ResourceColor(SelectedResource).Should().Be(Color.Parse("#2F4159"));
+
+        fixture.ApplyTheme(SystemLight);
+        fixture.ResourceColor(BorderResource).Should().Be(Color.Parse("#0078D4"));
     }
 
     /// <summary>
@@ -729,7 +826,7 @@ public sealed class NativeToolStripButtonPaintTests
         /// <summary>
         ///  Publishes a consumer-owned theme while leaving the native renderer palette independent of configurable CSS colors.
         /// </summary>
-        public void ApplyTheme(string context)
+        public void ApplyTheme(string context, DrawingColor? lightToolStripHighlight = null)
         {
             bool dark = IsDark(context);
             Theme theme = new(
@@ -741,7 +838,9 @@ public sealed class NativeToolStripButtonPaintTests
                     [KnownColor.ControlDark] = DrawingColor.Cyan,
                 },
                 new ThemeId($"ordinary-toolbar-{context}"));
-            AvaloniaThemeResources.Apply(_application, new ThemeSettings(theme, Theme.Default, ThemeVariations.None, useSystemVisualStyle: context == SystemLight));
+            // Default to the raw light palette recorded by the native96 renderer, independent of the current Windows session.
+            ThemeSettings settings = new(theme, Theme.Default, ThemeVariations.None, useSystemVisualStyle: context == SystemLight);
+            AvaloniaThemeResources.ApplyPalette(_application, settings, lightToolStripHighlight);
             Window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
             Layout();
         }

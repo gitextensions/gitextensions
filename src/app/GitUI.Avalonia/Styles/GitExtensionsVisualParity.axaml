@@ -2274,6 +2274,11 @@
       </DataTemplate>
     </Setter>
   </Style>
+  <!-- The captioned template draws its outline on the content border itself.
+       Centering that border on a half pixel spreads both strokes over adjacent rows. -->
+  <Style Selector="DropDownButton.gitextensions-icon-drop-down-button.gitextensions-toolbar-button:not(.gitextensions-icon-only)">
+    <Setter Property="UseLayoutRounding" Value="True" />
+  </Style>
   <!-- Only the source image-only ToolStripDropDownButton consumers use this layout.
        Fluent's hollow glyph and trailing margin squeeze a native image-only item. -->
   <Style Selector="DropDownButton.gitextensions-icon-drop-down-button.gitextensions-toolbar-button.gitextensions-icon-only">

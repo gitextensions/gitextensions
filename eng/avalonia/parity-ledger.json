@@ -9094,6 +9094,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/ink.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/gripRetry.json",
             "eng/avalonia/parity-evidence/run-20270106/icon-audit/afterFrame2-branch.json",
             "eng/avalonia/parity-evidence/run-20270106/icon-audit/branchFrame.json",
@@ -9118,13 +9120,15 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
+          "note": "Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
         },
         "themingAndColor": {
           "status": "verified",
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/pen/README.md",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
@@ -9135,7 +9139,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "The System toolbar highlight comes from Windows at theme application. Native reference colors remain the portable fallback. The Windows light session produced #0078D7 on the original and the port, with #2864B4 in dark mode. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "verified",
@@ -32962,6 +32966,8 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/ink.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "eng/avalonia/parity-evidence/run-20270105/contexts/contexts/inkchecked.json",
             "eng/avalonia/parity-evidence/run-20270105/context-driver/columns-inkchecked.json",
@@ -32969,7 +32975,7 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised. The open editor menu was measured at both scales, with line and hunk actions and the disabled Copy outline."
+          "note": "All eleven mapped toolbar buttons were hovered in Commit in light 100% and dark 150%. Each returned to the original pixels on leave without disturbing the focused file tree. The new controls and menu entries still need the control state matrix. See the report for the states exercised. The open editor menu was measured at both scales, with line and hunk actions and the disabled Copy outline."
         },
         "platform": {
           "status": "verified",

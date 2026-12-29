@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Runtime.Versioning;
 using GitExtensions.Platform.Desktop;
 using GitExtensions.Platform.Host;
@@ -39,6 +40,11 @@ public static class AppPlatform
     ///  Finds, starts and shares files with host programs across the sandbox boundary when there is one.
     /// </summary>
     public static IHostEnvironment Host => Volatile.Read(ref _services).Host;
+
+    /// <summary>
+    ///  Snapshots the Windows system highlight, leaving the portable palette to the caller on other desktops.
+    /// </summary>
+    internal static Color? WindowsHighlight => IsWindows ? Color.FromArgb(SystemColors.Highlight.ToArgb()) : null;
 
     internal static IDesktopIntegration CreateDesktopIntegration(
         Func<bool>? isLinux,
