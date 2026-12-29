@@ -52,13 +52,7 @@ public partial class FormRevertCommit : GitExtensionsDialog
         Revert.Click += Revert_Click;
         btnAbort.Click += btnAbort_Click;
         AcceptButton = Revert;
-        EventHandler? shown = null;
-        shown = (_, _) =>
-        {
-            Activated -= shown;
-            Form_Shown(this, EventArgs.Empty);
-        };
-        Activated += shown;
+        Shown += Form_Shown;
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
@@ -82,9 +76,11 @@ public partial class FormRevertCommit : GitExtensionsDialog
 
     private void Form_Shown(object? sender, EventArgs e)
     {
-        if (lvParentsList.IsVisible)
+        // WinForms Visible includes the containing panel hidden for non-merge revisions.
+        if (lvParentsList.IsEffectivelyVisible)
         {
-            lvParentsList.Focus();
+            // The Avalonia ListBox gives focus to its first selectable item.
+            ActiveControl = lvParentsList;
         }
         else
         {

@@ -8848,6 +8848,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revert-ordered/comparison.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/focused.trx",
@@ -8864,7 +8865,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The revision button was hovered and held in both themes. The press was canceled outside its bounds."
+          "note": "Cherry Pick opens on cbxAutoCommit for an ordinary revision in both profiles. The six-parent case is covered by the focused dialog test. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The revision button was hovered and held in both themes. The press was canceled outside its bounds."
         },
         "platform": {
           "status": "verified",
@@ -13295,6 +13296,7 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/revert-ordered/comparison.json",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/focused.trx",
@@ -13310,7 +13312,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "Revert retains AutoCommit focus for an ordinary revision in both profiles. The six-parent case is covered by the focused dialog test. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
         },
         "platform": {
           "status": "verified",

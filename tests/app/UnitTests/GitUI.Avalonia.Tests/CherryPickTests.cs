@@ -139,6 +139,7 @@ public sealed class CherryPickTests
             regularMinimum = regularDialog.MinHeight;
             regularHeight = regularDialog.ClientSize.Height;
             regularDialog.FindControl<ListBox>("lvParentsList")!.IsEffectivelyVisible.Should().BeFalse();
+            regularDialog.FindControl<CheckBox>(revert ? "AutoCommit" : "cbxAutoCommit")!.IsFocused.Should().BeTrue();
             regularDialog.Close();
         }
 
@@ -153,6 +154,7 @@ public sealed class CherryPickTests
             Button accept = mergeDialog.FindControl<Button>(revert ? "Revert" : "btnPick")!;
             list.ItemCount.Should().Be(6);
             list.SelectedIndex.Should().Be(0);
+            list.IsKeyboardFocusWithin.Should().BeTrue();
             mergeDialog.ClientSize.Height.Should().BeGreaterThan(regularHeight);
             mergeDialog.MinHeight.Should().BeGreaterThan(regularMinimum);
 
@@ -177,6 +179,40 @@ public sealed class CherryPickTests
 
         GitExtensionsDialog CreateDialog(GitRevision revision)
             => revert ? new FormRevertCommit(commands, revision) : new FormCherryPick(commands, revision);
+    }
+
+    [AvaloniaTest]
+    public void FormCherryPick_should_keep_focus_on_the_picker_when_the_revision_changes()
+    {
+        GitRevision merge = new(ObjectId.Random());
+        GitRevision firstParent = new(ObjectId.Random());
+        GitRevision secondParent = new(ObjectId.Random());
+        using FormCherryPick form = CreateForm(merge, isMerge: true, [firstParent, secondParent]);
+        BranchWorkflowTestSupport.CherryPickAccessor accessor = form.GetTestAccessor();
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            Button picker = form.FindControl<Button>("btnChooseRevision")!;
+            picker.Focus().Should().BeTrue();
+
+            form.Revision = firstParent;
+            accessor.RevisionChanged();
+            Dispatcher.UIThread.RunJobs();
+            accessor.Parents.IsEffectivelyVisible.Should().BeFalse();
+            picker.IsFocused.Should().BeTrue();
+
+            form.Revision = merge;
+            accessor.RevisionChanged();
+            Dispatcher.UIThread.RunJobs();
+            accessor.Parents.IsEffectivelyVisible.Should().BeTrue();
+            accessor.Parents.SelectedIndex.Should().Be(0);
+            picker.IsFocused.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]

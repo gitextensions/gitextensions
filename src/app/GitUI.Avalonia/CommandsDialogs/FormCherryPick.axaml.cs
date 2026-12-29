@@ -64,14 +64,7 @@ public partial class FormCherryPick : GitExtensionsDialog
         btnAbort.Click += btnAbort_Click;
         btnChooseRevision.Click += btnChooseRevision_Click;
         AcceptButton = btnPick;
-
-        EventHandler? focusInitialControl = null;
-        focusInitialControl = (_, _) =>
-        {
-            Activated -= focusInitialControl;
-            Form_Shown(this, EventArgs.Empty);
-        };
-        Activated += focusInitialControl;
+        Shown += Form_Shown;
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
@@ -103,7 +96,8 @@ public partial class FormCherryPick : GitExtensionsDialog
 
     private void Form_Shown(object? sender, EventArgs e)
     {
-        if (lvParentsList.IsVisible)
+        // WinForms Visible includes the containing panel hidden for non-merge revisions.
+        if (lvParentsList.IsEffectivelyVisible)
         {
             lvParentsList.Focus();
         }

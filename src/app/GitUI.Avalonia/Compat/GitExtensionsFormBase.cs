@@ -150,6 +150,9 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     /// <summary>Provides the native form's context-help event to portable dialogs.</summary>
     public event EventHandler<CancelEventArgs>? HelpButtonClicked;
 
+    /// <summary>Occurs once the loaded form has received its initial focus.</summary>
+    public event EventHandler? Shown;
+
     /// <summary>Setting focuses the control; <see langword="null"/> clears nothing (WinForms parity).</summary>
     public Avalonia.Input.InputElement? ActiveControl
     {
@@ -282,8 +285,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     }
 
     protected virtual void OnShown(EventArgs e)
-    {
-    }
+        => Shown?.Invoke(this, e);
 
     // Avalonia exposes window activation as events. Forward them to the source-shaped overrides.
     protected virtual void OnActivated(EventArgs e)

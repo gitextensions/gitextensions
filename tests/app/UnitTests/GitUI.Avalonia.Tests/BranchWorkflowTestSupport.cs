@@ -30,8 +30,10 @@ internal static class BranchWorkflowTestSupport
         public void Load()
         {
             LoadCherryPickSettings(form);
-            CherryPickRevisionChanged(form);
+            RevisionChanged();
         }
+
+        public void RevisionChanged() => CherryPickRevisionChanged(form);
 
         public void Save() => SaveCherryPickSettings(form);
     }
