@@ -49,19 +49,19 @@ public sealed class FormCheckoutBranchTests
     [Test]
     public void Remote_branch_existing_in_the_new_list_should_add_the_remote_prefix()
     {
-        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature", "upstream/dev"]).Should().Be("origin/feature");
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature", "upstream/dev"], remoteNames: ["origin"]).Should().Be("origin/feature");
     }
 
     [Test]
     public void Nested_remote_branch_existing_in_the_new_list_should_add_the_remote_prefix()
     {
-        Translate(previousBranchName: "feature/login", branchNamesInNewMode: ["origin/feature/login"]).Should().Be("origin/feature/login");
+        Translate(previousBranchName: "feature/login", branchNamesInNewMode: ["origin/feature/login"], remoteNames: ["origin"]).Should().Be("origin/feature/login");
     }
 
     [Test]
     public void Several_matching_remote_branches_should_use_the_first_match()
     {
-        Translate(previousBranchName: "feature", branchNamesInNewMode: ["upstream/feature", "origin/feature"]).Should().Be("upstream/feature");
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["upstream/feature", "origin/feature"], remoteNames: ["upstream", "origin"]).Should().Be("upstream/feature");
     }
 
     [Test]
@@ -73,19 +73,19 @@ public sealed class FormCheckoutBranchTests
     [Test]
     public void An_unavailable_tracked_remote_should_fall_back_to_the_first_match()
     {
-        Translate(previousBranchName: "feature", branchNamesInNewMode: ["upstream/feature"], preferredRemote: "origin").Should().Be("upstream/feature");
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["upstream/feature"], preferredRemote: "origin", remoteNames: ["upstream"]).Should().Be("upstream/feature");
     }
 
     [Test]
     public void A_dot_tracked_remote_should_not_be_used_as_a_remote_prefix()
     {
-        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature"], preferredRemote: ".").Should().Be("origin/feature");
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature"], preferredRemote: ".", remoteNames: ["origin"]).Should().Be("origin/feature");
     }
 
     [Test]
     public void A_dot_tracked_remote_should_fall_back_to_the_first_match()
     {
-        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature", "upstream/feature"], preferredRemote: ".").Should().Be("origin/feature");
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["origin/feature", "upstream/feature"], preferredRemote: ".", remoteNames: ["origin", "upstream"]).Should().Be("origin/feature");
     }
 
     [Test]
@@ -139,7 +139,25 @@ public sealed class FormCheckoutBranchTests
     [Test]
     public void Adding_the_remote_prefix_should_work_for_deeply_nested_names()
     {
-        Translate(previousBranchName: "feature/login/x", branchNamesInNewMode: ["origin/feature/login/x"]).Should().Be("origin/feature/login/x");
+        Translate(previousBranchName: "feature/login/x", branchNamesInNewMode: ["origin/feature/login/x"], remoteNames: ["origin"]).Should().Be("origin/feature/login/x");
+    }
+
+    [Test]
+    public void A_slash_containing_remote_name_should_be_stripped_from_the_local_name()
+    {
+        Translate(previousBranchName: "team/origin/feature", branchNamesInNewMode: ["main", "feature"], remoteNames: ["team/origin"]).Should().Be("feature");
+    }
+
+    [Test]
+    public void A_slash_containing_remote_prefix_should_be_added_to_the_local_name()
+    {
+        Translate(previousBranchName: "feature", branchNamesInNewMode: ["main", "team/origin/feature"], remoteNames: ["team/origin"]).Should().Be("team/origin/feature");
+    }
+
+    [Test]
+    public void The_fallback_should_not_match_local_namespaced_branches()
+    {
+        Translate(previousBranchName: "zzz", branchNamesInNewMode: ["main", "bugfix/zzz"], remoteNames: ["origin"]).Should().Be("zzz");
     }
 
     private static string Translate(string previousBranchName, string[] branchNamesInNewMode, string[]? remoteNames = null, string preferredRemote = "")

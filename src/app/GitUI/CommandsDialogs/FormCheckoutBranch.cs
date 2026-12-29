@@ -330,7 +330,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     /// <param name="previousBranchName">The branch name typed before the list was repopulated.</param>
     /// <param name="branchNamesInNewMode">The branch names available in the new mode.</param>
     /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes; <c>.</c> (tracking a local branch) is ignored.</param>
-    /// <param name="remoteNames">The known remote names; a prefix is only stripped when its first segment is one of them.</param>
+    /// <param name="remoteNames">The known remote names (which may contain slashes themselves); a prefix is only stripped when it is one of them, and the fallback only matches a known remote prefix.</param>
     /// <returns>The name to keep in the selection box; the unchanged name when no translation applies.</returns>
     private static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
     {
@@ -346,12 +346,15 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return previousBranchName;
         }
 
-        // Remote-prefixed name -> local name: drop exactly one leading segment,
-        // only when the segment is a known remote name.
-        int slashIndex = previousBranchName.IndexOf('/');
-        if (slashIndex > 0 && remoteNames?.Contains(previousBranchName[..slashIndex]) is true)
+        IReadOnlyCollection<string> knownRemotes = remoteNames ?? [];
+
+        // Remote-prefixed name -> local name: strip the complete known remote prefix.
+        // The remote name itself may contain slashes (e.g. "team/origin"), so the prefix
+        // cannot be derived by cutting the name at its first slash.
+        string remoteName = GitRefName.GetRemoteName(previousBranchName, knownRemotes);
+        if (!string.IsNullOrEmpty(remoteName))
         {
-            string strippedName = previousBranchName[(slashIndex + 1)..];
+            string strippedName = previousBranchName[(remoteName.Length + 1)..];
             if (branchNames.Contains(strippedName))
             {
                 return strippedName;
@@ -369,10 +372,13 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
+        // Fallback: only accept a candidate whose text before the suffix is a complete known
+        // remote name. Branch names in a local list may contain slashes as namespaces
+        // (e.g. "bugfix/zzz"), which must not swallow the typed free text ("zzz").
         string suffix = string.Concat("/", previousBranchName);
         return branchNamesInNewMode.FirstOrDefault(branchName =>
                    branchName.EndsWith(suffix, StringComparison.Ordinal) &&
-                   branchName.IndexOf('/') == branchName.Length - suffix.Length)
+                   GitRefName.GetRemoteName(branchName, knownRemotes) == branchName[..^suffix.Length])
                ?? previousBranchName;
     }
 
