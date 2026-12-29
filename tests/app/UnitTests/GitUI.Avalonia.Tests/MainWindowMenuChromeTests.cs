@@ -590,6 +590,52 @@ public sealed class MainWindowMenuChromeTests
     }
 
     [AvaloniaTest]
+    [TestCase("light", false, 24)]
+    [TestCase("dark", false, 24)]
+    [TestCase("custom", true, 46)]
+    public void Main_menu_should_continue_the_image_margin_through_separators_and_under_selection(string theme, bool separateCheck, int width)
+    {
+        using MenuFixture fixture = new(theme);
+        fixture.Title.ShowCheckMargin = separateCheck;
+        Separator separator = new();
+        fixture.Title.Items.Add(separator);
+        fixture.Title.Items.Add(new MenuItem { Header = "More commands" });
+        fixture.ClickTitle();
+
+        Border row = MarginPart(fixture.PopupItem);
+        Border gap = MarginPart(separator);
+        row.Bounds.Width.Should().Be(width);
+        row.Background.Should().BeAssignableTo<ILinearGradientBrush>();
+        gap.Background.Should().BeSameAs(row.Background);
+        gap.Bounds.Width.Should().Be(width);
+        gap.TranslatePoint(default, row)!.Value.X.Should().Be(0);
+
+        TopLevel popup = TopLevel.GetTopLevel(row)!;
+        Point origin = row.TranslatePoint(default, popup)!.Value;
+        Point gapOrigin = gap.TranslatePoint(default, popup)!.Value;
+        using SKBitmap pixels = fixture.Capture(popup);
+        SKColor face = ToSkColor(fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush"));
+        int x = (int)origin.X;
+        int y = (int)origin.Y + 2;
+        SKColor first = pixels.GetPixel(x + 1, y);
+        SKColor last = pixels.GetPixel(x + width - 2, y);
+        first.Red.Should().BeGreaterThan(last.Red);
+        pixels.GetPixel(x + width, y).Should().Be(face);
+        pixels.GetPixel(x + width - 2, (int)gapOrigin.Y + (int)(gap.Bounds.Height / 2)).Should().Be(last);
+
+        Rect bounds = fixture.PopupItem.Bounds;
+        fixture.MovePointerToPopup(fixture.PopupItem);
+        fixture.PopupItem.Bounds.Should().Be(bounds);
+        row.Background.Should().BeSameAs(gap.Background);
+        Border selection = fixture.PopupItem.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeSelectionBorder");
+        selection.IsVisible.Should().BeTrue();
+        GetColor(selection.Background).Should().Be(fixture.ResourceColor("GitExtensionsNativeMenuSelectedBackgroundBrush"));
+
+        static Border MarginPart(Control control) => control.GetVisualDescendants().OfType<Border>()
+            .Single(part => part.Name == "PART_LayoutRoot" && ReferenceEquals(part.TemplatedParent, control));
+    }
+
+    [AvaloniaTest]
     [TestCase("title")]
     [TestCase("context")]
     [TestCase("nested")]
@@ -642,11 +688,8 @@ public sealed class MainWindowMenuChromeTests
         int y = (int)(origin.Y + (border.Bounds.Height / 2));
         pixels.GetPixel((int)origin.X, y).Should().Be(ToSkColor(GetColor(border.BorderBrush)));
         SKColor face = ToSkColor(fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush"));
-        pixels.GetPixel((int)origin.X + 4, y).Should().Be(host == "context" ? new SKColor(250, 250, 250) : face);
-        if (host == "context")
-        {
-            pixels.GetPixel((int)origin.X + 26, y).Should().Be(face);
-        }
+        pixels.GetPixel((int)origin.X + 4, y).Should().Be(new SKColor(250, 250, 250));
+        pixels.GetPixel((int)origin.X + 26, y).Should().Be(face);
 
         Point point = disabled.TranslatePoint(new Rect(disabled.Bounds.Size).Center, popup)!.Value;
         popup.MouseDown(point, MouseButton.Left);

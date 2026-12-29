@@ -203,6 +203,15 @@ internal static class WinFormsToolStripMenuSizer
             }
         }
 
+        // Avalonia paints each separator independently of the surrounding ToolStrip image margin.
+        if (owner is MenuItem parent)
+        {
+            foreach (Separator separator in parent.Items.OfType<Separator>())
+            {
+                separator.Classes.Set("gitextensions-separate-check-margin", showCheckMargin);
+            }
+        }
+
         return itemWidth;
     }
 

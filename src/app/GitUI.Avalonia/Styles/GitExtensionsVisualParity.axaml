@@ -4295,9 +4295,10 @@
   <Style Selector="MenuItem:disabled">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
   </Style>
-  <!-- Only an explicit ContextMenuStrip owns this Professional image margin. Its
-       row background sits behind selection, including the disabled outline. -->
-  <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu Separator">
+  <!-- Professional paints the image margin through separators and behind
+       selection, including a disabled item's transparent outline. -->
+  <Style Selector="Menu MenuItem Separator,
+                   ContextMenu.gitextensions-toolstrip-context-menu Separator">
     <Setter Property="Template">
       <ControlTemplate>
         <Panel Background="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}">
@@ -4307,6 +4308,21 @@
         </Panel>
       </ControlTemplate>
     </Setter>
+  </Style>
+  <!-- MenuStrip popup rows start inside the border. The 25 or 47 DIP image
+       and check margin therefore has 24 or 46 DIPs left to paint. -->
+  <Style Selector="Menu MenuItem:open MenuItem /template/ Border#PART_LayoutRoot,
+                   Menu MenuItem:open Separator /template/ Border#PART_LayoutRoot">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeContextMenuImageMarginBrush}" />
+  </Style>
+  <Style Selector="Menu MenuItem MenuItem.gitextensions-separate-check-margin /template/ Border#PART_LayoutRoot,
+                   Menu MenuItem Separator.gitextensions-separate-check-margin /template/ Border#PART_LayoutRoot">
+    <Setter Property="Width" Value="46" />
+  </Style>
+  <Style Selector="Menu MenuItem Separator.gitextensions-separate-check-margin /template/ compat|NativeMenuSeparatorChrome">
+    <Setter Property="Margin" Value="50,0,1,0" />
   </Style>
   <Style Selector="ContextMenu.gitextensions-toolstrip-context-menu > Separator /template/ compat|NativeMenuSeparatorChrome">
     <Setter Property="Margin" Value="{DynamicResource GitExtensionsContextMenuSeparatorMargin}" />

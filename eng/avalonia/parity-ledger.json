@@ -8247,6 +8247,8 @@
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/gutter/after.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/gutter/allmenus.json",
             "eng/avalonia/parity-evidence/run-20261229/view-proof.json",
             "eng/avalonia/parity-evidence/gates/20261217-021552-batch/receipt.json",
             "eng/avalonia/reviewed-paint.json",
@@ -8257,7 +8259,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "All eight main menus show the Professional image margin behind the icons at light 100 and dark 150, including disabled rows. The seven sampled light icons match all 1,792 PNG pixels composited over that margin. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "partial",
