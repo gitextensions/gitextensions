@@ -1564,10 +1564,12 @@ internal sealed class ComponentStateDriver(Window host)
         {
             Brush(state, presenter.Background, "Transparent");
             Brush($"{state} border", presenter.BorderBrush, "Transparent");
-            Brush($"{state} arrow", arrow.Foreground,
-                state == "hover" && button.TemplatedParent is ScrollBar { AllowAutoHide: false }
-                    ? "NativeScrollBarArrowHover"
-                    : "NativeScrollBarThumb");
+            Brush($"{state} arrow", arrow.Foreground, button.TemplatedParent switch
+            {
+                ScrollBar { AllowAutoHide: false } when state == "hover" => "NativeScrollBarArrowHover",
+                ScrollBar { AllowAutoHide: false, Minimum: 0, Maximum: 0 } => "NativeScrollBarNoRangeArrow",
+                _ => "NativeScrollBarThumb",
+            });
         }
     }
 

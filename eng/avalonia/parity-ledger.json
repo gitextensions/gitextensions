@@ -6856,6 +6856,8 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/arrow/before.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/arrow/after.json",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/receipt.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/focused.trx",
@@ -6888,7 +6890,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
+          "note": "The fixed edit arrows now match the inactive #A4A4A4 light and #505050 dark colors at rest and during hover when all text fits. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
           "status": "verified",

@@ -720,6 +720,7 @@
           <SolidColorBrush x:Key="GitExtensionsListGridLineBrush" Color="#F0F0F0" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#B2C1E0" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#858585" />
+          <SolidColorBrush x:Key="GitExtensionsNativeScrollBarNoRangeArrowBrush" Color="#A4A4A4" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarArrowHoverBrush" Color="#666666" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#F9F9F9" />
@@ -1056,6 +1057,7 @@
           <SolidColorBrush x:Key="GitExtensionsListGridLineBrush" Color="#D7D7D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeListGroupDividerBrush" Color="#2D2D2D" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarThumbBrush" Color="#959595" />
+          <SolidColorBrush x:Key="GitExtensionsNativeScrollBarNoRangeArrowBrush" Color="#505050" />
           <SolidColorBrush x:Key="GitExtensionsNativeScrollBarArrowHoverBrush" Color="#CDCDCD" />
           <SolidColorBrush x:Key="GitExtensionsToolStripOverflowBackgroundBrush" Color="#232323" />
           <SolidColorBrush x:Key="GitExtensionsNativeTabPageBackgroundBrush" Color="#202020" />
@@ -4735,6 +4737,11 @@
   <Style Selector="ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton PathIcon,
                    ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton PathIcon">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarThumbBrush}" />
+  </Style>
+  <!-- WinForms paints the fixed arrows in the inactive color when all text fits, even in an enabled edit. -->
+  <Style Selector="ScrollBar[AllowAutoHide=False][Minimum=0][Maximum=0] /template/ RepeatButton#PART_LineUpButton PathIcon,
+                   ScrollBar[AllowAutoHide=False][Minimum=0][Maximum=0] /template/ RepeatButton#PART_LineDownButton PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeScrollBarNoRangeArrowBrush}" />
   </Style>
   <!-- The native bar keeps its full track and button hit areas while the indicator is narrow.
        A fixed bar without a scroll range shows its two arrows even before pointer entry. -->
