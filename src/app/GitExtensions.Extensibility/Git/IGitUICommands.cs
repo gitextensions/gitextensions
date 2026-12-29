@@ -147,7 +147,8 @@ public interface IGitUICommands : IServiceProvider
     bool WorktreeDelete(IWin32Window? owner, string worktreePath);
 
     /// <summary>
-    ///  Confirms once with the user and removes several worktrees like <see cref="WorktreeDelete"/>.
+    ///  Confirms once with the user and removes several worktrees. Unlike <see cref="WorktreeDelete"/>,
+    ///  it keeps those which git refuses to remove, e.g. locked ones.
     /// </summary>
     /// <param name="owner">Owner window for dialogs.</param>
     /// <param name="worktreePaths">Absolute paths of the worktrees to delete.</param>

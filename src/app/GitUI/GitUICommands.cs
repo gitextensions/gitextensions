@@ -349,7 +349,7 @@ public sealed class GitUICommands : IGitUICommands
                 failures = RemoveWorktrees(
                     toDelete,
                     Module.GetWorktrees,
-                    worktreePath => Module.TryRemoveWorktree(worktreePath, out string? errorMessage) ? null : errorMessage,
+                    worktreePath => Module.TryRemoveWorktreeUnlessRefused(worktreePath, out string? errorMessage) ? null : errorMessage,
                     Directory.Exists);
             }
 
@@ -370,7 +370,7 @@ public sealed class GitUICommands : IGitUICommands
 
     /// <summary>
     ///  Keeps the main worktree, see <see cref="WorktreeDelete"/>, the current worktree, and a worktree whose ".git" file
-    ///  does not point into this repository: git refuses to remove it, and its directory would then be deleted.
+    ///  does not point into this repository, which git would refuse to remove anyway.
     /// </summary>
     /// <remarks>
     ///  The current worktree is found by its id, the name of its git directory in "&lt;common dir&gt;/worktrees".
@@ -441,9 +441,9 @@ public sealed class GitUICommands : IGitUICommands
     ///  Removes the worktrees, nested ones first, and returns the failures.
     /// </summary>
     /// <remarks>
-    ///  The worktrees are read again before each removal, since they may have changed after the tree was loaded or while others were removed:
-    ///  git refuses to remove a locked worktree, and <see cref="Commands.TryRemoveWorktree"/> would then delete its directory,
-    ///  with everything in it. git would forget a missing worktree, which may come back, e.g. with its drive.
+    ///  The worktrees are read again before each removal, since they may have changed after the tree was loaded or while others were removed.
+    ///  git would forget a missing worktree, which may come back, e.g. with its drive. It refuses to remove a locked one on its own,
+    ///  see <see cref="Commands.TryRemoveWorktreeUnlessRefused"/>, so the check is only for a translated reason.
     ///  A worktree whose directory contains an existing one which is not removed stays too, as it would be deleted with it.
     /// </remarks>
     /// <param name="getWorktrees">Gets the worktrees git lists now.</param>

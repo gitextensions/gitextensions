@@ -59,7 +59,7 @@ public sealed class WorktreeDeleteAllTests
     [Test]
     public void KeepProtectedWorktrees_should_keep_a_worktree_whose_git_file_does_not_point_into_this_repository()
     {
-        // git refuses to remove it, and its directory would then be deleted.
+        // git would refuse to remove it.
         string gitDir = Path.Combine(_tempDir, "project", ".git");
         string one = CreateLinkedWorktree("one", Path.Combine(gitDir, "worktrees", "one"));
         string foreign = CreateLinkedWorktree("foreign", Path.Combine(_tempDir, "other", ".git", "worktrees", "foreign"));
