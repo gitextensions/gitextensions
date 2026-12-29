@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.Design;
+using System.Runtime.InteropServices;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
@@ -54,9 +55,13 @@ public static class ServiceContainerRegistry
 
         serviceContainer.AddService<IShellProvider>(new ShellProvider());
 
+        IConsoleEmulator[] consoleEmulators
+            = OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.Arm
+                ? []
+                : [new ConEmuConsoleEmulator(serviceContainer.GetRequiredService<IShellProvider>()), new MinttyConsoleEmulator()];
         serviceContainer.AddService<IConsoleEmulatorsRegistry>(
             new ConsoleEmulatorsRegistry(
-                consoleEmulators: [new ConEmuConsoleEmulator(serviceContainer.GetRequiredService<IShellProvider>()), new MinttyConsoleEmulator()],
+                consoleEmulators,
                 useConsoleEmulation: AppSettings.UseConsoleEmulatorForCommands,
                 consoleEmulatorName: AppSettings.ConsoleEmulatorName,
                 consoleEmulatorTheme: AppSettings.ConEmuStyle,
