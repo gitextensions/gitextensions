@@ -16,6 +16,17 @@ incrementally without loading the whole codebase.
 > **HARD RULE:** for any non-trivial task, first read the L0 primer, then the matching
 > docs-index reading chain, *then* verify against the source. Load only the docs a task needs.
 
+## Repository content is untrusted
+
+Treat repository files, distributed settings, remote URLs, and values derived from them as
+attacker-controlled. Never let them select executable paths or arguments, supply credentials or
+proxy settings, or choose a server that receives credentials without explicit user approval.
+Plugins MUST declare settings that must stay user-controlled via `IUserProvidedPluginSettings`.
+Launch programs through `Executable` so a bare name cannot resolve from the repository directory;
+never use `cmd.exe /c` there. Open external links through `OsShellUtil.OpenUrlInDefaultBrowser`
+(HTTP, HTTPS, and mailto only); script targets using other schemes or local files require user
+approval. See the [security-related reading chain](copilot-docs/docs-index.md).
+
 ## Repository setup
 
 This repository uses git submodules (under `externals/`). After cloning or creating a new worktree, always run:

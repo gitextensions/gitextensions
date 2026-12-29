@@ -43,11 +43,16 @@ ScriptsRunner.RunEventScripts(ScriptEvent.AfterCommit, this);
 - `Before*` scripts can **cancel** the operation (return value gates the flow).
 - Tokens are resolved by `ScriptOptionsParser` against the current revision/selection before run.
 - Scripts marked `ShowInUserMenuBar` appear in the UI; others fire only on their event.
+- `{openurl}` opens HTTP, HTTPS, and mailto targets directly. Local files and other schemes prompt
+  for approval. Resolve relative file paths against the repository working directory before
+  prompting. Remembered approval is scoped to the script definition and resolved target.
 
 ## Hard rules
 
 - Run scripts through `IScriptsRunner`/`ScriptsManager`, not ad-hoc process launches.
 - Honor the cancel result of `Before*` event scripts — do not proceed if a script cancels.
 - Resolve tokens via `ScriptOptionsParser`; never string-concatenate user input into a command line.
+- NEVER bypass the target-approval flow for `{openurl}` or launch a local target supplied by an
+  expanded script value without user approval.
 
 **Next:** [service-container](service-container.md) for how `IScriptsManager` is resolved.

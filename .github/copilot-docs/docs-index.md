@@ -49,6 +49,10 @@ verifying against the actual source files referenced in the docs.
 
 - **"How do layered / per-repo settings work?"**
   L0 primer → [settings-system](L2-core-platform/settings-system.md) → verify in `DetailedSettings.cs` + `DistributedSettings.cs`.
+- **"Can a repository control settings, commands, or external connections?"**
+  L0 primer → [settings-system](L2-core-platform/settings-system.md) → [plugin-system](L2-core-platform/plugin-system.md) →
+  [git-command-execution](L2-core-platform/git-command-execution.md) → [scripts-engine](L2-core-platform/scripts-engine.md) →
+  verify in `GitPluginSettingsContainer`, `BuildServerWatcher`, `PathUtil`, `LinkFactory`, and `ScriptRunner`.
 - **"How does Git Extensions run a git command?"**
   L0 primer → [git-command-execution](L2-core-platform/git-command-execution.md) → [structured-commands](L2-core-platform/structured-commands.md) → verify in `GitModule` / `Executable`.
 - **"How should tests access a private member?"**

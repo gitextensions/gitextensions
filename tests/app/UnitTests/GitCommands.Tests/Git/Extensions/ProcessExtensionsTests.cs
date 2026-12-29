@@ -11,7 +11,9 @@ public class ProcessExtensionsTests
     {
         const string arguments = "-n 30 127.0.0.1";
         string ping = Path.Combine(Environment.SystemDirectory, "ping.exe");
+#pragma warning disable RS0030 // The test launches the explicit Windows system ping executable.
         using Process process = Process.Start(new ProcessStartInfo(ping, arguments) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
+#pragma warning restore RS0030
         try
         {
             string? commandLine = process.TryGetCommandLine();

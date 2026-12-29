@@ -225,7 +225,9 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
                     });
             };
 
+#pragma warning disable RS0030 // ProcessStartInfo uses PathUtil.GetProgramPath and this runner needs redirected streams.
             _process.Start();
+#pragma warning restore RS0030
             operation.SetProcessId(_process.Id);
             _input = _process.StandardInput;
             outputReader = new AsyncStreamReader(_process.StandardOutput, ForwardOutput);

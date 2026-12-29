@@ -280,7 +280,9 @@ public partial class FormUpdates : GitExtensionsDialog
                 process.StartInfo.UseShellExecute = false;
                 process.StartInfo.FileName = Path.Join(Environment.SystemDirectory, "msiexec.exe");
                 process.StartInfo.Arguments = string.Format("/i \"{0}\\{1}\" /qb LAUNCH=1", Environment.GetEnvironmentVariable("TEMP"), fileName);
+#pragma warning disable RS0030 // The installer path is explicitly rooted in the Windows system directory.
                 process.Start();
+#pragma warning restore RS0030
 
                 await this.SwitchToMainThreadAsync();
                 progressBar1.Visible = false;
