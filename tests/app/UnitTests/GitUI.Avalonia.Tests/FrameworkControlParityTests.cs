@@ -814,6 +814,63 @@ public sealed class FrameworkControlParityTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Framed_grid_headers_should_use_one_device_pixel_and_keep_the_current_column_brush(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        GitUI.Compat.WinFormsControls.DataGridViewTextBoxColumn first = new() { Classes = { "gitextensions-list-header-cell", "gitextensions-leading-column" } };
+        Border second = new() { Classes = { "gitextensions-list-header-cell" } };
+        Border ordinary = new() { Classes = { "gitextensions-list-header-cell" } };
+        ListBox rows = new() { Classes = { "gitextensions-data-grid-rows" }, Items = { "main" } };
+        Grid header = new() { ColumnDefinitions = new ColumnDefinitions("*,*"), Children = { first, second } };
+        Grid.SetColumn(second, 1);
+        NativeDataGridViewFrame frame = new() { Child = new StackPanel { Children = { header, rows } } };
+        GitUI.Compat.WinFormsControls.DataGridView.TrackCurrentColumn(rows, first);
+        Window window = Show(theme, new StackPanel { Children = { frame, ordinary } });
+        try
+        {
+            Color line = GetResourceColor("GitExtensionsDataGridViewGridLineBrush", theme);
+            Color face = GetResourceColor("GitExtensionsDataGridViewHeaderBackgroundBrush", theme);
+            GetColor(first.BorderBrush).Should().Be(line);
+            GetColor(second.BorderBrush).Should().Be(line);
+            GetColor(first.Background).Should().Be(face);
+            GetColor(second.Background).Should().Be(face);
+            GetColor(ordinary.Background).Should().Be(GetResourceColor("GitExtensionsNativeListHeaderBackgroundBrush", theme));
+            GetColor(ordinary.BorderBrush).Should().Be(GetResourceColor("GitExtensionsSectionBorderBrush", theme));
+            foreach (double scale in new[] { 1.0, 1.25, 1.5 })
+            {
+                window.SetRenderScaling(scale);
+                window.UpdateLayout();
+                double pixel = 1 / scale;
+                first.BorderThickness.Should().Be(new Thickness(pixel));
+                second.BorderThickness.Should().Be(new Thickness(0, pixel, pixel, pixel));
+            }
+
+            rows.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(first.Background).Should().Be(GetResourceColor("GitExtensionsDataGridViewCurrentHeaderBrush", theme));
+            GetColor(second.Background).Should().Be(face);
+            window.Resources["GitExtensionsDataGridViewCurrentHeaderBrush"] = Brushes.Magenta;
+            window.Resources["GitExtensionsDataGridViewHeaderBackgroundBrush"] = Brushes.Lime;
+            window.Resources["GitExtensionsDataGridViewGridLineBrush"] = Brushes.Blue;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(first.Background).Should().Be(Colors.Magenta);
+            GetColor(second.Background).Should().Be(Colors.Lime);
+            GetColor(first.BorderBrush).Should().Be(Colors.Blue);
+            GetColor(second.BorderBrush).Should().Be(Colors.Blue);
+            rows.SelectedIndex = -1;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(first.Background).Should().Be(Colors.Lime);
+            GetColor(ordinary.Background).Should().Be(GetResourceColor("GitExtensionsNativeListHeaderBackgroundBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Grid_current_header_and_row_divider_should_track_selection(bool dark)
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;

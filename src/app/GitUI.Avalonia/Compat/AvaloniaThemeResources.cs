@@ -352,6 +352,15 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsDataGridViewGridLineBrush", dataGridViewGridLine);
         SetBrush(resources, "GitExtensionsDataGridViewFrameBrush", ResolveNativeSystemColor(isDark, KnownColor.ControlText));
 
+        // ThemeFix.SetupDataGridView disables visual styles. The unstyled header uses
+        // the native Control face, while styled headers retain the system header surface.
+        MediaColor headerBackground = settings.UseSystemVisualStyle
+            && application.TryGetResource("GitExtensionsNativeListHeaderBackgroundBrush", isDark ? ThemeVariant.Dark : ThemeVariant.Light, out object? header)
+            && header is ISolidColorBrush styledHeader
+                ? styledHeader.Color
+                : ToMediaColor(ResolveNativeSystemColor(isDark, settings.UseSystemVisualStyle ? KnownColor.Window : KnownColor.Control));
+        SetBrush(resources, "GitExtensionsDataGridViewHeaderBackgroundBrush", headerBackground);
+
         // DataGridView check cells are painted by the native checkbox renderer in both application themes.
         SetBrush(resources, "GitExtensionsGridCheckBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
         SetBrush(resources, "GitExtensionsGridCheckSelectedBrush", ResolveNativeSystemColor(false, KnownColor.Highlight));

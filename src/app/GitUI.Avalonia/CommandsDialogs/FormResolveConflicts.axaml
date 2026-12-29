@@ -16,10 +16,8 @@
         <Grid RowDefinitions="Auto,*">
           <Grid>
             <wf:DataGridViewTextBoxColumn x:Name="FileName"
-                                          Classes="gitextensions-list-header-cell"
+                                          Classes="gitextensions-list-header-cell gitextensions-leading-column"
                                           Padding="4,3"
-                                          BorderBrush="{DynamicResource GitExtensionsPaneBorderBrush}"
-                                          BorderThickness="1"
                                           compat:TranslationCompat.TranslateText="False">
               <TextBlock Text="Filename" />
             </wf:DataGridViewTextBoxColumn>

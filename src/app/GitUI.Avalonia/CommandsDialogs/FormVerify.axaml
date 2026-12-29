@@ -12,7 +12,8 @@
         WindowStartupLocation="CenterOwner"
         Title="Verify database">
   <Grid RowDefinitions="Auto,*,61">
-    <wf:Panel x:Name="panel2">
+    <!-- The AutoSize top panel docks above the grid and viewer at one shared device edge. -->
+    <wf:Panel x:Name="panel2" UseLayoutRounding="True">
       <Grid ColumnDefinitions="430,*">
         <wf:FlowLayoutPanel x:Name="flowLayoutPanel1"
                             Width="351"
@@ -64,41 +65,33 @@
       <compat:NativeDataGridViewFrame>
         <Grid RowDefinitions="Auto,*">
             <Grid>
-              <Border Classes="gitextensions-list-header-cell" Padding="0"
-                      BorderBrush="{DynamicResource GitExtensionsSectionBorderBrush}"
-                      BorderThickness="0,0,1,1">
+              <Border Classes="gitextensions-list-header-cell gitextensions-leading-column" Padding="0">
                 <compat:SelectAllCheckBox x:Name="columnIsLostObjectSelected" Classes="gitextensions-grid-check"
                                          HorizontalAlignment="Center"
                                          VerticalAlignment="Center" />
               </Border>
               <Border Classes="gitextensions-list-header-cell" x:Name="columnDate"
-                      Grid.Column="1"
-                      BorderThickness="0,0,1,1">
+                      Grid.Column="1">
                 <TextBlock Text="Date" />
               </Border>
               <Border Classes="gitextensions-list-header-cell" x:Name="columnType"
-                      Grid.Column="2"
-                      BorderThickness="0,0,1,1">
+                      Grid.Column="2">
                 <TextBlock Text="Type" />
               </Border>
               <Border Classes="gitextensions-list-header-cell" x:Name="columnSubject"
-                      Grid.Column="3"
-                      BorderThickness="0,0,1,1">
+                      Grid.Column="3">
                 <TextBlock Text="Subject" />
               </Border>
               <Border Classes="gitextensions-list-header-cell" x:Name="columnAuthor"
-                      Grid.Column="4"
-                      BorderThickness="0,0,1,1">
+                      Grid.Column="4">
                 <TextBlock Text="Author" />
               </Border>
               <Border Classes="gitextensions-list-header-cell" x:Name="columnHash"
-                      Grid.Column="5"
-                      BorderThickness="0,0,1,1">
+                      Grid.Column="5">
                 <TextBlock Text="Hash" />
               </Border>
               <Border Classes="gitextensions-list-header-cell" x:Name="columnParent"
-                      Grid.Column="6"
-                      BorderThickness="0,0,0,1">
+                      Grid.Column="6">
                 <TextBlock TextWrapping="Wrap" Text="Parent(s) hashs" />
               </Border>
             </Grid>

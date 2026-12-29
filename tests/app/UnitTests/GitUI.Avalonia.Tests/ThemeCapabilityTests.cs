@@ -24,6 +24,49 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed partial class ThemeCapabilityTests
 {
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void Grid_header_should_keep_system_rules_and_use_the_custom_current_column_color()
+    {
+        Application application = Application.Current!;
+        ThemeVariant variant = ThemeVariant.Dark;
+        bool hadResources = application.Resources.ThemeDictionaries.TryGetValue(variant, out IThemeVariantProvider? originalResources);
+        ThemeSettings originalSettings = ThemeModule.Settings;
+        ResourceDictionary resources = new();
+        Theme custom = new(
+            new Dictionary<AppColor, System.Drawing.Color> { [AppColor.PanelBackground] = System.Drawing.Color.Black },
+            new Dictionary<System.Drawing.KnownColor, System.Drawing.Color>
+            {
+                [System.Drawing.KnownColor.Control] = System.Drawing.Color.Lime,
+                [System.Drawing.KnownColor.WindowFrame] = System.Drawing.Color.Magenta,
+                [System.Drawing.KnownColor.Highlight] = System.Drawing.Color.Gold,
+            },
+            new ThemeId("grid-header-custom"));
+        try
+        {
+            application.Resources.ThemeDictionaries[variant] = resources;
+            AvaloniaThemeResources.Apply(application, new ThemeSettings(custom, Theme.Default, ThemeVariations.None, useSystemVisualStyle: false));
+            GetBrushColor((IBrush)resources["GitExtensionsDataGridViewHeaderBackgroundBrush"]!).Should().Be(Color.Parse("#202020"));
+            GetBrushColor((IBrush)resources["GitExtensionsDataGridViewGridLineBrush"]!).Should().Be(Color.Parse("#282828"));
+            GetBrushColor((IBrush)resources["GitExtensionsDataGridViewCurrentHeaderBrush"]!).Should().Be(Colors.Gold);
+            GetBrushColor((IBrush)resources["GitExtensionsKnownColorControlBrush"]!).Should().Be(Colors.Lime);
+            GetBrushColor((IBrush)resources["GitExtensionsKnownColorWindowFrameBrush"]!).Should().Be(Colors.Magenta);
+        }
+        finally
+        {
+            if (hadResources)
+            {
+                application.Resources.ThemeDictionaries[variant] = originalResources!;
+            }
+            else
+            {
+                application.Resources.ThemeDictionaries.Remove(variant);
+            }
+
+            ColorHelper.ThemeSettings = originalSettings;
+        }
+    }
+
     [TestCase(false, true, 0xC8, 0xFF, 0xC8)]
     [TestCase(false, false, 0xFF, 0xC8, 0xC8)]
     [TestCase(true, true, 0x00, 0x95, 0x00)]

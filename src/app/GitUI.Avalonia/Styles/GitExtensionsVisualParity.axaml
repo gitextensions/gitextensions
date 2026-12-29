@@ -630,6 +630,7 @@
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#646464" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewFrameBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsDataGridViewHeaderBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckGlyphBrush" Color="#FFFFFF" />
@@ -965,6 +966,7 @@
           <SolidColorBrush x:Key="GitExtensionsKnownColorWindowFrameBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewGridLineBrush" Color="#282828" />
           <SolidColorBrush x:Key="GitExtensionsDataGridViewFrameBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsDataGridViewHeaderBackgroundBrush" Color="#202020" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckBackgroundBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckSelectedBrush" Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsGridCheckGlyphBrush" Color="#FFFFFF" />
@@ -5004,6 +5006,22 @@
   </Style>
   <Style Selector="ContentControl.gitextensions-list-header-cell.gitextensions-compact-header">
     <Setter Property="Padding" Value="2,3" />
+  </Style>
+  <Style Selector="Border.gitextensions-data-grid-view Border.gitextensions-list-header-cell">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewHeaderBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDataGridViewGridLineBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsGridHeaderThickness}" />
+  </Style>
+  <Style Selector="Border.gitextensions-data-grid-view ContentControl.gitextensions-list-header-cell">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewHeaderBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsDataGridViewGridLineBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsGridHeaderThickness}" />
+  </Style>
+  <Style Selector="Border.gitextensions-data-grid-view Border.gitextensions-leading-column">
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsGridHeaderFirstThickness}" />
+  </Style>
+  <Style Selector="Border.gitextensions-data-grid-view ContentControl.gitextensions-leading-column">
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsGridHeaderFirstThickness}" />
   </Style>
   <Style Selector="Border.gitextensions-current-column">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsDataGridViewCurrentHeaderBrush}" />
