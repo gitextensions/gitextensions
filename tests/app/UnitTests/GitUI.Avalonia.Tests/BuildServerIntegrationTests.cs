@@ -975,6 +975,7 @@ public sealed class BuildServerIntegrationTests
             HyperlinkButton link = buildTab.Content.Should().BeOfType<HyperlinkButton>().Subject;
             link.Should().BeSameAs(extension.Control);
             link.Content.Should().Be(GitUI.TranslatedStrings.OpenReport);
+            link.FontSize.Should().BeApproximately(16 * 96d / 72, 0.001);
             shell.ReceivedCalls().Should().BeEmpty();
             link.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             shell.Received(1).TryLaunch("https://example.test/build/1", WinFormsShims.OsShellLaunchKind.OpenUri);

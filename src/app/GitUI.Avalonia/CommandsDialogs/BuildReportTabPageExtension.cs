@@ -28,7 +28,7 @@ public class BuildReportTabPageExtension
         _openReportLink = new HyperlinkButton
         {
             Content = TranslatedStrings.OpenReport,
-            FontSize = 16,
+            FontSize = Compat.AvaloniaFontSettings.ToDeviceIndependentPixels(16F), // Font takes points, Avalonia takes DIPs.
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };

@@ -6194,6 +6194,8 @@
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/state-review/build-report/reportLink.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/build-report/reportSized.json",
             "eng/avalonia/parity-evidence/run-20261228/composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
@@ -6205,7 +6207,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
+          "note": "A real link-only tab was visible at light 100% and dark 150% with the original 16 point caption and matching page interior. Both provider flags use this size in the visibility and launch regression. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view."
         },
         "platform": {
           "status": "verified",
