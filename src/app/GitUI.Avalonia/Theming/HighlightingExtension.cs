@@ -4,14 +4,33 @@ using AvaloniaEdit.Rendering;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
 using DrawingColor = System.Drawing.Color;
+using HighlightColor = ICSharpCode.TextEditor.Document.HighlightColor;
 using MediaColor = Avalonia.Media.Color;
 
 namespace GitUI.Theming;
 
 internal static class HighlightingExtension
 {
+    public static HighlightColor Transform(this HighlightColor original)
+    {
+        DrawingColor originalBackColor = original.BackgroundColor;
+        bool hasNoBackground = originalBackColor.IsEmpty || originalBackColor.A == 0;
+        DrawingColor backColor = !original.Adaptable || originalBackColor.IsSystemColor || hasNoBackground
+            ? originalBackColor
+            : ColorHelper.AdaptBackColor(originalBackColor);
+
+        DrawingColor effectiveBackColor = hasNoBackground
+            ? AppColor.EditorBackground.GetThemeColor()
+            : originalBackColor;
+        DrawingColor foreColor = !original.Adaptable || original.Color.IsSystemColor
+            ? original.Color
+            : original.Color.AdaptForeColor(hasNoBackground ? effectiveBackColor : backColor);
+
+        return new HighlightColor(original, foreColor, backColor);
+    }
+
     // AvaloniaEdit shares frozen syntax definitions. Adapt the resolved run brushes in place.
-    public static void Transform(this HighlightingColor original, VisualLineElement element, SystemBrushesCache brushes)
+    public static void TransformRun(this HighlightingColor original, VisualLineElement element, SystemBrushesCache brushes)
     {
         DrawingColor originalBackColor = element.BackgroundBrush is ISolidColorBrush background
             ? ToDrawingColor(background.Color)

@@ -447,7 +447,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     {
         SetHighlightingStrategy(string.IsNullOrEmpty(syntax)
             ? null
-            : HighlightingManager.Instance.GetDefinition(syntax));
+            : SourceHighlightingDefinition.FindHighlighter(syntax));
     }
 
     public void SetHighlightingForFile(string filename)
@@ -471,10 +471,9 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
                 : new CommitMessageHighlightingStrategy(module);
         }
 
-        string extension = Path.GetExtension(filename);
-        SetHighlightingStrategy(isGitMessage || string.IsNullOrEmpty(extension)
+        SetHighlightingStrategy(isGitMessage
             ? null
-            : HighlightingManager.Instance.GetDefinitionByExtension(extension), gitHighlightingStrategy);
+            : SourceHighlightingDefinition.FindHighlighterForFile(filename), gitHighlightingStrategy);
     }
 
     // Avalonia uses a syntax definition and a separate line transformer for Git files.

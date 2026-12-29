@@ -492,7 +492,9 @@ and keeps the same class and member names, with an `.axaml` file taking the role
 Extensions - named control fields and event handlers, no view models. Framework-neutral
 sources are compiled directly from `src/app/GitUI` as links. `src/app/GitExtensions.Shims.WinForms`
 provides headless stand-ins for the few Windows Forms types referenced by the shared
-engine projects.
+engine projects. `src/app/ICSharpCode.TextEditor.Portable` links the original editor's
+syntax scanner and embedded definitions. AvaloniaEdit supplies the document and renders
+the resulting tokens without loading the Windows Forms editor.
 
 ## Packaging Git and credentials
 

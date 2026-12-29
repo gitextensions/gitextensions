@@ -205,6 +205,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\ICSharpCode.TextEditor.Portable\ICSharpCode.TextEditor.Portable.csproj" />
     <ProjectReference Include="..\..\..\externals\NetSpell.SpellChecker\SpellChecker.csproj"
                       AdditionalProperties="BuildAvalonia=true" />
     <!-- The language files are shared with the WinForms application; translation keys are

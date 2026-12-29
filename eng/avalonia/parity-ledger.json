@@ -33179,13 +33179,17 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/syntax-driver/results/syntaxAfter/comparison.json",
+            "eng/avalonia/parity-evidence/run-20270107/marker-driver/results/syntaxAfter/backgrounds.csv",
+            "eng/avalonia/parity-evidence/run-20270107/style-driver/results/syntaxAfter/comparison-subset.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SourceHighlightingTests.cs",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The editor exposes the active caret offset independently of the start of the selection for hunk operations. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "The editor exposes the active caret offset independently of the start of the selection for hunk operations. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. The file viewer uses the source catalog for diff and file highlighting. The comparison covers 18 file names, two palettes and changed Markdown with inline code. SourceHighlightingTests covers the selected definitions, live palette changes and multiline edits."
         },
         "visual": {
           "status": "verified",
@@ -76865,6 +76869,10 @@
           "verifiedOn": "2026-12-15",
           "commit": "be80a39474c32da9f9b36abbfc28ababe4e302c4",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/syntax-driver/results/syntaxAfter/comparison.json",
+            "eng/avalonia/parity-evidence/run-20270107/marker-driver/results/syntaxAfter/backgrounds.csv",
+            "eng/avalonia/parity-evidence/run-20270107/style-driver/results/syntaxAfter/comparison-subset.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SourceHighlightingTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W13-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-195447-edit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-192827-batch/receipt.json",
@@ -76875,7 +76883,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify token styles, including authored weight and backgrounds. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W13-functional.json."
+          "note": "Verify token styles, including authored weight and backgrounds. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W13-functional.json. The paired editor comparison also covers inherited delimiter foregrounds and the original contrast background for tokens without a painted fill."
         },
         "visual": {
           "status": "notApplicable",
@@ -77067,6 +77075,10 @@
           "verifiedOn": "2026-12-15",
           "commit": "be80a39474c32da9f9b36abbfc28ababe4e302c4",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/syntax-driver/results/syntaxAfter/comparison.json",
+            "eng/avalonia/parity-evidence/run-20270107/marker-driver/results/syntaxAfter/backgrounds.csv",
+            "eng/avalonia/parity-evidence/run-20270107/style-driver/results/syntaxAfter/comparison-subset.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/SourceHighlightingTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W13-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-195447-edit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-192827-batch/receipt.json",
@@ -77077,7 +77089,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify light, dark and live custom syntax palettes on an existing view. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W13-functional.json."
+          "note": "Verify light, dark and live custom syntax palettes on an existing view. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W13-functional.json. Source scanner coverage includes lazy line requests, editing a multiline span, live palette changes, configured bold italic base fonts and diff marker precedence."
         },
         "visual": {
           "status": "notApplicable",

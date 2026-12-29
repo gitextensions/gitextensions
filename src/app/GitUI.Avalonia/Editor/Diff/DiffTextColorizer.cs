@@ -54,16 +54,11 @@ internal sealed class DiffTextColorizer : DocumentColorizingTransformer
         foreach (DiffTextMarker marker in service.TextMarkers.Where(marker => marker.Offset < line.EndOffset && marker.EndOffset > line.Offset))
         {
             // Reverse Git coloring still carries explicit text colors, including hunk headers.
-            if (useBackground && marker.ForeColor is null)
-            {
-                continue;
-            }
-
             int start = Math.Max(marker.Offset, line.Offset);
             int end = Math.Min(marker.EndOffset, line.EndOffset);
-            IBrush markerBrush = marker.ForeColor is System.Drawing.Color foreColor
+            IBrush? markerBrush = marker.ForeColor is System.Drawing.Color foreColor
                 ? new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(foreColor))
-                : marker.Kind switch
+                : useBackground ? null : marker.Kind switch
             {
                 DiffMarkerKind.Removed => GetBrush("GitExtensionsDiffRemovedForegroundBrush", GetAppColor(AppColor.AnsiTerminalRedForeNormal)),
                 DiffMarkerKind.Added => GetBrush("GitExtensionsDiffAddedForegroundBrush", GetAppColor(AppColor.AnsiTerminalGreenForeNormal)),
@@ -71,7 +66,19 @@ internal sealed class DiffTextColorizer : DocumentColorizingTransformer
                 DiffMarkerKind.MovedAdded => GetBrush("GitExtensionsDiffMovedAddedForegroundBrush", GetAppColor(AppColor.AnsiTerminalBlueForeNormal)),
                 _ => new SolidColorBrush(GetSystemColor(System.Drawing.KnownColor.WindowText)),
             };
-            ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(markerBrush));
+            ChangeLinePart(start, end, element =>
+            {
+                if (useBackground)
+                {
+                    // AvaloniaEdit draws a token's background over the solid block painted by DiffBackgroundRenderer.
+                    element.BackgroundBrush = null;
+                }
+
+                if (markerBrush is not null)
+                {
+                    element.TextRunProperties.SetForegroundBrush(markerBrush);
+                }
+            });
         }
 
         if (useBackground)
