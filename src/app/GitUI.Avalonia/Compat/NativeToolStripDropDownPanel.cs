@@ -7,7 +7,8 @@ namespace GitUI.Compat;
 /// <summary>
 ///  Arranges an opted-in dropdown with ToolStrip's top-down layout and RTL control-host rules.
 /// </summary>
-public sealed class NativeToolStripDropDownPanel : Panel
+/// <remarks>StackPanel supplies vertical keyboard navigation between the source-sized rows.</remarks>
+public sealed class NativeToolStripDropDownPanel : StackPanel
 {
     public NativeToolStripDropDownPanel()
     {

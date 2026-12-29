@@ -4179,7 +4179,9 @@
                    MenuItem:not(.gitextensions-filter-menu):selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuRenderedBackgroundBrush}" />
   </Style>
-  <Style Selector="MenuItem:pointerover /template/ Border#PART_NativeSelectionBorder,
+  <!-- Keyboard navigation can leave :pointerover on a different row. Once this
+       dropdown has a selection, it alone owns the outline, even on disabled rows. -->
+  <Style Selector=":is(SelectingItemsControl)[SelectedIndex=-1] > MenuItem:pointerover /template/ Border#PART_NativeSelectionBorder,
                    MenuItem:selected /template/ Border#PART_NativeSelectionBorder">
     <Setter Property="IsVisible" Value="True" />
   </Style>
@@ -4187,8 +4189,7 @@
     <!-- Professional retains a selected disabled outline but does not fill it. -->
     <Setter Property="Background" Value="Transparent" />
   </Style>
-  <Style Selector="MenuItem:not(:disabled):pointerover,
-                   MenuItem:not(:disabled):selected,
+  <Style Selector="MenuItem:not(:disabled):selected,
                    MenuItem:not(:disabled):pressed">
     <!-- Professional uses the item's ambient ForeColor for the selected dropdown row.
          Menu titles, System selection and explicit item colors retain their own foreground. -->
@@ -4216,9 +4217,7 @@
                    MenuItem.gitextensions-filter-menu-system-renderer MenuItem:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):pointerover,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):selected,
-                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:not(:disabled):pointerover,
+  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):selected,
                    MenuItem.gitextensions-filter-menu-system-renderer MenuItem:not(:disabled):selected">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsHighlightForegroundBrush}" />
   </Style>
@@ -4231,9 +4230,7 @@
                    MenuItem.gitextensions-filter-menu-system-renderer MenuItem:disabled /template/ Border#PART_NativeSelectionBorder">
     <Setter Property="Background" Value="Transparent" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:pointerover /template/ Border#PART_NativeSystemSelectionBorder,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:selected /template/ Border#PART_NativeSystemSelectionBorder,
-                   MenuItem.gitextensions-filter-menu-system-renderer MenuItem:pointerover /template/ Border#PART_NativeSystemSelectionBorder,
+  <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:selected /template/ Border#PART_NativeSystemSelectionBorder,
                    MenuItem.gitextensions-filter-menu-system-renderer MenuItem:selected /template/ Border#PART_NativeSystemSelectionBorder">
     <Setter Property="IsVisible" Value="True" />
   </Style>
@@ -4279,8 +4276,7 @@
   </Style>
   <Style Selector="MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):selected /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow,
                    MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):pressed /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):open /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow,
-                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):pointerover /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow">
+                   MenuItem.gitextensions-filter-menu.gitextensions-filter-menu-system-renderer:not(:disabled):open /template/ compat|NativeToolStripMenuArrow.gitextensions-generic-menu-arrow">
     <!-- System retains the caller's HighlightText; Professional replaces it with
          ControlText for dropdown items, including selected and pressed items. -->
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeMenuSelectedArrowBrush}" />
@@ -4634,7 +4630,7 @@
       </ControlTemplate>
     </Setter>
   </Style>
-  <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer:not(:pointerover) /template/ Border#PART_LayoutRoot">
+  <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer:not(:selected) /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsMenuBackgroundBrush}" />
   </Style>
   <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer /template/ Panel#PART_DropDownCanvas">
@@ -4643,15 +4639,13 @@
   <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer /template/ Border#PART_DropDownBorder">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsControlBorderBrush}" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-working-directory-entry:selected,
-                   MenuItem.gitextensions-working-directory-entry:pointerover">
+  <Style Selector="MenuItem.gitextensions-working-directory-entry:selected">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsWorkingDirectorySelectedForegroundBrush}" />
   </Style>
   <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer /template/ Border#PART_NativeSelectionBorder">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer:selected /template/ Border#PART_LayoutRoot,
-                   MenuItem.gitextensions-working-directory-entry:source-system-renderer:pointerover /template/ Border#PART_LayoutRoot">
+  <Style Selector="MenuItem.gitextensions-working-directory-entry:source-system-renderer:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWorkingDirectorySystemSelectionBrush}" />
   </Style>
   <Style Selector="MenuItem.gitextensions-working-directory-entry:disabled">

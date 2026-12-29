@@ -488,6 +488,33 @@ public sealed class FilterToolBarMenuLayoutTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Filter_dropdown_should_clear_both_selection_layers_and_restore_normal_text_under_a_stationary_mouse(bool systemRenderer)
+    {
+        using MenuFixture fixture = new();
+        fixture.SetPalette(systemRenderer);
+        (_, MenuFlyout menu) = fixture.Open("tsddbtnBranchFilter");
+        MenuItem[] rows = menu.Items.OfType<MenuItem>().ToArray();
+        fixture.Move(rows[0]);
+        rows[0].IsSelected.Should().BeTrue();
+        TopLevel popup = TopLevel.GetTopLevel(rows[0])!;
+        popup.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        fixture.Settle();
+
+        rows[0].IsPointerOver.Should().BeTrue();
+        rows[1].IsSelected.Should().BeTrue();
+        Part<Border>(rows[0], "PART_NativeSelectionBorder").IsVisible.Should().BeFalse();
+        Part<Border>(rows[0], "PART_NativeSystemSelectionBorder").IsVisible.Should().BeFalse();
+        ColorOf(Part<ContentPresenter>(rows[0], "PART_HeaderPresenter").Foreground)
+            .Should().Be(fixture.ResourceColor("GitExtensionsWindowTextBrush"));
+        fixture.AssertPixel(rows[0], new Point(27, 3), fixture.ResourceColor(systemRenderer
+            ? "GitExtensionsMenuBackgroundBrush" : "GitExtensionsMenuRenderedBackgroundBrush"));
+        fixture.AssertPixel(rows[1], new Point(27, 3), fixture.ResourceColor(systemRenderer
+            ? "GitExtensionsHighlightBackgroundBrush" : "GitExtensionsNativeMenuSelectedBackgroundBrush"));
+    }
+
+    [AvaloniaTest]
     [TestCaseSource(nameof(EndpointKeyCases))]
     public void Filter_Home_End_should_use_source_dropdown_endpoints_skip_unavailable_rows_and_ignore_modifiers(
         string name, bool rightToLeft, bool systemRenderer, RawInputModifiers modifiers)

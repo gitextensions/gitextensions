@@ -13,7 +13,7 @@ namespace GitUI.Compat;
 ///  Supplies ToolStrip character mnemonics while retaining native menu activation and navigation.
 /// </summary>
 internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
-    : DefaultMenuInteractionHandler(isContextMenu), IMenuInteractionHandler
+    : ToolStripMenuInteractionHandler(isContextMenu), IMenuInteractionHandler
 {
     private MenuBase? _menu;
     private IDisposable? _disabledSelection;

@@ -661,6 +661,100 @@ public sealed class MainWindowMenuChromeTests
     }
 
     [AvaloniaTest]
+    public void Context_menu_should_move_one_outline_between_keyboard_and_pointer_without_reentering_the_row()
+    {
+        using MenuFixture fixture = new("dark");
+        MenuItem disabled = new() { Header = "Show in folder", IsEnabled = false };
+        MenuItem filter = new() { Header = "Filter file in grid" };
+        MenuItem history = new() { Header = "File history" };
+        SourceControls.ContextMenuStrip menu = new() { Items = { disabled, new Separator(), filter, history } };
+        List<MenuItem> clicks = [];
+        filter.Click += (_, _) => clicks.Add(filter);
+        history.Click += (_, _) => clicks.Add(history);
+        fixture.Window.ContextMenu = menu;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+        TopLevel popup = TopLevel.GetTopLevel(filter)!;
+
+        Move(disabled);
+        AssertSelection(disabled);
+        popup.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        AssertSelection(filter);
+        Move(disabled, 8);
+        AssertSelection(filter);
+
+        Move(filter);
+        AssertSelection(filter);
+        popup.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        AssertSelection(history);
+        filter.IsPointerOver.Should().BeTrue();
+        Move(filter);
+        AssertSelection(history);
+        Move(filter, 8);
+        AssertSelection(filter);
+
+        Move(disabled);
+        AssertSelection(disabled);
+        Move(history);
+        AssertSelection(history);
+        popup.PressKey(Key.Up, PhysicalKey.ArrowUp);
+        AssertSelection(filter);
+        history.IsPointerOver.Should().BeTrue();
+        Move(history, 8);
+        AssertSelection(history);
+        clicks.Should().BeEmpty();
+        popup.PressKey(Key.Enter, PhysicalKey.Enter);
+        clicks.Should().ContainSingle().Which.Should().BeSameAs(history);
+        menu.IsOpen.Should().BeFalse();
+
+        void Move(MenuItem item, double offset = 0)
+        {
+            Point point = item.TranslatePoint(new Rect(item.Bounds.Size).Center, popup)!.Value;
+            popup.MouseMove(new Point(point.X + offset, point.Y));
+        }
+
+        void AssertSelection(MenuItem expected)
+        {
+            fixture.Layout();
+            menu.SelectedItem.Should().BeSameAs(expected);
+            foreach (MenuItem item in menu.Items.OfType<MenuItem>())
+            {
+                bool selected = ReferenceEquals(item, expected);
+                item.IsSelected.Should().Be(selected);
+                Border border = item.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeSelectionBorder");
+                border.IsVisible.Should().Be(selected, "the dropdown has only one active row");
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    public void Lateral_motion_on_another_row_should_leave_the_expanded_submenu_in_charge()
+    {
+        using MenuFixture fixture = new("light");
+        MenuItem owner = new() { Header = "Options", Items = { new MenuItem { Header = "Child" } } };
+        MenuItem command = new() { Header = "History" };
+        SourceControls.ContextMenuStrip menu = new() { Items = { owner, command } };
+        fixture.Window.ContextMenu = menu;
+        menu.Open(fixture.Window);
+        fixture.Layout();
+        fixture.MovePointerToPopup(command);
+        TopLevel popup = TopLevel.GetTopLevel(command)!;
+        popup.PressKey(Key.Up, PhysicalKey.ArrowUp);
+        owner.IsSubMenuOpen = true;
+        fixture.Layout();
+        owner.Focus(NavigationMethod.Pointer).Should().BeTrue();
+
+        Point point = command.TranslatePoint(new Rect(command.Bounds.Size).Center, popup)!.Value;
+        popup.MouseMove(new Point(point.X + 8, point.Y));
+        fixture.Layout();
+        command.IsPointerOver.Should().BeTrue();
+        command.IsSelected.Should().BeFalse();
+        owner.IsSelected.Should().BeTrue();
+        owner.IsSubMenuOpen.Should().BeTrue();
+        menu.Close();
+    }
+
+    [AvaloniaTest]
     public void Disabled_popup_tracking_should_follow_dynamic_rows_and_preserve_keyboard_selection()
     {
         using MenuFixture fixture = new("dark");

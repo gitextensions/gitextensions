@@ -415,6 +415,8 @@ public sealed class WorkingDirPopupLayoutTests
 
             MenuItem row = accessor.Menu.Items.OfType<MenuItem>().Last();
             Rect caption = Part<ContentPresenter>(row, "PART_HeaderPresenter").Bounds;
+            Border surface = Part<Border>(row, "PART_LayoutRoot");
+            IBrush? normal = surface.Background;
             Hover(row);
             Part<ContentPresenter>(row, "PART_HeaderPresenter").Bounds.Should().Be(caption);
             Border selection = Part<Border>(row, "PART_NativeSelectionBorder");
@@ -431,6 +433,20 @@ public sealed class WorkingDirPopupLayoutTests
                 AssertBrush(background.Background, "#0078D7");
                 AssertPartRectangle(row, background, new Rect(row.Bounds.Size));
             }
+
+            popup.PressKey(Key.Up, PhysicalKey.ArrowUp);
+            Settle(window);
+            accessor.Menu.Items.OfType<MenuItem>().Reverse().Skip(1).First().IsFocused.Should().BeTrue();
+            row.IsPointerOver.Should().BeTrue();
+            row.IsSelected.Should().BeFalse();
+            selection.IsVisible.Should().BeFalse();
+            surface.Background.Should().BeSameAs(normal);
+            AssertBrush(Part<ContentPresenter>(row, "PART_HeaderPresenter").Foreground, dark ? "#F0F0F0" : "#000000");
+            Point lateral = row.TranslatePoint(new Point((row.Bounds.Width / 2) + 8, row.Bounds.Height / 2), popup)!.Value;
+            popup.MouseMove(lateral);
+            Settle(window);
+            row.IsSelected.Should().BeTrue();
+            AssertBrush(dark ? selection.Background : surface.Background, dark ? "#2F4159" : "#0078D7");
 
             void Hover(Control target)
             {

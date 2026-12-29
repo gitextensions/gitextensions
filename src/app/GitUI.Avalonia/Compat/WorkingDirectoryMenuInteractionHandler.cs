@@ -15,7 +15,7 @@ namespace GitUI.Compat;
 internal sealed class WorkingDirectoryMenuInteractionHandler(
     TextBox filter,
     Func<MenuItem, string?> getSourceText,
-    Action<KeyModifiers, Action> activate) : DefaultMenuInteractionHandler(true), IMenuInteractionHandler
+    Action<KeyModifiers, Action> activate) : ToolStripMenuInteractionHandler(true), IMenuInteractionHandler
 {
     private MenuBase? _menu;
     private KeyModifiers _keyModifiers;
