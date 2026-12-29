@@ -38,7 +38,7 @@ public class FormCreateTagTests
             form =>
             {
                 CheckBox pushTag = (CheckBox)form.Controls.Find("pushTag", searchAllChildren: true).Single();
-                pushTag.Text.Should().Be($"Push tag to '{expectedRemote}'");
+                pushTag.Text.Should().Be($"&Push tag to '{expectedRemote}'");
                 pushTag.Enabled.Should().Be(!string.IsNullOrEmpty(expectedRemote));
                 return Task.CompletedTask;
             });
