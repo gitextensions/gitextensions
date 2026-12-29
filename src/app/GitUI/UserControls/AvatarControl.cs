@@ -156,12 +156,12 @@ public sealed partial class AvatarControl : GitExtensionsControl
 
     private void OnDefaultImageDropDownOpening(object sender, EventArgs e)
     {
-        UpdateMenuItemSelection(fallbackAvatarStyleToolStripMenuItem.DropDownItems, AppSettings.AvatarFallbackType);
+        UpdateMenuItemSelection(fallbackAvatarStyleToolStripMenuItem.DropDownItems, AppSettings.AvatarFallbackType.Value);
     }
 
     private void avatarProviderToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
     {
-        UpdateMenuItemSelection(avatarProviderToolStripMenuItem.DropDownItems, AppSettings.AvatarProvider);
+        UpdateMenuItemSelection(avatarProviderToolStripMenuItem.DropDownItems, AppSettings.AvatarProvider.Value);
     }
 
     private static void UpdateMenuItemSelection<T>(ToolStripItemCollection toolStripItems, T currentValue)
@@ -170,5 +170,15 @@ public sealed partial class AvatarControl : GitExtensionsControl
         {
             item.Checked = Equals((T)item.Tag!, currentValue);
         }
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(AvatarControl control)
+    {
+        public ToolStripItemCollection AvatarFallbackMenuItems => control.fallbackAvatarStyleToolStripMenuItem.DropDownItems;
+        public ToolStripItemCollection AvatarProviderMenuItems => control.avatarProviderToolStripMenuItem.DropDownItems;
+        public readonly void OpenAvatarFallbackMenu() => control.OnDefaultImageDropDownOpening(control, EventArgs.Empty);
+        public readonly void OpenAvatarProviderMenu() => control.avatarProviderToolStripMenuItem_DropDownOpening(control, EventArgs.Empty);
     }
 }
