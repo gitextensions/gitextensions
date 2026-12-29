@@ -70,7 +70,7 @@ internal sealed class NativeToolStripButtonChrome : Control
                 _itemBounds = item;
                 InvalidateVisual();
             }
-        });
+        }, trackAncestorMovement: true);
     }
 
     /// <summary>Gets or sets the original System versus Professional renderer choice.</summary>

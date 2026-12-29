@@ -37,10 +37,19 @@ internal static class PixelStrokeAlignment
     /// <summary>
     ///  Reports the untransformed frame origin when its position, size or render scale changes.
     /// </summary>
-    internal static void ObserveFrame(Control frame, Action<Point, double> update)
+    internal static void ObserveFrame(Control frame, Action<Point, double> update, bool trackAncestorMovement = false)
     {
-        frame.EffectiveViewportChanged += (_, _) => UpdateOffset();
-        frame.SizeChanged += (_, _) => UpdateOffset();
+        if (trackAncestorMovement)
+        {
+            // A clipped strip can move without changing the size or effective viewport of an item within it.
+            frame.LayoutUpdated += (_, _) => UpdateOffset();
+        }
+        else
+        {
+            frame.EffectiveViewportChanged += (_, _) => UpdateOffset();
+            frame.SizeChanged += (_, _) => UpdateOffset();
+        }
+
         WinFormsTextMeasurer.ObserveRenderScaling(frame, UpdateOffset);
 
         void UpdateOffset()

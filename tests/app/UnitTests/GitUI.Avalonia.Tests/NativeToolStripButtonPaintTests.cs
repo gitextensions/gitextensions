@@ -471,6 +471,77 @@ public sealed class NativeToolStripButtonPaintTests
         }
     }
 
+    [AvaloniaTest]
+    public void Moving_a_clipped_ancestor_should_preserve_the_checked_toolbar_outline_and_icon()
+    {
+        using PaintFixture fixture = new(ProfessionalLight, toggle: true);
+        ToggleButton button = fixture.Button.Should().BeOfType<ToggleButton>().Which;
+        button.IsChecked = true;
+        button.Padding = new Thickness(0);
+        Image icon = new() { Classes = { "gitextensions-icon-16" }, Source = GitUI.Properties.Images.LayoutSidebarLeft };
+        button.Content = icon;
+
+        // The whole clipped strip moves. The button keeps the same size and viewport within it.
+        fixture.Canvas.Children.Remove(button);
+        Canvas strip = new() { ClipToBounds = true, Width = 27, Height = 26, UseLayoutRounding = false, Children = { button } };
+        Canvas.SetLeft(button, 2);
+        Canvas.SetTop(button, 2);
+        Canvas.SetLeft(strip, 8.5);
+        Canvas.SetTop(strip, 8.5);
+        fixture.Canvas.Children.Add(strip);
+        fixture.Layout();
+        Point iconOffset = icon.TranslatePoint(default, button) ?? throw new AssertionException("Missing toolbar icon.");
+        Color backdrop = Color.Parse("#2B2D3A");
+
+        foreach (bool dark in new[] { false, true })
+        {
+            fixture.ApplyTheme(dark ? ProfessionalDark : ProfessionalLight, DrawingColor.Blue);
+            Color border = dark ? Color.Parse("#2864B4") : Colors.Blue;
+            Color hot = Color.Parse(dark ? "#2D4B73" : "#8080FF");
+            fixture.Window.MouseMove(new Point(20, 20));
+            CheckFrame(11, border, hot);
+            Canvas.SetLeft(strip, 8.25);
+            Canvas.SetTop(strip, 8.25);
+            CheckFrame(10, border, hot);
+            fixture.Window.MouseMove(new Point(150, 75));
+            CheckFrame(10, border, backdrop);
+            Canvas.SetLeft(strip, 8.5);
+            Canvas.SetTop(strip, 8.5);
+            CheckFrame(11, border, backdrop);
+        }
+
+        void CheckFrame(int start, Color border, Color fill)
+        {
+            fixture.Layout();
+            button.Bounds.Should().Be(new Rect(2, 2, 23, 22));
+            fixture.Chrome.IsChecked.Should().BeTrue();
+            fixture.Chrome.IsSelected.Should().Be(fill != backdrop);
+            icon.Bounds.Size.Should().Be(new Size(16, 16));
+            icon.TranslatePoint(default, button).Should().Be(iconOffset);
+            using WriteableBitmap frame = Capture(fixture.Window);
+            using ILockedFramebuffer buffer = frame.Lock();
+            int right = start + 22;
+            int bottom = start + 21;
+            for (int x = start; x <= right; x++)
+            {
+                ReadPixel(buffer, x, start).Should().Be(border, "top edge at column {0}", x);
+                ReadPixel(buffer, x, bottom).Should().Be(border, "bottom edge at column {0}", x);
+                ReadPixel(buffer, x, start - 1).Should().Be(backdrop);
+                ReadPixel(buffer, x, bottom + 1).Should().Be(backdrop);
+            }
+
+            for (int y = start; y <= bottom; y++)
+            {
+                ReadPixel(buffer, start, y).Should().Be(border, "left edge at row {0}", y);
+                ReadPixel(buffer, right, y).Should().Be(border, "right edge at row {0}", y);
+                ReadPixel(buffer, start - 1, y).Should().Be(backdrop);
+                ReadPixel(buffer, right + 1, y).Should().Be(backdrop);
+            }
+
+            ReadPixel(buffer, start + 1, start + 1).Should().Be(fill);
+        }
+    }
+
     /// <summary>
     ///  Distinguishes live renderer selection from color mode and checks the final source frame row after a resource change.
     /// </summary>
