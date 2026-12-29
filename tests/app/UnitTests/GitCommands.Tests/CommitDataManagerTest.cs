@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿#nullable enable
+
+using System.Text;
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -9,23 +11,21 @@ namespace GitCommandsTests;
 public class CommitDataManagerTest
 {
     private CommitDataManager _commitDataManager = null!;
-    private IExecutable _executable = null!;
     private IGitModule _module = null!;
-    private Func<IGitModule> _getModule = null!;
     private IProcess _process = null!;
 
     [SetUp]
     public void Setup()
     {
         _module = Substitute.For<IGitModule>();
-        _executable = Substitute.For<IExecutable>();
+        IExecutable executable = Substitute.For<IExecutable>();
         _process = Substitute.For<IProcess>();
-        _module.GitExecutable.Returns(_executable);
+        _module.GitExecutable.Returns(executable);
         _module.ReEncodeStringFromLossless(Arg.Any<string>()).Returns(x => x[0]);
         _module.ReEncodeCommitMessage(Arg.Any<string>()).Returns(x => x[0]);
         _process.StandardError.Returns("");
         _process.WaitForExitAsync(Arg.Any<CancellationToken>()).Returns(0);
-        _executable.Start(
+        executable.Start(
             Arg.Any<ArgumentString>(),
             Arg.Any<bool>(),
             Arg.Any<bool>(),
@@ -35,8 +35,7 @@ public class CommitDataManagerTest
             Arg.Any<bool>(),
             Arg.Any<CancellationToken>()).Returns(_process);
 
-        _getModule = () => _module;
-        _commitDataManager = new CommitDataManager(_getModule);
+        _commitDataManager = new CommitDataManager(() => _module);
     }
 
     [TearDown]
