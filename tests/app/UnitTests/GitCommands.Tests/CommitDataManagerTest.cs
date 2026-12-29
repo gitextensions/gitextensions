@@ -45,8 +45,8 @@ public class CommitDataManagerTest
         _process.Dispose();
     }
 
-    [TestCase("commit body\nΝоtеʂ:\nnotes", "commit body", "notes")]
-    [TestCase("commit body\nΝоtеʂ:\n", "commit body", "")]
+    [TestCase("commit body" + RevisionReader.NotesMarkerWithoutTrailingLF + "\nnotes", "commit body", "notes")]
+    [TestCase("commit body" + RevisionReader.NotesMarkerWithoutTrailingLF + "\n", "commit body", "")]
     [TestCase("commit body without notes marker", "commit body without notes marker", "")]
     public void UpdateBodyAndNotes_should_split_body_and_notes(string output, string expectedBody, string expectedNotes)
     {
