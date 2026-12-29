@@ -229,6 +229,53 @@ public sealed class NativeToolbarTooltipLifetimeTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Menu_tooltips_should_follow_the_hovered_row_and_close_over_a_submenu_without_a_hint(bool freeze)
+    {
+        using TooltipFixture fixture = new(split: true, freeze: freeze);
+        MenuItem fetch = fixture.Menu.Items.OfType<MenuItem>().Single();
+        MenuItem prune = new() { Header = "Fetch and prune all" };
+        MenuItem settings = new() { Header = "Set default Pull button action", Items = { new MenuItem { Header = "Fetch" } } };
+        fixture.Menu.Items.Add(prune);
+        fixture.Menu.Items.Add(new Separator());
+        fixture.Menu.Items.Add(settings);
+        ToolTip.SetTip(fetch, "Fetch branches and tags");
+        ToolTip.SetTip(prune, "Fetch branches and tags from all remote repositories also prune deleted branches");
+        ToolTip.SetShowDelay(fetch, 0);
+        ToolTip.SetShowDelay(prune, 0);
+
+        fixture.Menu.ShowAt(fixture.Owner);
+        fixture.Settle();
+        Hover(fetch);
+        ToolTip.GetIsOpen(fetch).Should().BeTrue();
+        ToolTip.GetShowDelay(settings).Should().Be(NativeMouseHover.Delay);
+        ToolTip.GetBetweenShowDelay(fetch).Should().Be(-1);
+        ToolTip.GetHorizontalOffset(fetch).Should().Be(1);
+        ToolTip.GetVerticalOffset(fetch).Should().Be(32);
+        Hover(prune);
+        ToolTip.GetIsOpen(fetch).Should().BeFalse();
+        ToolTip.GetIsOpen(prune).Should().BeTrue();
+        Hover(settings);
+        ToolTip.GetIsOpen(prune).Should().BeFalse();
+        ToolTip.GetIsOpen(settings).Should().BeFalse();
+        Hover(prune);
+        ToolTip.GetIsOpen(prune).Should().BeTrue();
+        fixture.Menu.Hide();
+        fixture.Settle();
+        ToolTip.GetIsOpen(prune).Should().BeFalse();
+        return;
+
+        void Hover(MenuItem row)
+        {
+            TopLevel popup = TopLevel.GetTopLevel(row) ?? throw new AssertionException("Expected an open dropdown.");
+            popup.MouseMove(row.TranslatePoint(new Rect(row.Bounds.Size).Center, popup)!.Value);
+            fixture.Settle();
+            row.IsPointerOver.Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false, false)]
     [TestCase(false, true)]
     [TestCase(true, false)]

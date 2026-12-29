@@ -4846,10 +4846,7 @@
     <!-- Embedded popups have no native client to truncate and keep fractional size limits. -->
     <Setter Property="UseLayoutRounding" Value="False" />
   </Style>
-  <!-- ToolStrip items open on MouseHover. A Designer component can still set its own delay locally. -->
-  <Style Selector=":is(Control).gitextensions-toolbar-button">
-    <Setter Property="ToolTip.ShowDelay" Value="{x:Static compat:NativeMouseHover.Delay}" />
-  </Style>
+
   <Style Selector="ToolTip">
     <Setter Property="MaxWidth" Value="500" />
     <Setter Property="FontFamily" Value="{DynamicResource GitExtensionsUiFontFamily}" />
@@ -4875,6 +4872,13 @@
     <Setter Property="ToolTip.ShowDelay" Value="500" />
     <Setter Property="ToolTip.BetweenShowDelay" Value="100" />
     <Setter Property="ToolTip.Placement" Value="Pointer" />
+  </Style>
+  <!-- ToolStrip.UpdateToolTip positions the hint below the arrow cursor after each item's MouseHover. -->
+  <Style Selector=":is(Control).gitextensions-toolbar-button, MenuItem">
+    <Setter Property="ToolTip.ShowDelay" Value="{x:Static compat:NativeMouseHover.Delay}" />
+    <Setter Property="ToolTip.BetweenShowDelay" Value="-1" />
+    <Setter Property="ToolTip.HorizontalOffset" Value="1" />
+    <Setter Property="ToolTip.VerticalOffset" Value="32" />
   </Style>
   <Style Selector="Menu > MenuItem">
     <Setter Property="Margin" Value="0,2" />

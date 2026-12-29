@@ -20,7 +20,7 @@ internal sealed class NativeToolStripToolTipScope : IDisposable
     private readonly long _hoverEpoch;
     private readonly bool _serviceEnabled;
     private IDisposable? _ownerValue;
-    private IDisposable? _presenterValue;
+    private IDisposable? _popupValue;
     private IDisposable? _overflowTimer;
     private IDisposable? _overflowDismissValue;
     private IDisposable? _overflowPlacementValue;
@@ -81,9 +81,9 @@ internal sealed class NativeToolStripToolTipScope : IDisposable
         IDisposable? overflowDismissValue = _overflowDismissValue;
         _overflowDismissValue = null;
         overflowDismissValue?.Dispose();
-        IDisposable? presenterValue = _presenterValue;
-        _presenterValue = null;
-        presenterValue?.Dispose();
+        IDisposable? popupValue = _popupValue;
+        _popupValue = null;
+        popupValue?.Dispose();
         IDisposable? ownerValue = _ownerValue;
         _ownerValue = null;
         ownerValue?.Dispose();
@@ -106,18 +106,18 @@ internal sealed class NativeToolStripToolTipScope : IDisposable
             return;
         }
 
-        if (!_disposed && _flyout.Popup.Child is Control presenter && !presenter.IsSet(AvaloniaToolTip.ServiceEnabledProperty))
+        if (!_disposed && !_flyout.Popup.IsSet(AvaloniaToolTip.ServiceEnabledProperty))
         {
-            // A popup is a distinct native hover surface. Do not let the owner's
-            // inherited suspension disable its rows, or replace a caller's own value.
-            IDisposable? value = presenter.SetValue(AvaloniaToolTip.ServiceEnabledProperty, _serviceEnabled, BindingPriority.Style);
+            // Avalonia stops at the first disabled ancestor before it can dismiss a previous row's
+            // hint. Restore the service on the entire popup, including the host above its presenter.
+            IDisposable? value = _flyout.Popup.SetValue(AvaloniaToolTip.ServiceEnabledProperty, _serviceEnabled, BindingPriority.Style);
             if (_disposed)
             {
                 value?.Dispose();
             }
             else
             {
-                _presenterValue = value;
+                _popupValue = value;
             }
         }
     }
