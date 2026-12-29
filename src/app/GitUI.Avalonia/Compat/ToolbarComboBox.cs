@@ -42,6 +42,14 @@ public class ToolbarComboBox : ComboBox
     {
         Classes.Add("gitextensions-toolbar-input");
         DropDownOpened += (_, _) => QueueResizeDropDownWidth();
+        Initialized += (_, _) =>
+        {
+            if (Classes.Contains("gitextensions-popup-combo"))
+            {
+                // Align the host and its clip together when the containing panel starts on a half pixel.
+                PixelStrokeAlignment.AlignFrame(this);
+            }
+        };
         WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
         {
             if (Classes.Contains("gitextensions-popup-combo"))

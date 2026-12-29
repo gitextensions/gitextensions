@@ -9106,6 +9106,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/filter-hover/corners.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/ink.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/gripRetry.json",
@@ -9132,13 +9133,15 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
+          "note": "The optional editable filter has a complete outline and divider on both hover targets. Light extents match. At dark 150% the original hosts a 272 by 33 field and the 121 DIP twin measures 182 by 35. Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
         },
         "themingAndColor": {
           "status": "verified",
           "verifiedOn": "2026-12-17",
           "commit": "da2791f89230b4f105237241af28be581141d26c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/filter-hover/hostFrame.json",
+            "eng/avalonia/parity-evidence/run-20270106/filter-hover/filterB.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/gpg-probe/signingRound.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/pen/README.md",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
@@ -9152,13 +9155,16 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The signing combo uses a one-pixel renderer frame, Control face and native focused selection in both profiles. The dark idle arrow sample differs by one level. The System toolbar highlight comes from Windows at theme application. Native reference colors remain the portable fallback. The Windows light session produced #0078D7 on the original and the port, with #2864B4 in dark mode. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
+          "note": "The editable filter uses the same ToolStrip popup renderer as the lists. Hovering either half changes all four sides to #A0A0A0 in light and #2864B4 in dark. The dark idle arrow sample differs by one level. The signing combo uses a one-pixel renderer frame, Control face and native focused selection in both profiles. The dark idle arrow sample differs by one level. The System toolbar highlight comes from Windows at theme application. Native reference colors remain the portable fallback. The Windows light session produced #0078D7 on the original and the port, with #2864B4 in dark mode. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Native light 100% and dark 150% reviews cover the control or its measured consumer."
         },
         "behavioralState": {
           "status": "verified",
           "verifiedOn": "2026-12-16",
           "commit": "125babb536c203c447b819afe414c074375e7e92",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270106/filter-hover/hostFrame.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/gpg-probe/signingHost.json",
+            "eng/avalonia/parity-evidence/run-20270106/state-review/stash-selector/measure-stashHost.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/RESIZE/styleGrip.json",
             "eng/avalonia/parity-evidence/run-20270106/frame-audit/styleGrip.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/runtimeAfter.json",
@@ -9184,7 +9190,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The named status grip style preserves both diagonal hit points, the adjacent arrow and a 6 DIP drag followed by release at light 100 and dark 150. The author and remote links expose the runtime captions in both profiles. The selected signing item keeps keyboard focus through hover and leave, then releases it to Author. Eight states per profile match focus ownership. Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
+          "note": "The optional selection filter retains file-tree focus during editor and arrow hover, restores its parked image on departure and preserves invalid expression feedback. The named status grip style preserves both diagonal hit points, the adjacent arrow and a 6 DIP drag followed by release at light 100 and dark 150. The author and remote links expose the runtime captions in both profiles. The selected signing item keeps keyboard focus through hover and leave, then releases it to Author. Eight states per profile match focus ownership. Both desktop products resize by 6 and 9 physical pixels with a 6 DIP drag from inside the grip. The status labels follow and pointer capture ends on release. Hover on each status link preserves the strip fill and shows an underline, with no changed pixels left after exit at light 100% and dark 150%. Four ToolStrip targets use the shared system hover delay and preserve explicit component delays. Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Seven declared states across three themes plus focused source-behavior tests are exercised. The strict pairs retain nine state findings and the complete live hover/pressed/focus/popup/error audit remains open. 2026-10-04 upstream sync 40e2457de..52d08e996: reviewed source changes against portable twins/unchanged links. Bounded synchronized behavior and actual build/test/runtime/capture receipts are recorded in eng/avalonia/parity-evidence/upstream-sync-2026-10-04/verification.json. Historical axes/finding counts are not new closure evidence; source-changed verified axes are invalidated pending complete per-component remeasurement. Existing command-log synchronous presentation, tooltip lifetime, commit lower split minimum, full physical states and platform parity remain open in their original owners. Rebased working-tree basis 075c58fe1ab9d167369640ef267b2e6225aa6c64; no complete axis/component claim. Reviewed paired retained file-selection cases for Shift+Home, End, Page Up and Page Down on the restored fixture. Other Commit states remain open."
         },
         "platform": {
           "status": "verified",

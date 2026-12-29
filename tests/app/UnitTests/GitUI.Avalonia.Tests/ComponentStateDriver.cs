@@ -571,7 +571,7 @@ internal sealed class ComponentStateDriver(Window host)
                     InputState(combo, combo switch
                     {
                         { Name: "gpgSignCommitToolStripComboBox" } => ControlBackground,
-                        { IsEditable: true } when !combo.Classes.Contains("gitextensions-flat-combo") => TextBackground,
+                        { IsEditable: true } when !combo.Classes.Contains("gitextensions-flat-combo") && !combo.Classes.Contains("gitextensions-popup-combo") => TextBackground,
                         _ => "WindowBackground",
                     });
                     Select(combo);
@@ -833,7 +833,7 @@ internal sealed class ComponentStateDriver(Window host)
 
     private void InputState(TemplatedControl input, string background)
     {
-        string? popupRim = input is ComboBox { IsEditable: false, IsDropDownOpen: false } popup
+        string? popupRim = input is ComboBox { IsDropDownOpen: false } popup
             && popup.Classes.Contains("gitextensions-toolbar-input") && popup.Classes.Contains("gitextensions-popup-combo")
             ? NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(popup) ? "NativeButtonShadow" : "NativeToolStripSplitProfessionalBorder"
             : null;
@@ -880,8 +880,8 @@ internal sealed class ComponentStateDriver(Window host)
             {
                 string border = combo switch
                 {
-                    { IsEditable: true } => "NativeEditBorder",
                     _ when combo.Classes.Contains("gitextensions-popup-combo") => "NativeWindow",
+                    { IsEditable: true } => "NativeEditBorder",
                     _ => "ControlBorder",
                 };
                 Brush("normal border", chrome.BorderBrush, border);
@@ -925,7 +925,7 @@ internal sealed class ComponentStateDriver(Window host)
         });
 
         static bool IsNativeEdit(ComboBox box)
-            => box.IsEditable && !box.Classes.Any(c => c is "gitextensions-flat-combo" or "gitextensions-branch-picker");
+            => box.IsEditable && !box.Classes.Any(c => c is "gitextensions-flat-combo" or "gitextensions-branch-picker" or "gitextensions-popup-combo");
 
         static bool IsListButton(ComboBox box)
             => !box.IsEditable && !box.Classes.Contains("gitextensions-system-combo") && !box.Classes.Contains("gitextensions-toolbar-input");

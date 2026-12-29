@@ -1312,7 +1312,7 @@
   <Style Selector="TextBox.gitextensions-control-light-edit:disabled /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsControlBackgroundBrush}" />
   </Style>
-  <Style Selector="ComboBox[IsEditable=True]">
+  <Style Selector="ComboBox[IsEditable=True]:not(.gitextensions-popup-combo)">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsTextInputBackgroundBrush}" />
   </Style>
   <Style Selector="ComboBox[IsEditable=True]:not(:disabled) /template/ Border#Background">
@@ -1378,7 +1378,7 @@
   <!-- Fixed3D edits have a pale dark-theme rim. Embedded edits leave their frame to the host. -->
   <Style Selector="TextBox[BorderThickness=1]:not(:disabled):not(:focus):not(:pointerover):not(:error) /template/ Border#PART_BorderElement,
                    TextBox[BorderThickness=2]:not(:disabled):not(:focus):not(:pointerover):not(:error) /template/ Border#PART_BorderElement,
-                   ComboBox[IsEditable=True]:not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
+                   ComboBox[IsEditable=True]:not(.gitextensions-popup-combo):not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
   </Style>
   <Style Selector="TextBox[BorderThickness=1]:focus:not(:error) /template/ Border#PART_BorderElement,
@@ -1531,7 +1531,7 @@
       <Setter Property="Data" Value="M0,0 L5,0 L2.5,3 Z" />
     </Style>
   </Style>
-  <Style Selector="ComboBox[IsEditable=True]:focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
+  <Style Selector="ComboBox[IsEditable=True]:not(.gitextensions-popup-combo):focus-within:not(:disabled):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboFocusBorderBrush}" />
   </Style>
   <Style Selector="ComboBox.gitextensions-flat-combo:focus-within:not(:disabled) /template/ Border#Background">
@@ -1571,7 +1571,7 @@
   </Style>
   <!-- An editable DropDown has an inset edit and an independently hot arrow button.
        Editable lists show the list surface in the inset and the native focus rim around it. -->
-  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker)">
+  <Style Selector="ComboBox[IsEditable=True]:not(:disabled):not(.gitextensions-system-combo):not(.gitextensions-flat-combo):not(.gitextensions-branch-picker):not(.gitextensions-popup-combo)">
     <Style Selector="^ /template/ Border#Background">
       <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeComboEditBorderBrush}" />
       <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeComboEditBackgroundBrush}" />
@@ -1789,7 +1789,7 @@
   </Style>
   <!-- ToolStripComboBox defaults to FlatStyle.Popup. Both renderers use a Window edge at rest,
        but only Professional uses the menu title gradient for the drop-down button. -->
-  <Style Selector="ComboBox.gitextensions-toolbar-input.gitextensions-popup-combo[IsEditable=False]:not(:disabled)">
+  <Style Selector="ComboBox.gitextensions-toolbar-input.gitextensions-popup-combo:not(:disabled)">
     <Setter Property="compat:NativeToolStripDropDownMenuItem.UseSystemVisualStyle" Value="{DynamicResource GitExtensionsNativeToolStripButtonUseSystemVisualStyle}" />
     <Style Selector="^ /template/ PathIcon#DropDownGlyph">
       <Setter Property="Width" Value="5" />
@@ -1823,7 +1823,7 @@
         </Style>
       </Style>
       <!-- The hosted list highlights its displayed selection independently of the ToolStrip renderer. -->
-      <Style Selector="^:focus-within:not(ComboBox[SelectedIndex=-1]) /template/ ContentControl#ContentPresenter">
+      <Style Selector="^[IsEditable=False]:focus-within:not(ComboBox[SelectedIndex=-1]) /template/ ContentControl#ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeEditSelectionBackgroundBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeEditSelectionForegroundBrush}" />
       </Style>

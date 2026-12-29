@@ -2164,6 +2164,88 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    public async Task FormCommit_selection_filter_should_share_the_toolbar_frame_across_the_edit_and_arrow([Values] bool dark)
+    {
+        bool visible = AppSettings.CommitDialogSelectionFilter;
+        try
+        {
+            AppSettings.CommitDialogSelectionFilter.Value = true;
+            using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()))
+            {
+                RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+            };
+            form.Show();
+            try
+            {
+                FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+                await WaitForCountsAsync(unstaged, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+                ComboBox filter = form.FindControl<ComboBox>("selectionFilter")!;
+                filter.IsEditable.Should().BeTrue();
+                Border face = filter.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "Background");
+                Border arrow = filter.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "DropDownOverlay");
+                TextBox edit = filter.GetVisualDescendants().OfType<TextBox>().Single(part => part.Name == "PART_EditableTextBox");
+                Point park = unstaged.TranslatePoint(new Point(5, 5), form)!.Value;
+                form.MouseMove(park);
+                CheckFrame(false);
+                foreach (double x in new[] { 40, filter.Bounds.Width - 8 })
+                {
+                    form.MouseMove(filter.TranslatePoint(new Point(x, 10), form)!.Value);
+                    CheckFrame(true);
+                    form.MouseMove(park);
+                    CheckFrame(false);
+                }
+
+                edit.Focus().Should().BeTrue();
+                Dispatcher.UIThread.RunJobs();
+                filter.IsKeyboardFocusWithin.Should().BeTrue();
+                AssertColor(face.BorderBrush, dark ? "#2864B4" : "#A0A0A0");
+                filter.Text = "[";
+                form.ApplySelectionFilter();
+                Dispatcher.UIThread.RunJobs();
+                filter.Classes.Should().Contain("file-filter-invalid");
+                filter.TryFindResource("GitExtensionsInvalidFilterBackgroundBrush", form.ActualThemeVariant, out object? invalid).Should().BeTrue();
+                edit.Background.Should().BeSameAs(invalid);
+
+                void CheckFrame(bool hovered)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    form.UpdateLayout();
+                    filter.IsPointerOver.Should().Be(hovered);
+                    filter.IsKeyboardFocusWithin.Should().BeFalse();
+                    filter.IsDropDownOpen.Should().BeFalse();
+                    double pixel = 1 / WinFormsTextMeasurer.GetRenderScaling(filter);
+                    AssertColor(face.BorderBrush, hovered ? dark ? "#2864B4" : "#A0A0A0" : dark ? "#323232" : "#FFFFFF");
+                    face.BorderThickness.Should().Be(new Thickness(pixel));
+                    AssertColor(face.Background, dark ? "#323232" : "#FFFFFF");
+                    arrow.IsVisible.Should().BeTrue();
+                    arrow.BorderThickness.Should().Be(new Thickness(pixel, 0, 0, 0));
+                    arrow.BorderBrush.Should().BeSameAs(face.BorderBrush);
+                    if (dark && !hovered)
+                    {
+                        arrow.Background.Should().BeAssignableTo<Avalonia.Media.ILinearGradientBrush>();
+                    }
+                    else
+                    {
+                        AssertColor(arrow.Background, dark ? "#2F4159" : "#F0F0F0");
+                    }
+                }
+
+                static void AssertColor(Avalonia.Media.IBrush? brush, string expected)
+                    => brush.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.Should().Be(Avalonia.Media.Color.Parse(expected));
+            }
+            finally
+            {
+                form.Close();
+                await form.WaitForClosePersistenceAsync();
+            }
+        }
+        finally
+        {
+            AppSettings.CommitDialogSelectionFilter.Value = visible;
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormCommit_should_restore_selection_filter_and_visibility_settings()
     {
         bool selectionFilterVisible = AppSettings.CommitDialogSelectionFilter;

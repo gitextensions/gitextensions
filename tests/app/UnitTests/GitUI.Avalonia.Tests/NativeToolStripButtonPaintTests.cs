@@ -472,6 +472,46 @@ public sealed class NativeToolStripButtonPaintTests
     }
 
     [AvaloniaTest]
+    public void Popup_combo_should_keep_its_hover_frame_inside_a_fractionally_positioned_toolbar([Values] bool editable)
+    {
+        ToolbarComboBox item = new() { IsEditable = editable, Width = 121, Height = 23, Margin = default };
+        item.Classes.Add("gitextensions-popup-combo");
+        Border strip = new() { Child = item, UseLayoutRounding = false };
+        Canvas.SetLeft(strip, 8.5);
+        Canvas.SetTop(strip, 2.5);
+        Canvas host = new() { Children = { strip }, UseLayoutRounding = false };
+        Window window = new() { Content = host, Width = 150, Height = 40, RequestedThemeVariant = ThemeVariant.Dark };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            strip.Bounds.Position.Should().Be(new Point(8.5, 2.5));
+            window.MouseMove(new Point(18, 14));
+            Dispatcher.UIThread.RunJobs();
+            item.IsPointerOver.Should().BeTrue();
+            using WriteableBitmap frame = Capture(window);
+            using ILockedFramebuffer buffer = frame.Lock();
+            Color pen = Color.Parse("#2864B4");
+            for (int column = 9; column < 130; column++)
+            {
+                ReadPixel(buffer, column, 3).Should().Be(pen, "top edge at column {0}", column);
+                ReadPixel(buffer, column, 25).Should().Be(pen, "bottom edge at column {0}", column);
+            }
+
+            for (int row = 3; row < 26; row++)
+            {
+                ReadPixel(buffer, 9, row).Should().Be(pen, "left edge at row {0}", row);
+                ReadPixel(buffer, 129, row).Should().Be(pen, "right edge at row {0}", row);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Moving_a_clipped_ancestor_should_preserve_the_checked_toolbar_outline_and_icon()
     {
         using PaintFixture fixture = new(ProfessionalLight, toggle: true);

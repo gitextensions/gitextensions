@@ -49,10 +49,11 @@
                          Width="84"
                          VerticalAlignment="Center"
                          Text="Selection Filter" />
-              <ComboBox x:Name="selectionFilter"
-                        compat:TranslationCompat.TranslateToolTip="False"
-                        Width="121"
-                        IsEditable="True" />
+              <compat:ToolbarComboBox x:Name="selectionFilter"
+                                      Classes="gitextensions-popup-combo"
+                                      compat:TranslationCompat.TranslateToolTip="False"
+                                      Width="121"
+                                      IsEditable="True" />
             </StackPanel>
           </Grid>
           <Grid x:Name="_bottomPanel"
