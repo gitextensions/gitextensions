@@ -2951,6 +2951,10 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="Padding" Value="1" />
   </Style>
+  <!-- The StatusStrip's grip spans the end spacer, trailing inset and top rule. -->
+  <Style Selector="compat|NativeStatusStripSizingGrip.gitextensions-commit-status-grip">
+    <Setter Property="Margin" Value="0,-1,-11,0" />
+  </Style>
   <Style Selector="TextBlock.gitextensions-commit-header">
     <Setter Property="FontFamily" Value="{DynamicResource GitExtensionsMonospaceFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource GitExtensionsMonospaceFontSize}" />

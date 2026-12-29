@@ -301,6 +301,7 @@ internal sealed class ComponentStateDriver(Window host)
         bool native = chrome is not null;
         // The split template leaves both buttons transparent over the shared owner at rest.
         bool splitPart = button.TemplatedParent is SplitButton split && split.Classes.Contains("gitextensions-toolbar-button") && button.Name is "PART_PrimaryButton" or "PART_SecondaryButton";
+        bool professionalPart = splitPart && button.TemplatedParent is NativeToolStripSplitButton { UseNativeToolStripLayout: true, UseSystemVisualStyle: false };
         bool clear = button.Classes.Contains("filestatus-filter-delete");
         DatePicker? date = button.TemplatedParent as DatePicker;
         bool conflicts = button.Classes.Contains("gitextensions-merge-conflicts");
@@ -313,9 +314,9 @@ internal sealed class ComponentStateDriver(Window host)
         Brush("caption", button.Foreground, commandLink ? "XhtmlLinkForeground" : conflicts ? "MergeConflictsForeground" : date is not null ? WindowText : ControlForeground);
         Hover(button, () =>
         {
-            Brush("hover", Background(), help ? "Transparent" : clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
-            Brush("hover border", BorderBrush(), native ? "NativeButtonPointerOverBorder" : Highlight);
-        }, () => Brush("pressed", Background(), help ? "Transparent" : clear ? "WindowBackground" : native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
+            Brush("hover", Background(), help || professionalPart ? "Transparent" : clear ? "WindowBackground" : native ? "NativeButtonPointerOverBackground" : "ControlPointerOverBackground");
+            Brush("hover border", BorderBrush(), professionalPart ? "Transparent" : native ? "NativeButtonPointerOverBorder" : Highlight);
+        }, () => Brush("pressed", Background(), help || professionalPart ? "Transparent" : clear ? "WindowBackground" : native ? "NativeButtonPressedBackground" : "ControlPressedBackground"));
         if (button.Focusable)
         {
             Focus(button, () =>
@@ -337,7 +338,7 @@ internal sealed class ComponentStateDriver(Window host)
         Disable(date is null ? button : date, () =>
         {
             Require(!button.IsEffectivelyEnabled, "disabled button");
-            Brush("disabled", Background(), help ? "Transparent" : date is not null ? "NativeDisabledDateBackground" : clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
+            Brush("disabled", Background(), help || professionalPart ? "Transparent" : date is not null ? "NativeDisabledDateBackground" : clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
             Brush("disabled caption", presenter?.Foreground ?? button.Foreground, date is not null ? "NativeDisabledDateForeground" : !native ? DisabledForeground
                 : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground"
                 : button.IsDefault ? "NativeButtonDisabledForeground" : "NativeSecondaryButtonDisabledForeground");
@@ -369,16 +370,19 @@ internal sealed class ComponentStateDriver(Window host)
     {
         Border border = Part<Border>(button, "RootBorder");
         bool native = button is IconDropDownButton { UseNativeToolStripLayout: true };
+        bool professional = native && IsProfessionalToolbarItem(button);
+        string selected = professional ? "NativeMenuSelectedBackground" : "ToolStripPointerOverBackground";
+        string outline = professional ? "NativeMenuSelectedBorder" : Highlight;
         Brush("enabled", border.Background, "Transparent");
         Brush("caption", button.Foreground, native ? "SourceControlText" : ControlForeground);
         ToolbarHover(button, () =>
         {
-            Brush("hover", border.Background, "ToolStripPointerOverBackground");
-            Brush("hover border", border.BorderBrush, Highlight);
-        }, () => Brush("pressed", border.BorderBrush, Highlight));
+            Brush("hover", border.Background, selected);
+            Brush("hover border", border.BorderBrush, outline);
+        }, () => Brush("pressed", border.BorderBrush, outline));
         if (button.Focusable)
         {
-            Focus(button, () => Brush("focused", border.Background, native ? "ToolStripPointerOverBackground" : "Transparent"));
+            Focus(button, () => Brush("focused", border.Background, native ? selected : "Transparent"));
         }
 
         Disable(button, () => Brush("disabled", button.Foreground, DisabledForeground));
@@ -1027,7 +1031,19 @@ internal sealed class ComponentStateDriver(Window host)
             Layout();
             Brush("enabled", caption.Foreground, menuText);
             Require(!item.Classes.Contains(":selected") && (top || !frame.IsVisible), "unselected");
-            Hover(item, () => HighlightItem("hover"), () => HighlightItem("pressed"));
+            Hover(item, () =>
+            {
+                if (!top && item.Parent is not SelectingItemsControl { SelectedIndex: -1 })
+                {
+                    // An unselected popup paints hover directly. Otherwise the menu interaction
+                    // handler moves selection on pointer motion, which a pseudo-class cannot send.
+                    Require(!frame.IsVisible, "unselected under pointer");
+                    item.SetCurrentValue(MenuItem.IsSelectedProperty, true);
+                    Layout();
+                }
+
+                HighlightItem("hover");
+            }, () => HighlightItem("pressed"));
             item.SetCurrentValue(MenuItem.IsSelectedProperty, true);
             Layout();
             Require(item.Classes.Contains(":selected"), "selected");
@@ -1124,7 +1140,9 @@ internal sealed class ComponentStateDriver(Window host)
             if (control.Parent is NativeToolStrip bar && ReferenceEquals(bar.OverflowButton, control) && !bar.HasOverflow)
             {
                 // The overflow button is a logical child even when all commands fit the strip.
-                if (bar.SetValue(Layoutable.MaxWidthProperty, 40d, BindingPriority.Animation) is { } width)
+                // Reserve only its own width so even the editor's single Save item overflows.
+                double limit = double.IsNaN(control.Width) ? 40 : control.Width;
+                if (bar.SetValue(Layoutable.MaxWidthProperty, limit, BindingPriority.Animation) is { } width)
                 {
                     visible.Add(width);
                 }
@@ -1587,14 +1605,32 @@ internal sealed class ComponentStateDriver(Window host)
     {
         Button primary = Part<Button>(split, "PART_PrimaryButton");
         Button secondary = Part<Button>(split, "PART_SecondaryButton");
-        Brush("enabled", split.Foreground, ControlForeground);
+        string foreground = split is NativeToolStripSplitButton { UseNativeToolStripLayout: true } ? "SourceControlText" : ControlForeground;
+        Brush("enabled", split.Foreground, foreground);
         Require(primary.IsEffectivelyEnabled && secondary.IsEffectivelyEnabled, "enabled parts");
         if (split.Focusable)
         {
-            Focus(split, () => Brush("focused", split.Foreground, ControlForeground));
+            Focus(split, () => Brush("focused", split.Foreground, foreground));
         }
 
-        if (split.Classes.Contains("gitextensions-toolbar-button"))
+        if (split is NativeToolStripSplitButton native && IsProfessionalToolbarItem(split))
+        {
+            // The Professional renderer paints behind both transparent button parts.
+            Require(native.UseNativeToolStripLayout && !native.UseSystemVisualStyle, "explicit Professional split renderer");
+            Hover(split, () =>
+            {
+                Brush("hover primary", Part<ContentPresenter>(primary, "PART_ContentPresenter").Background, "Transparent");
+                Brush("hover arrow", Part<ContentPresenter>(secondary, "PART_ContentPresenter").Background, "Transparent");
+                Brush("hover", native.ProfessionalSelectedBrush, "NativeMenuSelectedBackground");
+                Brush("hover border", native.ProfessionalBorderBrush, "NativeMenuSelectedBorder");
+                Brush("hover divider", native.ProfessionalSplitterBrush, "ProfessionalToolbarSplitter");
+            }, () =>
+            {
+                Brush("pressed", native.ProfessionalPressedBrush, "ProfessionalToolbarPressed");
+                Brush("pressed border", split.BorderBrush, "Transparent");
+            });
+        }
+        else if (split.Classes.Contains("gitextensions-toolbar-button"))
         {
             Hover(split, () =>
             {
@@ -1928,8 +1964,18 @@ internal sealed class ComponentStateDriver(Window host)
         }
     }
 
+    private static bool IsProfessionalToolbarItem(Control item)
+        => item.Parent is StackPanel panel && panel.Classes.Contains("gitextensions-professional-toolbar");
+
     private void ToolStripButtonState(Button button, NativeToolStripButtonChrome chrome)
     {
+        bool professional = IsProfessionalToolbarItem(button);
+        string selected = professional ? "NativeMenuSelectedBackground" : "NativeToolStripButtonSelected";
+        if (professional)
+        {
+            Require(!chrome.UseSystemVisualStyle, "explicit Professional renderer");
+        }
+
         ContentPresenter caption = Part<ContentPresenter>(button, "PART_ContentPresenter");
         Brush("enabled", caption.Background, "Transparent");
         string foreground = button.Classes.Contains("filestatus-toolbar-item") ? button.Name switch
@@ -1946,19 +1992,19 @@ internal sealed class ComponentStateDriver(Window host)
             Focus(button, () =>
             {
                 Require(chrome.IsSelected, "toolbar keyboard selection");
-                Brush("focused", chrome.SelectedBrush, "NativeToolStripButtonSelected");
+                Brush("focused", chrome.SelectedBrush, selected);
             });
         }
 
         ToolbarHover(button, () =>
         {
             Require(chrome.IsSelected, "toolbar hover");
-            Brush("hover", chrome.SelectedBrush, "NativeToolStripButtonSelected");
-            Brush("hover border", chrome.BorderBrush, "NativeToolStripButtonBorder");
+            Brush("hover", chrome.SelectedBrush, selected);
+            Brush("hover border", chrome.BorderBrush, professional ? "NativeMenuSelectedBorder" : "NativeToolStripButtonBorder");
         }, () =>
         {
             Require(chrome.IsPressed, "toolbar pressed");
-            Brush("pressed", chrome.PressedBrush, "NativeToolStripButtonPressed");
+            Brush("pressed", chrome.PressedBrush, professional ? "ProfessionalToolbarPressed" : "NativeToolStripButtonPressed");
         });
 
         Require(!chrome.IsSelected, "toolbar unselected");
@@ -1981,7 +2027,7 @@ internal sealed class ComponentStateDriver(Window host)
                     toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, value);
                     Layout();
                     Require(toggle.IsChecked == value && chrome.IsChecked == value, $"toolbar checked={value}");
-                    Brush(value ? "checked" : "unchecked", chrome.CheckedBrush, "ToolStripCheckedBackground");
+                    Brush(value ? "checked" : "unchecked", chrome.CheckedBrush, IsProfessionalToolbarItem(toggle) ? "Transparent" : "ToolStripCheckedBackground");
                     ToolStripButtonState(toggle, chrome);
                 }
 

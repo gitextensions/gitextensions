@@ -795,12 +795,13 @@ public sealed class RevisionGridMessageLayoutTests
                 using (context.PushClip(new Rect(cellOrigin.X - left, cellOrigin.Y - top,
                     Cell.Bounds.Width, Cell.Bounds.Height)))
                 {
-                    // This independent paint uses the source bitmap, cell clip and integer
-                    // formula, preserving alpha without accepting framework half-DIP placement.
+                    // WinForms starts with integer e.CellBounds. At 96 DPI the fractional
+                    // header height must not filter the reference PNG between device rows.
+                    // Keep the real cell clip and truncate the centering offset independently.
+                    int x = (int)Math.Round(cellOrigin.X) + 6;
+                    int y = (int)Math.Round(cellOrigin.Y) + (((int)Cell.Bounds.Height - (int)marker.Height) / 2);
                     context.DrawImage(marker.Source ?? throw new AssertionException("The marker must retain its source bitmap."),
-                        new Rect(cellOrigin.X + 6 - left,
-                            cellOrigin.Y + (((int)Cell.Bounds.Height - (int)marker.Height) / 2) - top,
-                            marker.Width, marker.Height));
+                        new Rect(x - left, y - top, marker.Width, marker.Height));
                 }
             }
 

@@ -2389,18 +2389,30 @@ public sealed class FormBrowseTests
                 .Should().NotBeEmpty().And.OnlyContain(icon => ReferenceEquals(icon.Background, transparent));
             form.TryFindResource("GitExtensionsKnownColorControlDarkBrush", form.ActualThemeVariant, out object? disabledText).Should().BeTrue();
             ((ISolidColorBrush)caption.Foreground!).Color.Should().Be(((ISolidColorBrush)disabledText!).Color);
-            form.TryFindResource("GitExtensionsNativeButtonDisabledBackgroundBrush", form.ActualThemeVariant, out object? disabledBackground).Should().BeTrue();
+            field.IsEditable.Should().BeTrue();
             Border surface = field.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Background");
-            ((ISolidColorBrush)surface.Background!).Color.Should().Be(((ISolidColorBrush)disabledBackground!).Color);
+            Border inset = field.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "EditInset");
             TextBox editor = field.GetVisualDescendants().OfType<TextBox>().Single(textBox => textBox.Name == "PART_EditableTextBox");
             Border editorSurface = editor.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_BorderElement");
-            form.TryFindResource("GitExtensionsTextInputBackgroundBrush", form.ActualThemeVariant, out object? textInputBackground).Should().BeTrue();
-            ((ISolidColorBrush)editorSurface.Background!).Color.Should().Be(((ISolidColorBrush)textInputBackground!).Color);
+            CheckColor(surface.Background, "GitExtensionsNativeComboDisabledFaceBrush");
+            CheckColor(surface.BorderBrush, "GitExtensionsNativeComboDisabledBorderBrush");
+            inset.IsVisible.Should().BeTrue();
+            CheckColor(inset.Background, "GitExtensionsNativeComboDisabledEditBrush");
+            CheckColor(editor.Foreground, "GitExtensionsNativeComboDisabledTextBrush");
+            ((ISolidColorBrush)editorSurface.Background!).Color.A.Should().Be(0, "the editable combo paints its disabled field in the inset");
         }
 
         Click(form, header.FindControl<RadioButton>("LocalRB")!, MouseButton.Left);
         await WaitUntilAsync(() => field.IsEffectivelyEnabled);
+        CheckColor(field.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "Background").Background,
+            "GitExtensionsNativeComboEditBackgroundBrush");
         Click(form, form.FindControl<Button>("buttonCancel")!, MouseButton.Left);
+
+        void CheckColor(IBrush? brush, string key)
+        {
+            form.TryFindResource(key, form.ActualThemeVariant, out object? expected).Should().BeTrue();
+            brush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(((ISolidColorBrush)expected!).Color);
+        }
     }
 
     [AvaloniaTest]
