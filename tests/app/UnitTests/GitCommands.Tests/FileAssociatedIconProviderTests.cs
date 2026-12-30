@@ -103,7 +103,7 @@ public class FileAssociatedIconProviderTests
         _iconProvider.ResetCache();
 
         // the file does not exist, i.e. the provider creates and deletes a temporary file itself
-        string folder = Path.GetTempPath();
+        string folder = TestContext.CurrentContext.TestDirectory;
         string file = Path.ChangeExtension(Path.GetRandomFileName(), ".txt");
 
         Bitmap? first = _iconProvider.Get(folder, file);
