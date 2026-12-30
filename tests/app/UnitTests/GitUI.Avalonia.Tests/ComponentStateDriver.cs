@@ -1913,7 +1913,8 @@ internal sealed class ComponentStateDriver(Window host)
                 Layout();
                 Require(toggle.IsChecked == value, $"checked={value}");
                 bool marked = value != false;
-                bool mixedList = value is null && toggle.FindAncestorOfType<ListBox>()?.Classes.Contains("gitextensions-native-checked-list") == true;
+                bool checkedList = toggle.FindAncestorOfType<ListBox>()?.Classes.Contains("gitextensions-native-checked-list") == true;
+                bool mixedList = value is null && checkedList;
                 bool grid = toggle.Classes.Contains("gitextensions-grid-check");
                 string selected = grid ? "GridCheckSelected" : "NativeToggleSelected";
                 string fill = marked ? selected : grid ? "GridCheckBackground" : "NativeToggleBackground";
@@ -1955,14 +1956,19 @@ internal sealed class ComponentStateDriver(Window host)
                 {
                     if (marked)
                     {
-                        Brush("disabled glyph", Glyph(), toggle is RadioButton ? "NativeRadioInactiveCenter" : "NativeToggleDisabledGlyph");
+                        Brush("disabled glyph", Glyph(), toggle is RadioButton ? "NativeRadioInactiveCenter"
+                            : checkedList && value == true ? "HighlightForeground" : "NativeToggleDisabledGlyph");
                     }
 
                     bool controlSurface = toggle.Classes.Contains("gitextensions-native-disabled-caption")
                         || toggle.FindAncestorOfType<GitUI.CommandsDialogs.SettingsDialog.SettingsPageBase>() is not null;
                     Brush("disabled caption", toggle.Foreground, controlSurface ? "KnownColorControlDark" : "NativeToggleDisabledText");
-                    Brush("disabled indicator", indicator.Background, marked ? "NativeToggleDisabledFill"
+                    Brush("disabled indicator", indicator.Background, checkedList && value is not null ? fill : marked ? "NativeToggleDisabledFill"
                         : toggle is RadioButton ? "NativeRadioUncheckedDisabled" : ControlBackground);
+                    if (checkedList && value is not null)
+                    {
+                        Brush("disabled indicator border", indicator.BorderBrush, marked ? selected : "NativeToggleBorder");
+                    }
                 });
 
                 IBrush? Glyph() => toggle is RadioButton ? Part<Ellipse>(toggle, "PART_CheckedGlyph").Fill

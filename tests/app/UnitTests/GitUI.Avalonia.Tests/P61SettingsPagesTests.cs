@@ -520,8 +520,21 @@ public sealed class P61SettingsPagesTests
             ContentPresenter caption = check.GetVisualDescendants().OfType<ContentPresenter>()
                 .Single(presenter => presenter.Name == "PART_ToggleCaption");
             caption.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(dark ? Colors.Black : Colors.White);
+            page.GetTestAccessor().MenuEntries[0].IsChecked = true;
+            page.GetTestAccessor().MenuEntries[1].IsChecked = false;
+            page.GetTestAccessor().MenuEntries[2].IsChecked = null;
             list.IsEnabled = false;
             Dispatcher.UIThread.RunJobs();
+            Color checkedFill = Color.Parse(dark ? "#60CDFF" : "#005FB8");
+            Color disabledFill = Color.Parse(dark ? "#4A4A4A" : "#C3C3C3");
+            CheckBox first = page.GetTestAccessor().MenuEntries[0];
+            CheckBox mixed = page.GetTestAccessor().MenuEntries[2];
+            Indicator(first).Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(checkedFill);
+            Glyph(first).Stroke.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(dark ? Colors.Black : Colors.White);
+            Indicator(check).Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#242424" : "#F3F3F3"));
+            Indicator(check).BorderBrush.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#AAAAAA" : "#626262"));
+            Indicator(mixed).Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(disabledFill);
+            Glyph(mixed).Stroke.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#969696" : "#FFFFFF"));
             caption.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#969696" : "#6D6D6D"));
             list.IsEnabled = true;
             Dispatcher.UIThread.RunJobs();
@@ -531,6 +544,12 @@ public sealed class P61SettingsPagesTests
         {
             window.Close();
         }
+
+        return;
+
+        static Border Indicator(CheckBox item) => item.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_Indicator");
+
+        static Avalonia.Controls.Shapes.Path Glyph(CheckBox item) => item.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single(part => part.Name == "PART_CheckGlyph");
     }
 
     [AvaloniaTest]

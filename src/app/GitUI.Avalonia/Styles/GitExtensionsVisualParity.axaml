@@ -2103,6 +2103,18 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
   </Style>
+  <!-- CheckedListBox disables its item input and text but keeps the checked/unchecked glyph in its native normal state. -->
+  <Style Selector="ListBox.gitextensions-native-checked-list CheckBox:disabled:not(:checked):not(:indeterminate)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleBackgroundBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleBorderBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list CheckBox:checked:disabled">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleSelectedBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list CheckBox:checked:disabled /template/ Path#PART_CheckGlyph">
+    <Setter Property="Stroke" Value="{DynamicResource GitExtensionsHighlightForegroundBrush}" />
+  </Style>
   <Style Selector="RadioButton.gitextensions-radio-surface:disabled:checked /template/ Border#PART_Indicator">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeToggleDisabledFillBrush}" />
