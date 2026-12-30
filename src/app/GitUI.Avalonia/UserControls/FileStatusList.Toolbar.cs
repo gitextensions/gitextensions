@@ -365,6 +365,8 @@ partial class FileStatusList
 
     private void WireToolbar()
     {
+        // The native ToolStrip rounds each item before assigning its bounds at the current DPI.
+        NativeToolStrip.ConfigureFixedImageToolbar(Toolbar);
         btnCollapseGroups.Click += CollapseGroups_Click;
         btnAsTree.Click += AsTree_ButtonClick;
         btnByPath.Click += GroupBy_Click;

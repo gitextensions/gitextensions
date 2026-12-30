@@ -127,6 +127,69 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void File_status_toolbar_should_measure_each_visible_item_at_the_native_device_pixel_size()
+    {
+        using AppSettingsTestScope settings = new();
+        using FileStatusList files = new() { CanUseFindInCommitFilesGitGrep = true };
+        files.Bind(static () => { }, canAutoRefresh: true);
+        StackPanel toolbar = files.FindControl<StackPanel>("Toolbar")!;
+        Control refresh = files.FindControl<Button>("btnRefresh")!;
+        Window window = new() { Width = 800, Height = 450, Content = files };
+        try
+        {
+            window.Show();
+            foreach ((double scale, int ordinaryWidth, int splitWidth, int dropdownWidth, int height) in new[]
+            {
+                (1.0, 23, 32, 29, 22), (1.25, 29, 39, 34, 24), (1.5, 34, 45, 42, 28), (1.0, 23, 32, 29, 22),
+            })
+            {
+                refresh.IsVisible = false;
+                window.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                VerifyItems();
+                refresh.IsVisible = true;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                VerifyItems();
+
+                void VerifyItems()
+                {
+                    double expectedX = 0;
+                    foreach (Control item in toolbar.Children.Where(item => item.IsVisible))
+                    {
+                        (item.TranslatePoint(default, toolbar)!.Value.X * scale).Should().BeApproximately(expectedX, 0.01);
+                        int expectedWidth = item switch
+                        {
+                            Separator => 6,
+                            IconSplitButton => splitWidth,
+                            IconDropDownButton => dropdownWidth,
+                            _ => ordinaryWidth,
+                        };
+                        (item.Bounds.Width * scale).Should().BeApproximately(expectedWidth, 0.01);
+                        (item.Bounds.Height * scale).Should().BeApproximately(item is Separator ? height + Math.Round(scale) + Math.Round(2 * scale) : height, 0.01);
+                        if (item is IconSplitButton split)
+                        {
+                            (split.DropDownButtonBounds.Width * scale).Should().BeApproximately(Math.Round(11 * scale), 0.01);
+                            (split.SplitterBounds.Width * scale).Should().BeApproximately(1, 0.01);
+                            (split.DropDownButtonBounds.X * scale).Should().BeApproximately(splitWidth - Math.Round(11 * scale), 0.01);
+                            Image icon = split.GetVisualDescendants().OfType<Image>().Single();
+                            (icon.Bounds.Width * scale).Should().BeApproximately(Math.Round(16 * scale), 0.01);
+                        }
+
+                        expectedX += expectedWidth;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase("btnAsTree", "tsmiGroupByFilePathTree", true)]
     [TestCase("btnFindInFilesGitGrep", "tsmiFindUsingInputBox", false)]
     public void File_status_toolbar_popup_should_draw_the_original_checked_item(string ownerName, string itemName, bool hasIcon)

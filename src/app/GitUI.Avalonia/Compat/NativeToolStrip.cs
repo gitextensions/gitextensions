@@ -39,6 +39,7 @@ public sealed class NativeToolStrip : Control, IDisposable
     private const int SplitButtonArrowWidth = 11;
     private const int SplitButtonDividerWidth = 1;
     private const int StandardButtonWidth = 23;
+    private const int SeparatorWidth = 6;
     private const double DefaultMenuFontSize = AvaloniaFontSettings.DefaultUiFontSize;
     private static readonly FontFamily DefaultMenuFontFamily = AvaloniaFontSettings.UiFamily;
     private static readonly Thickness ControlHostMainMargin = new(1, 0, 1, 0);
@@ -901,12 +902,12 @@ public sealed class NativeToolStrip : Control, IDisposable
             {
                 if (item is Separator)
                 {
-                    item.Width = 6 / scale;
+                    item.Width = GetSeparatorWidth(scale);
                     item.Height = height / scale;
                 }
                 else if (item is Button)
                 {
-                    item.Width = item.MinWidth = Math.Round(StandardButtonWidth * scale) / scale;
+                    item.Width = item.MinWidth = GetStandardButtonWidth(scale);
                     item.Height = item.MinHeight = (height - top - bottom) / scale;
                     item.Margin = new Thickness(0, top / scale, 0, bottom / scale);
                 }
@@ -914,7 +915,57 @@ public sealed class NativeToolStrip : Control, IDisposable
         }
     }
 
+    // A fixed-image ToolStrip stacks individually rounded physical item sizes.
+    internal static void ConfigureFixedImageToolbar(StackPanel toolbar)
+    {
+        WinFormsTextMeasurer.ObserveRenderScaling(toolbar, UpdateLayoutMetrics);
+
+        void UpdateLayoutMetrics()
+        {
+            double scale = WinFormsTextMeasurer.GetRenderScaling(toolbar);
+            double top = Math.Round(scale);
+            double bottom = Math.Round(2 * scale);
+            double image = Math.Round(ItemImageSize * scale);
+            double itemHeight = Math.Max(DefaultHeight - 3, image + (2 * ItemBorderSize));
+            toolbar.Height = (itemHeight + top + bottom) / scale;
+            foreach (Control item in toolbar.Children)
+            {
+                if (item is Separator)
+                {
+                    item.Width = GetSeparatorWidth(scale);
+                    item.Height = toolbar.Height;
+                    continue;
+                }
+
+                double? width = item switch
+                {
+                    IconSplitButton => (image / scale) + GetSplitButtonChromeWidth(scale),
+                    IconDropDownButton dropdown => NativeToolStripDropDownButtonContent.GetPreferredSize(dropdown, scale).Width,
+                    Button => GetStandardButtonWidth(scale),
+                    _ => null,
+                };
+                if (width is not double itemWidth)
+                {
+                    continue;
+                }
+
+                item.Width = item.MinWidth = itemWidth;
+                item.Height = item.MinHeight = itemHeight / scale;
+                item.Margin = new Thickness(0, top / scale, 0, bottom / scale);
+            }
+        }
+    }
+
     internal static int GetSplitButtonDropDownWidth(double scale) => (int)Math.Round(SplitButtonArrowWidth * scale);
+
+    internal static double GetSplitButtonDividerWidth(double scale) => SplitButtonDividerWidth / scale;
+
+    private static double GetStandardButtonWidth(double scale) => Math.Round(StandardButtonWidth * scale) / scale;
+
+    private static double GetSeparatorWidth(double scale) => SeparatorWidth / scale;
+
+    private static double GetSplitButtonChromeWidth(double scale)
+        => (GetSplitButtonDropDownWidth(scale) + (2 * ItemBorderSize) + SplitButtonDividerWidth) / scale;
 
     private static double GetScaledItemWidth(Control item, double width, double scale)
     {
@@ -934,8 +985,12 @@ public sealed class NativeToolStrip : Control, IDisposable
             // WinForms scales the drop-down arrow and keeps the item borders and
             // divider as device pixels. The primary content still follows the host DPI.
             int fixedWidth = (2 * ItemBorderSize) + SplitButtonDividerWidth;
-            double chromeWidth = (GetSplitButtonDropDownWidth(scale) + fixedWidth) / scale;
-            return Math.Max(0, width - SplitButtonArrowWidth - fixedWidth + chromeWidth);
+            return Math.Max(0, width - SplitButtonArrowWidth - fixedWidth + GetSplitButtonChromeWidth(scale));
+        }
+
+        if (item is IconDropDownButton { UseNativeToolStripLayout: true } dropdown)
+        {
+            return NativeToolStripDropDownButtonContent.GetPreferredSize(dropdown, scale).Width;
         }
 
         return width;
