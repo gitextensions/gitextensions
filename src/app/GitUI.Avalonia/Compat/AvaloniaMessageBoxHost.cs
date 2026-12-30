@@ -27,12 +27,12 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 // Like TaskDialog, Windows draws MessageBox with the system dialog palette.
                 RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
                 SizeToContent = SizeToContent.WidthAndHeight,
-                WindowStartupLocation = ownerWindow is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
                 MaxWidth = 700,
             };
             dialog.Classes.Add("gitextensions-message-box");
             DialogResult[] choices = GetChoices(buttons);
             SystemDialogChrome.Configure(dialog, buttons == MessageBoxButtons.OK || choices.Contains(DialogResult.Cancel));
+            SystemDialogChrome.ConfigureMessageBoxPlacement(dialog, ownerWindow);
             WinFormsKeyboardCues.ObserveDialogActions(dialog);
 
             DialogResult result = cancelResult;

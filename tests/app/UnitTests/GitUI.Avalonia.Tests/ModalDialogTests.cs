@@ -252,6 +252,90 @@ public sealed class ModalDialogTests
     }
 
     [AvaloniaTest]
+    public void Message_box_should_center_on_the_owners_screen_and_keep_the_modal_owner()
+    {
+        using TestForm owner = new()
+        {
+            Width = 240,
+            Height = 180,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Position = new PixelPoint(60, 75),
+        };
+        owner.Show();
+        Exception? failure = null;
+        using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            try
+            {
+                dialog.Owner.Should().BeSameAs(owner);
+                dialog.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterScreen);
+                Screen screen = owner.Screens.ScreenFromWindow(owner)!;
+                PixelSize size = PixelSize.FromSize(dialog.FrameSize ?? dialog.ClientSize, dialog.RenderScaling);
+                SystemDialogChrome.GetCenteredPosition(screen.Bounds, size)
+                    .Should().Be(dialog.Position);
+                dialog.Position.Should().NotBe(owner.Position);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            finally
+            {
+                dialog.AnswerMessageBox(accept: true);
+            }
+        });
+
+        AvaloniaMessageBoxHost host = new(new ClassicDesktopStyleApplicationLifetime());
+        host.Show(owner, "Continue?", "Confirmation", MessageButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1).Should().Be(MessageResult.Yes);
+        failure.Should().BeNull();
+        owner.IsVisible.Should().BeTrue();
+    }
+
+    [Test]
+    public void System_dialog_placement_should_center_the_portable_frame_in_the_screen_bounds()
+    {
+        PixelRect monitor = new(100, 200, 1000, 800);
+        SystemDialogChrome.GetCenteredPosition(monitor, new PixelSize(284, 180)).Should().Be(new PixelPoint(458, 510));
+    }
+
+    [TestCase(267, 120, 23, 1, 3, 827, 527)]
+    [TestCase(396, 204, 34, 1, 3, 763, 480)]
+    [TestCase(248, 120, 23, 1, 3, 836, 527)]
+    [TestCase(371, 204, 34, 1, 3, 774, 480)]
+    public void System_dialog_placement_should_follow_the_native_template_center(
+        int width, int height, int caption, int border, int fixedFrame, int x, int y)
+    {
+        PixelPoint actual = SystemDialogChrome.GetNativeMessageBoxPosition(new PixelRect(0, 0, 1920, 1200),
+            new PixelSize(width, height), caption, border, fixedFrame);
+        actual.X.Should().BeInRange(x - 1, x + 1);
+        actual.Y.Should().Be(y);
+    }
+
+    [AvaloniaTest]
+    public void Message_box_placement_should_defer_to_the_wayland_transient_owner()
+    {
+        LinuxDesktopBackend.Backend? previous = LinuxDesktopBackend.Selected;
+        LinuxDesktopBackend.Selected = LinuxDesktopBackend.Backend.Wayland;
+        try
+        {
+            using TestForm owner = new();
+            Window owned = new();
+            Window ownerless = new();
+            SystemDialogChrome.ConfigureMessageBoxPlacement(owned, owner);
+            SystemDialogChrome.ConfigureMessageBoxPlacement(ownerless, null);
+            owned.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterOwner);
+            ownerless.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterScreen);
+            owned.Close();
+            ownerless.Close();
+        }
+        finally
+        {
+            LinuxDesktopBackend.Selected = previous;
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(MessageButtons.OK, "enter", MessageResult.OK)]
     [TestCase(MessageButtons.OK, "escape", MessageResult.OK)]
     [TestCase(MessageButtons.OK, "tab", MessageResult.OK)]
