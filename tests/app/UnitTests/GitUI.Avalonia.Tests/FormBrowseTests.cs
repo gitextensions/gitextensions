@@ -7093,6 +7093,68 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
+    [TestCase(true, 96, 300, 300)]
+    [TestCase(false, 144, 522, 348)]
+    public async Task Browse_should_font_scale_only_the_unsaved_file_pane_when_first_shown(bool restoreDiff, int dpi, int distance, int restoredWidth)
+    {
+        AppSettings.ShowSplitViewLayout.Value = true;
+        AppSettings.CommitInfoPosition.Value = CommitInfoPosition.BelowList;
+        AppSettingsPath settings = new("FormBrowse.Avalonia");
+        string prefix = restoreDiff ? "revisionDiff.DiffSplitContainer" : "fileTree.DiffSplitContainer";
+        string[] suffixes = ["Size", "Distance", "Dpi", "FontSize", "Panel1Collapsed", "Panel2Collapsed"];
+        foreach (string panePrefix in new[] { "revisionDiff.DiffSplitContainer", "fileTree.DiffSplitContainer" })
+        {
+            foreach (string suffix in suffixes)
+            {
+                settings.SetValue(panePrefix + "_" + suffix, null);
+            }
+        }
+
+        settings.SetInt(prefix + "_Size", 1200);
+        settings.SetInt(prefix + "_Dpi", dpi);
+        settings.SetInt(prefix + "_Distance", distance);
+
+        using FormBrowse form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithInitialCommit()), new BrowseArguments());
+        form.Show();
+        try
+        {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            form.CommitInfoTabControl.SelectedItem = form.CommitInfoTabPage;
+            foreach (double scale in new[] { 1.5, 1.0, 1.5 })
+            {
+                form.SetRenderScaling(scale);
+                form.Width = 1200;
+                form.Height = 800;
+                CheckPane(form.revisionDiff, form.DiffTabPage, restoreDiff);
+                CheckPane(form.fileTree, form.TreeTabPage, !restoreDiff);
+                CheckPane(form.revisionDiff, form.DiffTabPage, restoreDiff);
+
+                void CheckPane(RevisionDiffControl pane, TabItem page, bool restored)
+                {
+                    form.CommitInfoTabControl.SelectedItem = page;
+                    Dispatcher.UIThread.RunJobs();
+                    form.UpdateLayout();
+                    Dispatcher.UIThread.RunJobs();
+                    form.UpdateLayout();
+                    Grid split = pane.HorizontalSplitter;
+                    int fontUnit = WinFormsTextMeasurer.GetFontAutoScaleWidth(split, scale);
+                    double expected = restored ? restoredWidth * scale : Math.Round(300d * fontUnit / 7);
+                    (split.ColumnDefinitions[0].ActualWidth * scale).Should().BeApproximately(expected, 0.01);
+                    (pane.FileStatusList.Bounds.Width * scale).Should().BeApproximately(expected, 0.01);
+                    split.ColumnDefinitions[1].ActualWidth.Should().Be(6);
+                }
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        settings.GetInt(prefix + "_Distance").Should().Be(restoredWidth);
+        settings.GetInt(prefix + "_Dpi").Should().Be(96);
+    }
+
+    [AvaloniaTest]
     [TestCase(CommitInfoPosition.LeftwardFromList)]
     [TestCase(CommitInfoPosition.RightwardFromList)]
     public async Task Browse_splitter_settings_should_migrate_legacy_native_distances_and_keep_the_restored_ratio(CommitInfoPosition position)

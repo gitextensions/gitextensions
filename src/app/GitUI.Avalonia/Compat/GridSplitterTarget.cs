@@ -10,6 +10,7 @@ internal sealed class GridSplitterTarget : IPersistedSplitter
     private readonly bool _columns;
     private readonly int _index;
     private readonly int _splitterWidth;
+    private readonly bool _usesFontScaledDefault;
     private double _distance;
     private double _referenceSize;
     private double _referenceDistance;
@@ -19,7 +20,7 @@ internal sealed class GridSplitterTarget : IPersistedSplitter
     private bool _panel2Collapsed;
     private readonly Dictionary<Control, bool> _visibility = [];
 
-    public GridSplitterTarget(Grid splitter, FixedPanel fixedPanel)
+    public GridSplitterTarget(Grid splitter, FixedPanel fixedPanel, int? designFontWidth = null)
     {
         _splitter = splitter;
         FixedPanel = fixedPanel;
@@ -51,6 +52,43 @@ internal sealed class GridSplitterTarget : IPersistedSplitter
         {
             splitter.RowDefinitions[_index - 1].MinHeight = Math.Max(25, splitter.RowDefinitions[_index - 1].MinHeight);
             splitter.RowDefinitions[_index + 1].MinHeight = Math.Max(25, splitter.RowDefinitions[_index + 1].MinHeight);
+        }
+
+        if (designFontWidth is int designWidth && _columns && FixedPanel == FixedPanel.Panel1 && _leading.IsAbsolute)
+        {
+            _usesFontScaledDefault = true;
+            double designDistance = _leading.Value;
+            WinFormsTextMeasurer.ObserveRenderScaling(splitter, RefreshDesignerDistance);
+            splitter.PropertyChanged += (_, e) =>
+            {
+                if (TopLevel.GetTopLevel(splitter) is not null && (e.Property == TextElement.FontFamilyProperty || e.Property == TextElement.FontSizeProperty
+                    || e.Property == TextElement.FontStyleProperty || e.Property == TextElement.FontWeightProperty))
+                {
+                    RefreshDesignerDistance();
+                }
+            };
+            if (TopLevel.GetTopLevel(splitter) is not null)
+            {
+                RefreshDesignerDistance();
+            }
+
+            void RefreshDesignerDistance()
+            {
+                bool collapsed = _panel1Collapsed || _panel2Collapsed;
+                if (_referenceSize > 0 || (!collapsed && GetLength(_index - 1) != _leading))
+                {
+                    return;
+                }
+
+                double scale = WinFormsTextMeasurer.GetRenderScaling(splitter);
+                int unit = WinFormsTextMeasurer.GetFontAutoScaleWidth(splitter, scale);
+                _distance = Math.Round((float)designDistance * (unit / (float)designWidth)) / scale;
+                _leading = new GridLength(_distance);
+                if (!collapsed)
+                {
+                    SetLength(_index - 1, _leading);
+                }
+            }
         }
     }
 
@@ -159,6 +197,13 @@ internal sealed class GridSplitterTarget : IPersistedSplitter
 
         if (!_panel1Collapsed && !_panel2Collapsed)
         {
+            // A keyboard adjustment can change the grid length without a drag completion.
+            if (_usesFontScaledDefault && GetLength(_index - 1) != _leading)
+            {
+                _referenceSize = SplitterSize;
+                _referenceDistance = SplitterDistance;
+            }
+
             _distance = SplitterDistance;
             _leading = GetLength(_index - 1);
             _trailing = GetLength(_index + 1);

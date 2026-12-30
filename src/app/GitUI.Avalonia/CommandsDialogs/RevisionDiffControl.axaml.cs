@@ -461,7 +461,9 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     public void InitSplitterManager(SplitterManager splitterManager)
     {
         NestedSplitterManager nested = new(splitterManager, Name ?? nameof(RevisionDiffControl));
-        nested.AddSplitter(DiffSplitContainer, FixedPanel.Panel1);
+
+        // Avalonia's DIPs do not reproduce the source Designer's 7×15 font autoscale units.
+        nested.AddSplitter(DiffSplitContainer, FixedPanel.Panel1, designFontWidth: 7);
         BlameControl.InitSplitterManager(nested);
     }
 

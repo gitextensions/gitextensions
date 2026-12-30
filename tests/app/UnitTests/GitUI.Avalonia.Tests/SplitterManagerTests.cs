@@ -1,11 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Settings;
 using GitUI;
+using GitUI.Compat;
 using NSubstitute;
 using SplitContainer = GitUI.Compat.WinFormsControls.SplitContainer;
 
@@ -15,6 +19,61 @@ namespace GitExtensionsTests;
 [Category("P8.6i.126")]
 public sealed class SplitterManagerTests
 {
+    [AvaloniaTest]
+    public void Font_scaled_grid_should_update_the_unmodified_default_and_keep_a_keyboard_adjustment_after_collapse()
+    {
+        Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("300,6,*") };
+        GridSplitter splitter = new() { ResizeDirection = GridResizeDirection.Columns, Focusable = true };
+        Grid.SetColumn(splitter, 1);
+        grid.Children.Add(splitter);
+        GridSplitterTarget target = new(grid, FixedPanel.Panel1, designFontWidth: 7);
+        Window window = new() { Content = grid, Width = 800, Height = 500 };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(1.5);
+            Layout();
+            CheckDefault(1.5);
+            target.Panel1Collapsed = true;
+            window.SetRenderScaling(1);
+            Layout();
+            target.Panel1Collapsed = false;
+            Layout();
+            CheckDefault(1);
+
+            double initialWidth = grid.ColumnDefinitions[0].ActualWidth;
+            splitter.Focus().Should().BeTrue();
+            window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
+            window.KeyRelease(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, keySymbol: null);
+            Layout();
+            double adjustedWidth = grid.ColumnDefinitions[0].ActualWidth;
+            adjustedWidth.Should().BeGreaterThan(initialWidth);
+            target.Panel1Collapsed = true;
+            window.SetRenderScaling(1.5);
+            Layout();
+            target.Panel1Collapsed = false;
+            Layout();
+            grid.ColumnDefinitions[0].ActualWidth.Should().BeApproximately(adjustedWidth, 0.01);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void Layout()
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        void CheckDefault(double scale)
+        {
+            int unit = WinFormsTextMeasurer.GetFontAutoScaleWidth(grid, scale);
+            (grid.ColumnDefinitions[0].ActualWidth * scale).Should().BeApproximately(Math.Round(300d * unit / 7), 0.01);
+            grid.ColumnDefinitions[1].ActualWidth.Should().Be(6);
+        }
+    }
+
     [AvaloniaTest]
     public void Grid_splitter_should_retain_a_distance_larger_than_its_unrealized_bounds()
     {

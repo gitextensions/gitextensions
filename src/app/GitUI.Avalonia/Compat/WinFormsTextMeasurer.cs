@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using GitExtensions.Platform;
@@ -80,6 +81,29 @@ internal static class WinFormsTextMeasurer
     }
 
     public static double GetRenderScaling(Control owner) => TopLevel.GetTopLevel(owner)?.RenderScaling ?? 1;
+
+    /// <summary>Gets the integer horizontal unit used by WinForms AutoScaleMode.Font at the output DPI.</summary>
+    internal static int GetFontAutoScaleWidth(Control owner, double renderScaling)
+    {
+        const string alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        FontFamily family = owner.GetValue(TextElement.FontFamilyProperty);
+        FontStyle style = owner.GetValue(TextElement.FontStyleProperty);
+        FontWeight weight = owner.GetValue(TextElement.FontWeightProperty);
+        double size = owner.GetValue(TextElement.FontSizeProperty) * renderScaling;
+
+        // ContainerControl uses the average character width for fixed-pitch GDI fonts,
+        // and the rounded alphabet extent for variable-pitch fonts.
+        if (AppPlatform.IsWindows && TryMeasureWithGdi(family, style, weight, size, alphabet, true, false,
+            out AvaloniaSize nativeSize, out _, out TextMetric metrics))
+        {
+            return Math.Max(1, (metrics.PitchAndFamily & 1) == 0
+                ? metrics.AverageCharacterWidth
+                : (int)Math.Round((float)nativeSize.Width / alphabet.Length));
+        }
+
+        double width = MeasureSize(family, style, weight, size, alphabet).Width;
+        return Math.Max(1, (int)Math.Round((float)width / alphabet.Length));
+    }
 
     public static void ObserveRenderScaling(Control owner, Action update)
     {

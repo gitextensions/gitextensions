@@ -19,9 +19,9 @@ public sealed class SplitterManager
     public void AddSplitter(SplitContainer splitter, string settingName, int? defaultDistance = null)
         => AddSplitter(splitter, settingName, FixedPanel.None, defaultDistance);
 
-    internal void AddSplitter(Grid splitter, string settingName, FixedPanel fixedPanel, int? defaultDistance = null)
+    internal void AddSplitter(Grid splitter, string settingName, FixedPanel fixedPanel, int? defaultDistance = null, int? designFontWidth = null)
     {
-        GridSplitterTarget target = new(splitter, fixedPanel);
+        GridSplitterTarget target = new(splitter, fixedPanel, designFontWidth);
         SplitterData data = AddSplitter(target, settingName, defaultDistance);
         splitter.SizeChanged += (_, _) =>
         {
