@@ -9112,6 +9112,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/commit-filter-driver/results/filterFinal/paired.tsv",
+            "eng/avalonia/parity-evidence/run-20270107/commit-resize-driver/results/resizeFinal/paired.tsv",
             "eng/avalonia/parity-evidence/run-20270107/diffmenus-driver/review/menuVerification/frames.tsv",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FormCommitTests.cs",
             "eng/avalonia/parity-evidence/run-20270106/filter-hover/corners.json",
@@ -9141,7 +9143,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The optional editable filter has a complete outline and divider on both hover targets. Light extents match. At dark 150% the original hosts a 272 by 33 field and the 121 DIP twin measures 182 by 35. Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar. Both standard dropdown sizes agree at light 100% and dark 150% in isolated toolbar hosts. Template separators and history actions also run on the Commit form."
+          "note": "The optional editable filter has a complete outline and divider on both hover targets. Light extents match. At dark 150% the original hosts a 272 by 33 field and the 121 DIP twin measures 182 by 35. Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar. Both standard dropdown sizes agree at light 100% and dark 150% in isolated toolbar hosts. Template separators and history actions also run on the Commit form. Paired compact and wide Commit selection filters measure 121 and 272 physical pixels across light 100% and dark 150%. The automatic label adds 2 and 3 pixels to the horizontal origin and the dark field is 2 pixels taller. All 18 sampled splitter crossings match through resize and restore. Inner content can end on a half pixel and the exposed dark panel to the right of the toolbar differs. These samples exclude live repository previews."
         },
         "themingAndColor": {
           "status": "verified",

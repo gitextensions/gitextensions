@@ -316,6 +316,8 @@ public sealed partial class FormCommit : GitModuleForm
         HotkeysEnabled = true;
         LoadHotkeys(HotkeySettingsName);
 
+        // Only this ToolStripComboBox is explicitly scaled before the form scales its hosted items.
+        selectionFilter.ScaleSize();
         selectionFilter.ItemsSource = _selectionFilterHistory;
         selectionFilter.PropertyChanged += OnSelectionFilterTextChanged;
         selectionFilter.SelectionChanged += OnSelectionFilterIndexChanged;
@@ -351,7 +353,16 @@ public sealed partial class FormCommit : GitModuleForm
         ApplyCommitKind();
         ReloadChanges();
 
+        WorkaroundPaddingIncreaseBug();
+
         InitializeComplete();
+
+        void WorkaroundPaddingIncreaseBug()
+        {
+            // Avalonia expresses the source panels' one-device-pixel padding in DIPs.
+            GridSplitterTarget.SetPanelPadding(splitLeft, 1);
+            GridSplitterTarget.SetPanelPadding(splitRight, 1);
+        }
     }
 
     protected override void OnApplicationActivated()
@@ -2915,6 +2926,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         // Stop the throttled filtering: a pending callback would otherwise run after the form was
         // closed and access the detached list view.
+        toolbarSelectionFilter.Dispose();
         _selectionFilterSubscription?.Dispose();
         _selectionFilterSubject.Dispose();
         base.OnClosed(e);

@@ -1061,7 +1061,7 @@ public sealed class FormCommitTests
             toolbarCommit.Bounds.Width.Should().Be(324);
             topToolStripPanel.GetVisualAncestors().Should().Contain(toolStripContainer);
             contentPanel.GetVisualAncestors().Should().Contain(toolStripContainer);
-            form.FindControl<StackPanel>("toolbarSelectionFilter")!.GetVisualAncestors().Should().Contain(topToolStripPanel);
+            form.FindControl<NativeToolStrip>("toolbarSelectionFilter")!.GetVisualAncestors().Should().Contain(topToolStripPanel);
             unstaged.GetVisualAncestors().Should().Contain(contentPanel);
 
             Grid toolbarStaged = form.FindControl<Grid>("toolbarStaged")!;
@@ -2166,6 +2166,67 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    public async Task FormCommit_selection_filter_and_section_insets_should_follow_the_source_on_scale_changes([Values] bool dark)
+    {
+        using DialogThemeProbe palette = new();
+        AppSettings.ThemeVariations = ThemeVariations.None;
+        AppSettings.ThemeId = dark ? ThemeId.DefaultDark : ThemeId.DefaultLight;
+        AvaloniaThemeSettings.ApplyAppSettings();
+        bool visible = AppSettings.CommitDialogSelectionFilter;
+        try
+        {
+            AppSettings.CommitDialogSelectionFilter.Value = true;
+            using FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithTwoUnstagedChanges()));
+            try
+            {
+                form.Show();
+                await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+                ToolbarComboBox filter = form.FindControl<ToolbarComboBox>("selectionFilter")!;
+                NativeToolStrip strip = form.FindControl<NativeToolStrip>("toolbarSelectionFilter")!;
+                strip.GripVisible.Should().BeTrue();
+                strip.TryFindResource("GitExtensionsStandaloneToolStripBackgroundBrush", form.ActualThemeVariant, out object? background).Should().BeTrue();
+                strip.Background.Should().BeSameAs(background);
+                strip.Items.Should().Equal(form.FindControl<Label>("toolStripLabel1")!, filter);
+                CheckLayout(1, 121);
+                CheckLayout(1.5, 272);
+                CheckLayout(1.25, 189);
+                CheckLayout(1, 121);
+
+                void CheckLayout(double scale, int width)
+                {
+                    form.SetRenderScaling(scale);
+                    Dispatcher.UIThread.RunJobs();
+                    form.UpdateLayout();
+                    (filter.Width * scale).Should().BeApproximately(width, 0.01);
+                    (filter.Bounds.Width * scale).Should().BeApproximately(width, 1);
+                    filter.IsEffectivelyVisible.Should().BeTrue();
+                    foreach (Grid split in new[] { form.FindControl<Grid>("splitLeft")!, form.FindControl<Grid>("splitRight")! })
+                    {
+                        foreach (int row in new[] { 0, 2 })
+                        {
+                            Border frame = split.Children.OfType<Border>().Single(border => Grid.GetRow(border) == row);
+                            Grid panel = split.Children.OfType<Grid>().Single(grid => Grid.GetRow(grid) == row);
+                            frame.UseLayoutRounding.Should().BeTrue();
+                            panel.UseLayoutRounding.Should().BeFalse();
+                            panel.Margin.Should().Be(new Thickness(1 / scale));
+                            frame.BorderThickness.Should().Be(panel.Margin);
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                form.Close();
+                await form.WaitForClosePersistenceAsync();
+            }
+        }
+        finally
+        {
+            AppSettings.CommitDialogSelectionFilter.Value = visible;
+        }
+    }
+
+    [AvaloniaTest]
     public async Task FormCommit_selection_filter_should_share_the_toolbar_frame_across_the_edit_and_arrow([Values] bool dark)
     {
         bool visible = AppSettings.CommitDialogSelectionFilter;
@@ -2266,7 +2327,7 @@ public sealed class FormCommitTests
                 form.Show();
                 FormCommit.TestAccessor accessor = form.GetTestAccessor();
                 ComboBox selectionFilter = form.FindControl<ComboBox>("selectionFilter")!;
-                StackPanel toolbarSelectionFilter = form.FindControl<StackPanel>("toolbarSelectionFilter")!;
+                NativeToolStrip toolbarSelectionFilter = form.FindControl<NativeToolStrip>("toolbarSelectionFilter")!;
                 FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
                 await WaitUntilAsync(() => unstaged.GitItemStatuses.Count == 2);
 

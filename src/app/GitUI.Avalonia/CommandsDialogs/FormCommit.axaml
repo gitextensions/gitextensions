@@ -24,7 +24,9 @@
     </Style>
   </Window.Styles>
   <Grid RowDefinitions="*,22">
+    <!-- Snap the three splitter tracks together. The panel contents keep the window's unrounded layout. -->
     <Grid x:Name="splitMain"
+          UseLayoutRounding="True"
           Grid.Row="0"
           ColumnDefinitions="397,6,*">
       <Grid x:Name="splitLeft"
@@ -36,25 +38,34 @@
         <Border Grid.Row="2" Classes="gitextensions-section" IsHitTestVisible="False" />
         <Grid x:Name="toolStripContainer1"
               Grid.Row="0"
+              UseLayoutRounding="False"
               Margin="1"
               RowDefinitions="Auto,*">
           <Grid x:Name="_topPanel"
                 Grid.Row="0">
-            <StackPanel x:Name="toolbarSelectionFilter"
-                        Height="25"
-                        Margin="2,0,0,0"
-                        Orientation="Horizontal"
-                        IsVisible="False">
-              <TextBlock x:Name="toolStripLabel1"
-                         Width="84"
-                         VerticalAlignment="Center"
-                         Text="Selection Filter" />
+            <compat:NativeToolStrip x:Name="toolbarSelectionFilter"
+                                    Height="25"
+                                    Margin="3,0,0,0"
+                                    Padding="4,0,1,0"
+                                    HorizontalAlignment="Left"
+                                    Background="{DynamicResource GitExtensionsStandaloneToolStripBackgroundBrush}"
+                                    IsVisible="False">
+              <Label x:Name="toolStripLabel1"
+                     Classes="gitextensions-toolbar-label"
+                     Margin="0,1,0,2"
+                     Padding="0"
+                     HorizontalContentAlignment="Center"
+                     VerticalContentAlignment="Center"
+                     Content="Selection Filter" />
               <compat:ToolbarComboBox x:Name="selectionFilter"
                                       Classes="gitextensions-popup-combo"
                                       compat:TranslationCompat.TranslateToolTip="False"
+                                      compat:NativeToolStrip.ItemIsControlHost="True"
+                                      compat:NativeToolStrip.ItemAutoSize="False"
+                                      compat:NativeToolStrip.ItemHeight="23"
                                       Width="121"
                                       IsEditable="True" />
-            </StackPanel>
+            </compat:NativeToolStrip>
           </Grid>
           <Grid x:Name="_bottomPanel"
                 Grid.RowSpan="2"
@@ -83,6 +94,7 @@
                       ResizeDirection="Rows" />
 
         <Grid Grid.Row="2"
+              UseLayoutRounding="False"
               Margin="1"
               RowDefinitions="28,*">
           <Grid x:Name="toolbarStaged"
@@ -164,6 +176,7 @@
         <Border Grid.Row="0" Classes="gitextensions-section" IsHitTestVisible="False" />
         <Border Grid.Row="2" Classes="gitextensions-section" IsHitTestVisible="False" />
         <Grid Grid.Row="0"
+              UseLayoutRounding="False"
               Margin="1">
           <editor:FileViewer x:Name="SelectedDiff" />
           <compat:IconButton x:Name="SolveMergeconflicts"
@@ -185,6 +198,7 @@
         <Grid x:Name="tableLayoutPanel1"
               Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
               Grid.Row="2"
+              UseLayoutRounding="False"
               Margin="1"
               ColumnDefinitions="Auto,*"
               RowDefinitions="28,*">

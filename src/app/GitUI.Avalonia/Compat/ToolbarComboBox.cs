@@ -79,6 +79,19 @@ public class ToolbarComboBox : ComboBox
 
     protected override Type StyleKeyOverride => typeof(ComboBox);
 
+    internal void ScaleSize()
+    {
+        double designerWidth = Width;
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+        {
+            // DpiUtil.Scale(Size) truncates before AdjustForDpiScaling rounds the hosted width.
+            // The native combo determines its own height independently of the requested size.
+            double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+            int width = (int)(designerWidth * scale);
+            Width = Math.Round(width * scale) / scale;
+        });
+    }
+
     /// <summary>
     ///  Applies the source ComboBoxExtensions Graphics.MeasureString width calculation.
     /// </summary>

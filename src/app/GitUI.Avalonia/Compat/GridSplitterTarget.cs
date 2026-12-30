@@ -92,6 +92,26 @@ internal sealed class GridSplitterTarget : IPersistedSplitter
         set => SetCollapsed(value, panel1: false);
     }
 
+    internal static void SetPanelPadding(Grid splitter, int pixels)
+    {
+        WinFormsTextMeasurer.ObserveRenderScaling(splitter, () =>
+        {
+            // The panel frame and its content are siblings so both retain their grid row on collapse.
+            Avalonia.Thickness padding = new(pixels / WinFormsTextMeasurer.GetRenderScaling(splitter));
+            foreach (Control child in splitter.Children)
+            {
+                if (child is Border frame)
+                {
+                    frame.BorderThickness = padding;
+                }
+                else if (child is Grid panel)
+                {
+                    panel.Margin = padding;
+                }
+            }
+        });
+    }
+
     private void Resize()
     {
         if (FixedPanel != FixedPanel.None || _panel1Collapsed || _panel2Collapsed || SplitterSize <= 0)
