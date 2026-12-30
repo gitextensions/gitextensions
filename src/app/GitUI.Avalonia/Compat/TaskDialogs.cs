@@ -137,14 +137,14 @@ public static class TaskDialog
 
                 // The original system task dialog retains its own light palette under a dark app theme.
                 RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
-                Icon = Properties.Images.ApplicationIcon,
                 SizeToContent = Avalonia.Controls.SizeToContent.WidthAndHeight,
-                CanResize = false,
                 WindowStartupLocation = ownerWindow is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
-                MaxWidth = 700,
+                MaxWidth = 540,
                 MinWidth = 360,
             };
             dialog.Classes.Add("gitextensions-task-dialog");
+            SystemDialogChrome.Configure(dialog, page.AllowCancel || page.Buttons.Contains(TaskDialogButton.Cancel), hideCloseWhenUnavailable: true);
+            WinFormsKeyboardCues.ObserveDialogActions(dialog);
 
             TaskDialogButton result = TaskDialogButton.Cancel;
             if (page.AllowCancel)
@@ -168,22 +168,27 @@ public static class TaskDialog
 
             if (!string.IsNullOrEmpty(page.Heading))
             {
-                content.Children.Add(new SelectableTextBlock
+                SelectableTextBlock heading = new()
                 {
                     Text = page.Heading,
                     Classes = { "gitextensions-task-heading" },
                     FontSize = 16,
                     TextWrapping = TextWrapping.Wrap,
-                });
+                };
+                KeyboardNavigation.SetIsTabStop(heading, false);
+                content.Children.Add(heading);
             }
 
             if (!string.IsNullOrEmpty(page.Text))
             {
-                content.Children.Add(new SelectableTextBlock
+                SelectableTextBlock text = new()
                 {
                     Text = page.Text,
-                    TextWrapping = TextWrapping.Wrap,
-                });
+                    TextWrapping = page.SizeToContent ? TextWrapping.WrapWithOverflow : TextWrapping.Wrap,
+                    TextTrimming = page.SizeToContent ? TextTrimming.CharacterEllipsis : TextTrimming.None,
+                };
+                KeyboardNavigation.SetIsTabStop(text, false);
+                content.Children.Add(text);
             }
 
             // Command links precede standard buttons in the native task dialog's default-button order.
@@ -193,12 +198,18 @@ public static class TaskDialog
 
             // WinForms renders command links as a stack of wide buttons above the
             // regular button row.
+            StackPanel commandLinks = new() { Spacing = 2 };
             foreach (TaskDialogButton pageButton in page.Buttons.Where(button => button is TaskDialogCommandLinkButton))
             {
                 Button commandLink = CreateButton(pageButton, minWidth: 320, HorizontalAlignment.Stretch);
                 commandLink.HorizontalContentAlignment = HorizontalAlignment.Left;
                 commandLink.Classes.Add("gitextensions-command-link");
-                content.Children.Add(commandLink);
+                commandLinks.Children.Add(commandLink);
+            }
+
+            if (commandLinks.Children.Count > 0)
+            {
+                content.Children.Add(commandLinks);
             }
 
             StackPanel footer = new() { Spacing = 8 };
@@ -214,12 +225,14 @@ public static class TaskDialog
 
             if (!string.IsNullOrEmpty(page.Footnote))
             {
-                content.Children.Add(new SelectableTextBlock
+                SelectableTextBlock footnote = new()
                 {
                     Text = page.Footnote,
                     Opacity = 0.7,
                     TextWrapping = TextWrapping.Wrap,
-                });
+                };
+                KeyboardNavigation.SetIsTabStop(footnote, false);
+                content.Children.Add(footnote);
             }
 
             if (page.Expander is not null)
@@ -279,14 +292,14 @@ public static class TaskDialog
             Grid root = new()
             {
                 Classes = { "gitextensions-task-content" },
-                Margin = new Avalonia.Thickness(20),
+                Margin = new Avalonia.Thickness(12),
                 ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             };
             Control? pageIcon = DialogIconFactory.Create(page.Icon);
             if (pageIcon is not null)
             {
                 root.Children.Add(pageIcon);
-                root.ColumnSpacing = 16;
+                root.ColumnSpacing = 8;
             }
 
             Grid.SetColumn(content, 1);
@@ -307,6 +320,14 @@ public static class TaskDialog
 
             layout.Children.Add(root);
             dialog.Content = layout;
+            if (page.SizeToContent)
+            {
+                // A constrained wrapping pass can report only the widest wrapped line. The native
+                // size-to-content route keeps the natural content width up to its dialog width limit.
+                layout.Measure(Avalonia.Size.Infinity);
+                dialog.MinWidth = Math.Clamp(layout.DesiredSize.Width, dialog.MinWidth, dialog.MaxWidth);
+            }
+
             configureWindow?.Invoke(dialog);
 
             await ModalDialog.ShowAsync<object>(dialog, ownerWindow);
@@ -329,6 +350,11 @@ public static class TaskDialog
                     HorizontalContentAlignment = HorizontalAlignment.Center,
                 };
                 button.Classes.Add("gitextensions-dialog-action");
+                if (button.IsDefault)
+                {
+                    dialog.Opened += (_, _) => button.Focus(NavigationMethod.Tab);
+                }
+
                 button.Click += (_, _) =>
                 {
                     if (pageButton.AllowCloseDialog)

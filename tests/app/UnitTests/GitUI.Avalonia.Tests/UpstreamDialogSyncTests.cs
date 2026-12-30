@@ -75,6 +75,83 @@ public sealed class UpstreamDialogSyncTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void TaskDialog_size_to_content_should_keep_the_natural_width_until_the_dialog_limit(bool longText)
+    {
+        string text = longText ? "Working directory: " + new string('x', 200) : "Operation complete.";
+        TaskDialogPage page = new()
+        {
+            Caption = "Result",
+            Text = text,
+            SizeToContent = true,
+            Buttons = { TaskDialogButton.OK },
+        };
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            if (longText)
+            {
+                window.MinWidth.Should().Be(window.MaxWidth);
+                window.ClientSize.Width.Should().BeApproximately(window.MaxWidth, 3);
+            }
+            else
+            {
+                window.ClientSize.Width.Should().BeLessThan(window.MaxWidth);
+            }
+
+            SelectableTextBlock body = window.GetVisualDescendants().OfType<SelectableTextBlock>().Single(control => control.Text == text);
+            body.Text.Should().Be(text);
+            body.TextWrapping.Should().Be(Avalonia.Media.TextWrapping.WrapWithOverflow);
+            body.TextTrimming.Should().Be(Avalonia.Media.TextTrimming.CharacterEllipsis);
+            window.PressKey(Key.Enter, PhysicalKey.Enter);
+        });
+
+        TaskDialogButton result = TaskDialog.ShowDialog(owner: null, page);
+        observer.Failure.Should().BeNull();
+        observer.Count.Should().Be(1);
+        result.Should().BeSameAs(TaskDialogButton.OK);
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void TaskDialog_should_start_on_its_default_command_link_and_leave_other_links_open_ended(bool allowCancel)
+    {
+        TaskDialogCommandLinkButton first = new("Ignore", "Continue without resolving the error");
+        TaskDialogCommandLinkButton second = new("View details");
+        TaskDialogPage page = new()
+        {
+            Caption = "Error",
+            Heading = "Operation failed",
+            Text = "The operation could not complete.",
+            AllowCancel = allowCancel,
+            Buttons = { first, second },
+        };
+        using UpstreamTaskDialogObserver observer = new(window =>
+        {
+            window.Icon.Should().BeNull();
+            window.CanResize.Should().BeFalse();
+            window.CanMinimize.Should().BeFalse();
+            window.CanMaximize.Should().BeFalse();
+            window.Classes.Contains(SystemDialogChrome.HiddenCloseClass).Should().Be(!allowCancel);
+            Button[] commands = window.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("gitextensions-command-link")).ToArray();
+            commands.Should().HaveCount(2);
+            commands[0].IsFocused.Should().BeTrue();
+            commands[0].IsDefault.Should().BeTrue();
+            Border idle = commands[1].GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_NativeButtonChrome");
+            idle.BorderBrush.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Which.Color.Should().Be(Avalonia.Media.Colors.Transparent);
+            window.PressKey(Key.Tab, PhysicalKey.Tab);
+            commands[1].IsFocused.Should().BeTrue();
+            window.PressKey(Key.Enter, PhysicalKey.Enter);
+            window.IsVisible.Should().BeFalse();
+        });
+
+        TaskDialog.ShowDialog(owner: null, page).Should().BeSameAs(second);
+        observer.Count.Should().Be(1);
+        observer.Failure.Should().BeNull();
+    }
+
+    [AvaloniaTest]
     [TestCase("escape")]
     [TestCase("close")]
     public void TaskDialog_AllowCancel_should_return_Cancel_without_turning_a_checked_verification_into_No(string dismissal)

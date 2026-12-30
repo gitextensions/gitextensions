@@ -4233,7 +4233,7 @@
                 Padding="{TemplateBinding Padding}"
                 Background="{TemplateBinding Background}"
                 BorderBrush="{DynamicResource GitExtensionsNativeButtonBorderBrush}"
-                BorderThickness="1" CornerRadius="4">
+                BorderThickness="1">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
             <Path x:Name="CommandArrow" VerticalAlignment="Top" Margin="0,3,0,0"
                   Stroke="{TemplateBinding Foreground}" StrokeThickness="2"
@@ -4246,8 +4246,15 @@
       </ControlTemplate>
     </Setter>
     <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
-    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="Padding" Value="8,8" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Button.gitextensions-command-link AccessText">
+    <Setter Property="FontSize" Value="16" />
+  </Style>
+  <!-- Native command links are open-ended until pointer or keyboard interaction. -->
+  <Style Selector="Button.gitextensions-command-link:not(:focus):not(:pointerover):not(:pressed):not(:disabled) /template/ Border#PART_NativeButtonChrome">
+    <Setter Property="BorderBrush" Value="Transparent" />
   </Style>
   <Style Selector="MenuItem:not(.gitextensions-filter-menu):pointerover /template/ Border#PART_LayoutRoot,
                    MenuItem:not(.gitextensions-filter-menu):selected /template/ Border#PART_LayoutRoot">
