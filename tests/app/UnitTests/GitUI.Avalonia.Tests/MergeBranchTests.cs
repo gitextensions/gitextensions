@@ -3,10 +3,13 @@ using System.Diagnostics;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitCommands;
@@ -501,6 +504,68 @@ public sealed class MergeBranchTests
         {
             form.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormSelectMultipleBranches_should_keep_native_checked_list_row_colors(bool dark)
+    {
+        IReadOnlyList<IGitRef> refs = [CreateRef("one"), CreateRef("two"), CreateRef("three")];
+        using FormSelectMultipleBranches form = new(refs)
+        {
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+        };
+        try
+        {
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            ListBox branches = form.FindControl<ListBox>("Branches")!;
+            ListBoxItem first = (ListBoxItem)branches.ContainerFromIndex(0)!;
+            ListBoxItem second = (ListBoxItem)branches.ContainerFromIndex(1)!;
+            ContentPresenter firstFace = Face(first);
+            ContentPresenter secondFace = Face(second);
+            Point firstPoint = first.TranslatePoint(new Rect(first.Bounds.Size).Center, form)!.Value;
+            Point secondPoint = second.TranslatePoint(new Rect(second.Bounds.Size).Center, form)!.Value;
+
+            form.MouseMove(firstPoint);
+            Dispatcher.UIThread.RunJobs();
+            first.IsPointerOver.Should().BeTrue();
+            first.IsSelected.Should().BeFalse();
+            firstFace.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.A.Should().Be(0);
+
+            form.MouseMove(secondPoint);
+            form.MouseDown(secondPoint, MouseButton.Left);
+            form.MouseUp(secondPoint, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            second.IsSelected.Should().BeTrue();
+            form.GetSelectedBranches().Should().Equal(refs[1]);
+            Color selected = Color.Parse(dark ? "#2864B4" : "#0078D7");
+            secondFace.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(selected);
+            secondFace.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(dark ? Colors.Black : Colors.White);
+
+            form.FindControl<Button>("okButton")!.Focus().Should().BeTrue();
+            Dispatcher.UIThread.RunJobs();
+            secondFace.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(selected);
+            branches.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            secondFace.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#3C3F41" : "#F4F7FC"));
+            secondFace.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#969696" : "#6D6D6D"));
+            branches.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            secondFace.Background.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(selected);
+            form.GetSelectedBranches().Should().Equal(refs[1]);
+        }
+        finally
+        {
+            form.Close();
+        }
+
+        return;
+
+        static ContentPresenter Face(ListBoxItem row) => row.GetVisualDescendants().OfType<ContentPresenter>()
+            .Single(presenter => presenter.Name == "PART_ContentPresenter" && ReferenceEquals(presenter.TemplatedParent, row));
     }
 
     [AvaloniaTest]

@@ -1490,6 +1490,7 @@ internal sealed class ComponentStateDriver(Window host)
         bool nativeList = list?.Classes.Contains("gitextensions-native-list-items") == true;
         bool suggestions = list?.Classes.Contains("gitextensions-directory-suggestions") == true;
         bool standard = list?.Classes.Contains("gitextensions-native-list-box-selection") == true;
+        bool checkedList = list?.Classes.Contains("gitextensions-native-checked-list") == true;
         TreeView? ownerTree = item is TreeViewItem ? item.FindAncestorOfType<TreeView>() : null;
         bool nativeTree = ownerTree?.Classes.Contains("gitextensions-native-tree") == true;
         bool explorer = ownerTree?.Classes.Contains("gitextensions-explorer-tree") == true;
@@ -1508,6 +1509,7 @@ internal sealed class ComponentStateDriver(Window host)
             _ when list is { Name: "AutoComplete" } && list.FindAncestorOfType<GitUI.SpellChecker.EditNetSpell>() is not null
                 => ("NativeSelectionBackground", Highlight, "NativeSelectionForeground"),
             _ when suggestions => ("NativeEditSelectionBackground", "NativeEditSelectionBackground", "NativeEditSelectionForeground"),
+            _ when checkedList => ("NativeCheckedListSelectionBackground", "NativeCheckedListSelectionBackground", "NativeCheckedListSelectionForeground"),
             _ when nativeList => ("NativeListSelectionBackground", "NativeListInactiveSelectionBackground", WindowText),
             _ when standard => ("NativeListBoxSelectionBackground", "NativeListBoxSelectionBackground", "NativeListBoxSelectionForeground"),
             _ when grid => ("DataGridViewSelectionBackground", "DataGridViewSelectionBackground", "NativeSelectionForeground"),
@@ -1577,7 +1579,14 @@ internal sealed class ComponentStateDriver(Window host)
             });
         }
 
-        Disable(item, () => Brush("disabled item", caption.Foreground, DisabledForeground));
+        Disable(checkedList && list is not null ? list : item, () =>
+        {
+            Brush("disabled item", caption.Foreground, checkedList ? "NativeGrayText" : DisabledForeground);
+            if (checkedList)
+            {
+                Brush("disabled selection", caption.Background, "NativeCheckedListDisabledSelectionBackground");
+            }
+        });
     }
 
     private void ScrollButton(RepeatButton button)

@@ -3,6 +3,8 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions.Execution;
@@ -487,6 +489,47 @@ public sealed class P61SettingsPagesTests
         {
             AppSettings.CascadeShellMenuItems = originalItems;
             AppSettings.AlwaysShowAllCommands = originalAlwaysShow;
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Shell_extension_checked_list_should_use_the_selected_and_disabled_native_row_caption(bool dark)
+    {
+        using AppSettingsTestScope settings = new();
+        ShellExtensionSettingsPage page = new();
+        page.LoadSettings();
+        Window window = new()
+        {
+            Width = 800,
+            Height = 580,
+            RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            Content = page,
+        };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            ListBox list = page.FindControl<ListBox>("_NO_TRANSLATE_chlMenuEntries")!;
+            list.SelectedIndex = 1;
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            CheckBox check = page.GetTestAccessor().MenuEntries[1];
+            ContentPresenter caption = check.GetVisualDescendants().OfType<ContentPresenter>()
+                .Single(presenter => presenter.Name == "PART_ToggleCaption");
+            caption.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(dark ? Colors.Black : Colors.White);
+            list.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            caption.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(Color.Parse(dark ? "#969696" : "#6D6D6D"));
+            list.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            caption.Foreground.Should().BeAssignableTo<ISolidColorBrush>().Which.Color.Should().Be(dark ? Colors.Black : Colors.White);
+        }
+        finally
+        {
+            window.Close();
         }
     }
 

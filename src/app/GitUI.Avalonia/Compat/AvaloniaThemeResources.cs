@@ -523,8 +523,14 @@ internal static class AvaloniaThemeResources
         SetBrush(resources, "GitExtensionsNativeEditFocusBorderBrush", ResolveNativeSystemColor(isDark, isDark ? KnownColor.WindowText : KnownColor.ControlLight));
         SetBrush(resources, "GitExtensionsNativeSelectionBackgroundBrush", highlight);
         SetBrush(resources, "GitExtensionsNativeSelectionForegroundBrush", highlightText);
-        SetBrush(resources, "GitExtensionsNativeListBoxSelectionBackgroundBrush", DrawingColor.FromArgb(0, 120, 215));
+        DrawingColor nativeListBoxHighlight = DrawingColor.FromArgb(0, 120, 215);
+        SetBrush(resources, "GitExtensionsNativeListBoxSelectionBackgroundBrush", nativeListBoxHighlight);
         SetBrush(resources, "GitExtensionsNativeListBoxSelectionForegroundBrush", ResolveNativeSystemColor(false, KnownColor.HighlightText));
+
+        // CheckedListBox keeps the light LISTBOX highlight and uses the native dark system color.
+        SetBrush(resources, "GitExtensionsNativeCheckedListSelectionBackgroundBrush", isDark ? ResolveNativeSystemColor(true, KnownColor.Highlight) : nativeListBoxHighlight);
+        SetBrush(resources, "GitExtensionsNativeCheckedListSelectionForegroundBrush", ResolveNativeSystemColor(isDark, KnownColor.HighlightText));
+        SetBrush(resources, "GitExtensionsNativeCheckedListDisabledSelectionBackgroundBrush", ResolveNativeSystemColor(isDark, KnownColor.InactiveBorder));
 
         // Native Explorer's image-based TREEVIEW selection is separate from CSS Highlight.
         NativeTreePaintPalette treeSelection = NativeTreePaintPalette.Resolve(isDark, ToMediaColor(panel));

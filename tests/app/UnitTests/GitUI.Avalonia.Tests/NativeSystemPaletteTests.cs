@@ -101,6 +101,12 @@ public sealed class NativeSystemPaletteTests
             Color.FromArgb(native.A, native.R, native.G, native.B).Should().Be(Color.Parse(expected));
             ((ISolidColorBrush)resources["GitExtensionsWindowBackgroundBrush"]!).Color.Should().Be(Colors.Lime,
                 "the raw source boundary does not disable configurable control colors");
+            ((ISolidColorBrush)resources["GitExtensionsNativeCheckedListSelectionBackgroundBrush"]!).Color.Should()
+                .Be(Color.Parse(dark ? "#2864B4" : "#0078D7"));
+            ((ISolidColorBrush)resources["GitExtensionsNativeCheckedListSelectionForegroundBrush"]!).Color.Should()
+                .Be(dark ? Colors.Black : Colors.White);
+            ((ISolidColorBrush)resources["GitExtensionsNativeCheckedListDisabledSelectionBackgroundBrush"]!).Color.Should()
+                .Be(Color.Parse(dark ? "#3C3F41" : "#F4F7FC"));
             ((ISolidColorBrush)resources["GitExtensionsNativeToolStripSplitProfessionalSelectedBrush"]!).Color.Should()
                 .Be(Color.Parse(dark ? "#2F4159" : "#B3D7F2"));
             ((ISolidColorBrush)resources["GitExtensionsNativeToolStripSplitProfessionalPressedBrush"]!).Color.Should()

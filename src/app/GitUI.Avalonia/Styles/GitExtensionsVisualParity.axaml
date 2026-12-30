@@ -585,6 +585,9 @@
                            Color="#0078D7" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
                            Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeCheckedListSelectionBackgroundBrush" Color="#0078D7" />
+          <SolidColorBrush x:Key="GitExtensionsNativeCheckedListSelectionForegroundBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="GitExtensionsNativeCheckedListDisabledSelectionBackgroundBrush" Color="#F4F7FC" />
           <SolidColorBrush x:Key="GitExtensionsInactiveSelectionBackgroundBrush"
                            Color="#E6E6E6" />
           <SolidColorBrush x:Key="GitExtensionsPanelBackgroundBrush"
@@ -923,6 +926,9 @@
                            Color="#2864B4" />
           <SolidColorBrush x:Key="GitExtensionsNativeSelectionForegroundBrush"
                            Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeCheckedListSelectionBackgroundBrush" Color="#2864B4" />
+          <SolidColorBrush x:Key="GitExtensionsNativeCheckedListSelectionForegroundBrush" Color="#000000" />
+          <SolidColorBrush x:Key="GitExtensionsNativeCheckedListDisabledSelectionBackgroundBrush" Color="#3C3F41" />
           <SolidColorBrush x:Key="GitExtensionsInactiveSelectionBackgroundBrush"
                            Color="#3A3A3A" />
           <SolidColorBrush x:Key="GitExtensionsPanelBackgroundBrush"
@@ -3240,6 +3246,19 @@
             Value="{DynamicResource GitExtensionsWindowTextBrush}" />
   </Style>
 
+  <!-- CheckedListBox leaves unselected rows alone on hover and keeps the selected row's native
+       Highlight even when the keyboard focus moves away. -->
+  <Style Selector="ListBox.gitextensions-native-checked-list ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsTransparentBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list ListBoxItem:selected:not(:disabled) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeCheckedListSelectionBackgroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeCheckedListSelectionForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list ListBoxItem:selected:not(:disabled) CheckBox /template/ ContentPresenter#PART_ToggleCaption">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeCheckedListSelectionForegroundBrush}" />
+  </Style>
+
   <Style Selector="ListBox.gitextensions-native-list-items.gitextensions-explorer-list">
     <Setter Property="UseLayoutRounding" Value="True" />
   </Style>
@@ -5102,6 +5121,13 @@
                    TreeViewItem:disabled /template/ ContentPresenter#PART_HeaderPresenter,
                    TabItem:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsDisabledForegroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list ListBoxItem:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBox.gitextensions-native-checked-list CheckBox:disabled /template/ ContentPresenter#PART_ToggleCaption">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeGrayTextBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-checked-list ListBoxItem:selected:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeCheckedListDisabledSelectionBackgroundBrush}" />
   </Style>
   <Style Selector="GridSplitter">
     <!-- SplitContainer.SplitterWidth is an invisible drag target in FormBrowse. The visible
