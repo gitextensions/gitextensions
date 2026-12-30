@@ -26,16 +26,13 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
 
                 // Like TaskDialog, Windows draws MessageBox with the system dialog palette.
                 RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light,
-                Icon = Properties.Images.ApplicationIcon,
                 SizeToContent = SizeToContent.WidthAndHeight,
-                CanResize = false,
-                CanMinimize = false,
-                CanMaximize = false,
                 WindowStartupLocation = ownerWindow is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
                 MaxWidth = 700,
-                MinWidth = 320,
             };
             dialog.Classes.Add("gitextensions-message-box");
+            DialogResult[] choices = GetChoices(buttons);
+            SystemDialogChrome.Configure(dialog, buttons == MessageBoxButtons.OK || choices.Contains(DialogResult.Cancel));
             WinFormsKeyboardCues.ObserveDialogActions(dialog);
 
             DialogResult result = cancelResult;
@@ -44,19 +41,18 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
             {
                 Orientation = Orientation.Horizontal,
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Spacing = 8,
+                Spacing = 7,
             };
 
             // Native message boxes cycle through the actions and start on the requested default.
             KeyboardNavigation.SetTabNavigation(buttonPanel, KeyboardNavigationMode.Cycle);
-            DialogResult[] choices = GetChoices(buttons);
             for (int index = 0; index < choices.Length; index++)
             {
                 DialogResult choice = choices[index];
                 Button button = new()
                 {
                     Content = choice.ToString(),
-                    MinWidth = 80,
+                    MinWidth = 75,
                     IsDefault = index == GetDefaultIndex(defaultButton, choices.Length),
 
                     // A forced close has a fallback answer even when Escape is unavailable.
@@ -76,16 +72,16 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 buttonPanel.Children.Add(button);
             }
 
-            StackPanel messagePanel = new()
+            // Native system dialogs use content-driven width, with the ordinary dialog-action size.
+            Grid messagePanel = new()
             {
-                Orientation = Orientation.Horizontal,
-                Margin = new Avalonia.Thickness(20),
-                Spacing = 16,
+                ColumnDefinitions = new ColumnDefinitions("Auto,*"),
             };
             Avalonia.Controls.Control? messageIcon = DialogIconFactory.Create(icon);
             if (messageIcon is not null)
             {
                 messagePanel.Children.Add(messageIcon);
+                messagePanel.ColumnSpacing = 9;
             }
 
             SelectableTextBlock message = new()
@@ -95,22 +91,34 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 VerticalAlignment = VerticalAlignment.Center,
             };
             KeyboardNavigation.SetIsTabStop(message, false);
+            Grid.SetColumn(message, 1);
             messagePanel.Children.Add(message);
 
-            dialog.Content = new StackPanel
+            Border footer = new()
             {
-                Children =
-                {
-                    messagePanel,
-                    new Border
-                    {
-                        Classes = { "gitextensions-task-footer" },
-                        Child = buttonPanel,
-                        Padding = new Avalonia.Thickness(12, 8),
-                        BorderThickness = new Avalonia.Thickness(0, 1, 0, 0),
-                    },
-                },
+                Classes = { "gitextensions-task-footer" },
+                Child = buttonPanel,
             };
+            dialog.Content = new StackPanel { Children = { messagePanel, footer } };
+            dialog.ScalingChanged += (_, _) => UpdateVerticalLayout();
+            UpdateVerticalLayout();
+
+            // The native MessageBox uses the dialog font's vertical units for its 14-DLU
+            // button height and top/bottom icon insets. Footer insets follow that same font.
+            void UpdateVerticalLayout()
+            {
+                double scale = dialog.RenderScaling;
+                int fontHeight = WinFormsTextMeasurer.GetSystemDialogFontHeight(scale);
+                double actionHeight = Math.Round(14d * fontHeight / 8, MidpointRounding.AwayFromZero) / scale;
+                messagePanel.Margin = new Avalonia.Thickness(21, actionHeight, 28, actionHeight);
+                double top = Math.Round(10d * fontHeight / 13, MidpointRounding.AwayFromZero) / scale;
+                double bottom = Math.Round(9d * fontHeight / 13, MidpointRounding.AwayFromZero) / scale;
+                footer.Padding = new Avalonia.Thickness(15, top, 15, bottom);
+                foreach (Button button in buttonPanel.Children.OfType<Button>())
+                {
+                    button.MinHeight = actionHeight;
+                }
+            }
 
             await ModalDialog.ShowAsync<object>(dialog, ownerWindow);
             return result;

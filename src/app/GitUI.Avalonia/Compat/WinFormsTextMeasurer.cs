@@ -43,6 +43,19 @@ internal static class WinFormsTextMeasurer
         return new Avalonia.Thickness(Math.Ceiling(overhangPadding), 0, Math.Ceiling(overhangPadding * 1.5), 0);
     }
 
+    // The system MessageBox dialog font is Segoe UI with an 11-pixel character height at 96 DPI.
+    internal static int GetSystemDialogFontHeight(double renderScaling)
+    {
+        if (AppPlatform.IsWindows && TryMeasureWithGdi(new FontFamily("Segoe UI"), FontStyle.Normal, FontWeight.Normal,
+            11 * renderScaling, "0", true, false, out _, out _, out TextMetric metrics))
+        {
+            return metrics.Height;
+        }
+
+        // Other desktops have no Win32 dialog font. Scale the source 96-DPI vertical dialog unit.
+        return (int)Math.Round(13 * renderScaling, MidpointRounding.AwayFromZero);
+    }
+
     public static double Measure(TemplatedControl owner, string value)
         => MeasureSize(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize, value).Width;
 

@@ -139,6 +139,7 @@ internal sealed class LinuxCaptionPanel : Panel
             WindowDecorationsElementRole.MinimizeButton => window.CanMinimize,
             WindowDecorationsElementRole.MaximizeButton => window.CanResize && window.CanMaximize,
             WindowDecorationsElementRole.FullScreenButton => window.CanResize,
+            WindowDecorationsElementRole.CloseButton => !window.Classes.Contains(SystemDialogChrome.HiddenCloseClass),
             _ => true,
         };
 
@@ -149,6 +150,10 @@ internal sealed class LinuxCaptionPanel : Panel
             WindowDecorationsElementRole role = WindowDecorationProperties.GetElementRole(button);
             bool visible = (_leading.Contains(role) || _trailing.Contains(role)) && IsAllowedByWindow(role);
             button.Classes.Set("linux-caption-suppressed", !visible);
+            if (role == WindowDecorationsElementRole.CloseButton && _window?.Classes.Contains(SystemDialogChrome.DisabledCloseClass) == true)
+            {
+                button.IsEnabled = false;
+            }
         }
     }
 

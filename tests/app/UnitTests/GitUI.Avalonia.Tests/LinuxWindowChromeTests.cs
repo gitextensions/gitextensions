@@ -106,6 +106,30 @@ public sealed class LinuxWindowChromeTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void System_dialog_chrome_should_respect_the_close_policy(bool allowClose, bool hideCloseWhenUnavailable)
+    {
+        LinuxCaptionPanel layout = new();
+        Button close = new();
+        WindowDecorationProperties.SetElementRole(close, WindowDecorationsElementRole.CloseButton);
+        layout.Children.Add(close);
+        Window window = new() { Content = layout };
+        SystemDialogChrome.Configure(window, allowClose, hideCloseWhenUnavailable);
+        try
+        {
+            window.Show();
+            close.Classes.Contains("linux-caption-suppressed").Should().Be(!allowClose && hideCloseWhenUnavailable);
+            close.IsEnabled.Should().Be(allowClose || hideCloseWhenUnavailable);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Chrome_should_read_the_last_button_role_after_template_construction()
     {
         LinuxCaptionPanel layout = new();

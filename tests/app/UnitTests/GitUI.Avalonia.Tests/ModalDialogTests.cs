@@ -192,6 +192,66 @@ public sealed class ModalDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(MessageButtons.OK, false)]
+    [TestCase(MessageButtons.OKCancel, false)]
+    [TestCase(MessageButtons.YesNo, true)]
+    [TestCase(MessageButtons.AbortRetryIgnore, true)]
+    public void Message_box_should_size_to_its_content_and_restrict_native_close(MessageButtons buttons, bool restricted)
+    {
+        using TestForm owner = new();
+        owner.Show();
+        double width = 0;
+        bool? cancelled = null;
+        Exception? inputError = null;
+        using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            try
+            {
+                width = dialog.ClientSize.Width;
+                dialog.Icon.Should().BeNull();
+                dialog.Classes.Contains(SystemDialogChrome.DisabledCloseClass).Should().Be(restricted);
+                Button[] actions = dialog.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("gitextensions-dialog-action")).ToArray();
+                actions.Should().NotBeEmpty();
+                foreach (Button button in actions)
+                {
+                    button.MinWidth.Should().Be(75);
+                    button.MinHeight.Should().Be(23);
+                }
+
+                WinFormsTextMeasurer.GetSystemDialogFontHeight(1).Should().Be(13);
+                int scaledFontHeight = OperatingSystem.IsWindows() ? 23 : 20;
+                WinFormsTextMeasurer.GetSystemDialogFontHeight(1.5).Should().Be(scaledFontHeight);
+                dialog.SetRenderScaling(1.5);
+                Dispatcher.UIThread.RunJobs();
+                foreach (Button button in actions)
+                {
+                    (button.MinHeight * 1.5).Should().Be(Math.Round(14d * scaledFontHeight / 8, MidpointRounding.AwayFromZero));
+                }
+
+                dialog.SetRenderScaling(1);
+                cancelled = FindAndReplaceTestSupport.HandleClosing(dialog, WindowCloseReason.WindowClosing);
+            }
+            catch (Exception exception)
+            {
+                inputError = exception;
+            }
+            finally
+            {
+                if (dialog.IsVisible)
+                {
+                    dialog.Close();
+                }
+            }
+        });
+
+        AvaloniaMessageBoxHost host = new(new ClassicDesktopStyleApplicationLifetime());
+        host.Show(owner, "Continue?", "Confirmation", buttons, WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1);
+        inputError.Should().BeNull();
+        width.Should().BeLessThan(320);
+        cancelled.Should().Be(restricted);
+    }
+
+    [AvaloniaTest]
     [TestCase(MessageButtons.OK, "enter", MessageResult.OK)]
     [TestCase(MessageButtons.OK, "escape", MessageResult.OK)]
     [TestCase(MessageButtons.OK, "tab", MessageResult.OK)]

@@ -46,6 +46,9 @@
         <Style Selector="^:pressed /template/ Border#Background">
           <Setter Property="Background" Value="{DynamicResource LinuxCaptionButtonPressed}" />
         </Style>
+        <Style Selector="^:disabled">
+          <Setter Property="Opacity" Value="0.5" />
+        </Style>
       </ControlTheme>
       <ControlTheme x:Key="LinuxDrawnWindowDecorations"
                     TargetType="WindowDrawnDecorations"
