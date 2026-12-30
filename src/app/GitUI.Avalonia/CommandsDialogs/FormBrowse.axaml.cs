@@ -3873,19 +3873,13 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        // Avalonia does not execute a closed submenu item's InputGesture, so route the
-        // original static F12 accelerator through the owning form.
-        MenuItem gitCommandLog = toolsToolStripMenuItem.GitCommandLogMenuItem;
-        if (MenuPopup.TryInvokeShortcut(gitCommandLog, e))
-        {
-            e.Handled = true;
-            return;
-        }
-
         base.OnKeyDown(e);
 
-        // WinForms executes the original F5 ShortcutKeys; Avalonia's InputGesture only displays them.
-        if (!e.Handled && (MenuPopup.TryInvokeShortcut(refreshToolStripMenuItem, e) || MenuPopup.TryInvokeShortcut(refreshDashboardToolStripMenuItem, e)))
+        // Avalonia only displays closed menu InputGestures; route static F12/F5 after the
+        // configured hotkeys have had the original ProcessCmdKey precedence.
+        if (MenuPopup.TryInvokeShortcut(toolsToolStripMenuItem.GitCommandLogMenuItem, e)
+            || MenuPopup.TryInvokeShortcut(refreshToolStripMenuItem, e)
+            || MenuPopup.TryInvokeShortcut(refreshDashboardToolStripMenuItem, e))
         {
             e.Handled = true;
         }

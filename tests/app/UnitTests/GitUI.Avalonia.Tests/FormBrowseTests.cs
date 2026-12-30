@@ -10341,8 +10341,15 @@ public sealed class FormBrowseTests
     [AvaloniaTest]
     [Category("P8.6i.126")]
     [NonParallelizable]
-    public void FormBrowse_should_publish_submodule_provider_updates_in_the_source_toolbar_menu()
+    [TestCase(Key.F12, PhysicalKey.F12, WinFormsShims.Keys.F12)]
+    [TestCase(Key.F5, PhysicalKey.F5, WinFormsShims.Keys.F5)]
+    public void FormBrowse_should_publish_submodule_provider_updates_in_the_source_toolbar_menu(Key key, PhysicalKey physicalKey, WinFormsShims.Keys shortcut)
     {
+        GetOpenCommandLog()?.Close();
+        IHotkeySettingsManager hotkeys = _serviceContainer.GetRequiredService<IHotkeySettingsManager>();
+        hotkeys.SaveSettings([new HotkeySettings(
+            FormBrowse.HotkeySettingsName,
+            new HotkeyCommand((int)FormBrowse.Command.GoToSubmodule, nameof(FormBrowse.Command.GoToSubmodule)) { KeyData = shortcut })]);
         GitModule module = CreateRepositoryWithInitialCommit();
         string childPath = Path.Combine(_workingDirectory, "child");
         Directory.CreateDirectory(childPath);
@@ -10402,6 +10409,20 @@ public sealed class FormBrowseTests
         form.ExecuteCommand(FormBrowse.Command.GoToSubmodule).Should().BeTrue();
         flyout.IsOpen.Should().BeTrue();
         flyout.Hide();
+        Dispatcher.UIThread.RunJobs();
+
+        form.PressKey(key, physicalKey);
+        Dispatcher.UIThread.RunJobs();
+        try
+        {
+            flyout.IsOpen.Should().BeTrue("the configured command precedes the static menu accelerator");
+            GetOpenCommandLog().Should().BeNull();
+        }
+        finally
+        {
+            GetOpenCommandLog()?.Close();
+            flyout.Hide();
+        }
     }
 
     [AvaloniaTest]

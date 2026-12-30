@@ -13,7 +13,7 @@ internal static class MenuPopup
     internal static bool TryInvokeShortcut(MenuItem item, KeyEventArgs args, Action? updateStatus = null)
     {
         // InputGesture displays a closed menu's ShortcutKeys but does not register an accelerator.
-        if (item.InputGesture?.Matches(args) != true)
+        if (args.Handled || item.InputGesture?.Matches(args) != true)
         {
             return false;
         }
