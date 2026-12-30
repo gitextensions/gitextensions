@@ -19,7 +19,7 @@
       <SolidColorBrush x:Key="GitExtensionsNativeSpinnerEditBorderBrush" Color="#ABADB3" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditBorderBrush" Color="#ECECEC" />
       <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateBackgroundBrush" Color="#FFFFFF" />
-      <SolidColorBrush x:Key="GitExtensionsNativeDisabledDateForegroundBrush" Color="#6D6D6D" />
+      <SolidColorBrush x:Key="GitExtensionsNativeDisabledEditForegroundBrush" Color="#6D6D6D" />
       <!-- WinForms stores fonts in points; these defaults are the equivalent Avalonia
            device-independent-pixel sizes until AppSettings replaces them at startup. -->
       <!-- Raw ToolStripRenderer system text colors do not consume custom CSS's
@@ -297,6 +297,8 @@
       <SolidColorBrush x:Key="GitExtensionsNativeSearchFocusedUnderlineBrush" Color="#0067C0" />
       <SolidColorBrush x:Key="GitExtensionsNativeEditInnerRimBrush" Color="#FEFEFE" />
       <SolidColorBrush x:Key="GitExtensionsNativeEditHoverInnerRimBrush" Color="#FAFAFA" />
+      <SolidColorBrush x:Key="GitExtensionsNativeEditDisabledInnerRimBrush" Color="#FBFBFB" />
+      <SolidColorBrush x:Key="GitExtensionsNativeEditDisabledUnderlineBrush" Color="#EDEDED" />
       <!-- Explorer's native grouped ListView uses TEXTSTYLE, not the configurable
            HotTrack used by the owner-drawn repository branch names. -->
       <SolidColorBrush x:Key="GitExtensionsNativeListGroupHeadingBrush" Color="#003399" />
@@ -1304,7 +1306,8 @@
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />
   </Style>
-  <Style Selector="TextBox:focus:not(:error) /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox:focus:not(:error) /template/ Border#PART_BorderElement,
+                   TextBox:pointerover:not(:disabled):not(:error) /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
   </Style>
   <!-- An explicit enabled fill outranks a disabled setter on the edit itself. Paint disabled chrome
@@ -1385,8 +1388,8 @@
     <Setter Property="VerticalContentAlignment" Value="Top" />
   </Style>
   <!-- Fixed3D edits have a pale dark-theme rim. Embedded edits leave their frame to the host. -->
-  <Style Selector="TextBox[BorderThickness=1]:not(:disabled):not(:focus):not(:pointerover):not(:error) /template/ Border#PART_BorderElement,
-                   TextBox[BorderThickness=2]:not(:disabled):not(:focus):not(:pointerover):not(:error) /template/ Border#PART_BorderElement,
+  <Style Selector="TextBox[BorderThickness=1]:not(:disabled):not(:focus):not(:error) /template/ Border#PART_BorderElement,
+                   TextBox[BorderThickness=2]:not(:disabled):not(:focus):not(:error) /template/ Border#PART_BorderElement,
                    ComboBox[IsEditable=True]:not(.gitextensions-popup-combo):not(:disabled):not(:focus-within):not(:pointerover):not(:pressed) /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
   </Style>
@@ -1407,16 +1410,21 @@
   </Style>
   <!-- The plain EDIT frame is independent of the theme's client fill. Keep the Fluent
        presenter, scroll viewer and selection handling, replacing only its border paint. -->
-  <Style Selector="TextBox[BorderThickness=1][AcceptsReturn=False][IsReadOnly=False]:not(:disabled):not(:error),
+  <Style Selector="TextBox[BorderThickness=1][IsReadOnly=False]:not(:disabled):not(:error),
+                   TextBox.plugin-setting-text[BorderThickness=1][IsReadOnly=False]:disabled:not(:error),
                    TextBox.gitextensions-working-directory-input[(compat|NativeToolStripDropDownMenuItem.UseSystemVisualStyle)=true]:not(:disabled):not(:error)">
-    <Style Selector="^:not(#PART_TextBox):not(.gitextensions-native-edit):not(.gitextensions-native-disabled-edit):not(.gitextensions-search-fixed-single):not(.gitextensions-stash-message):not(.plugin-setting-text) /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Child">
-        <Template>
-          <compat:NativeSingleLineEditChrome />
-        </Template>
-      </Setter>
+    <Style Selector="^:not(#PART_TextBox):not(.gitextensions-native-edit):not(.gitextensions-native-disabled-edit):not(.gitextensions-search-fixed-single):not(.gitextensions-stash-message)">
+      <Style Selector="^ /template/ Border#PART_BorderElement">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Child">
+          <Template>
+            <compat:NativeSingleLineEditChrome />
+          </Template>
+        </Setter>
+      </Style>
+      <Style Selector="^:not(:disabled) /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
+      </Style>
     </Style>
   </Style>
   <!-- A read-only multiline viewer keeps a continuous frame below its scroll bars. -->
@@ -1641,12 +1649,12 @@
     </Setter>
   </Style>
   <Style Selector="DatePicker.gitextensions-native-disabled-edit:disabled">
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledDateForegroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledEditForegroundBrush}" />
   </Style>
   <Style Selector="DatePicker.gitextensions-native-disabled-edit:disabled /template/ Button#PART_FlyoutButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledDateBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeEditBorderBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledDateForegroundBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledEditForegroundBrush}" />
   </Style>
   <Style Selector="ContentControl.gitextensions-settings-scope TextBox:disabled /template/ Border#PART_BorderElement,
                    NumericUpDown.gitextensions-native-disabled-edit:disabled /template/ TextBox:disabled /template/ Border#PART_BorderElement,
@@ -1655,8 +1663,12 @@
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledEditBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeDisabledEditBorderBrush}" />
   </Style>
+  <!-- Native settings EDIT controls use the system's disabled text in both themes. -->
+  <Style Selector="TextBox.plugin-setting-text:disabled">
+    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeDisabledEditForegroundBrush}" />
+  </Style>
   <!-- NumberSettingTextBoxBinding explicitly assigns Window to valid input. Disabled dark edits keep that fill. -->
-  <Style Selector="ContentControl.gitextensions-settings-scope:disabled TextBox.plugin-setting-number:not(.plugin-setting-invalid) /template/ Border#PART_BorderElement">
+  <Style Selector="TextBox.plugin-setting-number:disabled:not(.plugin-setting-invalid) /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeDisabledNumberEditBackgroundBrush}" />
   </Style>
   <Style Selector="TextBox.gitextensions-native-disabled-rich-edit:disabled /template/ Border#PART_BorderElement">

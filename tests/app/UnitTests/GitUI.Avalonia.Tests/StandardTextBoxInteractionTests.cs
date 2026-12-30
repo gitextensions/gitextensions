@@ -118,7 +118,7 @@ public sealed class StandardTextBoxInteractionTests
             {
                 new ComboBox { IsEditable = true },
                 new NumericUpDown(),
-                new TextBox { AcceptsReturn = true },
+                new TextBox { AcceptsReturn = true, IsReadOnly = true },
                 new TextBox { BorderThickness = default },
                 new TextBox { Classes = { "gitextensions-native-edit" } },
                 new TextBox { IsReadOnly = true },

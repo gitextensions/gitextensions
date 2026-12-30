@@ -339,7 +339,7 @@ internal sealed class ComponentStateDriver(Window host)
         {
             Require(!button.IsEffectivelyEnabled, "disabled button");
             Brush("disabled", Background(), help || professionalPart ? "Transparent" : date is not null ? "NativeDisabledDateBackground" : clear ? "WindowBackground" : native ? "NativeButtonDisabledBackground" : ControlBackground);
-            Brush("disabled caption", presenter?.Foreground ?? button.Foreground, date is not null ? "NativeDisabledDateForeground" : !native ? DisabledForeground
+            Brush("disabled caption", presenter?.Foreground ?? button.Foreground, date is not null ? "NativeDisabledEditForeground" : !native ? DisabledForeground
                 : button.Classes.Contains("gitextensions-icon-button") ? "NativeImageButtonDisabledForeground"
                 : button.IsDefault ? "NativeButtonDisabledForeground" : "NativeSecondaryButtonDisabledForeground");
         });
@@ -1841,9 +1841,10 @@ internal sealed class ComponentStateDriver(Window host)
                     return;
                 }
 
-                Brush("disabled foreground", text.Foreground, DisabledForeground);
+                Brush("disabled foreground", text.Foreground, text.Classes.Contains("plugin-setting-text") ? "NativeDisabledEditForeground" : DisabledForeground);
                 Brush("disabled background", border.Background, search ? "DashboardSearchBackground" : stash ? "KnownColorInfo" : cleanup ? "CleanupPreviewBackground" : transparent ? "Transparent"
-                    : text.Classes.Contains("gitextensions-native-disabled-edit") ? "NativeDisabledEditBackground" : ControlBackground);
+                    : text.Classes.Contains("gitextensions-native-disabled-edit") ? "NativeDisabledEditBackground"
+                    : text.Classes.Contains("plugin-setting-number") && !text.Classes.Contains("plugin-setting-invalid") ? "NativeDisabledNumberEditBackground" : ControlBackground);
             });
         }
         finally

@@ -7,7 +7,7 @@ using Avalonia.VisualTree;
 namespace GitUI.Compat;
 
 /// <summary>
-///  Paints the native EDIT frame behind the existing single-line TextBox presenter.
+///  Paints the native EDIT frame behind the existing TextBox presenter, including editable multiline fields.
 /// </summary>
 internal sealed class NativeSingleLineEditChrome : Panel
 {
@@ -21,7 +21,7 @@ internal sealed class NativeSingleLineEditChrome : Panel
     {
         IsHitTestVisible = false;
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
-        PixelStrokeAlignment.AlignFrame(this);
+        PixelStrokeAlignment.AlignFrame(this, alignBottom: true);
         Children.Add(_rim);
         Children.Add(_inner);
         Children.Add(_underline);
@@ -52,7 +52,8 @@ internal sealed class NativeSingleLineEditChrome : Panel
 
     private void OwnerPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == IsFocusedProperty || e.Property == IsPointerOverProperty)
+        if (e.Property == IsFocusedProperty || e.Property == IsPointerOverProperty
+            || e.Property == IsEffectivelyEnabledProperty || e.Property == TextBox.AcceptsReturnProperty)
         {
             UpdateFrame();
         }
@@ -81,10 +82,14 @@ internal sealed class NativeSingleLineEditChrome : Panel
         _rim.BorderBrush = AvaloniaThemeResources.GetThemeBrush("GitExtensionsNativeSearchRimBrush");
         _inner.Margin = new Thickness(pixel);
         _inner.BorderThickness = new Thickness(pixel);
-        _inner.BorderBrush = AvaloniaThemeResources.GetThemeBrush(owner.IsFocused ? "GitExtensionsNativeSearchInnerRimBrush"
-            : owner.IsPointerOver ? "GitExtensionsNativeEditHoverInnerRimBrush" : "GitExtensionsNativeEditInnerRimBrush");
-        _underline.Height = owner.IsFocused ? 2 * pixel : pixel;
-        _underline.Background = AvaloniaThemeResources.GetThemeBrush(owner.IsFocused
-            ? "GitExtensionsNativeSearchFocusedUnderlineBrush" : "GitExtensionsNativeSearchUnderlineBrush");
+        bool enabled = owner.IsEffectivelyEnabled;
+        bool disabledMultiline = !enabled && owner.AcceptsReturn;
+        bool focused = enabled && owner.IsFocused;
+        _inner.BorderBrush = AvaloniaThemeResources.GetThemeBrush(focused ? "GitExtensionsNativeSearchInnerRimBrush"
+            : disabledMultiline ? "GitExtensionsNativeEditDisabledInnerRimBrush"
+            : enabled && owner.IsPointerOver ? "GitExtensionsNativeEditHoverInnerRimBrush" : "GitExtensionsNativeEditInnerRimBrush");
+        _underline.Height = focused ? 2 * pixel : pixel;
+        _underline.Background = AvaloniaThemeResources.GetThemeBrush(focused ? "GitExtensionsNativeSearchFocusedUnderlineBrush"
+            : disabledMultiline ? "GitExtensionsNativeEditDisabledUnderlineBrush" : "GitExtensionsNativeSearchUnderlineBrush");
     }
 }

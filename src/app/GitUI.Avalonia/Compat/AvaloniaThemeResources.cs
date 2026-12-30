@@ -343,7 +343,7 @@ internal static class AvaloniaThemeResources
 
         // The disabled native date picker keeps the system window and gray text even in a dark dialog.
         SetBrush(resources, "GitExtensionsNativeDisabledDateBackgroundBrush", ResolveNativeSystemColor(false, KnownColor.Window));
-        SetBrush(resources, "GitExtensionsNativeDisabledDateForegroundBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));
+        SetBrush(resources, "GitExtensionsNativeDisabledEditForegroundBrush", ResolveNativeSystemColor(false, KnownColor.GrayText));
         SetBrush(resources, "GitExtensionsNativeGrayTextBrush", ResolveNativeSystemColor(isDark, KnownColor.GrayText));
         SetBrush(resources, "GitExtensionsNativeDiscussionSurfaceBrush", ResolveNativeSystemColor(isDark, KnownColor.Control));
         SetBrush(resources, "GitExtensionsNativeDiscussionTextBrush", ResolveNativeSystemColor(isDark, KnownColor.ControlText));

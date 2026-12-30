@@ -390,7 +390,7 @@ public sealed partial class PreviewabilityTests
 
             string? requiredCheck = Path.GetFileName(view.Path) switch
             {
-                "GitUI.SettingControlBindings.SettingControlBindingsCaptureSurface" => "#numberTextControl disabled background GitExtensionsControlBackgroundBrush",
+                "GitUI.SettingControlBindings.SettingControlBindingsCaptureSurface" => "#numberTextControl disabled background GitExtensionsNativeDisabledNumberEditBackgroundBrush",
                 "Dashboard.axaml" => "DashboardLinkLabel# caption pressed GitExtensionsDashboardLinkActiveBrush",
                 "UserRepositoriesList.axaml" => "#listView1 selected tile GitExtensionsDashboardStartBackgroundBrush",
                 "FormDiff.axaml" or "FormLog.axaml" => "FileViewerTextArea# focused selection GitExtensionsSelectionBackgroundBrush",

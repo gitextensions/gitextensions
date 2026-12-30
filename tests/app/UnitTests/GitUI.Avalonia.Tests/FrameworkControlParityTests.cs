@@ -2370,6 +2370,88 @@ public sealed class FrameworkControlParityTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Plain_edit_templates_should_keep_their_client_fill_and_native_rim_when_hovered(bool dark)
+    {
+        ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        TextBox number = new();
+        _ = SettingControlBindingsProvider.CreateControlBinding(new NumberSetting<int>("Count", 20), number);
+        number.Text = "20";
+        TextBox multiline = new() { Text = "Prompt", AcceptsReturn = true, Height = 65, Classes = { "plugin-setting-text" } };
+        TextBox readOnly = new() { Text = "Read only", IsReadOnly = true };
+        TextBox controlFill = new() { Text = "Path", Background = new SolidColorBrush(GetResourceColor("GitExtensionsControlBackgroundBrush", theme)) };
+        Button other = new() { Content = "Other" };
+        ContentControl page = new()
+        {
+            Classes = { "gitextensions-settings-scope" },
+            Content = new StackPanel { Children = { number, multiline, readOnly, controlFill, other } },
+        };
+        Window window = Show(theme, page);
+        try
+        {
+            other.Focus().Should().BeTrue();
+            foreach ((TextBox edit, string fillKey) in new[]
+            {
+                (number, "GitExtensionsWindowBackgroundBrush"),
+                (multiline, "GitExtensionsTextInputBackgroundBrush"),
+                (readOnly, "GitExtensionsReadOnlyTextInputBackgroundBrush"),
+                (controlFill, "GitExtensionsControlBackgroundBrush"),
+            })
+            {
+                Border border = Find<Border>(edit, "PART_BorderElement");
+                Color fill = GetResourceColor(fillKey, theme);
+                GetColor(border.Background).Should().Be(fill, edit.Text);
+                Point point = edit.TranslatePoint(new Rect(edit.Bounds.Size).Center, window)!.Value;
+                window.MouseMove(point);
+                Dispatcher.UIThread.RunJobs();
+                edit.IsPointerOver.Should().BeTrue();
+                GetColor(border.Background).Should().Be(fill);
+                if (!edit.IsReadOnly)
+                {
+                    border.Child.Should().BeOfType<NativeSingleLineEditChrome>();
+                    GetColor(Find<Border>(edit, "NativeFrame").BorderBrush).Should().Be(Color.Parse("#ECECEC"));
+                    GetColor(Find<Border>(edit, "NativeInnerRim").BorderBrush).Should().Be(Color.Parse("#FAFAFA"));
+                }
+
+                window.MouseMove(other.TranslatePoint(new Rect(other.Bounds.Size).Center, window)!.Value);
+                Dispatcher.UIThread.RunJobs();
+                GetColor(border.Background).Should().Be(fill);
+            }
+
+            number.Text = "invalid";
+            window.MouseMove(number.TranslatePoint(new Rect(number.Bounds.Size).Center, window)!.Value);
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Find<Border>(number, "PART_BorderElement").Background).Should().Be(GetResourceColor("GitExtensionsInvalidSettingBackgroundBrush", theme));
+            number.Text = "20";
+            number.IsEnabled = false;
+            multiline.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Find<Border>(number, "PART_BorderElement").Background).Should().Be(GetResourceColor("GitExtensionsNativeDisabledNumberEditBackgroundBrush", theme));
+            foreach (TextBox disabled in new[] { number, multiline })
+            {
+                GetColor(disabled.Foreground).Should().Be(Color.Parse("#6D6D6D"));
+                GetColor(Find<TextPresenter>(disabled, "PART_TextPresenter").Foreground).Should().Be(Color.Parse("#6D6D6D"));
+            }
+
+            GetColor(Find<Border>(number, "NativeFrame").BorderBrush).Should().Be(Color.Parse("#ECECEC"));
+            GetColor(Find<Border>(number, "NativeInnerRim").BorderBrush).Should().Be(Color.Parse("#FEFEFE"));
+            GetColor(Find<Border>(number, "NativeUnderline").Background).Should().Be(Color.Parse("#838383"));
+            GetColor(Find<Border>(multiline, "NativeFrame").BorderBrush).Should().Be(Color.Parse("#ECECEC"));
+            GetColor(Find<Border>(multiline, "NativeInnerRim").BorderBrush).Should().Be(Color.Parse("#FBFBFB"));
+            GetColor(Find<Border>(multiline, "NativeUnderline").Background).Should().Be(Color.Parse("#EDEDED"));
+            number.IsEnabled = true;
+            multiline.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            GetColor(Find<Border>(number, "PART_BorderElement").Background).Should().Be(GetResourceColor("GitExtensionsWindowBackgroundBrush", theme));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Read_only_settings_scope_should_keep_disabled_edit_and_combo_surfaces_distinct(bool dark)
     {
         ThemeVariant theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
