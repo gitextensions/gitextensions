@@ -518,6 +518,48 @@ public sealed class AvatarTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public void avatarProviderToolStripMenuItem_DropDownOpening_should_select_current_provider()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AvatarProvider.Value = AvatarProvider.Custom;
+        AvatarControl control = new();
+        try
+        {
+            AvatarControl.TestAccessor accessor = control.GetTestAccessor();
+            accessor.OpenAvatarProviderMenu();
+
+            accessor.AvatarProviderMenuItems.OfType<MenuItem>()
+                .Single(item => item.IsChecked).Tag.Should().Be(AvatarProvider.Custom);
+        }
+        finally
+        {
+            ((IDisposable)control).Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void OnDefaultImageDropDownOpening_should_select_current_fallback_style()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.AvatarFallbackType.Value = AvatarFallbackType.Wavatar;
+        AvatarControl control = new();
+        try
+        {
+            AvatarControl.TestAccessor accessor = control.GetTestAccessor();
+            accessor.OpenAvatarFallbackMenu();
+
+            accessor.AvatarFallbackMenuItems.OfType<MenuItem>()
+                .Single(item => item.IsChecked).Tag.Should().Be(AvatarFallbackType.Wavatar);
+        }
+        finally
+        {
+            ((IDisposable)control).Dispose();
+        }
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public async Task Avatar_menu_input_should_reopen_the_selected_provider_and_fallback_and_refresh_the_image()
     {
         using AppSettingsTestScope settings = new();

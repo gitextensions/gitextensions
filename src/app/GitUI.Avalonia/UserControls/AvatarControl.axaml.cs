@@ -242,4 +242,14 @@ public sealed partial class AvatarControl : GitExtensionsControl
             item.IsChecked = Equals((T?)item.Tag, currentValue);
         }
     }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(AvatarControl control)
+    {
+        public ItemCollection AvatarFallbackMenuItems => control.fallbackAvatarStyleToolStripMenuItem.Items;
+        public ItemCollection AvatarProviderMenuItems => control.avatarProviderToolStripMenuItem.Items;
+        public readonly void OpenAvatarFallbackMenu() => control.OnDefaultImageDropDownOpening(control, EventArgs.Empty);
+        public readonly void OpenAvatarProviderMenu() => control.avatarProviderToolStripMenuItem_DropDownOpening(control, EventArgs.Empty);
+    }
 }
