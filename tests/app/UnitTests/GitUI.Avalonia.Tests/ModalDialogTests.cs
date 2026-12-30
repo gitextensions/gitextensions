@@ -28,6 +28,8 @@ using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Compat;
 using NSubstitute;
 using ResourceManager;
+using MessageButtons = GitExtensions.Shims.WinForms.MessageBoxButtons;
+using MessageResult = GitExtensions.Shims.WinForms.DialogResult;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitExtensionsTests;
@@ -187,6 +189,100 @@ public sealed class ModalDialogTests
         Click(modelessAction);
         ownerClicks.Should().Be(1);
         modelessClicks.Should().Be(3);
+    }
+
+    [AvaloniaTest]
+    [TestCase(MessageButtons.OK, "enter", MessageResult.OK)]
+    [TestCase(MessageButtons.OK, "escape", MessageResult.OK)]
+    [TestCase(MessageButtons.OK, "tab", MessageResult.OK)]
+    [TestCase(MessageButtons.OKCancel, "enter", MessageResult.Cancel)]
+    [TestCase(MessageButtons.OKCancel, "escape", MessageResult.Cancel)]
+    [TestCase(MessageButtons.OKCancel, "tab", MessageResult.OK)]
+    [TestCase(MessageButtons.YesNo, "enter", MessageResult.Yes)]
+    [TestCase(MessageButtons.YesNo, "escape", MessageResult.None)]
+    [TestCase(MessageButtons.YesNo, "tab", MessageResult.No)]
+    public void Message_box_should_focus_the_requested_action_and_answer_the_actual_key(
+        MessageButtons buttons, string route, MessageResult expected)
+    {
+        using TestForm owner = new();
+        owner.Show();
+        WinFormsShims.MessageBoxDefaultButton requested = buttons == MessageButtons.OKCancel
+            ? WinFormsShims.MessageBoxDefaultButton.Button2
+            : WinFormsShims.MessageBoxDefaultButton.Button1;
+        string first = buttons switch
+        {
+            MessageButtons.OKCancel => "Cancel",
+            MessageButtons.YesNo => "Yes",
+            _ => "OK",
+        };
+        string? initial = null;
+        string? afterTab = null;
+        bool keyboardCue = false;
+        bool secondaryCue = false;
+        bool titleRestricted = false;
+        bool stillOpen = false;
+        Exception? inputError = null;
+        using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            try
+            {
+                Button[] actions = dialog.GetVisualDescendants().OfType<Button>()
+                    .Where(button => button.Classes.Contains("gitextensions-dialog-action")).ToArray();
+                Button configured = actions.Single(button => button.IsDefault);
+                configured.Content.Should().Be(first);
+                initial = actions.SingleOrDefault(button => button.IsFocused)?.Content as string;
+                keyboardCue = configured.Classes.Contains(":focus-visible");
+                titleRestricted = !dialog.CanMinimize && !dialog.CanMaximize && !dialog.CanResize;
+                if (route == "tab")
+                {
+                    dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                    afterTab = actions.SingleOrDefault(button => button.IsFocused)?.Content as string;
+                    secondaryCue = dialog.Classes.Contains("gitextensions-secondary-action-focused");
+                    configured.IsDefault.Should().BeTrue();
+                }
+
+                if (route == "escape")
+                {
+                    dialog.PressKey(Key.Escape, PhysicalKey.Escape);
+                }
+                else
+                {
+                    dialog.PressKey(Key.Enter, PhysicalKey.Enter);
+                }
+
+                stillOpen = dialog.IsVisible;
+            }
+            catch (Exception exception)
+            {
+                inputError = exception;
+            }
+            finally
+            {
+                if (dialog.IsVisible)
+                {
+                    dialog.Close();
+                }
+            }
+        });
+
+        AvaloniaMessageBoxHost host = new(new ClassicDesktopStyleApplicationLifetime());
+        MessageResult result = host.Show(owner, "Continue?", "Confirmation", buttons,
+            buttons == MessageButtons.OK ? WinFormsShims.MessageBoxIcon.Error : WinFormsShims.MessageBoxIcon.Question, requested);
+        inputError.Should().BeNull();
+        stillOpen.Should().Be(expected == MessageResult.None);
+        if (expected != MessageResult.None)
+        {
+            result.Should().Be(expected);
+        }
+
+        initial.Should().Be(first);
+        keyboardCue.Should().BeTrue();
+        titleRestricted.Should().BeTrue();
+        if (route == "tab")
+        {
+            afterTab.Should().Be(expected.ToString());
+            secondaryCue.Should().Be(buttons != MessageButtons.OK);
+        }
     }
 
     [AvaloniaTest]

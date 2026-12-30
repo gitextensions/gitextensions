@@ -16904,6 +16904,7 @@
           "verifiedOn": "2026-12-18",
           "commit": "5235fb0b1c64a4b67941de6eea9fc1e2c04e3452",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/message-driver/results/messageFixed/frames.csv",
             "eng/avalonia/parity-evidence/run-20270107/clone-driver/results/pairedAfter/matched.csv",
             "eng/avalonia/parity-evidence/run-20270107/clone-driver/results/pairedAfter/samples.csv",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/windows/ForkAndCloneForm.json",
@@ -16921,7 +16922,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "owner live check 2026-12-18. Windows cloned the existing fork. Confined Linux created a fork and cloned over HTTPS with the fork as origin and its parent as upstream. The wide-list and label regressions are exercised on the selected Search tab and My repositories. The isolated GitHub, populated, fork and no-protocol selections preview 3, 3, 5 and 2 times. The original validates on each preview when the destination is empty. One dialog remains active at a time."
+          "note": "owner live check 2026-12-18. Windows cloned the existing fork. Confined Linux created a fork and cloned over HTTPS with the fork as origin and its parent as upstream. The wide-list and label regressions are exercised on the selected Search tab and My repositories. The isolated GitHub, populated, fork and no-protocol selections preview 3, 3, 5 and 2 times. The original validates on each preview when the destination is empty. One dialog remains active at a time. The empty destination error starts with OK focused and accepts either Enter or Escape in both profiles."
         },
         "visual": {
           "status": "verified",
@@ -42329,6 +42330,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "738df09a151fe2954a72e5d768694a9618d66144",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/message-driver/results/messageFixed/frames.csv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ModalDialogTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W12-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-195035-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.MessageBoxes.functional-findings.json"
@@ -42338,7 +42341,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify button results, verification, suppression, ownership, closure and prompt sequencing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json."
+          "note": "Verify button results, verification, suppression, ownership, closure and prompt sequencing. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W12-functional.json. Keyboard checks cover initial focus, Tab, Enter and Escape for OK, OK/Cancel with Cancel requested, and Yes/No. Native width, icons and the Yes/No close control still differ."
         },
         "visual": {
           "status": "notApplicable",
@@ -63055,13 +63058,15 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/ModalDialogTests.cs",
+            "eng/avalonia/parity-evidence/run-20270107/message-driver/results/messageFixed/frames.csv",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. The shared dialog action focus observer tracks secondary button focus without changing IsDefault."
         },
         "visual": {
           "status": "notApplicable",

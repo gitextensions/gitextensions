@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Layout;
 using GitExtensions.Shims.WinForms;
 
@@ -28,11 +29,14 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 Icon = Properties.Images.ApplicationIcon,
                 SizeToContent = SizeToContent.WidthAndHeight,
                 CanResize = false,
+                CanMinimize = false,
+                CanMaximize = false,
                 WindowStartupLocation = ownerWindow is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
                 MaxWidth = 700,
                 MinWidth = 320,
             };
             dialog.Classes.Add("gitextensions-message-box");
+            WinFormsKeyboardCues.ObserveDialogActions(dialog);
 
             DialogResult result = cancelResult;
 
@@ -43,6 +47,8 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 Spacing = 8,
             };
 
+            // Native message boxes cycle through the actions and start on the requested default.
+            KeyboardNavigation.SetTabNavigation(buttonPanel, KeyboardNavigationMode.Cycle);
             DialogResult[] choices = GetChoices(buttons);
             for (int index = 0; index < choices.Length; index++)
             {
@@ -52,9 +58,16 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                     Content = choice.ToString(),
                     MinWidth = 80,
                     IsDefault = index == GetDefaultIndex(defaultButton, choices.Length),
-                    IsCancel = choice is DialogResult.Cancel or DialogResult.No && choices.Length > 0 && choice == cancelResult,
+
+                    // A forced close has a fallback answer even when Escape is unavailable.
+                    IsCancel = choice == DialogResult.Cancel || buttons == MessageBoxButtons.OK,
                 };
                 button.Classes.Add("gitextensions-dialog-action");
+                if (button.IsDefault)
+                {
+                    dialog.Opened += (_, _) => button.Focus(NavigationMethod.Tab);
+                }
+
                 button.Click += (_, _) =>
                 {
                     result = choice;
@@ -75,12 +88,14 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 messagePanel.Children.Add(messageIcon);
             }
 
-            messagePanel.Children.Add(new SelectableTextBlock
+            SelectableTextBlock message = new()
             {
                 Text = text ?? string.Empty,
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center,
-            });
+            };
+            KeyboardNavigation.SetIsTabStop(message, false);
+            messagePanel.Children.Add(message);
 
             dialog.Content = new StackPanel
             {

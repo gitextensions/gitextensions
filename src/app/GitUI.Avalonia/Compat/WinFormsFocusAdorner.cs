@@ -152,6 +152,24 @@ internal sealed class WinFormsKeyboardCues : AvaloniaObject
         InputElement.GotFocusEvent.AddClassHandler<UserControl>(ShowForKeyboardFocus, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
+    internal static void ObserveDialogActions(Window window)
+    {
+        window.AddHandler(InputElement.GotFocusEvent, UpdateDefaultButtonCue, RoutingStrategies.Bubble, handledEventsToo: true);
+        window.AddHandler(InputElement.LostFocusEvent, UpdateDefaultButtonCue, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        static void UpdateDefaultButtonCue(object? sender, FocusChangedEventArgs e)
+        {
+            if (sender is not Window dialog || e.Source is not Button button
+                || (!button.Classes.Contains("gitextensions-dialog-action") && !button.Classes.Contains("gitextensions-native-dialog-action")))
+            {
+                return;
+            }
+
+            // WinForms makes the focused button look default even if the form has no AcceptButton.
+            dialog.Classes.Set("gitextensions-secondary-action-focused", e.RoutedEvent == InputElement.GotFocusEvent && !button.IsDefault);
+        }
+    }
+
     public static bool GetVisible(Control control) => control.GetValue(VisibleProperty);
 
     private static void ShowForKeyboardFocus(Control scope, FocusChangedEventArgs args)
