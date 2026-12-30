@@ -168,6 +168,68 @@ public sealed class FileStatusListTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    [TestCase("btnSettings", "tsmiToolbar")]
+    [TestCase("btnFindInFilesGitGrep", "tsmiFindUsingOptions")]
+    public void File_status_submenus_should_keep_the_professional_renderer_and_size_their_own_rows(string buttonName, string parentName)
+    {
+        using AppSettingsTestScope settings = new();
+        using FileStatusList control = new() { CanUseFindInCommitFilesGitGrep = true };
+        control.Bind(() => { }, canAutoRefresh: true);
+        Window window = new() { Width = 900, Height = 600, Content = control };
+        window.Resources["GitExtensionsToolStripSeparatorUseSystemVisualStyle"] = true;
+        Control button = control.FindControl<Control>(buttonName)!;
+        MenuFlyout menu = (MenuFlyout)(button is SplitButton split ? split.Flyout : ((DropDownButton)button).Flyout)!;
+        try
+        {
+            window.Show();
+            menu.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            MenuItem parent = menu.Items.OfType<MenuItem>().Single(item => item.Name == parentName);
+            NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(parent).Should().BeFalse();
+            parent.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+
+            MenuItem[] rows = parent.Items.OfType<MenuItem>().ToArray();
+            rows.Should().NotBeEmpty();
+            rows[0].Bounds.Width.Should().BePositive();
+            rows[0].Bounds.Height.Should().BePositive();
+            NativeToolStripDropDownLayout.Group group = rows[0].GetValue(NativeFilterToolStripDropDownPanel.GroupProperty)!;
+            group.Should().NotBeNull().And.NotBeSameAs(parent.GetValue(NativeFilterToolStripDropDownPanel.GroupProperty));
+            rows.Should().OnlyContain(row => row.GetValue(NativeFilterToolStripDropDownPanel.GroupProperty) == group);
+            rows.Should().OnlyContain(row => row.Bounds.Width == rows[0].Bounds.Width && row.Bounds.Height == rows[0].Bounds.Height);
+            rows.Should().OnlyContain(row => !NativeToolStripDropDownMenuItem.GetUseSystemVisualStyle(row));
+
+            if (button is DropDownButton)
+            {
+                foreach (string name in new[] { "tsmiEditGitIgnore", "tmsiEditLocallyIgnoredFiles" })
+                {
+                    MenuItem edit = menu.Items.OfType<MenuItem>().Single(item => item.Name == name);
+                    edit.Icon.Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.EditGitIgnore);
+                }
+
+                MenuItem icon = rows.First(row => row.Icon is Image && row.IsChecked);
+                MenuItem tick = rows.First(row => row.Icon is null && row.IsChecked);
+                Part<Border>(icon, "PART_NativeCheckBackground").IsVisible.Should().BeTrue();
+                Part<Border>(tick, "PART_NativeCheckBackground").IsVisible.Should().BeTrue();
+                Part<ContentControl>(icon, "PART_ToggleIconPresenter").IsVisible.Should().BeFalse();
+                Part<ContentControl>(icon, "PART_IconPresenter").IsVisible.Should().BeTrue();
+                Part<ContentControl>(tick, "PART_ToggleIconPresenter").IsVisible.Should().BeTrue();
+                Part<ContentPresenter>(tick, "PART_HeaderPresenter").TranslatePoint(default, tick)!.Value.X.Should()
+                    .Be(Part<ContentPresenter>(icon, "PART_HeaderPresenter").TranslatePoint(default, icon)!.Value.X);
+            }
+        }
+        finally
+        {
+            menu.Hide();
+            window.Close();
+        }
+
+        static T Part<T>(MenuItem item, string name) where T : Control
+            => item.GetVisualDescendants().OfType<T>().Single(part => part.Name == name && ReferenceEquals(part.TemplatedParent, item));
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     [TestCase("tvDiffFiles")]
     [TestCase("tvFiles")]
     public void File_tree_keyboard_range_should_extend_and_retract_from_the_original_anchor(string viewName)

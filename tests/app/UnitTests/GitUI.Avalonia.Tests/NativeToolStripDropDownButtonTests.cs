@@ -118,6 +118,7 @@ public sealed class NativeToolStripDropDownButtonTests
             Settle(window);
             menu.IsOpen.Should().BeTrue();
             MenuItem option = menu.Items.OfType<MenuItem>().First(item => item.IsEnabled && item.IsVisible);
+            option.GetVisualAncestors().OfType<NativeFilterToolStripDropDownPanel>().Should().ContainSingle();
             TopLevel popup = TopLevel.GetTopLevel(option) ?? throw new AssertionException("The original option is not in an actual popup.");
             window.MouseMove(new Point(window.ClientSize.Width - 10, window.ClientSize.Height - 10));
             popup.MouseMove(option.TranslatePoint(new Rect(option.Bounds.Size).Center, popup)!.Value);

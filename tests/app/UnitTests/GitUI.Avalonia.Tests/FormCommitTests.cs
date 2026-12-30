@@ -1802,6 +1802,7 @@ public sealed class FormCommitTests
             MenuFlyout flyout = (MenuFlyout)history.Flyout!;
             flyout.IsOpen.Should().BeTrue();
             MenuItem saved = flyout.Items.OfType<MenuItem>().Single(item => Equals(item.Tag, previous));
+            saved.GetVisualAncestors().OfType<NativeFilterToolStripDropDownPanel>().Should().ContainSingle();
             Click(saved);
             Dispatcher.UIThread.RunJobs();
 
@@ -1837,15 +1838,15 @@ public sealed class FormCommitTests
         CommitTemplateManager templates = new(() => module);
         templates.Register(registeredName, () => "Registered body", icon: null, isRegex: false);
         CommitTemplateItem.SaveToSettings([new CommitTemplateItem(savedName, "Saved body", icon: null, isRegex: false)]);
-        FormCommit form = new(new GitUICommands(_serviceContainer, module));
+        FormCommit form = new(new GitUICommands(_serviceContainer, module)) { Width = 1200, Height = 820 };
         try
         {
             form.Show();
             form.UpdateLayout();
             DropDownButton button = form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!;
             MenuFlyout flyout = (MenuFlyout)button.Flyout!;
-            flyout.ShowAt(button);
-            Dispatcher.UIThread.RunJobs();
+            form.ClickControl(button);
+            await WaitUntilAsync(() => flyout.IsOpen && flyout.Items.OfType<Separator>().FirstOrDefault()?.IsAttachedToVisualTree() == true);
             flyout.IsOpen.Should().BeTrue();
             object?[] items = [.. flyout.Items];
             int savedIndex = Array.FindIndex(items, item => item is MenuItem menu && Equals(menu.Header, savedName));
@@ -1853,6 +1854,7 @@ public sealed class FormCommitTests
             items[savedIndex - 1].Should().BeOfType<Separator>();
             items[savedIndex - 2].Should().BeOfType<MenuItem>().Which.Header.Should().Be(registeredName);
             items[savedIndex + 1].Should().BeOfType<Separator>();
+            ((Separator)items[savedIndex - 1]!).GetVisualAncestors().OfType<NativeFilterToolStripDropDownPanel>().Should().ContainSingle();
         }
         finally
         {

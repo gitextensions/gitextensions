@@ -136,23 +136,6 @@ internal sealed partial class FilterToolBar : TranslatedControl
         RefreshRevisionFilterItems();
 
         InitializeComplete();
-
-        foreach (TemplatedControl button in new TemplatedControl[]
-        {
-            tsbtnAdvancedFilter, tssbtnShowBranches, tsddbtnBranchFilter, tsddbtnRevisionFilter,
-        })
-        {
-            MenuFlyout? menu = button switch
-            {
-                SplitButton split => split.Flyout as MenuFlyout,
-                DropDownButton dropDown => dropDown.Flyout as MenuFlyout,
-                _ => null,
-            };
-            if (menu is not null)
-            {
-                WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(menu, button);
-            }
-        }
     }
 
     /// <summary>

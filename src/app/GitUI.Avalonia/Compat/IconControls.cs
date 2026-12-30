@@ -680,6 +680,7 @@ public class NativeToolStripSplitButton : SplitButton
         }
         else if (change.Property == FlyoutProperty)
         {
+            WinFormsToolStripMenuSizer.UpdateToolbarDropDown(this, Flyout, change.OldValue);
             ApplyFlyoutInputRoute();
         }
         else if (change.Property == UseSystemVisualStyleProperty)
@@ -718,6 +719,7 @@ public class NativeToolStripSplitButton : SplitButton
     protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
     {
         base.OnAttachedToLogicalTree(e);
+        WinFormsToolStripMenuSizer.UpdateToolbarDropDown(this, Flyout);
         ApplyFlyoutInputRoute();
     }
 
@@ -1146,6 +1148,7 @@ public class IconDropDownButton : DropDownButton
         }
         else if (change.Property == FlyoutProperty)
         {
+            WinFormsToolStripMenuSizer.UpdateToolbarDropDown(this, Flyout, change.OldValue);
             ApplyNativeFlyout();
         }
         else if (change.Property == IsPointerOverProperty || change.Property == IsFocusedProperty
@@ -1164,6 +1167,7 @@ public class IconDropDownButton : DropDownButton
     protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
     {
         base.OnAttachedToLogicalTree(e);
+        WinFormsToolStripMenuSizer.UpdateToolbarDropDown(this, Flyout);
         ApplyNativeFlyout();
     }
 

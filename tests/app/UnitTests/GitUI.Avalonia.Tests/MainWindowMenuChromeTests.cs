@@ -446,6 +446,10 @@ public sealed class MainWindowMenuChromeTests
         fixture.Layout();
         NativeToolStripDropDownLayout.Group metrics = new(menu, [.. menu.Items.OfType<Control>()], null, null, scale);
         metrics.ImageMarginWidth.Should().Be(gutter);
+        Border check = command.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "PART_NativeCheckBackground");
+        check.Width.Should().BeApproximately((metrics.ImageRectangle.Width + 4) / scale, 0.01);
+        check.Height.Should().BeApproximately((metrics.ImageRectangle.Height + 4 - (2 * (Math.Round(scale) - 1))) / scale, 0.01);
+        check.BorderThickness.Left.Should().BeApproximately(1 / scale, 0.01);
         command.MinWidth.Should().BeApproximately(metrics.ItemSize.Width, 0.01);
         command.Height.Should().BeApproximately(metrics.ItemSize.Height, 0.01);
         separator.Height.Should().BeApproximately(6 / scale, 0.01);

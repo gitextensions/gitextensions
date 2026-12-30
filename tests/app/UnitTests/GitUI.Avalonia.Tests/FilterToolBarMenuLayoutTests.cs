@@ -140,8 +140,22 @@ public sealed class FilterToolBarMenuLayoutTests
         Border check = Part<Border>(rows[0], "PART_NativeCheckBackground");
         ContentControl tick = Part<ContentControl>(rows[0], "PART_ToggleIconPresenter");
         ContentControl image = Part<ContentControl>(rows[0], "PART_IconPresenter");
+        Border gutter = Part<Border>(rows[0], "PART_NativeToolbarImageField");
+        gutter.IsVisible.Should().Be(!systemRenderer);
         check.IsVisible.Should().Be(!systemRenderer);
         tick.IsVisible.Should().BeTrue();
+        if (!systemRenderer)
+        {
+            gutter.Background.Should().BeAssignableTo<ILinearGradientBrush>();
+            gutter.TranslatePoint(default, presenter)!.Value.X.Should().Be(1);
+            gutter.Bounds.Width.Should().Be(24);
+            tick.TranslatePoint(default, presenter)!.Value.X.Should().Be(5);
+            check.TranslatePoint(default, presenter)!.Value.X.Should().Be(3);
+            check.Bounds.Size.Should().Be(new Size(20, 20));
+            check.Bounds.Center.Should().Be(tick.Bounds.Center);
+        }
+
+        origin.Should().Be(25 + 8 + WinFormsTextMeasurer.GetTextRendererPadding(rows[0]).Left);
 
         rows[0].Icon = new Border { Width = 16, Height = 16 };
         fixture.Settle();
@@ -149,6 +163,11 @@ public sealed class FilterToolBarMenuLayoutTests
         image.Content.Should().BeSameAs(rows[0].Icon);
         tick.IsVisible.Should().BeFalse();
         check.IsVisible.Should().Be(!systemRenderer);
+        if (!systemRenderer)
+        {
+            image.Bounds.Center.Should().Be(check.Bounds.Center);
+        }
+
         captions.Should().OnlyContain(caption => caption.TranslatePoint(default, presenter)!.Value.X == origin);
 
         rows[0].IsEnabled = false;
@@ -165,6 +184,49 @@ public sealed class FilterToolBarMenuLayoutTests
         fixture.Settle();
         check.IsVisible.Should().BeFalse();
         captions.Should().OnlyContain(caption => caption.TranslatePoint(default, presenter)!.Value.X == origin);
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.0, 25, 33, 20, 20)]
+    [TestCase(1.25, 31, 41, 24, 24)]
+    [TestCase(1.5, 37, 49, 28, 26)]
+    public void Professional_toolbar_should_scale_the_image_column_and_keep_a_physical_check_frame(
+        double scale, int gutter, int textX, int checkWidth, int checkHeight)
+    {
+        using MenuFixture fixture = new();
+        (TemplatedControl owner, MenuFlyout menu) = fixture.Menu("tsddbtnBranchFilter");
+        NativeToolStripDropDownLayout.Group metrics = new(owner, [.. menu.Items.OfType<Control>()], null, null, toolbarScale: scale);
+        metrics.ImageMarginWidth.Should().Be(gutter);
+        metrics.ImageRectangle.Left.Should().Be(1 + (4 * scale));
+        metrics.TextRectangle.Left.Should().Be(textX);
+        ResourceDictionary resources = new();
+        WinFormsToolStripMenuSizer.SetToolbarMetrics(resources, metrics);
+        ((double)resources["GitExtensionsMenuCheckWidth"]! * scale).Should().BeApproximately(checkWidth, 0.001);
+        ((double)resources["GitExtensionsMenuCheckHeight"]! * scale).Should().BeApproximately(checkHeight, 0.001);
+        ((double)resources["GitExtensionsToolbarMenuSeparatorHeight"]! * scale).Should().BeApproximately(6, 0.001);
+        ((double)resources["GitExtensionsToolbarMenuSeparatorStroke"]! * scale).Should().BeApproximately(1, 0.001);
+    }
+
+    [AvaloniaTest]
+    public void Professional_toolbar_submenu_should_reserve_the_leading_border_only_once()
+    {
+        using MenuFixture fixture = new();
+        fixture.SetPalette(systemRenderer: false);
+        (TemplatedControl owner, MenuFlyout menu) = fixture.Menu("tsddbtnBranchFilter");
+        MenuItem child = new() { Header = "Option" };
+        MenuItem parent = new() { Header = "Options", Items = { child } };
+        menu.Items.Add(parent);
+        menu.ShowAt(owner);
+        fixture.Settle();
+        parent.IsSubMenuOpen = true;
+        fixture.Settle();
+
+        Border strip = Part<Border>(child, "PART_NativeToolbarImageField");
+        strip.IsVisible.Should().BeTrue();
+        strip.TranslatePoint(default, child)!.Value.X.Should().Be(0);
+        double parentX = Part<ContentPresenter>(parent, "PART_HeaderPresenter").TranslatePoint(default, parent)!.Value.X;
+        double childX = Part<ContentPresenter>(child, "PART_HeaderPresenter").TranslatePoint(default, child)!.Value.X;
+        childX.Should().Be(parentX - 1);
     }
 
     [AvaloniaTest]
@@ -375,6 +437,12 @@ public sealed class FilterToolBarMenuLayoutTests
         row.IsEnabled = !disabled;
         row.IsChecked = checkedItem;
         fixture.Settle();
+        Border check = Part<Border>(row, "PART_NativeCheckBackground");
+        if (!systemRenderer && checkedItem)
+        {
+            ColorOf(check.Background).Should().Be(fixture.ResourceColor("GitExtensionsMenuCheckBackgroundBrush"));
+        }
+
         Rect allocation = row.Bounds;
         fixture.Move(row);
         row.IsPointerOver.Should().Be(!disabled, "disabled rows retain Avalonia's real hit-testing state");
@@ -396,6 +464,10 @@ public sealed class FilterToolBarMenuLayoutTests
         if (!systemRenderer)
         {
             ColorOf(selection.BorderBrush).Should().Be(outline);
+            if (checkedItem)
+            {
+                ColorOf(check.Background).Should().Be(fixture.ResourceColor("GitExtensionsProfessionalToolbarPressedBrush"));
+            }
         }
 
         fixture.AssertPixel(row, new Point(27, 3), disabled ? normal : fill);
@@ -420,8 +492,26 @@ public sealed class FilterToolBarMenuLayoutTests
         (_, MenuFlyout menu) = fixture.Open("tsbtnAdvancedFilter");
         Separator separator = menu.Items.OfType<Separator>().Single();
         Rect allocation = separator.Bounds;
-        fixture.AssertPixel(separator, new Point(2, 3), fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush"));
-        fixture.AssertPixel(separator, new Point(28, 3), fixture.ResourceColor("GitExtensionsToolStripSeparatorDarkBrush"));
+        MenuItem row = menu.Items.OfType<MenuItem>().First(item => item.IsVisible);
+        Border gutter = Part<Border>(row, "PART_NativeToolbarImageField");
+        gutter.Background.Should().BeAssignableTo<ILinearGradientBrush>();
+        Border strip = separator.GetVisualDescendants().OfType<Border>().Single(border => border.Background is ILinearGradientBrush);
+        strip.Background.Should().BeSameAs(gutter.Background);
+        strip.Bounds.Width.Should().Be(gutter.Bounds.Width);
+        strip.TranslatePoint(default, fixture.Presenter(menu))!.Value.X.Should().Be(gutter.TranslatePoint(default, fixture.Presenter(menu))!.Value.X);
+        Color imageField = Color.Parse("#72561D");
+        fixture.Window.Resources["GitExtensionsNativeContextMenuImageMarginBrush"] = new SolidColorBrush(imageField);
+        fixture.Settle();
+        fixture.AssertPixel(separator, new Point(2, 3), imageField);
+
+        // ToolStrip offsets the separator row by two pixels. Its line starts
+        // at the menu's actual text rectangle, after the full image field.
+        Color surface = fixture.ResourceColor("GitExtensionsMenuRenderedBackgroundBrush");
+        fixture.AssertPixel(separator, new Point(28, 3), surface);
+        fixture.AssertPixel(separator, new Point(30, 3), surface);
+        fixture.AssertPixel(separator, new Point(31, 3), fixture.ResourceColor("GitExtensionsToolStripSeparatorDarkBrush"));
+        fixture.AssertPixel(separator, new Point(31, 2), surface);
+        fixture.AssertPixel(separator, new Point(31, 4), surface);
 
         Color background = Color.Parse("#F0F0F0");
         fixture.Window.Resources["GitExtensionsMenuBackgroundBrush"] = new SolidColorBrush(background);

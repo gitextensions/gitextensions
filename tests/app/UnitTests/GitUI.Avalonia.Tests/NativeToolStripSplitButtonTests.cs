@@ -143,6 +143,9 @@ public sealed class NativeToolStripSplitButtonTests
             window.MouseUp(arrow, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             button.Flyout!.IsOpen.Should().BeTrue();
+            MenuItem template = ((MenuFlyout)button.Flyout!).Items.OfType<MenuItem>().First();
+            template.GetVisualAncestors().OfType<NativeFilterToolStripDropDownPanel>().Should().ContainSingle();
+            template.Icon.Should().BeOfType<Image>().Which.IsEffectivelyVisible.Should().BeTrue();
             button.Flyout.Hide();
         }
         finally
@@ -258,6 +261,47 @@ public sealed class NativeToolStripSplitButtonTests
         finally
         {
             flyout.Hide();
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Reassigning_a_toolbar_menu_should_release_nested_rows_only_from_the_current_owner()
+    {
+        MenuItem row = new() { Header = "Command" };
+        MenuItem parent = new() { Header = "Options", Items = { row } };
+        WinFormsMenuFlyout menu = new() { Items = { parent } };
+        IconSplitButton first = new() { Content = "First", Flyout = menu };
+        IconDropDownButton second = new() { Content = "Second" };
+        Window window = new() { Content = new StackPanel { Children = { first, second } } };
+        try
+        {
+            window.Show();
+            menu.ShowAt(first);
+            Dispatcher.UIThread.RunJobs();
+            row.Classes.Should().Contain("gitextensions-filter-menu");
+            menu.Hide();
+            second.Flyout = menu;
+            first.Flyout = null;
+            menu.ShowAt(second);
+            Dispatcher.UIThread.RunJobs();
+            row.Classes.Should().Contain("gitextensions-filter-menu");
+
+            parent.Items.Remove(row);
+            row.Classes.Should().NotContain("gitextensions-filter-menu");
+            row.IsSet(Control.WidthProperty).Should().BeFalse();
+            parent.Items.Add(row);
+            Dispatcher.UIThread.RunJobs();
+            row.Classes.Should().Contain("gitextensions-filter-menu");
+            menu.Hide();
+            second.Flyout = null;
+            row.Classes.Should().NotContain("gitextensions-filter-menu");
+            row.IsSet(Control.WidthProperty).Should().BeFalse();
+            menu.FlyoutPresenterClasses.Should().NotContain("gitextensions-filter-menu");
+        }
+        finally
+        {
+            menu.Hide();
             window.Close();
         }
     }

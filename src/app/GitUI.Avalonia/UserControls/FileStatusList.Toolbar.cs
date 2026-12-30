@@ -411,8 +411,6 @@ partial class FileStatusList
         ((MenuFlyout)btnAsTree.Flyout!).Opening += (_, _) => UpdateToolbar();
         ((MenuFlyout)btnFindInFilesGitGrep.Flyout!).Opening += FindInFilesGitGrep_DropDownOpening;
         ((MenuFlyout)btnSettings.Flyout!).Opening += Settings_DropDownOpening;
-        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown((MenuFlyout)btnAsTree.Flyout!, btnAsTree);
-        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown((MenuFlyout)btnFindInFilesGitGrep.Flyout!, btnFindInFilesGitGrep);
 
         static void SetSortTag(MenuItem item, DiffListSortType sortType)
             => item.Tag = sortType;

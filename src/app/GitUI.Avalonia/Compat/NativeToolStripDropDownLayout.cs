@@ -258,13 +258,15 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
         private readonly Dictionary<MenuItem, Thickness> _itemTextPadding = [];
         private readonly Dictionary<MenuItem, int> _shortcutHeights = [];
 
-        public Group(TemplatedControl owner, Control[] items, MenuItem? filterHost, TextBox? filter, double? contextMenuScale = null)
+        public Group(TemplatedControl owner, Control[] items, MenuItem? filterHost, TextBox? filter, double? contextMenuScale = null, double? toolbarScale = null)
         {
             // ContextMenuStrip(IContainer) takes the parameterless ToolStripDropDownMenu
             // path. Its columns stay at 96 DPI while text and item padding use DeviceDpi.
-            // Owner-created dropdowns keep their existing logical-unit metrics.
+            // A Professional toolbar scales the columns as well, but still paints
+            // its one-pixel border over the canvas and uses physical row margins.
             ContextMenuScale = contextMenuScale;
-            double scale = contextMenuScale ?? 1;
+            Scale = contextMenuScale ?? toolbarScale ?? 1;
+            double scale = Scale;
             Items = items;
             FilterHost = filterHost;
             Filter = filter;
@@ -303,14 +305,16 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
 
             // The source has a 16px default check/image, image padding 2, text padding
             // (8,1,9,1), a 10px arrow with 8 trailing pixels, and a 25px image gutter.
-            int imageSize = contextMenuScale.HasValue && items.OfType<MenuItem>().Any(item => item.Icon is not null)
+            int imageSize = toolbarScale.HasValue || (contextMenuScale.HasValue && items.OfType<MenuItem>().Any(item => item.Icon is not null))
                 ? Math.Max(16, (int)Math.Round(16 * scale))
                 : 16;
-            ImageMarginWidth = 25 + imageSize - 16;
-            ItemWidth = ImageMarginWidth + 8 + textWidth + 9 + 10 + 8;
-            ItemHeight = GetItemHeight(textHeight, out int textRectangleHeight, scale, imageSize);
+            int imageLeft = 1 + Column(4);
+            ImageMarginWidth = imageSize + (2 * Column(4)) + 1;
+            int leading = ImageMarginWidth + Column(8);
+            ItemWidth = leading + textWidth + Column(9) + Column(10) + Column(8);
+            ItemHeight = GetItemHeight(textHeight, out int textRectangleHeight, scale, imageSize, Column(2), Column(1));
             int height = ItemHeight - (2 * (int)Math.Round(scale));
-            int textX = ImageMarginWidth + 8;
+            int textX = leading;
             if (RightToLeft)
             {
                 textX = ItemWidth - (textX + textWidth);
@@ -320,12 +324,14 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
                 ? (ItemHeight - textRectangleHeight + 1) / 2
                 : ((height - textRectangleHeight) / 2) + (textRectangleHeight % 2);
             TextRectangle = new Rect(textX, textY, textWidth, textRectangleHeight);
-            ImageRectangle = new Rect(RightToLeft ? ItemWidth - 5 - imageSize : 5, (ItemHeight - imageSize) / 2, imageSize, imageSize);
-            ArrowRectangle = new Rect(RightToLeft ? 8 : ItemWidth - 8 - 10, (ItemHeight - height) / 2, 10, height);
-            Padding = RightToLeft ? new Thickness(1, 2, ImageMarginWidth + 9, 2) : new Thickness(ImageMarginWidth + 8, 2, 1, 2);
+            ImageRectangle = new Rect(RightToLeft ? ItemWidth - imageLeft - imageSize : imageLeft, (ItemHeight - imageSize) / 2, imageSize, imageSize);
+            ArrowRectangle = new Rect(RightToLeft ? Column(8) : ItemWidth - Column(8) - Column(10), (ItemHeight - height) / 2, Column(10), height);
+            Padding = RightToLeft ? new Thickness(1, 2, ImageMarginWidth + Column(9), 2) : new Thickness(leading, 2, 1, 2);
+
+            int Column(int units) => (int)Math.Round(units * (toolbarScale ?? 1));
 
             Size Measure(TemplatedControl control, TextBlock font, string text)
-                => contextMenuScale.HasValue
+                => contextMenuScale.HasValue || toolbarScale.HasValue
                     ? WinFormsTextMeasurer.MeasureTextRenderer(font, text)
                     : MeasureSourceText(control, text);
         }
@@ -340,8 +346,10 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
 
         public double? ContextMenuScale { get; }
 
+        public double Scale { get; }
+
         // Source rectangles and dimensions remain integers until the layout boundary.
-        public Size ItemSize => new Size(ItemWidth, ItemHeight) / (ContextMenuScale ?? 1);
+        public Size ItemSize => new Size(ItemWidth, ItemHeight) / Scale;
 
         public int ImageMarginWidth { get; }
 
@@ -380,10 +388,11 @@ internal sealed class NativeToolStripDropDownLayout : IDisposable
             return (int)Math.Ceiling(label.DesiredSize.Height);
         }
 
-        internal static int GetItemHeight(int textHeight, out int textRectangleHeight, double scale = 1, int imageSize = 16)
+        internal static int GetItemHeight(int textHeight, out int textRectangleHeight, double scale = 1, int imageSize = 16,
+            int imagePadding = 2, int textPadding = 1)
         {
-            int height = Math.Max(textHeight + 2, imageSize + 4);
-            textRectangleHeight = height - 2;
+            int height = Math.Max(textHeight + (2 * textPadding), imageSize + (2 * imagePadding));
+            textRectangleHeight = height - (2 * textPadding);
 
             // ToolStripMenuItem.DefaultPadding scales each one-pixel side separately.
             return height + (height % 2) + (2 * (int)Math.Round(scale));

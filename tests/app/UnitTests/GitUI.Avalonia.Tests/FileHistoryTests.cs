@@ -901,6 +901,13 @@ public sealed class FileHistoryTests
                 Rect bounds = new(part.TranslatePoint(default, load)!.Value, part.Bounds.Size);
                 bounds.Should().Be(part.Name == "PART_PrimaryButton" ? load.ButtonBounds : load.DropDownButtonBounds);
             }
+
+            MenuFlyout menu = (MenuFlyout)load.Flyout!;
+            menu.ShowAt(load);
+            Dispatcher.UIThread.RunJobs();
+            MenuItem option = menu.Items.OfType<MenuItem>().First();
+            option.GetVisualAncestors().OfType<NativeFilterToolStripDropDownPanel>().Should().ContainSingle();
+            menu.Hide();
         }
         finally
         {

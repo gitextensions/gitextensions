@@ -7449,6 +7449,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "7551f224412c25f16ddf20f7a91461e4174ca7a0",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BrowseToolbarPopupLayoutTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseToolbarTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W4-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-182352-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-183657-edit/receipt.json",
@@ -7459,7 +7461,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify toolbar command paths, menu state refresh, configured gestures, modifier dispatch and visibility. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W4-functional.json."
+          "note": "Verify toolbar command paths, menu state refresh, configured gestures, modifier dispatch and visibility. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W4-functional.json. Opening, measuring and closing still follow the owner and Pull retains its two columns."
         },
         "visual": {
           "status": "notApplicable",
@@ -9107,6 +9109,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/diffmenus-driver/review/menuVerification/frames.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormCommitTests.cs",
             "eng/avalonia/parity-evidence/run-20270106/filter-hover/corners.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/ink.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
@@ -9134,7 +9138,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The optional editable filter has a complete outline and divider on both hover targets. Light extents match. At dark 150% the original hosts a 272 by 33 field and the 121 DIP twin measures 182 by 35. Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar."
+          "note": "The optional editable filter has a complete outline and divider on both hover targets. Light extents match. At dark 150% the original hosts a 272 by 33 field and the 121 DIP twin measures 182 by 35. Light 100% and dark 150% paired Commit stage, unstage and captioned drop-down hovers now show all four strokes at fractional positions. The native overflow glyph and item extents differ. The Commit status strip shows the resize dots in light 100% and dark 150%. The 12 DIP hit target retains the Designer end spacer and label widths. The branch icon changed from 197 to 256 exact pixels of 256 at 100%. At 150% the peak difference dropped from 108 to one across the 24px square. Measured the file panes, viewer, message editor, toolbar bottom lines, status strip, splitter gaps and the open author and key controls. 20261219 C4 paired native Windows visual review. The same dirty submodule, staged files and commands populate both windows. The commit actions align under the message toolbar. Both standard dropdown sizes agree at light 100% and dark 150% in isolated toolbar hosts. Template separators and history actions also run on the Commit form."
         },
         "themingAndColor": {
           "status": "verified",
@@ -10372,6 +10376,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "9ffb84aadaab9b754df2b9ddc2a08be41fa3cfb0",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/diffmenus-driver/review/menuVerification/frames.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs",
             "eng/avalonia/parity-evidence/run-20270106/history-afterHistoryFrame.json",
             "eng/avalonia/parity-evidence/run-20270106/history-toolbar-measurements.json",
             "eng/avalonia/parity-evidence/run-20261219/C4-commands-dialogs-reviewed.csv",
@@ -10391,7 +10397,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "Compared all four File History pages and hover outlines of ten toolbar targets in light and dark. 20261219 C4 paired native Windows visual review. The dedicated File History window shows the same selected revision and the populated portal.txt diff. The native scroll and selection chrome differ."
+          "note": "Compared all four File History pages and hover outlines of ten toolbar targets in light and dark. 20261219 C4 paired native Windows visual review. The dedicated File History window shows the same selected revision and the populated portal.txt diff. The native scroll and selection chrome differ. All three isolated button menus match the original popup dimensions at light 100% and dark 150%."
         },
         "themingAndColor": {
           "status": "verified",
@@ -21430,7 +21436,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The native settings page exposes the original graph and theme options, applies and persists a custom theme on a real window, and resets it through the existing settings boundary."
+          "note": "The native settings page exposes the original graph and theme options, applies and persists a custom theme on a real window, and resets it through the existing settings boundary. The folder split button test covers both halves, the standalone menu and native positioning after automatic registration."
         },
         "visual": {
           "status": "verified",
@@ -24989,6 +24995,8 @@
           "verifiedOn": "2026-12-11",
           "commit": "c707644f3142b4fa98dd03e5caabe3ea70320c02",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/diffmenus-driver/review/menuVerification/frames.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/NativeToolStripSplitButtonTests.cs",
             "eng/avalonia/parity-evidence/run-20270106/state-review/revision-links/addLive.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/revision-links/addZone.json",
             "eng/avalonia/parity-evidence/run-20261219/C3-settings-paired-review.csv",
@@ -25005,7 +25013,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The shared toolbar split layout keeps the caption, icon, arrow and outline within the Add item on both hover routes. Paired light 100% and dark 150% captures retain all four sides. 20261219 C3 paired native Windows visual review of the representative Settings route. The list uses the original workspace color. Avalonia composes link editing with native list rows and separate actions instead of DataGridView."
+          "note": "The shared toolbar split layout keeps the caption, icon, arrow and outline within the Add item on both hover routes. Paired light 100% and dark 150% captures retain all four sides. 20261219 C3 paired native Windows visual review of the representative Settings route. The list uses the original workspace color. Avalonia composes link editing with native list rows and separate actions instead of DataGridView. Both commands in the isolated Add popup use the original popup dimensions at light 100% and dark 150%."
         },
         "themingAndColor": {
           "status": "verified",
@@ -52954,6 +52962,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "f14e09a97bed036c3917fd191435817a6e921ad1",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileStatusListTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/NativeToolStripSplitButtonTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W5-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-184401-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.FileStatusList.functional-findings.json"
@@ -52963,7 +52973,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify filtering commands, visible tool groups, sort, popup and saved preferences. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W5-functional.json."
+          "note": "Verify filtering commands, visible tool groups, sort, popup and saved preferences. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W5-functional.json. Settings supports the same dropdown key route as tree and Find. Presentation follows the active owner on reassignment."
         },
         "visual": {
           "status": "notApplicable",
@@ -53299,6 +53309,8 @@
           "verifiedOn": "2026-12-27",
           "commit": "dce09bdcf629e21db7c1122a65cd34c6c346642e",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/diffmenus-driver/review/menuVerification/frames.tsv",
+            "eng/avalonia/parity-evidence/run-20270107/diffmenus-driver/review/menuVerification/rows.tsv",
             "eng/avalonia/parity-evidence/run-20270107/tab-driver/results/tab-comparison.csv",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BrowseTabOutlineTests.cs",
             "eng/avalonia/parity-evidence/run-20270106/icon-audit/shell/shellExact.json",
@@ -53345,7 +53357,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "Windows associated .txt icons in Files at 100% light and 150% dark match the native center edges, including the caret backdrop. Unselected square samples are within one channel level on both rows. 20261219 C5 paired native Windows visual review. The selected portal.txt row and diff group remain readable on the themed list. The pull-request replay also shows the No changes label above both empty lists. Native tree and focus chrome differ. The file and diff templates share the native arrows and dotted hierarchy. Diff hides the root lines only, retaining the nested last-sibling cutoff. In file tree mode the empty label leaves the pane visible through its scaled one-pixel gap. The full-width Browse and History comparison and the live brush test cover the tab boundary and the lower frame."
+          "note": "Windows associated .txt icons in Files at 100% light and 150% dark match the native center edges, including the caret backdrop. Unselected square samples are within one channel level on both rows. 20261219 C5 paired native Windows visual review. The selected portal.txt row and diff group remain readable on the themed list. The pull-request replay also shows the No changes label above both empty lists. Native tree and focus chrome differ. The file and diff templates share the native arrows and dotted hierarchy. Diff hides the root lines only, retaining the nested last-sibling cutoff. In file tree mode the empty label leaves the pane visible through its scaled one-pixel gap. The full-width Browse and History comparison and the live brush test cover the tab boundary and the lower frame. Settings and both child menus now use the original row groups, edit images, Professional margin and check frames at light 100% and dark 150%."
         },
         "themingAndColor": {
           "status": "verified",
@@ -53792,6 +53804,7 @@
           "verifiedOn": "2026-12-11",
           "commit": "3b83d93010d0e7ca6e62d3fc6fce47a853bbee07",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FilterToolBarMenuLayoutTests.cs",
             "eng/avalonia/parity-evidence/run-20261219/C5-visual-reviewed.csv",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-classic-file-history/96-light/FormFileHistory/WinForms/dialog.png",
             "eng/avalonia/parity-evidence/run-20261219/C4-command-classic-file-history/96-light/FormFileHistory/Avalonia/dialog.png",
@@ -53824,7 +53837,7 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "20261219 C5 paired native Windows visual review. The branch and text inputs stay aligned with their filters and editable fields in the dedicated File History window."
+          "note": "20261219 C5 paired native Windows visual review. The branch and text inputs stay aligned with their filters and editable fields in the dedicated File History window. The filter dropdown tests cover the Professional image margin, active checked fill and stroke and separator in both renderer modes."
         },
         "themingAndColor": {
           "status": "verified",

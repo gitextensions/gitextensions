@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Avalonia.Controls;
 using GitCommands;
 using GitExtensions.Extensibility.Settings;
 using GitExtUtils.GitUI.Theming;
@@ -29,8 +28,6 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
         chkUseSystemVisualStyle.IsCheckedChanged += ChkUseSystemVisualStyle_CheckedChanged;
         chkColorblind.IsCheckedChanged += ChkColorblind_CheckedChanged;
 
-        // The source ContextMenuStrip reserves its image margin even though neither folder command has an icon.
-        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown((MenuFlyout)sbOpenThemeFolder.Flyout!, sbOpenThemeFolder);
         sbOpenThemeFolder.Click += SbOpenThemeFolder_Click;
         tsmiApplicationFolder.Click += tsmiApplicationFolder_Click;
         tsmiUserFolder.Click += tsmiUserFolder_Click;

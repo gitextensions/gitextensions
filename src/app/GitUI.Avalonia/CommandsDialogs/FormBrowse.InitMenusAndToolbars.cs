@@ -74,14 +74,6 @@ partial class FormBrowse
             {
                 menu.Opening += (_, _) => UpdateFetchAllVisibility();
             }
-
-            // Measure the populated menus through the source ToolStrip layout, including
-            // its paint-only frame and owner font, before the framework places the popup.
-            // The working directory dropdown already owns its hosted editor and layout.
-            if (menu is not NativeToolStripDropDownMenuFlyout)
-            {
-                WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(menu, button);
-            }
         }
 
         // Layout engine bug (?) which may change the order of toolbars
