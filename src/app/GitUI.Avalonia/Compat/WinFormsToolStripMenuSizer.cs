@@ -52,8 +52,9 @@ internal static class WinFormsToolStripMenuSizer
         // anchors for RTL, so choosing a second right anchor would reverse it twice.
         flyout.Placement = PlacementMode.BottomEdgeAlignedLeft;
 
-        // ScriptsEngine.SplitButton shows its ContextMenuStrip at (0, Height), below the entire button.
-        flyout.VerticalOffset = HasStandaloneContextMenu(owner) ? 0 : -1;
+        // ToolStripDropDownItem overlaps its owner by one device pixel. ScriptsEngine.SplitButton
+        // shows its ContextMenuStrip at (0, Height), below the entire button.
+        flyout.VerticalOffset = HasStandaloneContextMenu(owner) ? 0 : -1 / WinFormsTextMeasurer.GetRenderScaling(owner);
     }
 
     private static bool HasStandaloneContextMenu(TemplatedControl owner)
@@ -1016,8 +1017,11 @@ internal static class WinFormsToolStripMenuSizer
                 if (!_disposed && _size != size)
                 {
                     Release(_sizeValues);
-                    SetValue(item, MenuItem.WidthProperty, size.Width, _sizeValues);
-                    SetValue(item, MenuItem.HeightProperty, size.Height, _sizeValues);
+
+                    // ToolStripMenuItem.AutoSize replaces even its initially assigned size.
+                    // Lease that displayed size above Avalonia's local values until the row leaves its owner.
+                    SetValue(item, MenuItem.WidthProperty, size.Width, _sizeValues, BindingPriority.Animation);
+                    SetValue(item, MenuItem.HeightProperty, size.Height, _sizeValues, BindingPriority.Animation);
                     _size = size;
                 }
             }
@@ -1081,14 +1085,14 @@ internal static class WinFormsToolStripMenuSizer
                 Dispatcher.UIThread.Post(ApplyShortcut, DispatcherPriority.Loaded);
             }
 
-            private void SetValue<T>(MenuItem item, StyledProperty<T> property, T value, List<IDisposable?> values)
+            private void SetValue<T>(MenuItem item, StyledProperty<T> property, T value, List<IDisposable?> values, BindingPriority priority = BindingPriority.Template)
             {
                 if (_disposed)
                 {
                     return;
                 }
 
-                IDisposable? owned = item.SetValue(property, value, BindingPriority.Template);
+                IDisposable? owned = item.SetValue(property, value, priority);
                 if (_disposed)
                 {
                     // A synchronous callback may remove/rebind the row before SetValue

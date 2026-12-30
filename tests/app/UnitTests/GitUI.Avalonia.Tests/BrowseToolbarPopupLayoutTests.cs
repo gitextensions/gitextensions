@@ -37,6 +37,43 @@ public sealed class BrowseToolbarPopupLayoutTests
            select new TestCaseData(name, rightToLeft, points);
 
     [AvaloniaTest]
+    [TestCase("toolStripButtonLevelUp", 1.0)]
+    [TestCase("toolStripButtonLevelUp", 1.5)]
+    [TestCase("_NO_TRANSLATE_WorkingDir", 1.0)]
+    [TestCase("_NO_TRANSLATE_WorkingDir", 1.5)]
+    public void Browse_toolbar_popup_should_overlap_the_owner_by_one_device_pixel(string name, double scale)
+    {
+        using PopupFixture fixture = new(name, rightToLeft: false, points: 9);
+        fixture.Window.SetRenderScaling(scale);
+        fixture.Settle();
+        fixture.Open();
+        fixture.Menu.Popup.Placement.Should().Be(PlacementMode.BottomEdgeAlignedLeft);
+        (fixture.Menu.Popup.VerticalOffset * scale).Should().BeApproximately(-1, 0.001);
+    }
+
+    [AvaloniaTest]
+    [TestCase(1.0)]
+    [TestCase(1.5)]
+    public void Browse_toolbar_popup_should_autosize_rows_with_an_authored_width(double scale)
+    {
+        using PopupFixture fixture = new("toolStripButtonLevelUp", rightToLeft: false, points: 9);
+        fixture.Window.SetRenderScaling(scale);
+        MenuItem module = fixture.Menu.Items.OfType<MenuItem>().First();
+        module.Width = 200;
+        module.Header = "A long module caption that needs more room than its initial width";
+        MenuItem command = fixture.Menu.Items.OfType<MenuItem>().Last();
+        fixture.Open();
+
+        Point moduleOrigin = module.TranslatePoint(default, fixture.Presenter)!.Value;
+        Point commandOrigin = command.TranslatePoint(default, fixture.Presenter)!.Value;
+        moduleOrigin.X.Should().Be(commandOrigin.X).And.Be(0);
+        module.Bounds.Width.Should().Be(command.Bounds.Width).And.BeGreaterThan(200);
+        fixture.Menu.Hide();
+        fixture.Menu.Items.Remove(module);
+        module.Width.Should().Be(200);
+    }
+
+    [AvaloniaTest]
     [TestCase("menuCommitInfoPosition")]
     [TestCase("toolStripButtonLevelUp")]
     [TestCase("toolStripWorktrees")]
