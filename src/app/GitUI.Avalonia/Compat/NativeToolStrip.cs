@@ -60,7 +60,7 @@ public sealed class NativeToolStrip : Control, IDisposable
     private readonly HashSet<Control> _pendingControlHostMargins = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<Control, ToolTipHoverState> _toolTipHover = new(ReferenceEqualityComparer.Instance);
     private IDisposable?[] _overflowValues = [];
-    private IDisposable? _overflowEscape;
+    private IDisposable? _overflowDismissal;
     private Button _overflowButton;
     private bool _measuring;
     private bool _disposed;
@@ -781,12 +781,12 @@ public sealed class NativeToolStrip : Control, IDisposable
     }
 
     private void Popup_Opened(object? sender, EventArgs e)
-        => _overflowEscape = MenuPopup.HandleEscapeFromOwner(this, _overflowPresenter, DismissOverflowFromOwner);
+        => _overflowDismissal = MenuPopup.HandleDismissalFromOwner(this, _overflowPresenter, DismissOverflowFromOwner);
 
     private void Popup_Closed(object? sender, EventArgs e)
     {
-        _overflowEscape?.Dispose();
-        _overflowEscape = null;
+        _overflowDismissal?.Dispose();
+        _overflowDismissal = null;
         _overflowPresenter.SetItems([]);
     }
 
@@ -870,6 +870,16 @@ public sealed class NativeToolStrip : Control, IDisposable
         double rightGap = toolbar.Margin.Right;
         double comboWidth = comboBox.Width;
         WinFormsTextMeasurer.ObserveRenderScaling(toolbar, UpdateLayoutMetrics);
+
+        // Overlay commands are ToolStrip items, so a pointer press must not move focus to a button
+        // that disappears on pointer exit. Hosted controls still take focus normally.
+        toolbar.GettingFocus += (_, e) =>
+        {
+            if (e.NavigationMethod == NavigationMethod.Pointer && e.NewFocusedElement is Button button && button.Parent == toolbar.Child)
+            {
+                e.TryCancel();
+            }
+        };
 
         void UpdateLayoutMetrics()
         {

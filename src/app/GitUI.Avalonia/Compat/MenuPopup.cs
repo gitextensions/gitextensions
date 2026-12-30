@@ -43,21 +43,25 @@ internal static class MenuPopup
         }
     }
 
-    internal static IDisposable? HandleEscapeFromOwner(Control owner, Control popupContent, Func<bool> dismiss)
+    // ToolStrip dismisses the current dropdown on Alt down, before a title mnemonic arrives.
+    internal static bool IsAltPress(KeyEventArgs args)
+        => args.Key is Key.LeftAlt or Key.RightAlt && args.KeyModifiers is KeyModifiers.Alt or KeyModifiers.None;
+
+    internal static IDisposable? HandleDismissalFromOwner(Control owner, Control popupContent, Func<bool> dismiss)
     {
         if (TopLevel.GetTopLevel(owner) is not { } root)
         {
             return null;
         }
 
-        // Transient menus preserve the owner's focus. Handle Escape there while
+        // Transient menus preserve the owner's focus. Handle Escape and Alt there while
         // leaving keyboard input inside the popup to its own menu presenter.
         root.AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         return Disposable.Create(() => root.RemoveHandler(InputElement.KeyDownEvent, OnKeyDown));
 
         void OnKeyDown(object? sender, KeyEventArgs args)
         {
-            if (args.Key == Key.Escape && args.KeyModifiers == KeyModifiers.None
+            if ((IsAltPress(args) || (args.Key == Key.Escape && args.KeyModifiers == KeyModifiers.None))
                 && args.Source is Visual source && ReferenceEquals(TopLevel.GetTopLevel(source), root)
                 && !source.GetSelfAndVisualAncestors().Contains(popupContent) && dismiss())
             {

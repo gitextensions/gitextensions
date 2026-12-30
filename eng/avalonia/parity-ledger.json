@@ -33015,6 +33015,10 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/focusFinal/100-light/paired.json",
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/focusFinal/150-dark/paired.json",
+            "eng/avalonia/parity-evidence/run-20270107/menu-keys-driver/results/keysFinal/paired.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/MenuMnemonicTests.cs",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/100-light/paired.json",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/150-dark/paired.json",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/related.txt",
@@ -33024,7 +33028,7 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The caret selects the complete patch hunk for Stage, Unstage or Reset. The native context menu and shortcuts share the command guards, hunk selection and translated reset confirmation. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Compared text selection, non-printing character toggle, syntax and whitespace reloads, return to the editor and pointer exit. Toolbar visibility changes only on entry and exit in the captured routes."
+          "note": "The caret selects the complete patch hunk for Stage, Unstage or Reset. The native context menu and shortcuts share the command guards, hunk selection and translated reset confirmation. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Compared text selection, non-printing character toggle, syntax and whitespace reloads, return to the editor and pointer exit. Toolbar visibility changes only on entry and exit in the captured routes. The text area retains keyboard focus during overlay clicks, reload and pointer exit. Alt dismisses the editor context menu before the next mnemonic."
         },
         "visual": {
           "status": "partial",
@@ -53319,6 +53323,10 @@
           "verifiedOn": "2026-12-15",
           "commit": "f14e09a97bed036c3917fd191435817a6e921ad1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/menu-keys-driver/results/keysFinal/paired.tsv",
+            "eng/avalonia/parity-evidence/run-20270107/menu-chord-driver/results/chordFinal/100-light/paired.tsv",
+            "eng/avalonia/parity-evidence/run-20270107/menu-chord-driver/results/chordFinal/150-dark/paired.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/MenuMnemonicTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W5-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-184401-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.FileStatusList.functional-findings.json"
@@ -53328,7 +53336,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Exercise lists, trees, filtering and timeout, selection through refresh, input, history, menus, shortcuts and disposal. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W5-functional.json."
+          "note": "Exercise lists, trees, filtering and timeout, selection through refresh, input, history, menus, shortcuts and disposal. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W5-functional.json. Tree, Find and Settings menus dismiss on Alt down. With a competing menu title, a subsequent mnemonic now goes to that title. Modified characters without a separate Alt press remain distinct."
         },
         "visual": {
           "status": "verified",

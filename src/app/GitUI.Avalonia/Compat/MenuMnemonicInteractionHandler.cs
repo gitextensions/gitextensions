@@ -135,7 +135,12 @@ internal sealed class MenuMnemonicInteractionHandler(bool isContextMenu)
     {
         _modifiers = e.KeyModifiers;
         _handledText = null;
-        if (e.Key == Key.Escape && GetMenuItem(e.Source) is { IsTopLevel: false, IsSubMenuOpen: true } owner)
+        if (_menu is ContextMenu or MenuFlyoutPresenter && MenuPopup.IsAltPress(e))
+        {
+            _menu.Close();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && GetMenuItem(e.Source) is { IsTopLevel: false, IsSubMenuOpen: true } owner)
         {
             // Pointer expansion can leave focus on the submenu owner. ToolStrip closes the
             // active dropdown and restores that owner's selection on the previous level.

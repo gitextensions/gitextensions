@@ -464,7 +464,7 @@ internal static class WinFormsToolStripMenuSizer
         private MenuFlyoutPresenter? _presenter;
         private TopLevel? _contextWindow;
         private ResourceDictionary? _contextResources;
-        private IDisposable? _transientEscape;
+        private IDisposable? _transientDismissal;
         private IDisposable? _disabledSelection;
         private IDisposable? _showModeValue;
         private Key? _handledOpenKey;
@@ -560,7 +560,7 @@ internal static class WinFormsToolStripMenuSizer
 
                 if (_flyout.ShowMode == FlyoutShowMode.Transient)
                 {
-                    _transientEscape = MenuPopup.HandleEscapeFromOwner(_owner, presenter, DismissTransientMenu);
+                    _transientDismissal = MenuPopup.HandleDismissalFromOwner(_owner, presenter, DismissTransientMenu);
                 }
             }
         }
@@ -693,8 +693,8 @@ internal static class WinFormsToolStripMenuSizer
                 _contextResources = null;
             }
 
-            _transientEscape?.Dispose();
-            _transientEscape = null;
+            _transientDismissal?.Dispose();
+            _transientDismissal = null;
             _disabledSelection?.Dispose();
             _disabledSelection = null;
             _presenter = null;

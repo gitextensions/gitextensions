@@ -3052,7 +3052,10 @@ public sealed class FileViewerContentTests
     {
         using AppSettingsTestScope settings = new();
         using FileViewer viewer = CreateViewer();
-        Window window = new() { Width = 650, Height = 280, Content = viewer };
+        Border outside = new() { Background = Brushes.Transparent, Height = 32 };
+        Grid content = new() { RowDefinitions = new RowDefinitions("*,Auto"), Children = { viewer, outside } };
+        Grid.SetRow(outside, 1);
+        Window window = new() { Width = 650, Height = 312, Content = content };
         try
         {
             window.Show();
@@ -3081,6 +3084,7 @@ public sealed class FileViewerContentTests
             window.MouseUp(body, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             visibility.Should().BeEmpty("capturing a selection inside the editor is not a pointer exit");
+            viewer.TextEditor.TextArea.IsFocused.Should().BeTrue();
 
             int requests = 0;
             viewer.ExtraDiffArgumentsChanged += (_, _) => requests++;
@@ -3088,6 +3092,7 @@ public sealed class FileViewerContentTests
             Point click = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
             window.MouseMove(click);
             window.MouseDown(click, MouseButton.Left);
+            viewer.TextEditor.TextArea.IsFocused.Should().BeTrue();
             window.MouseUp(click, MouseButton.Left);
             requests.Should().Be(reload ? 1 : 0);
             if (reload)
@@ -3100,6 +3105,27 @@ public sealed class FileViewerContentTests
             visibility.Should().BeEmpty();
             toolbar.IsEffectivelyVisible.Should().BeTrue();
             button.IsPointerOver.Should().BeTrue();
+            viewer.TextEditor.TextArea.IsFocused.Should().BeTrue();
+
+            window.MouseMove(body);
+            window.MouseMove(outside.TranslatePoint(new Point(16, 16), window)!.Value);
+            toolbar.IsVisible.Should().BeFalse();
+            viewer.TextEditor.TextArea.IsFocused.Should().BeTrue();
+            int releases = 0;
+            viewer.TextEditor.TextArea.AddHandler(InputElement.KeyUpEvent, (_, e) =>
+            {
+                if (e.Key == Key.Down)
+                {
+                    releases++;
+                }
+            }, RoutingStrategies.Bubble, handledEventsToo: true);
+            window.PressKey(Key.Down, PhysicalKey.ArrowDown);
+            releases.Should().Be(1);
+
+            window.MouseMove(body);
+            window.UpdateLayout();
+            button.Focus(NavigationMethod.Tab).Should().BeTrue();
+            viewer.FindControl<ComboBox>("encodingToolStripComboBox")!.Focus(NavigationMethod.Pointer).Should().BeTrue();
         }
         finally
         {

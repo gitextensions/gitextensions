@@ -159,6 +159,76 @@ public sealed class MenuMnemonicTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Alt_press_should_dismiss_the_popup_before_the_next_mnemonic(bool toolbar)
+    {
+        MenuItem choice = new() { Header = "_Choice", ToggleType = MenuItemToggleType.CheckBox, StaysOpenOnClick = true };
+        MenuItem title = new() { Header = "_Catalog", Items = { new MenuItem { Header = "Entry" } } };
+        MenuStrip main = new() { Items = { title } };
+        Button owner = new() { Content = "Focus target" };
+        DropDownButton button = new() { Content = "Options" };
+        ContextMenuStrip context = new();
+        WinFormsMenuFlyout menu = new();
+        if (toolbar)
+        {
+            menu.Items.Add(choice);
+            button.Flyout = menu;
+            WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(menu, button);
+        }
+        else
+        {
+            context.Items.Add(choice);
+            owner.ContextMenu = context;
+        }
+
+        Window window = new() { Width = 400, Height = 240, Content = new StackPanel { Children = { main, owner, button } } };
+        InputAccessibility.Apply(window);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            owner.Focus().Should().BeTrue();
+            if (toolbar)
+            {
+                menu.ShowAt(button);
+            }
+            else
+            {
+                Point point = owner.TranslatePoint(new Point(owner.Bounds.Width / 2, owner.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Right);
+                window.MouseUp(point, MouseButton.Right);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            (toolbar ? menu.IsOpen : context.IsOpen).Should().BeTrue();
+            if (!toolbar)
+            {
+                context.IsFocused.Should().BeTrue();
+            }
+
+            window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+            Dispatcher.UIThread.RunJobs();
+            (toolbar ? menu.IsOpen : context.IsOpen).Should().BeFalse();
+            title.IsSubMenuOpen.Should().BeFalse();
+
+            Type(window, Key.C, PhysicalKey.C, "c", RawInputModifiers.Alt);
+            window.KeyRelease(Key.LeftAlt, RawInputModifiers.None, PhysicalKey.AltLeft, null);
+            Dispatcher.UIThread.RunJobs();
+            title.IsSubMenuOpen.Should().BeTrue();
+            choice.IsChecked.Should().BeFalse();
+        }
+        finally
+        {
+            main.Close();
+            context.Close();
+            menu.Hide();
+            WinFormsToolStripMenuSizer.ClearToolbarDropDown(menu);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Alt_mnemonics_should_check_and_click_once_when_the_menu_stays_open()
     {
         MenuItem choice = new() { Header = "_Choice", ToggleType = MenuItemToggleType.CheckBox, StaysOpenOnClick = true };
