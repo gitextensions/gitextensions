@@ -32812,11 +32812,15 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/100-light/paired.json",
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/150-dark/paired.json",
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/related.txt",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised. Two native toolbar profiles compare the whole strip, fourteen item allocations, icon locations and ordinary three-item file variant, including the encoding selector."
         },
         "themingAndColor": {
           "status": "partial",
@@ -32977,13 +32981,16 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/100-light/paired.json",
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/150-dark/paired.json",
+            "eng/avalonia/parity-evidence/run-20270107/filebar-driver/related.txt",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The caret selects the complete patch hunk for Stage, Unstage or Reset. The native context menu and shortcuts share the command guards, hunk selection and translated reset confirmation. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "The caret selects the complete patch hunk for Stage, Unstage or Reset. The native context menu and shortcuts share the command guards, hunk selection and translated reset confirmation. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Compared text selection, non-printing character toggle, syntax and whitespace reloads, return to the editor and pointer exit. Toolbar visibility changes only on entry and exit in the captured routes."
         },
         "visual": {
           "status": "partial",

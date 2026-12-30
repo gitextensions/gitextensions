@@ -19,6 +19,14 @@
       <Setter Property="Width" Value="6" />
       <Setter Property="Height" Value="25" />
       <Setter Property="Margin" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <compat:NativeToolStripSeparatorChrome
+              UseSystemVisualStyle="{DynamicResource GitExtensionsToolStripSeparatorUseSystemVisualStyle}"
+              DarkBrush="{DynamicResource GitExtensionsToolStripSeparatorDarkBrush}"
+              LightBrush="{DynamicResource GitExtensionsToolStripSeparatorLightBrush}" />
+        </ControlTemplate>
+      </Setter>
     </Style>
   </UserControl.Styles>
   <Grid>
@@ -181,31 +189,31 @@
         <compat:IconButton x:Name="nextChangeButton"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Next change"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.ArrowDown}" />
         <compat:IconButton x:Name="previousChangeButton"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Previous change"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.ArrowUp}" />
         <Separator x:Name="toolStripSeparator3"
                    Classes="fileviewer-toolbar-separator" />
         <compat:IconButton x:Name="increaseNumberOfLines"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Increase the number of lines of context"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.NumberOfLinesIncrease}" />
         <compat:IconButton x:Name="decreaseNumberOfLines"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Decrease the number of lines of context"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.NumberOfLinesDecrease}" />
         <Separator x:Name="toolStripSeparator4"
                    Classes="fileviewer-toolbar-separator" />
         <compat:IconButton x:Name="showEntireFileButton"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Show entire file"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.ShowEntireFile}" />
         <Button x:Name="showNonPrintChars"
                 compat:TranslationCompat.TranslateToolTip="False"
@@ -224,19 +232,20 @@
         <compat:IconButton x:Name="ignoreWhitespaceAtEol"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Ignore whitespace changes at end of line"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.WhitespaceIgnoreEol}" />
         <compat:IconButton x:Name="ignoreWhiteSpaces"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Ignore changes in amount of whitespace"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.WhitespaceIgnore}" />
         <compat:IconButton x:Name="ignoreAllWhitespaces"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Ignore all whitespace changes"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.WhitespaceIgnoreAll}" />
         <compat:ToolbarComboBox x:Name="encodingToolStripComboBox"
+                                Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
                                 Width="140"
                                 Height="25"
                                 MinHeight="25"
@@ -244,7 +253,7 @@
         <compat:IconButton x:Name="settingsButton"
                            compat:TranslationCompat.TranslateToolTip="False"
                            ToolTip.Tip="Settings"
-                           Classes="gitextensions-toolbar-button image-only fileviewer-toolbar-button"
+                           Classes="gitextensions-toolbar-button gitextensions-icon-only fileviewer-toolbar-button"
                            Icon="{x:Static properties:Images.Settings}" />
       </StackPanel>
     </Border>

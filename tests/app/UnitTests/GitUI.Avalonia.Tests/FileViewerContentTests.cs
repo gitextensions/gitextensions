@@ -3045,6 +3045,137 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    [TestCase("showNonPrintChars", false)]
+    [TestCase("showSyntaxHighlighting", true)]
+    [TestCase("ignoreWhiteSpaces", true)]
+    public async Task FileViewer_hover_toolbar_should_stay_visible_through_selection_and_reload(string buttonName, bool reload)
+    {
+        using AppSettingsTestScope settings = new();
+        using FileViewer viewer = CreateViewer();
+        Window window = new() { Width = 650, Height = 280, Content = viewer };
+        try
+        {
+            window.Show();
+            FileStatusItem item = new(new GitRevision(ObjectId.Random()), new GitRevision(ObjectId.Random()), new GitItemStatus("sample.cs"));
+            const string Patch = "diff --git a/sample.cs b/sample.cs\n--- a/sample.cs\n+++ b/sample.cs\n@@ -1 +1 @@\n-old\n+new\n";
+            await viewer.ViewPatchAsync(item, Patch, line: null, openWithDifftool: null);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Border toolbar = viewer.FindControl<Border>("fileviewerToolbar")!;
+            TextView view = viewer.TextEditor.TextArea.TextView;
+            Point body = view.TranslatePoint(new Point(80, 80), window)!.Value;
+            window.MouseMove(body);
+            window.UpdateLayout();
+            toolbar.IsVisible.Should().BeTrue();
+
+            List<bool> visibility = [];
+            toolbar.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.IsVisibleProperty)
+                {
+                    visibility.Add(toolbar.IsVisible);
+                }
+            };
+
+            window.MouseDown(body, MouseButton.Left);
+            window.MouseUp(body, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            visibility.Should().BeEmpty("capturing a selection inside the editor is not a pointer exit");
+
+            int requests = 0;
+            viewer.ExtraDiffArgumentsChanged += (_, _) => requests++;
+            Button button = viewer.FindControl<Button>(buttonName)!;
+            Point click = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(click);
+            window.MouseDown(click, MouseButton.Left);
+            window.MouseUp(click, MouseButton.Left);
+            requests.Should().Be(reload ? 1 : 0);
+            if (reload)
+            {
+                await viewer.ViewPatchAsync(item, Patch, line: null, openWithDifftool: null);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            visibility.Should().BeEmpty();
+            toolbar.IsEffectivelyVisible.Should().BeTrue();
+            button.IsPointerOver.Should().BeTrue();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task FileViewer_hover_toolbar_should_match_the_native_item_and_icon_bounds_after_scaling()
+    {
+        using AppSettingsTestScope settings = new();
+        using FileViewer viewer = CreateViewer();
+        Window window = new() { Width = 650, Height = 280, Content = viewer };
+        try
+        {
+            window.Show();
+            viewer.ViewPatch("@@ -1 +1 @@\n-old\n+new\n");
+            Border toolbar = viewer.FindControl<Border>("fileviewerToolbar")!;
+            StackPanel row = (StackPanel)toolbar.Child!;
+            toolbar.IsVisible = true;
+            foreach (double scale in new[] { 1.0, 1.5, 1.0 })
+            {
+                window.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                int width = scale == 1 ? 410 : 535;
+                int height = scale == 1 ? 25 : 38;
+                int top = scale == 1 ? 1 : 2;
+                double x = 0;
+                using AwesomeAssertions.Execution.AssertionScope assertions = new();
+                (toolbar.Bounds.Width * scale).Should().BeApproximately(width, 0.01);
+                (toolbar.Bounds.Height * scale).Should().BeApproximately(height, 0.01);
+                ((viewer.Bounds.Width - toolbar.Bounds.Right) * scale).Should().BeApproximately(40, 0.01);
+                row.Children.Count(c => c.IsEffectivelyVisible).Should().Be(14);
+                foreach (Control control in row.Children)
+                {
+                    int itemWidth = control switch
+                    {
+                        Separator => 6,
+                        ComboBox => 140,
+                        _ => scale == 1 ? 23 : 34
+                    };
+                    if (control is ComboBox)
+                    {
+                        x += top;
+                    }
+
+                    (control.Bounds.X * scale).Should().BeApproximately(x, 0.01);
+                    (control.Bounds.Width * scale).Should().BeApproximately(itemWidth, 0.01);
+                    (control.Bounds.Y * scale).Should().BeApproximately(control is Button ? top : 0, 0.01);
+                    (control.Bounds.Height * scale).Should().BeApproximately(control is Button ? 22 * scale : height, 0.01);
+                    if (control is Button button)
+                    {
+                        Image image = button.GetVisualDescendants().OfType<Image>().Single();
+                        Point icon = image.TranslatePoint(default, button)!.Value;
+                        ((icon.X + (image.Bounds.Width / 2)) * scale).Should().BeApproximately(itemWidth / 2.0, 0.51);
+                        ((icon.Y + (image.Bounds.Height / 2)) * scale).Should().BeApproximately(11 * scale, 0.51);
+                    }
+
+                    x += itemWidth + (control is ComboBox ? top : 0);
+                }
+            }
+
+            await viewer.ViewTextAsync("plain.cs", "class Plain { }");
+            window.UpdateLayout();
+            row.Children.Where(c => c.IsVisible).Select(c => c.Name).Should().Equal(
+                "showNonPrintChars", "encodingToolStripComboBox", "settingsButton");
+            toolbar.Bounds.Width.Should().Be(191);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FileViewer_should_show_the_current_encoding_when_the_toolbar_becomes_visible()
     {
         using FileViewer viewer = CreateViewer();

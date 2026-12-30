@@ -172,10 +172,10 @@ public partial class FileViewer : GitModuleControl
         };
         internalFileViewer.MouseLeave += (_, e) =>
         {
-            // Avalonia hit testing returns the deepest visual in the native toolbar.
+            // AvaloniaEdit can raise PointerExited during selection capture while the pointer is still over the editor.
             if (e is PointerEventArgs pointerEvent
                 && this.InputHitTest(pointerEvent.GetPosition(this)) is Visual hovered
-                && hovered.GetSelfAndVisualAncestors().Contains(fileviewerToolbar))
+                && hovered.GetSelfAndVisualAncestors().Any(v => v == fileviewerToolbar || v == TextEditor.TextArea))
             {
                 return;
             }
@@ -289,6 +289,9 @@ public partial class FileViewer : GitModuleControl
         goToLineToolStripMenuItem.Click += goToLineToolStripMenuItem_Click;
         showNonPrintChars.Click += ShowNonprintableCharactersToolStripMenuItemClick;
         showSyntaxHighlighting.Click += ShowSyntaxHighlighting_Click;
+
+        // The source positions this undocked strip 40 device pixels from the right edge.
+        NativeToolStrip.ConfigureOverlay(fileviewerToolbar, encodingToolStripComboBox);
         fileviewerToolbar.PropertyChanged += fileviewerToolbar_VisibleChanged;
         nextChangeButton.Click += NextChangeButtonClick;
         previousChangeButton.Click += PreviousChangeButtonClick;
@@ -1179,16 +1182,20 @@ public partial class FileViewer : GitModuleControl
         treatAllFilesAsTextToolStripMenuItem.IsVisible = isPartialTextView;
 
         // toolbar
-        nextChangeButton.IsVisible = isPartialTextView;
-        previousChangeButton.IsVisible = isPartialTextView;
+        bool hasNextPreviousButton = isPartialTextView;
+        nextChangeButton.IsVisible = hasNextPreviousButton;
+        previousChangeButton.IsVisible = hasNextPreviousButton;
+        toolStripSeparator3.IsVisible = hasNextPreviousButton;
+
         increaseNumberOfLines.IsVisible = isPartialFlexibleView;
         decreaseNumberOfLines.IsVisible = isPartialFlexibleView;
         toolStripSeparator4.IsVisible = isPartialFlexibleView;
         showEntireFileButton.IsVisible = isPartialFlexibleView;
-        ignoreWhitespaceAtEol.IsVisible = diffCanBeModified || viewMode == ViewMode.Difftastic;
+        showSyntaxHighlighting.IsVisible = isPartialTextView;
+
+        ignoreWhitespaceAtEol.IsVisible = diffCanBeModified || viewMode is ViewMode.Difftastic;
         ignoreWhiteSpaces.IsVisible = diffCanBeModified;
         ignoreAllWhitespaces.IsVisible = diffCanBeModified;
-        showSyntaxHighlighting.IsVisible = isPartialTextView;
 
         return;
 
@@ -1343,7 +1350,6 @@ public partial class FileViewer : GitModuleControl
         _openWithDifftool = openWithDifftool;
         _deferShowFunc = null;
         _NO_TRANSLATE_lblShowPreview.IsVisible = false;
-        fileviewerToolbar.IsVisible = false;
 
         // Override the set view mode
         if (_viewMode == ViewMode.Text

@@ -864,6 +864,46 @@ public sealed class NativeToolStrip : Control, IDisposable
         ReleaseControlHostMargin(item);
     }
 
+    // An undocked ToolStrip sizes its items individually in device pixels before stacking them.
+    internal static void ConfigureOverlay(Border toolbar, ComboBox comboBox)
+    {
+        double rightGap = toolbar.Margin.Right;
+        double comboWidth = comboBox.Width;
+        WinFormsTextMeasurer.ObserveRenderScaling(toolbar, UpdateLayoutMetrics);
+
+        void UpdateLayoutMetrics()
+        {
+            double scale = WinFormsTextMeasurer.GetRenderScaling(toolbar);
+            double height = Math.Round(DefaultHeight * scale);
+            double top = Math.Round(scale);
+            double bottom = Math.Round(2 * scale);
+
+            // The location offset, fixed host width and separator thickness are already device pixels.
+            toolbar.Margin = new Thickness(0, 0, rightGap / scale, 0);
+            toolbar.Height = height / scale;
+
+            // GetPreferredSizeHorizontal reserves two pixels in addition to the trailing padding.
+            toolbar.Padding = new Thickness(0, 0, (Math.Round(2 * scale) + Math.Round(scale)) / scale, 0);
+            comboBox.Width = comboWidth / scale;
+            comboBox.Height = comboBox.MinHeight = height / scale;
+            comboBox.Margin = new Thickness(top / scale, 0, top / scale, 0);
+            foreach (Control item in ((StackPanel)toolbar.Child!).Children)
+            {
+                if (item is Separator)
+                {
+                    item.Width = 6 / scale;
+                    item.Height = height / scale;
+                }
+                else if (item is Button)
+                {
+                    item.Width = item.MinWidth = Math.Round(StandardButtonWidth * scale) / scale;
+                    item.Height = item.MinHeight = (height - top - bottom) / scale;
+                    item.Margin = new Thickness(0, top / scale, 0, bottom / scale);
+                }
+            }
+        }
+    }
+
     internal static int GetSplitButtonDropDownWidth(double scale) => (int)Math.Round(SplitButtonArrowWidth * scale);
 
     private static double GetScaledItemWidth(Control item, double width, double scale)

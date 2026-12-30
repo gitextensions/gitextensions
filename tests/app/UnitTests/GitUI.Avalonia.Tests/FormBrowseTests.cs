@@ -12219,8 +12219,17 @@ public sealed class FormBrowseTests
                 form.fileViewer.TextEditor.Text.Should().Contain("+second");
                 form.revisionDiff.FileViewer.TextEditor.TextArea.TextView.ScrollOffset.Y.Should().Be(0,
                     "a newly opened Diff tab should show the patch header before its changed lines");
-                form.revisionDiff.FileViewer.TextEditor.Options.AllowScrollBelowDocument.Should().BeFalse(
-                    "the source editor hides its vertical scrollbar when the short patch fits");
+                form.UpdateLayout();
+                AvaloniaEdit.Rendering.TextView view = form.revisionDiff.FileViewer.TextEditor.TextArea.TextView;
+                ScrollViewer scroll = view.FindAncestorOfType<ScrollViewer>()!;
+                view.DocumentHeight.Should().BeLessThan(scroll.Viewport.Height);
+                scroll.GetVisualDescendants().OfType<ScrollBar>().Single(bar => bar.Orientation == Avalonia.Layout.Orientation.Vertical)
+                    .IsEffectivelyVisible.Should().BeFalse("the source editor hides its vertical scrollbar when the short patch fits");
+                double row = view.DefaultLineHeight;
+                int pageLines = 1 + (int)(scroll.Viewport.Height / row);
+                double range = ((view.Document.LineCount + (pageLines * 2 / 3)) * row) + 1 - scroll.Viewport.Height;
+                scroll.ScrollBarMaximum.Y.Should().BeApproximately(Math.Max(0, range), 0.01,
+                    "the hidden bar keeps the original two-thirds page allowance");
                 Border toolbar = form.revisionDiff.FileViewer.FindControl<Border>("fileviewerToolbar")!;
                 ComboBox encoding = form.revisionDiff.FileViewer.FindControl<ComboBox>("encodingToolStripComboBox")!;
                 toolbar.IsVisible.Should().BeFalse();
