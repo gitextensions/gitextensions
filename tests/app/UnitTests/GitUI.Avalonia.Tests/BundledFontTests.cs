@@ -1,8 +1,10 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using AvaloniaEdit;
 using GitCommands;
@@ -31,6 +33,7 @@ namespace GitExtensionsTests;
 public sealed class BundledFontTests
 {
     private const string Ui = "Open Sans";
+    private const string Noto = "Noto Sans";
     private const string Mono = "Cascadia Mono";
 
     [SetUp]
@@ -235,8 +238,9 @@ public sealed class BundledFontTests
     {
         IReadOnlyList<string> families = FontDialog.GetSystemFontNames(fixedPitchOnly: false);
         families.Should().Contain(Ui).And.Contain(Mono);
+        families.Should().ContainSingle(name => string.Equals(name, Noto, StringComparison.OrdinalIgnoreCase));
         families.Should().Contain(FontManager.Current.SystemFonts.First().Name);
-        FontDialog.GetSystemFontNames(fixedPitchOnly: true).Should().Contain(Mono).And.NotContain(Ui);
+        FontDialog.GetSystemFontNames(fixedPitchOnly: true).Should().Contain(Mono).And.NotContain(Ui).And.NotContain(Noto);
         using FontDialogWindow dialog = new(new WinFormsShims.Font(Ui, 8.5F), fixedPitchOnly: false);
         FontDialogWindow.TestAccessor picker = dialog.GetTestAccessor();
         Face(picker.Preview.FontFamily).Should().Be(Ui);
@@ -244,6 +248,75 @@ public sealed class BundledFontTests
         picker.Accept();
         dialog.SelectedFont.Name.Should().Be(Mono);
         Face(picker.Preview.FontFamily).Should().Be(Mono);
+    }
+
+    [AvaloniaTest]
+    public void Settings_should_round_trip_Noto_Sans_only_for_the_selected_application_font()
+    {
+        try
+        {
+            using AppSettingsTestScope settings = new();
+            AppearanceFontsSettingsPage page = new();
+            page.LoadSettings();
+            using FontDialogWindow dialog = new(AppSettings.Font, fixedPitchOnly: false);
+            FontDialogWindow.TestAccessor picker = dialog.GetTestAccessor();
+            picker.FontFamily.Text = picker.FontFamily.Items.OfType<string>().Single(name => name == Noto);
+            picker.Bold.IsChecked = true;
+            picker.Italic.IsChecked = true;
+            picker.Accept();
+
+            FontFamily bundled = new("avares://GitUI.Avalonia/Fonts#Noto Sans");
+            picker.Preview.FontFamily.Should().Be(bundled);
+            AppearanceFontsSettingsPageTestSupport.Accessor controls = page.GetTestAccessor();
+            controls.SetFonts(AvaloniaFontSettings.DefaultFixedWidthFont, dialog.SelectedFont,
+                AvaloniaFontSettings.DefaultUiFont, AvaloniaFontSettings.DefaultMonospaceFont);
+            page.SaveSettings();
+            AppSettings.SettingsContainer.GetValue("font").Should().Be("Noto Sans;8.5;_IC_;1;1");
+            foreach (string key in new[] { "commitfont", "difffont", "monospacefont" })
+            {
+                AppSettings.SettingsContainer.GetValue(key).Should().BeNull();
+            }
+
+            AvaloniaFontSettings.ApplyAppSettings();
+            page.LoadSettings();
+            controls.ApplicationFont.FontFamily.Should().Be(bundled);
+            controls.ApplicationFont.FontWeight.Should().Be(FontWeight.Bold);
+            controls.ApplicationFont.FontStyle.Should().Be(FontStyle.Italic);
+            Avalonia.Application.Current!.Resources["GitExtensionsUiFontFamily"].Should().Be(bundled);
+            Face(FontManager.Current.DefaultFontFamily).Should().Be(Ui);
+            Face(controls.CommitFont.FontFamily).Should().Be(Ui);
+            Face(controls.DiffFont.FontFamily).Should().Be(Mono);
+            Face(controls.MonospaceFont.FontFamily).Should().Be(Mono);
+        }
+        finally
+        {
+            AvaloniaFontSettings.ApplyAppSettings();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(FontStyle.Normal, FontWeight.Normal, "Regular")]
+    [TestCase(FontStyle.Italic, FontWeight.Normal, "Italic")]
+    [TestCase(FontStyle.Normal, FontWeight.Bold, "Bold")]
+    [TestCase(FontStyle.Italic, FontWeight.Bold, "BoldItalic")]
+    public void Noto_Sans_should_resolve_each_embedded_face_without_simulation(FontStyle style, FontWeight weight, string suffix)
+    {
+        AvaloniaFontSettings.IsBundled("noto sans").Should().BeTrue();
+        FontFamily family = AvaloniaFontSettings.Resolve("noto sans");
+        family.Should().Be(new FontFamily("avares://GitUI.Avalonia/Fonts#Noto Sans"));
+        using Stream asset = AssetLoader.Open(new Uri($"avares://GitUI.Avalonia/Fonts/NotoSans-{suffix}.ttf"));
+        byte[] expected = SHA256.HashData(asset);
+        foreach (FontFamily requested in new[] { family, new FontFamily(Noto) })
+        {
+            GlyphTypeface face = new Typeface(requested, style, weight).GlyphTypeface;
+            face.FamilyName.Should().Be(Noto);
+            face.Style.Should().Be(style);
+            face.Weight.Should().Be(weight);
+            face.FontSimulations.Should().Be(FontSimulations.None);
+            face.PlatformTypeface.TryGetStream(out Stream? stream).Should().BeTrue();
+            using Stream actual = stream!;
+            SHA256.HashData(actual).Should().Equal(expected);
+        }
     }
 
     [AvaloniaTest]

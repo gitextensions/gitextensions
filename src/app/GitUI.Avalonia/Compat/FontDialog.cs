@@ -30,7 +30,7 @@ public sealed class FontDialog
 
     internal static IReadOnlyList<string> GetSystemFontNames(bool fixedPitchOnly)
         => FontManager.Current.SystemFonts
-            .Concat([AvaloniaFontSettings.UiFamily, AvaloniaFontSettings.MonoFamily])
+            .Concat(AvaloniaFontSettings.BundledFamilies.Values)
             .Where(fontFamily => !fixedPitchOnly || IsFixedPitch(fontFamily))
             .Select(fontFamily => fontFamily.Name)
             .Distinct(StringComparer.CurrentCultureIgnoreCase)

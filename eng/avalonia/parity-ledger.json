@@ -20416,6 +20416,9 @@
           "verifiedOn": "2026-12-03",
           "commit": "f8cf15dddc007ff37f04e49e19b9849414bcbb7e",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BundledFontTests.cs",
+            "eng/avalonia/parity-evidence/run-20270107/noto-driver/results/windowsChoices.csv",
+            "eng/avalonia/parity-evidence/run-20270107/noto-input/provenance.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/SettingsDialogTests.cs",
             "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/AppearanceFontsSettingsPage.axaml.cs"
           ],
@@ -20424,7 +20427,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "The native page preserves all four font settings, the line-ending marker setting, fixed-pitch filtering, the font-dialog preview and original translation keys."
+          "note": "The native page preserves all four font settings, the line-ending marker setting, fixed-pitch filtering, the font-dialog preview and original translation keys. The chooser exposes Noto Sans once and excludes it from the fixed-pitch list. The four styles load separate embedded faces. Selecting the application face leaves other font keys absent."
         },
         "visual": {
           "status": "verified",

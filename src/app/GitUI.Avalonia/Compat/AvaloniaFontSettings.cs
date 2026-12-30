@@ -16,6 +16,7 @@ public static class AvaloniaFontSettings
     private const float DefaultUiPoints = 8.5F;
     internal const double DefaultUiFontSize = DefaultUiPoints * DeviceIndependentPixelsPerPoint;
     private const string UiName = "Open Sans";
+    private const string NotoName = "Noto Sans";
     private const string MonoName = "Cascadia Mono";
     private const string Collection = "avares://GitUI.Avalonia/Fonts#";
 
@@ -35,6 +36,13 @@ public static class AvaloniaFontSettings
     /// </summary>
     public static FontFamily MonoFamily { get; } = new(Collection + MonoName);
 
+    internal static IReadOnlyDictionary<string, FontFamily> BundledFamilies { get; } = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase)
+    {
+        [UiName] = UiFamily,
+        [NotoName] = new(Collection + NotoName),
+        [MonoName] = MonoFamily,
+    };
+
     // The shared getters supply Consolas even for an absent key. Only a stored value is a user choice.
     internal static WinFormsShims.Font FixedWidthFont => AppSettings.GetFont("difffont", null) ?? DefaultFixedWidthFont;
 
@@ -49,11 +57,7 @@ public static class AvaloniaFontSettings
             DefaultFamilyName = Collection + UiName,
 
             // Mapping system names would also redirect fallback for characters missing from Open Sans.
-            FontFamilyMappings = new Dictionary<string, FontFamily>(StringComparer.OrdinalIgnoreCase)
-            {
-                [UiName] = UiFamily,
-                [MonoName] = MonoFamily,
-            },
+            FontFamilyMappings = BundledFamilies,
         });
 
     /// <summary>
@@ -74,13 +78,10 @@ public static class AvaloniaFontSettings
     }
 
     internal static bool IsBundled(string name)
-        => string.Equals(name, UiName, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(name, MonoName, StringComparison.OrdinalIgnoreCase);
+        => BundledFamilies.ContainsKey(name);
 
     internal static FontFamily Resolve(string name)
-        => string.Equals(name, UiName, StringComparison.OrdinalIgnoreCase) ? UiFamily
-            : string.Equals(name, MonoName, StringComparison.OrdinalIgnoreCase) ? MonoFamily
-            : new FontFamily(name);
+        => BundledFamilies.TryGetValue(name, out FontFamily? family) ? family : new FontFamily(name);
 
     /// <summary>
     ///  Resolves a fixed-width font setting. A stored family that is not installed, such as Consolas on
