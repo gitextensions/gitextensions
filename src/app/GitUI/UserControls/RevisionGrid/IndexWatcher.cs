@@ -58,6 +58,8 @@ public sealed class IndexWatcher : IDisposable
 
     private void SetFileSystemWatcher()
     {
+        StopWorktreesWatcher();
+
         if (!Module.IsValidGitWorkingDir())
         {
             GitIndexWatcher.EnableRaisingEvents = false;
@@ -91,7 +93,7 @@ public sealed class IndexWatcher : IDisposable
     private bool _indexChanged;
 
     /// <summary>
-    ///  Gets whether the index or any ref has changed since the last <see cref="Reset"/>.
+    ///  Gets whether the index, any ref or any worktree has changed since the last <see cref="Reset"/>.
     /// </summary>
     public bool IndexChanged
     {
@@ -134,35 +136,109 @@ public sealed class IndexWatcher : IDisposable
     private FileSystemWatcher GitIndexWatcher { get; }
     private FileSystemWatcher RefsWatcher { get; }
 
+    /// <summary>
+    ///  The watcher for the worktrees of the current repo, <see langword="null"/> if not watching.
+    /// </summary>
+    private WorktreesWatcher? _worktreesWatcher;
+
     private void fileSystemWatcher_Changed(object sender, FileSystemEventArgs e)
     {
-        // The notifications are raised asynchronously on the thread pool and can arrive after Reset()
-        // for changes made before it, e.g. by the fetch that triggered the refresh.
-        // A no longer existing file, e.g. a *.lock file renamed to the ref, has the time 1601-01-01.
-        // Use the time of its directory instead, which is updated by the rename.
-        // (Check the time read instead of the existence before, else the file can vanish in between.)
-        DateTime lastWriteTimeUtc = File.GetLastWriteTimeUtc(e.FullPath);
-        if (lastWriteTimeUtc == _missingFileTimeUtc)
+        if (GetChangeTimeUtc(e.FullPath) is not DateTime changeTimeUtc)
         {
-            string? directory = Path.GetDirectoryName(e.FullPath);
-            if (directory is null)
-            {
-                return;
-            }
-
-            lastWriteTimeUtc = Directory.GetLastWriteTimeUtc(directory);
+            return;
         }
 
         // Compare and set atomically with Reset(), else a stale notification can set the state after Reset() cleared it.
         lock (_syncRoot)
         {
-            if (lastWriteTimeUtc < _lastResetUtc)
+            if (changeTimeUtc < _lastResetUtc)
             {
                 return;
             }
 
             IndexChanged = true;
         }
+    }
+
+    private static DateTime? GetChangeTimeUtc(string path)
+    {
+        // The notifications are raised asynchronously on the thread pool and can arrive after Reset()
+        // for changes made before it, e.g. by the fetch that triggered the refresh.
+        // A no longer existing file, e.g. a *.lock file renamed to the ref, has the time 1601-01-01.
+        // Use the time of its directory instead, which is updated by the rename.
+        // (Check the time read instead of the existence before, else the file can vanish in between.)
+        try
+        {
+            DateTime lastWriteTimeUtc = File.GetLastWriteTimeUtc(path);
+            if (lastWriteTimeUtc != _missingFileTimeUtc)
+            {
+                return lastWriteTimeUtc;
+            }
+
+            string? directory = Path.GetDirectoryName(path);
+            return directory is null ? null : Directory.GetLastWriteTimeUtc(directory);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // E.g. the connection to a network share is lost, must not escape on the thread pool
+            return null;
+        }
+    }
+
+    private void worktreesWatcher_Changed(object? sender, string path)
+    {
+        if (GetChangeTimeUtc(path) is not DateTime changeTimeUtc)
+        {
+            return;
+        }
+
+        lock (_syncRoot)
+        {
+            // Ignore late notifications for the previous repo, too
+            if (sender != _worktreesWatcher || changeTimeUtc < _lastResetUtc)
+            {
+                return;
+            }
+
+            IndexChanged = true;
+        }
+    }
+
+    private void worktreesWatcher_NotificationsLost(object? sender, EventArgs e)
+    {
+        DateTime watchedSinceUtc;
+        int generation;
+        lock (_syncRoot)
+        {
+            if (sender != _worktreesWatcher || _indexChanged)
+            {
+                return;
+            }
+
+            watchedSinceUtc = _watchedSinceUtc;
+            generation = _generation;
+        }
+
+        // The error does not tell what has been lost: it can be from before the Reset() or for files which are not relevant
+        if (sender is WorktreesWatcher watcher && watcher.HasChangedSince(watchedSinceUtc))
+        {
+            SetIndexChanged(generation);
+        }
+    }
+
+    private void StartWorktreesWatcher(string gitDirPath)
+    {
+        WorktreesWatcher watcher = new(gitDirPath, Module.GitCommonDirectory);
+        watcher.Changed += worktreesWatcher_Changed;
+        watcher.NotificationsLost += worktreesWatcher_NotificationsLost;
+        _worktreesWatcher = watcher;
+        ThreadHelper.FileAndForget(watcher.Start);
+    }
+
+    private void StopWorktreesWatcher()
+    {
+        _worktreesWatcher?.Dispose();
+        _worktreesWatcher = null;
     }
 
     private void gitIndexWatcher_Changed(object sender, FileSystemEventArgs e)
@@ -271,6 +347,7 @@ public sealed class IndexWatcher : IDisposable
             _indexContentHashCapture = null;
             GitIndexWatcher.EnableRaisingEvents = false;
             RefsWatcher.EnableRaisingEvents = false;
+            StopWorktreesWatcher();
             IndexChanged = false;
         }
     }
@@ -494,11 +571,22 @@ public sealed class IndexWatcher : IDisposable
             SetFileSystemWatcher();
         }
 
+        if (_worktreesWatcher?.HasFailed is true)
+        {
+            StopWorktreesWatcher();
+        }
+
+        // Only when a repo has been opened, it keeps running when the revisions are refreshed
+        if (_worktreesWatcher is null && _enabled && _gitDirPath is not null && _gitDirPath == Module.WorkingDirGitDir)
+        {
+            StartWorktreesWatcher(_gitDirPath);
+        }
+
         _watchedSinceUtc = DateTime.UtcNow;
     }
 
     /// <summary>
-    ///  Marks the index as changed if the index or a ref has been modified since the last <see cref="Reset"/>
+    ///  Marks the index as changed if the index, a ref or a worktree has been modified since the last <see cref="Reset"/>
     ///  in a WSL repo, where the <see cref="FileSystemWatcher"/>s may not report changes
     ///  (https://github.com/microsoft/WSL/issues/4581).
     /// </summary>
@@ -523,11 +611,14 @@ public sealed class IndexWatcher : IDisposable
             generation = _generation;
         }
 
-        if (!HasChangedSince(gitDirPath, Module.GitCommonDirectory, watchedSinceUtc))
+        if (HasChangedSince(gitDirPath, Module.GitCommonDirectory, watchedSinceUtc))
         {
-            return;
+            SetIndexChanged(generation);
         }
+    }
 
+    private void SetIndexChanged(int generation)
+    {
         lock (_syncRoot)
         {
             // The scan runs concurrently with the UI thread. Discard its result if the watcher has been reset, cleared or disposed meanwhile,
@@ -555,7 +646,8 @@ public sealed class IndexWatcher : IDisposable
             string refsPath = Path.Join(gitCommonDirPath, "refs");
             return Directory.GetLastWriteTimeUtc(refsPath) > sinceUtc
                 || Directory.EnumerateDirectories(refsPath, "*", SearchOption.AllDirectories)
-                    .Any(directory => Directory.GetLastWriteTimeUtc(directory) > sinceUtc);
+                    .Any(directory => Directory.GetLastWriteTimeUtc(directory) > sinceUtc)
+                || WorktreesWatcher.HasChangedSince(gitCommonDirPath, sinceUtc);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -568,6 +660,7 @@ public sealed class IndexWatcher : IDisposable
         lock (_syncRoot)
         {
             _enabled = false;
+            StopWorktreesWatcher();
         }
 
         GitIndexWatcher.EnableRaisingEvents = false;
@@ -586,6 +679,8 @@ public sealed class IndexWatcher : IDisposable
         public DateTime LastResetUtc => indexWatcher._lastResetUtc;
 
         public bool IsIndexChanged => indexWatcher.IndexChanged;
+
+        public WorktreesWatcher? WorktreesWatcher => indexWatcher._worktreesWatcher;
 
         public static byte[]? GetIndexContentHash(byte[] index) => IndexWatcher.GetIndexContentHash(index);
 
