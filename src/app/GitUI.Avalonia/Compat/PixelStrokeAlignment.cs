@@ -22,7 +22,7 @@ internal static class PixelStrokeAlignment
     /// <summary>
     ///  Keeps a one-pixel frame on device edges without rounding the containing layout.
     /// </summary>
-    internal static void AlignFrame(Control frame, bool alignBottom = false)
+    internal static void AlignFrame(Control frame, bool alignBottom = false, bool trackAncestorMovement = false)
     {
         // A centered control can start on a half pixel. Aliasing alone can then discard one side of the border.
         TranslateTransform offset = new();
@@ -31,7 +31,7 @@ internal static class PixelStrokeAlignment
         {
             offset.X = GetOffset(origin.X, frame.Bounds.Width, scale);
             offset.Y = GetOffset(origin.Y, frame.Bounds.Height, scale, alignBottom);
-        });
+        }, trackAncestorMovement);
     }
 
     /// <summary>

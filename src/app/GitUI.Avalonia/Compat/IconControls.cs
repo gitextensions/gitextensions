@@ -37,6 +37,33 @@ public class IconButton : Button
         set => SetValue(IconProperty, value);
     }
 
+    // Flat, borderless, auto-sized WinForms image buttons use six device pixels of chrome.
+    internal void ConfigureNativeFlatImageAutoSize()
+    {
+        Thickness designerPadding = Padding;
+        WinFormsTextMeasurer.ObserveRenderScaling(this, UpdateSize);
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IconProperty)
+            {
+                UpdateSize();
+            }
+        };
+        UpdateSize();
+
+        void UpdateSize()
+        {
+            double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+
+            // ControlDpiExtensions.AdjustForDpiScaling replaces ButtonBase image padding.
+            Padding = scale == 1 ? designerPadding : new Thickness((int)(4 * scale) / scale, 0);
+            Size image = Icon?.Size ?? default;
+            const int flatChrome = 6;
+            Width = MinWidth = ((int)(image.Width * scale) + ((Padding.Left + Padding.Right) * scale) + flatChrome) / scale;
+            Height = MinHeight = ((int)(image.Height * scale) + ((Padding.Top + Padding.Bottom) * scale) + flatChrome) / scale;
+        }
+    }
+
     protected override Type StyleKeyOverride => typeof(Button);
 }
 

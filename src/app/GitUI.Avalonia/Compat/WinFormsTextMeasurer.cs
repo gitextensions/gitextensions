@@ -57,6 +57,31 @@ internal static class WinFormsTextMeasurer
         return (int)Math.Round(13 * renderScaling, MidpointRounding.AwayFromZero);
     }
 
+    // ToolStripManager.DefaultFont is SystemFonts.MenuFont. Measure that font for
+    // the source's preferred item height even when the port renders its bundled face.
+    internal static double GetSystemMenuTextHeight(double scale)
+    {
+        if (AppPlatform.IsWindows)
+        {
+            const uint getNonClientMetrics = 0x0029;
+            NonClientMetrics metrics = new() { Size = (uint)Marshal.SizeOf<NonClientMetrics>() };
+            if (SystemParametersInfoForDpi(getNonClientMetrics, metrics.Size, ref metrics, 0, (uint)Math.Round(96 * scale))
+                && !string.IsNullOrEmpty(metrics.MenuFont.FaceName)
+                && TryMeasureWithGdi(new FontFamily(metrics.MenuFont.FaceName),
+                    metrics.MenuFont.Italic != 0 ? FontStyle.Italic : FontStyle.Normal,
+                    (FontWeight)metrics.MenuFont.Weight, Math.Abs(metrics.MenuFont.Height), "0", true, true,
+                    out AvaloniaSize measured, out _, out _))
+            {
+                return measured.Height / scale;
+            }
+        }
+
+        // Other platforms use the port's bundled default menu font.
+        double height = MeasureSize(AvaloniaFontSettings.UiFamily, FontStyle.Normal, FontWeight.Normal,
+            AvaloniaFontSettings.DefaultUiFontSize * scale, "0", useTextRendererPadding: true).Height;
+        return Math.Round(height) / scale;
+    }
+
     public static double Measure(TemplatedControl owner, string value)
         => MeasureSize(owner.FontFamily, owner.FontStyle, owner.FontWeight, owner.FontSize, value).Width;
 
@@ -399,6 +424,52 @@ internal static class WinFormsTextMeasurer
 
     [DllImport("user32.dll")]
     private static extern nint GetDC(nint window);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SystemParametersInfoForDpi(uint action, uint parameter, ref NonClientMetrics metrics, uint flags, uint dpi);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct NonClientMetrics
+    {
+        public uint Size;
+        public int BorderWidth;
+        public int ScrollWidth;
+        public int ScrollHeight;
+        public int CaptionWidth;
+        public int CaptionHeight;
+        public LogFont CaptionFont;
+        public int SmallCaptionWidth;
+        public int SmallCaptionHeight;
+        public LogFont SmallCaptionFont;
+        public int MenuWidth;
+        public int MenuHeight;
+        public LogFont MenuFont;
+        public LogFont StatusFont;
+        public LogFont MessageFont;
+        public int PaddedBorderWidth;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct LogFont
+    {
+        public int Height;
+        public int Width;
+        public int Escapement;
+        public int Orientation;
+        public int Weight;
+        public byte Italic;
+        public byte Underline;
+        public byte StrikeOut;
+        public byte CharacterSet;
+        public byte OutPrecision;
+        public byte ClipPrecision;
+        public byte Quality;
+        public byte PitchAndFamily;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]
+        public string FaceName;
+    }
 
     [DllImport("user32.dll")]
     private static extern int ReleaseDC(nint window, nint deviceContext);

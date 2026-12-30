@@ -155,7 +155,15 @@ public sealed class NativeToolStrip : Control, IDisposable
         };
         AttachOverflowButton(_overflowButton);
         Items.CollectionChanged += Items_CollectionChanged;
-        WinFormsTextMeasurer.ObserveRenderScaling(this, InvalidateMeasure);
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+        {
+            foreach (ToolbarComboBox combo in Items.OfType<ToolbarComboBox>())
+            {
+                ReleaseAutoSize(combo);
+            }
+
+            InvalidateMeasure();
+        });
     }
 
     /// <summary>
@@ -511,12 +519,21 @@ public sealed class NativeToolStrip : Control, IDisposable
     protected override Size MeasureOverride(Size availableSize)
     {
         double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+        double menuTextHeight = WinFormsTextMeasurer.GetSystemMenuTextHeight(scale);
         _measuring = true;
         try
         {
             foreach (Control item in Items)
             {
-                ApplyItemAutoSize(item);
+                double fixedHeight = GetItemHeight(item);
+                if (item is ToolbarComboBox && !GetItemAutoSize(item))
+                {
+                    // The hosted native ComboBox has an intrinsic preferred height, even when
+                    // the source ToolStripComboBox item has a shorter explicit Bounds.Height.
+                    fixedHeight = menuTextHeight + (8 / scale);
+                }
+
+                ApplyItemAutoSize(item, fixedHeight);
                 ApplyControlHostMargin(item, GetItemPlacement(item) == NativeToolStripItemPlacement.Overflow);
                 ApplyScaledFixedWidth(item, scale);
                 item.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -536,7 +553,7 @@ public sealed class NativeToolStrip : Control, IDisposable
                 _preferredSizes[item] = new Size(preferredWidth,
                     GetItemAutoSize(item)
                         ? Pixel(double.IsNaN(preferredHeight) ? item.DesiredSize.Height - margin.Top - margin.Bottom : preferredHeight)
-                        : Pixel(GetItemHeight(item)));
+                        : fixedHeight);
                 if (GetItemAutoSize(item) && item is Label { Content: string caption } label)
                 {
                     // ToolStripLabel preferred text includes TextRenderer's native
@@ -561,6 +578,12 @@ public sealed class NativeToolStrip : Control, IDisposable
                     _preferredSizes[item] = new Size(Math.Max(StandardButtonWidth, Pixel(measured.Width + imageSize + (2 * ItemBorderSize))),
                         Pixel(Math.Max(measured.Height, imageSize) + (2 * ItemBorderSize)));
                 }
+
+                if (scale != 1)
+                {
+                    Size size = _preferredSizes[item];
+                    _preferredSizes[item] = new Size(size.Width, GetNativeItemHeight(item, size.Height, scale, menuTextHeight));
+                }
             }
         }
         finally
@@ -570,7 +593,7 @@ public sealed class NativeToolStrip : Control, IDisposable
 
         Control[] participating = Items.Where(item => item.IsVisible).ToArray();
         double width = participating.Length == 0 ? Math.Max(0, DefaultWidth - Padding.Left - Padding.Right) : 0;
-        double height = DefaultHeight - Padding.Top - Padding.Bottom;
+        double height = (DefaultHeight / scale) - Padding.Top - Padding.Bottom;
         foreach (Control item in participating.Where(item => GetItemOverflow(item) != NativeToolStripItemOverflow.Always))
         {
             Size itemSize = _preferredSizes[item];
@@ -580,7 +603,7 @@ public sealed class NativeToolStrip : Control, IDisposable
             // that popup is closed; the owner row follows those actual preferred dimensions.
             Thickness margin = item.Margin;
             width += itemSize.Width + margin.Left + margin.Right;
-            height = Math.Max(height, itemSize.Height + margin.Top + margin.Bottom);
+            height = Math.Max(height, itemSize.Height + RoundDeviceMargin(margin.Top, scale) + RoundDeviceMargin(margin.Bottom, scale));
         }
 
         width += participating.Any(item => GetItemOverflow(item) == NativeToolStripItemOverflow.Always) ? OverflowWidth : 2;
@@ -599,8 +622,9 @@ public sealed class NativeToolStrip : Control, IDisposable
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        double scale = WinFormsTextMeasurer.GetRenderScaling(this);
         double width = Pixel(finalSize.Width);
-        double height = Pixel(finalSize.Height);
+        double height = Math.Round(finalSize.Height * scale) / scale;
         bool rightToLeft = FlowDirection == FlowDirection.RightToLeft;
         double gripWidth = GripVisible ? VisualStyleGripWidth : 0;
         Rect display = new(Padding.Left + (rightToLeft ? 0 : gripWidth), Padding.Top,
@@ -645,8 +669,10 @@ public sealed class NativeToolStrip : Control, IDisposable
         {
             Thickness margin = item.Margin;
             Size source = _preferredSizes[item];
-            double itemHeight = GetItemAutoSize(item) ? Math.Max(0, display.Height - margin.Top - margin.Bottom) : source.Height;
-            double y = GetItemAutoSize(item) ? display.Top + margin.Top : display.Top + (int)((display.Height - itemHeight) / 2);
+            double top = RoundDeviceMargin(margin.Top, scale);
+            double bottom = RoundDeviceMargin(margin.Bottom, scale);
+            double itemHeight = GetItemAutoSize(item) ? Math.Max(0, display.Height - top - bottom) : source.Height;
+            double y = GetItemAutoSize(item) ? display.Top + top : display.Top + ((int)((display.Height - itemHeight) * scale / 2) / scale);
             bool alignRight = rightToLeft != GetItemAlignTrailing(item);
             double itemX;
             if (alignRight)
@@ -719,6 +745,35 @@ public sealed class NativeToolStrip : Control, IDisposable
     }
 
     internal Size GetItemPreferredSize(Control item) => _preferredSizes.GetValueOrDefault(item);
+
+    private static double RoundDeviceMargin(double margin, double scale) => Math.Round(margin * scale) / scale;
+
+    private static double GetNativeItemHeight(Control item, double preferredHeight, double scale, double menuTextHeight)
+    {
+        if (GetItemIsSeparator(item))
+        {
+            // ToolStripSeparator.GetPreferredSize returns a fixed 6 by 23 device pixels.
+            return 23 / scale;
+        }
+
+        if (GetItemAutoSize(item) && item is ContentControl content && item.Classes.Contains("gitextensions-toolbar-button"))
+        {
+            string caption = item.Classes.Contains("gitextensions-icon-only") ? string.Empty : content.Content as string ?? string.Empty;
+            double textHeight = 0;
+            if (caption.Length != 0)
+            {
+                bool defaultFont = content.FontFamily == DefaultMenuFontFamily && content.FontSize == DefaultMenuFontSize
+                    && content.FontStyle == FontStyle.Normal && content.FontWeight == FontWeight.Normal;
+                textHeight = defaultFont ? menuTextHeight
+                    : Math.Round(WinFormsTextMeasurer.MeasureTextRenderer(content, AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(caption), scale).Height * scale) / scale;
+            }
+
+            double imageHeight = Math.Round(ItemImageSize * scale) / scale;
+            return Math.Max(textHeight, imageHeight) + ((2 * ItemBorderSize) / scale);
+        }
+
+        return Math.Round(preferredHeight * scale) / scale;
+    }
 
     private static double Pixel(double value) => Math.Max(0, Math.Ceiling(value));
 
@@ -1024,7 +1079,7 @@ public sealed class NativeToolStrip : Control, IDisposable
         }
     }
 
-    private void ApplyItemAutoSize(Control item)
+    private void ApplyItemAutoSize(Control item, double fixedHeight)
     {
         if (_autoSizeValues.ContainsKey(item))
         {
@@ -1033,7 +1088,7 @@ public sealed class NativeToolStrip : Control, IDisposable
 
         List<IDisposable?> values =
         [
-            item.SetValue(HeightProperty, GetItemAutoSize(item) ? double.NaN : GetItemHeight(item), BindingPriority.StyleTrigger),
+            item.SetValue(HeightProperty, GetItemAutoSize(item) ? double.NaN : fixedHeight, BindingPriority.StyleTrigger),
             item.SetValue(MinHeightProperty, 0d, BindingPriority.StyleTrigger),
             item.SetValue(VerticalAlignmentProperty, Avalonia.Layout.VerticalAlignment.Stretch, BindingPriority.StyleTrigger),
             item.SetValue(HorizontalAlignmentProperty, Avalonia.Layout.HorizontalAlignment.Stretch, BindingPriority.StyleTrigger),

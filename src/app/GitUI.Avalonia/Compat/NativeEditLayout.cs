@@ -7,6 +7,23 @@ namespace GitUI.Compat;
 /// </summary>
 internal static class NativeEditLayout
 {
+    // TextBoxBase.PreferredHeight adds four system border pixels and three edit pixels.
+    internal static double GetPreferredHeight(TextBox edit, double scale)
+        => (WinFormsGraphicsTextMeasurer.GetFontHeight(edit, scale) + 7) / scale;
+
+    internal static void ObservePreferredSize(TextBox edit, Action update)
+    {
+        WinFormsTextMeasurer.ObserveRenderScaling(edit, update);
+        edit.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBox.FontSizeProperty || e.Property == TextBox.FontFamilyProperty
+                || e.Property == TextBox.FontStyleProperty || e.Property == TextBox.FontWeightProperty)
+            {
+                update();
+            }
+        };
+    }
+
     /// <summary>Retains authored dimensions and applies TextBoxBase.PreferredHeight to single-line edits.</summary>
     internal static void PreserveDesignerSize(params TextBox[] edits)
     {
@@ -14,15 +31,7 @@ internal static class NativeEditLayout
         {
             double width = edit.Width;
             double height = edit.Height;
-            WinFormsTextMeasurer.ObserveRenderScaling(edit, UpdateSize);
-            edit.PropertyChanged += (_, e) =>
-            {
-                if (e.Property == TextBox.FontSizeProperty || e.Property == TextBox.FontFamilyProperty
-                    || e.Property == TextBox.FontStyleProperty || e.Property == TextBox.FontWeightProperty)
-                {
-                    UpdateSize();
-                }
-            };
+            ObservePreferredSize(edit, UpdateSize);
 
             void UpdateSize()
             {
@@ -34,8 +43,7 @@ internal static class NativeEditLayout
                 }
                 else
                 {
-                    // TextBoxBase.PreferredHeight adds four system border pixels and three edit pixels.
-                    double preferredHeight = (WinFormsGraphicsTextMeasurer.GetFontHeight(edit, scale) + 7) / scale;
+                    double preferredHeight = GetPreferredHeight(edit, scale);
                     edit.MinHeight = preferredHeight;
                     edit.Height = preferredHeight;
                 }

@@ -874,7 +874,8 @@ public sealed class NavigationDialogTests
             border.BorderThickness.Should().Be(new Thickness(1 / scale));
             searchBox.Bounds.Size.Should().Be(border.Bounds.Size);
             searchBox.TranslatePoint(default, border).Should().Be(default(Point));
-            searchBox.Bounds.Height.Should().Be(23);
+            (searchBox.Bounds.Height * scale).Should().BeApproximately(
+                WinFormsGraphicsTextMeasurer.GetFontHeight(searchBox, scale) + 7, 0.01);
 
             host.MouseMove(new Point(5, 32));
             searchBox.Focus();
@@ -933,7 +934,8 @@ public sealed class NavigationDialogTests
             int center = side.X + (int)(outline.Bounds.Width * window.RenderScaling / 2);
             int panelHeight = (int)Math.Ceiling(26 * window.RenderScaling);
             Enumerable.Range(0, panelHeight).Count(y => pixels.GetPixel(center, y) == expected).Should().Be(2,
-                "the centered field must paint one solid pixel on each horizontal edge");
+                "the centered field must paint one solid pixel on each horizontal edge at {0}–{1}; observed {2}",
+                top, bottom, string.Join(", ", Enumerable.Range(0, panelHeight).Select(y => $"{y}={pixels.GetPixel(center, y)}")));
         }
     }
 

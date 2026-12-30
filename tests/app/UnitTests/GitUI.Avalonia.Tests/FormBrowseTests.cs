@@ -8394,6 +8394,46 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [Category("P8.6i.126")]
+    public void Browse_shell_should_use_native_menu_and_toolbar_device_pixel_heights()
+    {
+        using FormBrowse form = new() { Width = 1184, Height = 713 };
+        form.Show();
+        try
+        {
+            foreach ((double scale, int menuHeight, int toolbarHeight) in new[]
+            {
+                (1.0, 27, 27), (1.5, 41, 34), (1.0, 27, 27),
+            })
+            {
+                form.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                form.UpdateLayout();
+                double nativeTextHeight = WinFormsTextMeasurer.GetSystemMenuTextHeight(scale) * scale;
+                (form.mainMenuStrip.Bounds.Height * scale).Should().BeApproximately(menuHeight, 0.01,
+                    "the default native menu text is {0} device pixels and the row also contains its borders and padding", nativeTextHeight);
+                double expectedToolbarHeight = scale == 1 || OperatingSystem.IsWindows() ? toolbarHeight
+                    : Math.Max(Math.Round(16 * scale), nativeTextHeight) + 4 + Math.Round(scale) + Math.Round(2 * scale);
+                (form.FindControl<SourceControls.ToolStripPanel>("_topPanel")!.Bounds.Height * scale).Should().BeApproximately(expectedToolbarHeight, 0.01,
+                    "the native tool strip text is {0} device pixels plus its borders and margins", nativeTextHeight);
+                NativeToolStrip filters = form.ToolStripFilters.Strip;
+                foreach (ToolbarComboBox combo in filters.Items.OfType<ToolbarComboBox>())
+                {
+                    (filters.GetItemPreferredSize(combo).Height * scale).Should().BeApproximately(nativeTextHeight + 8, 0.01);
+                    if (filters.GetItemPlacement(combo) == NativeToolStripItemPlacement.Main)
+                    {
+                        (combo.Bounds.Height * scale).Should().BeApproximately(nativeTextHeight + 8, 0.01);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    [Category("P8.6i.126")]
     public void Browse_diff_tab_should_use_the_source_file_list_and_splitter_widths()
     {
         using FormBrowse form = new();

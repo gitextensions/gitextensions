@@ -325,13 +325,37 @@ public class MenuStripEx : MenuStrip
 
     public MenuStripEx()
     {
+        // The source MenuStrip auto-sizes its height; the generic Menu style fixes a row height.
+        Height = double.NaN;
         Items.CollectionChanged += OnItemCollectionChanged;
         PropertyChanged += OnOwnedItemPropertyChanged;
+        WinFormsTextMeasurer.ObserveRenderScaling(this, InvalidateMeasure);
         LayoutUpdated += (_, _) =>
         {
             ProcessPendingItemChanges();
             RoundAutoItemWidths();
         };
+    }
+
+    protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
+    {
+        double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+        double defaultTextHeight = WinFormsTextMeasurer.GetSystemMenuTextHeight(scale);
+        foreach (MenuItem item in Items.OfType<MenuItem>())
+        {
+            if (item.Header is string header && double.IsNaN(item.Height))
+            {
+                string text = AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(header);
+                bool defaultFont = item.FontFamily == AvaloniaFontSettings.UiFamily && item.FontSize == AvaloniaFontSettings.DefaultUiFontSize
+                    && item.FontStyle == FontStyle.Normal && item.FontWeight == FontWeight.Normal;
+                double textHeight = defaultFont ? defaultTextHeight : Math.Round(WinFormsTextMeasurer.MeasureTextRenderer(item, text, scale).Height * scale) / scale;
+                double height = textHeight + ((2 * NativeItemBorderWidth) / scale);
+                item.SetCurrentValue(MinHeightProperty, height);
+            }
+        }
+
+        Avalonia.Size measured = base.MeasureOverride(availableSize);
+        return measured.WithHeight(Math.Ceiling(Math.Max(measured.Height, MinHeight) * scale) / scale);
     }
 
     /// <summary>

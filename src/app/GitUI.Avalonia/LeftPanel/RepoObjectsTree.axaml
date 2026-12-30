@@ -28,7 +28,7 @@
     </Style>
   </UserControl.Styles>
   <!-- The source table auto-sizes this row to the shared ToolStrip device-pixel height. -->
-  <Grid x:Name="repoTreePanel" RowDefinitions="Auto,26,*">
+  <Grid x:Name="repoTreePanel" RowDefinitions="Auto,Auto,*">
     <StackPanel x:Name="leftPanelToolStrip"
                 Grid.Row="0"
                 Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
@@ -74,12 +74,11 @@
     <Grid x:Name="branchSearchPanel"
           Grid.Row="1"
           Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
-          ColumnDefinitions="*,26">
+          ColumnDefinitions="*,Auto">
       <compat:IconButton x:Name="btnSearch"
                          Grid.Column="1"
                          Classes="gitextensions-toolbar-button gitextensions-icon-only gitextensions-native-flat-button"
-                         Width="26"
-                         Height="26"
+                         VerticalAlignment="Center"
                          Margin="0"
                          Padding="2"
                          Icon="{x:Static properties:Images.Preview}">

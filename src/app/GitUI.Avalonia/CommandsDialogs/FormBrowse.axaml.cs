@@ -570,7 +570,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void UpdateMainToolbarOverflow()
     {
         double preferredWidth = ToolStripMain.PreferredSize.Width;
-        double preferredHeight = Math.Max(25, ToolStripMain.PreferredSize.Height);
+        double preferredHeight = ToolStripMain.PreferredSize.Height;
         if (_topPanel.MainPreferredWidth != preferredWidth || _topPanel.MainPreferredHeight != preferredHeight)
         {
             _topPanel.MainPreferredWidth = preferredWidth;

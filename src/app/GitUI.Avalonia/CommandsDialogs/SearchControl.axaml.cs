@@ -70,7 +70,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         _getCandidates = getCandidates;
         _onSizeChanged = onSizeChanged;
         WireEvents();
-        PixelStrokeAlignment.AlignFrame(SearchTextBoxBorder);
+
+        // Snap the composite so the owned border never moves outside its grid row's clip.
+        PixelStrokeAlignment.AlignFrame(this, alignBottom: true, trackAncestorMovement: true);
         WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
         {
             if (SearchBoxBorderStyle == WinFormsBorderStyle.FixedSingle)
@@ -78,6 +80,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
                 SearchBoxBorderStyle = WinFormsBorderStyle.FixedSingle;
             }
         });
+        NativeEditLayout.ObservePreferredSize(txtSearchBox, UpdateEditorHeight);
         AutoFit();
 
         void CloseDropDownWhenLostFocus()
@@ -89,6 +92,21 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
                     CloseDropdown();
                 }
             });
+        }
+
+        void UpdateEditorHeight()
+        {
+            double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+            double height = NativeEditLayout.GetPreferredHeight(SearchTextBox, scale);
+            SearchTextBox.Height = SearchTextBox.MinHeight = SearchTextBoxBorder.Height = height;
+
+            // WinForms scales the Designer minimum independently of the preferred edit height.
+            MinHeight = Math.Max(height, Math.Round(23 * scale) / scale);
+            if (!double.IsNaN(Height))
+            {
+                // An embedded search has a fixed row, even while suggestions are visible.
+                Height = MinHeight;
+            }
         }
     }
 
