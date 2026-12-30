@@ -592,6 +592,9 @@ public sealed class InputAccessibilityTests
             item.Focus(NavigationMethod.Tab).Should().BeTrue();
 
             window.KeyPress(key, modifiers, key == Key.Apps ? PhysicalKey.ContextMenu : PhysicalKey.F10, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+            openingCount.Should().Be(key == Key.F10 ? 1 : 0);
+            menu.IsOpen.Should().Be(key == Key.F10 && !cancel);
             window.KeyRelease(key, modifiers, key == Key.Apps ? PhysicalKey.ContextMenu : PhysicalKey.F10, keySymbol: null);
             Dispatcher.UIThread.RunJobs();
 

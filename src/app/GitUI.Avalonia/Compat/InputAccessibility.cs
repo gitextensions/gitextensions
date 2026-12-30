@@ -48,9 +48,13 @@ internal static class InputAccessibility
     private static readonly object InitializedMarker = new();
     private static readonly ConditionalWeakTable<Control, object> InitializedHosts = new();
     private static readonly ConditionalWeakTable<MenuItem, object> MenuCueHosts = new();
+    private static readonly ConditionalWeakTable<TopLevel, object> ShiftContextMenuPresses = new();
 
     static InputAccessibility()
     {
+        InputElement.KeyDownEvent.AddClassHandler<TopLevel>(HandleShiftContextMenuPress, RoutingStrategies.Bubble);
+        InputElement.KeyUpEvent.AddClassHandler<TopLevel>(HandleShiftContextMenuRelease, RoutingStrategies.Tunnel, handledEventsToo: true);
+
         // WinForms gives the editable child the same label as the combo that owns it.
         TemplatedControl.TemplateAppliedEvent.AddClassHandler<ComboBox>((comboBox, e) =>
         {
@@ -222,7 +226,7 @@ internal static class InputAccessibility
             ApplyAutomationProperties(control);
         }
 
-        // Opening on KeyDown lets ContextMenu treat the matching KeyUp as a request to close.
+        // Supply missing platform gestures on release. Shift+F10 has its own source press route.
         host.AddHandler(InputElement.KeyUpEvent, HandleContextMenuKey, RoutingStrategies.Bubble);
     }
 
@@ -353,6 +357,36 @@ internal static class InputAccessibility
         }
     }
 
+    private static void HandleShiftContextMenuPress(TopLevel host, KeyEventArgs e)
+    {
+        if (e.Key != Key.F10 || e.Source is not Control focused || TopLevel.GetTopLevel(focused) != host
+            || ApplicationForms.FindTopLevel(host) != host)
+        {
+            return;
+        }
+
+        if (e.KeyModifiers != KeyModifiers.Shift || FindContextMenuOwner(focused) is null)
+        {
+            ShiftContextMenuPresses.Remove(host);
+            return;
+        }
+
+        // Windows raises the keyboard context request on Shift+F10 down, but on Apps up.
+        // Remember the press at the owning top level because opening can move focus to a PopupRoot.
+        ShiftContextMenuPresses.TryAdd(host, InitializedMarker);
+        e.Handled = true;
+        focused.RaiseEvent(new ContextRequestedEventArgs());
+    }
+
+    private static void HandleShiftContextMenuRelease(TopLevel host, KeyEventArgs e)
+    {
+        if (e.Key == Key.F10 && ApplicationForms.FindTopLevel(host) is { } owner && ShiftContextMenuPresses.Remove(owner))
+        {
+            // Do not retry a cancelled opening or close the popup on the release of its opening key.
+            e.Handled = true;
+        }
+    }
+
     private static void HandleContextMenuKey(object? sender, KeyEventArgs e)
     {
         bool isContextMenuKey = e.Key == Key.Apps
@@ -370,19 +404,26 @@ internal static class InputAccessibility
             return;
         }
 
-        Control? focused = TopLevel.GetTopLevel(host)?.FindFocusedControl();
-        for (Control? control = focused; control is not null; control = control.GetLogicalParent() as Control)
+        Control? control = FindContextMenuOwner(TopLevel.GetTopLevel(host)?.FindFocusedControl());
+        if (control is not null)
         {
-            if (control.ContextMenu is null)
-            {
-                continue;
-            }
-
             // Direct Open bypasses Opening, including dynamic contents and cancellation.
             control.RaiseEvent(new ContextRequestedEventArgs());
             e.Handled = true;
-            return;
         }
+    }
+
+    private static Control? FindContextMenuOwner(Control? focused)
+    {
+        for (Control? control = focused; control is not null; control = control.GetLogicalParent() as Control)
+        {
+            if (control.ContextMenu is not null)
+            {
+                return control;
+            }
+        }
+
+        return focused?.GetSelfAndVisualAncestors().OfType<Control>().FirstOrDefault(control => control.ContextMenu is not null);
     }
 
     private static string? GetText(Control control)

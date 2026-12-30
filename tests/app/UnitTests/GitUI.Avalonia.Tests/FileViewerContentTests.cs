@@ -745,6 +745,43 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    public void File_viewer_should_open_context_menu_on_shift_f10_press_and_apps_release()
+    {
+        using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 565, Height = 320, Content = viewer };
+        owner.Show();
+        try
+        {
+            viewer.ViewPatch("diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-before\n+after\n");
+            owner.UpdateLayout();
+            ContextMenu menu = viewer.FindControl<ContextMenu>("contextMenu")!;
+            int openings = 0;
+            menu.Opening += (_, _) => openings++;
+            foreach (Key key in new[] { Key.F10, Key.Apps })
+            {
+                viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+                PhysicalKey physical = key == Key.F10 ? PhysicalKey.F10 : PhysicalKey.ContextMenu;
+                RawInputModifiers modifiers = key == Key.F10 ? RawInputModifiers.Shift : RawInputModifiers.None;
+                int previous = openings;
+                owner.KeyPress(key, modifiers, physical, keySymbol: null);
+                Dispatcher.UIThread.RunJobs();
+                menu.IsOpen.Should().Be(key == Key.F10);
+                openings.Should().Be(previous + (key == Key.F10 ? 1 : 0));
+                TopLevel root = menu.IsOpen ? TopLevel.GetTopLevel(menu)! : owner;
+                root.KeyRelease(key, modifiers, physical, keySymbol: null);
+                Dispatcher.UIThread.RunJobs();
+                menu.IsOpen.Should().BeTrue();
+                openings.Should().Be(previous + 1);
+                menu.Close();
+            }
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task File_viewer_input_should_copy_selected_text_scroll_and_reset_for_a_different_document()
     {
         string first = Path.Combine(_workingDirectory, "many-lines.txt");
