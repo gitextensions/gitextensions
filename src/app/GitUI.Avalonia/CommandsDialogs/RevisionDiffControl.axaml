@@ -11,7 +11,9 @@
         ColumnDefinitions="300,6,*"
         Background="{DynamicResource GitExtensionsNativeTabPageBackgroundBrush}">
     <wf:SplitContainer x:Name="LeftSplitContainer" x:FieldModifier="public" Grid.Column="0" Background="{StaticResource GitExtensionsTransparentBrush}">
-      <gitui:FileStatusList x:Name="DiffFiles" GroupByRevision="True" SelectFirstItemOnSetItems="False" />
+      <!-- The original Panel1 supplies the Window color behind the file tree's empty spacer. -->
+      <gitui:FileStatusList x:Name="DiffFiles" GroupByRevision="True" SelectFirstItemOnSetItems="False"
+                            Background="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
     </wf:SplitContainer>
     <GridSplitter x:Name="DiffSplitter" Grid.Column="1" ResizeDirection="Columns" />
     <Grid Grid.Column="2">

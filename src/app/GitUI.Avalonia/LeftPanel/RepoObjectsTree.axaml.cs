@@ -1291,6 +1291,7 @@ internal sealed class TreeConnectorControl : Control
     private const double ChevronGap = 8;
     private static readonly DashStyle DottedLine = new([1, 1], 0);
     private (double Scale, double X, double Y) _phase = (1, 0, 0);
+    private bool _hasChevron;
 
     public static readonly StyledProperty<double> IndentProperty =
         AvaloniaProperty.Register<TreeConnectorControl, double>(nameof(Indent), 19);
@@ -1363,9 +1364,8 @@ internal sealed class TreeConnectorControl : Control
         double x = origin + (item.Level * Indent);
         double top = item.Level == 0 && index == 0 ? middle : 0;
         double bottom = index == count - 1 ? middle : Bounds.Height;
-        bool hasChevron = item.Items.Count > 0;
 
-        foreach ((Avalonia.Point start, Avalonia.Point end) in GetCurrentItemLines(x, top, bottom, middle, hasChevron))
+        foreach ((Avalonia.Point start, Avalonia.Point end) in GetCurrentItemLines(x, top, bottom, middle, _hasChevron))
         {
             DrawLine(start, end);
         }
@@ -1458,9 +1458,13 @@ internal sealed class TreeConnectorControl : Control
         double x = ((origin.X + offset.X) * scale) - client.X;
         double y = ((origin.Y + offset.Y) * scale) - client.Y;
         (double, double, double) phase = (scale, x % 2, y % 2);
-        if (_phase != phase)
+
+        // Deferred children can expose the chevron without moving or resizing the retained connector.
+        bool hasChevron = TemplatedParent is TreeViewItem { ItemCount: > 0 };
+        if (_phase != phase || _hasChevron != hasChevron)
         {
             _phase = phase;
+            _hasChevron = hasChevron;
             InvalidateVisual();
         }
     }

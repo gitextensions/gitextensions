@@ -55,6 +55,29 @@ public sealed class BrowseTabOutlineTests
                 bitmap.GetPixel(bitmap.Width - 10, bitmap.Height - 1).Should().Be(ToSkColor(edge.Color));
                 bitmap.GetPixel((int)origin.X + 3, (int)origin.Y + 80).Should().Be(ToSkColor(page.Color));
             }
+
+            FileStatusList files = diff.FindControl<FileStatusList>("DiffFiles")!;
+            TextBlock gap = files.FindControl<TextBlock>("lblSplitter")!;
+            gap.Bounds.Height.Should().Be(2);
+            files.Bind(static () => { }, isFileTreeMode: true);
+            foreach (string color in new[] { "#FFFFFF", "#323232", "#FAE8C3" })
+            {
+                SolidColorBrush pane = new(Color.Parse(color));
+                fixture.Window.Resources["GitExtensionsWindowBackgroundBrush"] = pane;
+                fixture.Layout();
+                gap.Bounds.Height.Should().Be(1);
+                Point start = fixture.GetOrigin(gap);
+                start.Should().Be(fixture.GetOrigin(files));
+                using SKBitmap bitmap = fixture.Capture();
+                for (int x = (int)start.X; x < start.X + gap.Bounds.Width; x++)
+                {
+                    bitmap.GetPixel(x, (int)start.Y).Should().Be(ToSkColor(pane.Color), "the file tree inherits the pane color at column {0}", x);
+                }
+            }
+
+            files.SetDiffs([], isFileTreeMode: false);
+            fixture.Layout();
+            gap.Bounds.Height.Should().Be(0);
         }
         finally
         {

@@ -2861,6 +2861,7 @@ public partial class FileStatusList : GitModuleControl
         bool modeChanged = _isFileTreeMode != isFileTreeMode;
         _isFileTreeMode = isFileTreeMode;
         Toolbar.IsVisible = !isFileTreeMode;
+        lblSplitter.Classes.Set("filestatus-file-tree", isFileTreeMode);
         if (modeChanged)
         {
             ShowDiffTree = false;

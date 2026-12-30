@@ -59,7 +59,7 @@ public sealed class TreeConnectorRenderingTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            using SKBitmap pixels = Capture();
+            using SKBitmap pixels = Capture(window);
 
             PixelPoint origin = PixelPoint.FromPoint(tree.TranslatePoint(default, window)!.Value, scale);
             origin.Should().Be(new PixelPoint(3, 3));
@@ -95,23 +95,12 @@ public sealed class TreeConnectorRenderingTests
             // A taller header moves both descendants without changing the connector controls' own bounds.
             ((Border)root.Header!).Height = (rowHeight + 1) / scale;
             window.UpdateLayout();
-            using SKBitmap moved = Capture();
+            using SKBitmap moved = Capture(window);
             RowTop(first).Should().Be(firstTop + 1);
             for (int y = firstTop + 1; y <= lastTop; y++)
             {
                 moved.GetPixel(origin.X + columns[0], origin.Y + y).Should().Be((y & 1) == 0 ? dot : SKColors.White,
                     "moving an ancestor by one pixel must rephase the continuing line at y={0}", y);
-            }
-
-            SKBitmap Capture()
-            {
-                using WriteableBitmap frame = window.CaptureRenderedFrame()
-                    ?? throw new InvalidOperationException("The native tree did not render.");
-                using MemoryStream stream = new();
-                frame.Save(stream, PngBitmapEncoderOptions.Default);
-                stream.Position = 0;
-                return SKBitmap.Decode(stream)
-                    ?? throw new InvalidOperationException("The native tree frame could not be decoded.");
             }
 
             SKColor Pixel(int x, int y) => pixels.GetPixel(origin.X + x, origin.Y + y);
@@ -171,5 +160,81 @@ public sealed class TreeConnectorRenderingTests
 
             return item;
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Native_tree_should_clear_the_chevron_gap_when_children_arrive_after_first_paint(bool expand)
+    {
+        Border header = new() { Width = 128, Height = 31 };
+        TreeViewItem root = new() { Header = header, Padding = new Thickness(0), Classes = { "leaf-node" } };
+        TreeView tree = new()
+        {
+            Classes = { "gitextensions-native-tree" },
+            Items = { root, new TreeViewItem { Header = "Sibling" } },
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(0),
+            Background = Brushes.White,
+        };
+        Window window = new() { Content = tree, Width = 240, Height = 180, RequestedThemeVariant = ThemeVariant.Light };
+        try
+        {
+            window.SetRenderScaling(1);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            TreeConnectorControl connector = root.GetVisualDescendants().OfType<TreeConnectorControl>().Single();
+            Panel slot = root.GetVisualDescendants().OfType<Panel>().Single(panel => panel.Name == "PART_ExpandCollapseChevronContainer");
+            Point origin = connector.TranslatePoint(default, window)!.Value;
+            Rect bounds = connector.Bounds;
+            CheckFrame(parent: false);
+
+            // Branches expand on initial load, while tags stay collapsed.
+            root.Items.Add(new TreeViewItem { Header = "Child" });
+            root.Classes.Remove("leaf-node");
+            root.IsExpanded = expand;
+            CheckFrame(parent: true);
+
+            root.IsExpanded = false;
+            root.Items.Clear();
+            root.Classes.Add("leaf-node");
+            CheckFrame(parent: false);
+
+            void CheckFrame(bool parent)
+            {
+                Dispatcher.UIThread.RunJobs();
+                using SKBitmap frame = Capture(window);
+                connector.Item.Should().BeSameAs(root);
+                connector.Bounds.Should().Be(bounds);
+                connector.TranslatePoint(default, window)!.Value.Should().Be(origin);
+                slot.Children.Single().IsEffectivelyVisible.Should().Be(parent);
+
+                Point center = slot.TranslatePoint(new Point(0, slot.Bounds.Height / 2), window)!.Value;
+                int left = (int)Math.Round(center.X);
+                int right = left + (int)slot.Bounds.Width;
+                int end = (int)Math.Round(header.TranslatePoint(default, window)!.Value.X);
+                HasDot(left, right).Should().Be(!parent, "only a leaf draws through the expander slot");
+                HasDot(right, end).Should().BeTrue("the connector should still reach the header");
+
+                bool HasDot(int start, int stop) => Enumerable.Range(start, stop - start).Any(x =>
+                    Enumerable.Range((int)center.Y - 5, 10).Any(y => frame.GetPixel(x, y) == new SKColor(0x6D, 0x6D, 0x6D)));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static SKBitmap Capture(Window window)
+    {
+        using WriteableBitmap frame = window.CaptureRenderedFrame()
+            ?? throw new InvalidOperationException("The native tree did not render.");
+        using MemoryStream stream = new();
+        frame.Save(stream, PngBitmapEncoderOptions.Default);
+        stream.Position = 0;
+        return SKBitmap.Decode(stream)
+            ?? throw new InvalidOperationException("The native tree frame could not be decoded.");
     }
 }
