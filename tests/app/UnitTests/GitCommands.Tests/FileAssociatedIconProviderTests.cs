@@ -102,27 +102,18 @@ public class FileAssociatedIconProviderTests
         _iconProvider = new FileAssociatedIconProvider(); // use real file system
         _iconProvider.ResetCache();
 
-        string tempFile = Path.GetTempFileName();
-        string? folder = Path.GetDirectoryName(tempFile);
-        string file = Path.GetFileName(tempFile);
+        // the file does not exist, i.e. the provider creates and deletes a temporary file itself
+        string folder = Path.GetTempPath();
+        string file = Path.ChangeExtension(Path.GetRandomFileName(), ".txt");
 
-        using Bitmap? first = _iconProvider.Get(folder!, file);
+        Bitmap? first = _iconProvider.Get(folder, file);
         first.Should().NotBeNull();
-        first!.Dispose();
+        first?.Dispose();
 
         // disposing a returned bitmap must not affect the cached one
-        using Bitmap? second = _iconProvider.Get(folder!, file);
+        using Bitmap? second = _iconProvider.Get(folder, file);
         second.Should().NotBeNull();
         second.Should().NotBeSameAs(first);
-        second!.Width.Should().BeGreaterThan(0);
-
-        try
-        {
-            File.Delete(tempFile);
-        }
-        catch
-        {
-            // do nothing
-        }
+        second?.Width.Should().BeGreaterThan(0);
     }
 }
