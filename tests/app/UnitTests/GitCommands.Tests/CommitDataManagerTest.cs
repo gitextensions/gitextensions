@@ -21,8 +21,8 @@ public class CommitDataManagerTest
         IExecutable executable = Substitute.For<IExecutable>();
         _process = Substitute.For<IProcess>();
         _module.GitExecutable.Returns(executable);
-        _module.ReEncodeStringFromLossless(Arg.Any<string>()).Returns(x => x[0]);
-        _module.ReEncodeCommitMessage(Arg.Any<string>()).Returns(x => x[0]);
+        _module.ReEncodeCommitMessage(Arg.Any<string>())
+            .Returns(x => GitModule.ReEncodeStringFromLossless(x.Arg<string>(), Encoding.UTF8)?.Trim());
         _process.StandardError.Returns("");
         _process.WaitForExitAsync(Arg.Any<CancellationToken>()).Returns(0);
         executable.Start(
@@ -50,7 +50,7 @@ public class CommitDataManagerTest
     public void UpdateBodyAndNotes_should_split_body_and_notes(string output, string expectedBody, string expectedNotes)
     {
         _process.StandardOutput.Returns(new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(output))));
-        GitRevision revision = new(ObjectId.Random());
+        GitRevision revision = new(ObjectId.Random()) { HasMultiLineMessage = true };
 
         _commitDataManager.UpdateBodyAndNotes(revision);
 
