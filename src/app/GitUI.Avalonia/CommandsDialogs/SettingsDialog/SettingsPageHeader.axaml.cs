@@ -1,4 +1,6 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
+using GitUI.Compat;
 using ResourceManager;
 using RadioButton = GitUI.Compat.WinFormsEvents.RadioButton;
 
@@ -49,6 +51,27 @@ public sealed partial class SettingsPageHeader : TranslatedControl
             settingsPagePanel.Content = page;
             ConfigureHeader(canSaveInsideRepo);
         }
+
+        // The lazily created source header inherits autoscaling: its fixed padding, margins and line are device pixels.
+        double trailingRowPixels = tableLayoutPanel2.RowDefinitions[2].Height.Value;
+        WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
+        {
+            double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+            double horizontal = 3 / scale;
+            double vertical = 4 / scale;
+            ((Grid)Content!).Margin = new Thickness(0, vertical, 0, 0);
+            tableLayoutPanel2.Margin = new Thickness(0, 0, 0, 7 / scale);
+            tableLayoutPanel2.RowDefinitions[2].Height = new GridLength(trailingRowPixels / scale);
+            linePanel.Height = vertical;
+            linePanel.Margin = new Thickness(horizontal, vertical);
+            flowLayoutPanel1.Margin = new Thickness(horizontal, vertical, horizontal, 0);
+            label1.Margin = new Thickness(horizontal, 0);
+            tableLayoutPanel1.Margin = new Thickness(horizontal, vertical);
+            foreach (Control child in tableLayoutPanel1.Children)
+            {
+                child.Margin = new Thickness(horizontal, child is RadioButton ? vertical : 0);
+            }
+        });
     }
 
     public bool ReadOnly
@@ -63,6 +86,7 @@ public sealed partial class SettingsPageHeader : TranslatedControl
         {
             GlobalRB.IsChecked = true;
             SetVisible(false, EffectiveRB, arrowLocal, LocalRB, arrowDistributed, DistributedRB, arrowGlobal, arrowSystem, SystemRB);
+            tableLayoutPanel2.RowDefinitions[2].Height = new GridLength(0);
             return;
         }
 

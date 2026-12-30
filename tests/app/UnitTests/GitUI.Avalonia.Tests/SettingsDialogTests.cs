@@ -224,6 +224,40 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void Settings_header_should_size_its_global_source_row_before_the_font_group_at_each_scale()
+    {
+        AppearanceFontsSettingsPage page = new();
+        SettingsPageHeader header = (SettingsPageHeader)page.GuiControl;
+        page.LoadSettings();
+        Window window = new() { Width = 1140, Height = 670, Content = header };
+        try
+        {
+            window.Show();
+            foreach (double scale in new[] { 1.0, 1.5, 1.0 })
+            {
+                window.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                RadioButton global = header.FindControl<RadioButton>("GlobalRB")!;
+                Border line = header.FindControl<Border>("linePanel")!;
+                ContentControl settingsPage = header.FindControl<ContentControl>("settingsPagePanel")!;
+                GroupBox fonts = page.FindControl<GroupBox>("gbFonts")!;
+                double lineY = line.TranslatePoint(default, header)!.Value.Y * scale;
+                double pageY = settingsPage.TranslatePoint(default, header)!.Value.Y * scale;
+                (global.TranslatePoint(default, header)!.Value.Y * scale).Should().BeApproximately(16, 0.5);
+                (line.Bounds.Height * scale).Should().BeApproximately(4, 0.01);
+                lineY.Should().BeApproximately(28 + (global.Bounds.Height * scale), 0.5);
+                pageY.Should().BeApproximately(lineY + 15, 0.5);
+                (fonts.TranslatePoint(default, header)!.Value.Y * scale).Should().BeApproximately(pageY + (8 * scale), 0.5);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void FormSettings_should_preserve_the_native_96_dpi_settings_shell_geometry()
     {
         FormSettings form = new();
