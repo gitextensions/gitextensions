@@ -21,6 +21,7 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
         : base(serviceProvider)
     {
         InitializeComponent();
+        NativeEditLayout.PreserveDesignerSize(nbMessages, txtAiDiffPromptPrefix, txtAiDiffPromptSuffix);
         btnAiDiffPromptDefault.Click += btnAiDiffPromptDefault_Click;
         InitializeComplete();
 

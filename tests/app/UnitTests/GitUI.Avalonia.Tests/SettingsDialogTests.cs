@@ -2124,6 +2124,42 @@ public sealed class SettingsDialogTests
     }
 
     [AvaloniaTest]
+    public void DetailedSettingsPage_should_preserve_lazy_designer_edit_sizes()
+    {
+        using DetailedSettingsPage page = new();
+        TextBox count = page.FindControl<TextBox>("nbMessages")!;
+        TextBox prefix = page.FindControl<TextBox>("txtAiDiffPromptPrefix")!;
+        TextBox suffix = page.FindControl<TextBox>("txtAiDiffPromptSuffix")!;
+        Window window = new() { Width = 1140, Height = 670, Content = page };
+        window.Show();
+        try
+        {
+            foreach (double scale in new[] { 1d, 1.25, 1.5, 1d })
+            {
+                window.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                (count.Bounds.Width * scale).Should().BeApproximately(100, 0.01);
+                (count.Bounds.Height * scale).Should().BeApproximately(WinFormsGraphicsTextMeasurer.GetFontHeight(count, scale) + 7, 0.01);
+                (prefix.Bounds.Height * scale).Should().BeApproximately(80, 0.01);
+                (suffix.Bounds.Height * scale).Should().BeApproximately(120, 0.01);
+                count.IsEnabled = false;
+                Dispatcher.UIThread.RunJobs();
+                (count.Bounds.Height * scale).Should().BeApproximately(WinFormsGraphicsTextMeasurer.GetFontHeight(count, scale) + 7, 0.01);
+                count.IsEnabled = true;
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            count.FontSize = 16;
+            Dispatcher.UIThread.RunJobs();
+            count.Bounds.Height.Should().BeApproximately(WinFormsGraphicsTextMeasurer.GetFontHeight(count) + 7, 0.01);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void DetailedSettingsPage_should_save_multiline_diff_prompts_and_restore_defaults()
     {
         using AppSettingsTestScope settings = new();

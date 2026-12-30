@@ -1930,11 +1930,19 @@ public sealed class FrameworkControlParityTests
             text.Focus();
             text.IsFocused.Should().BeTrue();
             Border frame = Find<Border>(text, "PART_BorderElement");
-            frame.Child.Should().BeOfType<Border>();
+            CheckEditableFrame();
             text.IsReadOnly = true;
             frame.Child.Should().BeNull();
             text.IsReadOnly = false;
-            frame.Child.Should().BeOfType<Border>();
+            CheckEditableFrame();
+
+            void CheckEditableFrame()
+            {
+                frame.Child.Should().BeOfType<NativeSingleLineEditChrome>();
+                Border underline = Find<Border>(text, "NativeUnderline");
+                underline.Height.Should().Be(2);
+                GetColor(underline.Background).Should().Be(GetResourceColor("GitExtensionsNativeSearchFocusedUnderlineBrush", text.ActualThemeVariant));
+            }
         }
         finally
         {

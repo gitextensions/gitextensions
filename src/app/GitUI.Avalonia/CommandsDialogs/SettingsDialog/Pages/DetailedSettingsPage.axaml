@@ -41,6 +41,7 @@
             <CheckBox x:Name="addLogMessages"
                       VerticalAlignment="Center"
                       Content="Add log messages" />
+            <!-- Lazy inherited-scale settings pages retain authored device pixels; NativeEditLayout applies the sizes. -->
             <TextBox x:Name="nbMessages"
                      Width="100" />
           </StackPanel>
