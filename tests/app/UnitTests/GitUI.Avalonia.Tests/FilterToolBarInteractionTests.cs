@@ -696,6 +696,50 @@ public sealed class FilterToolBarInteractionTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Filter_combo_frames_should_paint_one_device_pixel_without_a_second_rim(bool dark)
+    {
+        using FilterFixture fixture = new(dark: dark);
+        ToolbarComboBox[] combos =
+        [
+            fixture.Toolbar.GetTestAccessor().tscboBranchFilter,
+            fixture.Toolbar.GetTestAccessor().tstxtRevisionFilter,
+        ];
+        foreach (double scale in new[] { 1d, 1.25d, 1.5d, 1d })
+        {
+            fixture.Window.SetRenderScaling(scale);
+            fixture.Window.MouseMove(new Point(5, 5));
+            fixture.Settle();
+            using WriteableBitmap frame = fixture.Window.CaptureRenderedFrame()!;
+            using MemoryStream stream = new();
+            frame.Save(stream, PngBitmapEncoderOptions.Default);
+            stream.Position = 0;
+            using SKBitmap pixels = SKBitmap.Decode(stream)!;
+            foreach (ToolbarComboBox combo in combos)
+            {
+                Border face = combo.GetVisualDescendants().OfType<Border>().Single(part => part.Name == "Background");
+                face.BorderThickness.Should().Be(new Thickness(1 / scale));
+                Point origin = face.TranslatePoint(default, fixture.Window)!.Value;
+                int x = (int)Math.Round(origin.X * scale);
+                int y = (int)Math.Round(origin.Y * scale);
+                int center = x + (int)Math.Round(20 * scale);
+                int middle = y + (int)Math.Round(5 * scale);
+                SKColor outer = SKColor.Parse(dark ? "#9B9B9B" : "#8D8D8D");
+                SKColor inner = SKColor.Parse(dark ? "#383838" : "#FFFFFF");
+                pixels.GetPixel(center, y).Should().Be(outer);
+                pixels.GetPixel(center, y + 1).Should().Be(inner);
+                pixels.GetPixel(x, middle).Should().Be(outer);
+                pixels.GetPixel(x + 1, middle).Should().Be(inner);
+            }
+
+            fixture.Move(Editor(combos[0]));
+            combos[0].GetVisualDescendants().OfType<Border>().Single(part => part.Name == "Background")
+                .BorderThickness.Should().Be(new Thickness(1 / scale));
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void InitToolStripStyles_should_keep_combo_hosts_on_the_live_Window_color_not_the_strip_background(bool dark)
     {
         using FilterFixture fixture = new(dark: dark);

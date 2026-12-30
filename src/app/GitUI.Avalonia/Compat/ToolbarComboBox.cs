@@ -42,21 +42,18 @@ public class ToolbarComboBox : ComboBox
     {
         Classes.Add("gitextensions-toolbar-input");
         DropDownOpened += (_, _) => QueueResizeDropDownWidth();
-        Initialized += (_, _) =>
-        {
-            if (Classes.Contains("gitextensions-popup-combo"))
-            {
-                // Align the host and its clip together when the containing panel starts on a half pixel.
-                PixelStrokeAlignment.AlignFrame(this);
-            }
-        };
+
+        // Align the host and its clip together when the containing panel starts on a half pixel.
+        PixelStrokeAlignment.AlignFrame(this, trackAncestorMovement: true);
+        Resources["GitExtensionsToolbarComboFrameThickness"] = new Thickness(1);
         WinFormsTextMeasurer.ObserveRenderScaling(this, () =>
         {
+            // The native ComboBox has one device pixel of frame, independent of its FlatStyle.
+            double pixel = 1 / WinFormsTextMeasurer.GetRenderScaling(this);
+            Resources["GitExtensionsToolbarComboFrameThickness"] = new Thickness(pixel);
             if (Classes.Contains("gitextensions-popup-combo"))
             {
-                // FlatStyle.Popup uses a single device pixel for its frame and arrow divider.
-                double pixel = 1 / WinFormsTextMeasurer.GetRenderScaling(this);
-                Resources["GitExtensionsToolbarComboFrameThickness"] = new Thickness(pixel);
+                // FlatStyle.Popup also has a one-device-pixel arrow divider.
                 Resources["GitExtensionsToolbarComboArrowMargin"] = new Thickness(0, pixel, pixel, pixel);
                 Resources["GitExtensionsToolbarComboArrowDivider"] = new Thickness(pixel, 0, 0, 0);
             }

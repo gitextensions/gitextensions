@@ -1802,6 +1802,8 @@
     <Setter Property="Padding" Value="4,2,0,2" />
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="UseLayoutRounding" Value="True" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsToolbarComboFrameThickness}" />
   </Style>
   <Style Selector="ComboBox.gitextensions-toolbar-input /template/ TextBox#PART_EditableTextBox">
     <Setter Property="ClearSelectionOnLostFocus" Value="True" />
@@ -1826,8 +1828,6 @@
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsNativeToolStripArrowBrush}" />
     </Style>
     <Style Selector="^[IsDropDownOpen=False]">
-      <Setter Property="UseLayoutRounding" Value="True" />
-      <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsToolbarComboFrameThickness}" />
       <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeWindowBrush}" />
       <Style Selector="^ /template/ Border#DropDownOverlay">
         <Setter Property="IsVisible" Value="True" />
