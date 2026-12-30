@@ -570,6 +570,7 @@ internal sealed class ComponentStateDriver(Window host)
                 case ComboBox combo:
                     InputState(combo, combo switch
                     {
+                        ToolbarComboBox { Name: "encodingToolStripComboBox" } => "KnownColorControl",
                         { Name: "gpgSignCommitToolStripComboBox" } => ControlBackground,
                         { IsEditable: true } when !combo.Classes.Contains("gitextensions-flat-combo") && !combo.Classes.Contains("gitextensions-popup-combo") => TextBackground,
                         _ => "WindowBackground",

@@ -383,6 +383,7 @@ public sealed partial class PreviewabilityTests
             {
                 issues.Should().BeEmpty();
                 driver!.Checks.Should().Contain(check => check.Contains("#nextChangeButton pressed GitExtensionsNativeToolStripButtonPressedBrush"));
+                driver.Checks.Should().Contain(check => check.Contains("#encodingToolStripComboBox enabled GitExtensionsKnownColorControlBrush"));
                 driver.Checks.Should().Contain(check => check.Contains("#encodingToolStripComboBox selected foreground"));
                 driver.Checks.Should().Contain(check => check.Contains("FileViewerTextArea# focused selection"));
             }

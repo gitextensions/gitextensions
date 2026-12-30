@@ -830,6 +830,7 @@ public sealed class ProcessDialogTests
         AppSettings.UseConsoleEmulatorForCommands.Value = false;
         using GitModuleTestHelper repository = new("process-keep-open");
         string folder = repository.Module.WorkingDir;
+        bool keepChanged = false;
         using InitializedTestForm owner = new();
         List<FormProcess> dialogs = [];
         Exception? fault = null;
@@ -852,6 +853,7 @@ public sealed class ProcessDialogTests
                     process.ClickControl(keep);
                     keep.IsChecked.Should().BeFalse();
                     AppSettings.CloseProcessDialog.Value.Should().BeTrue();
+                    keepChanged = true;
                 }
                 catch (Exception ex)
                 {
@@ -865,7 +867,8 @@ public sealed class ProcessDialogTests
         {
             if (dialogs.LastOrDefault() is { IsVisible: true } process)
             {
-                if (dialogs.Count == 1 && process.GetOkButton().IsEnabled)
+                // The failed command can finish before the posted checkbox input runs.
+                if (dialogs.Count == 1 && keepChanged && process.GetOkButton().IsEnabled)
                 {
                     process.ClickControl(process.GetOkButton());
                 }
