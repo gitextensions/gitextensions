@@ -13,14 +13,21 @@ public interface IFileAssociatedIconProvider
     /// </summary>
     /// <param name="workingDirectory">The git repository working directory.</param>
     /// <param name="relativeFilePath">The relative path to the file.</param>
-    /// <returns>The icon associated with the given file type or <see langword="null"/>.</returns>
-    Icon? Get(string workingDirectory, string relativeFilePath);
+    /// <returns>
+    ///  A new bitmap of the icon associated with the given file type, owned and to be disposed by the caller,
+    ///  or <see langword="null"/>.
+    /// </returns>
+    Bitmap? Get(string workingDirectory, string relativeFilePath);
 }
 
 public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
 {
     private readonly IFileSystem _fileSystem;
-    private static readonly ConcurrentDictionary<string, Icon?> LoadedFileIcons = new(StringComparer.OrdinalIgnoreCase);
+
+    // Cache bitmaps instead of icons: each Icon holds a native HICON, which consumes GDI and USER handles.
+    // If file names contain dots without having a real extension, almost every file yields a distinct "extension",
+    // so cached icons could exhaust the per-process limit of 10,000 handles.
+    private static readonly ConcurrentDictionary<string, Bitmap?> LoadedFileIcons = new(StringComparer.OrdinalIgnoreCase);
 
     public FileAssociatedIconProvider(IFileSystem fileSystem)
     {
@@ -32,8 +39,45 @@ public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
     {
     }
 
+    private static readonly ConcurrentDictionary<string, bool> RegisteredExtensions = new(StringComparer.OrdinalIgnoreCase);
+
     // unit tests only
     internal int CacheCount => LoadedFileIcons.Count;
+
+    /// <summary>
+    ///  Determines whether a file type is registered in Windows, i.e. whether it can have an associated icon of its own.
+    /// </summary>
+    /// <remarks>
+    ///  File names which contain dots without having a real extension yield many unregistered pseudo extensions.
+    ///  Windows shows only its generic icon for them, so querying, caching and displaying an icon per such extension is wasted effort.
+    /// </remarks>
+    /// <param name="extension">The file extension including the leading dot.</param>
+    /// <returns><see langword="true"/> if the extension is registered or if this cannot be determined.</returns>
+    public static bool IsRegisteredExtension(string extension)
+    {
+        if (string.IsNullOrWhiteSpace(extension))
+        {
+            return false;
+        }
+
+        if (!OperatingSystem.IsWindows())
+        {
+            return true;
+        }
+
+        return RegisteredExtensions.GetOrAdd(extension, static ext =>
+        {
+            try
+            {
+                using Microsoft.Win32.RegistryKey? key = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(ext);
+                return key is not null;
+            }
+            catch
+            {
+                return true;
+            }
+        });
+    }
 
     /// <summary>
     /// Retrieves the icon associated with the given file type.
@@ -41,12 +85,15 @@ public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
     /// </summary>
     /// <param name="workingDirectory">The git repository working directory.</param>
     /// <param name="relativeFilePath">The relative path to the file.</param>
-    /// <returns>The icon associated with the given file type or <see langword="null"/>.</returns>
+    /// <returns>
+    ///  A new bitmap of the icon associated with the given file type, owned and to be disposed by the caller,
+    ///  or <see langword="null"/>.
+    /// </returns>
     /// <remarks>
     /// The method takes two parameters to performance reasons - the full path is established
     /// only if the file type has not been processed already and the extensions is not cached.
     /// </remarks>
-    public Icon? Get(string workingDirectory, string relativeFilePath)
+    public Bitmap? Get(string workingDirectory, string relativeFilePath)
     {
         string extension = Path.GetExtension(relativeFilePath);
         if (string.IsNullOrWhiteSpace(extension))
@@ -54,7 +101,7 @@ public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
             return null;
         }
 
-        Icon? icon = LoadedFileIcons.GetOrAdd(extension, ext =>
+        Bitmap? bitmap = LoadedFileIcons.GetOrAdd(extension, ext =>
         {
             string? tempFile = null;
             try
@@ -72,7 +119,8 @@ public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
                     fullPath = tempFile;
                 }
 
-                return Icon.ExtractAssociatedIcon(fullPath);
+                using Icon? icon = Icon.ExtractAssociatedIcon(fullPath);
+                return icon?.ToBitmap();
             }
             catch
             {
@@ -86,7 +134,17 @@ public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
                 }
             }
         });
-        return icon;
+
+        if (bitmap is null)
+        {
+            return null;
+        }
+
+        // Return a copy because a GDI+ image must not be used by several threads at the same time
+        lock (bitmap)
+        {
+            return new Bitmap(bitmap);
+        }
     }
 
     private string CreateTempFile(string fileName)
@@ -111,6 +169,11 @@ public sealed class FileAssociatedIconProvider : IFileAssociatedIconProvider
     // unit tests only
     internal void ResetCache()
     {
+        foreach (Bitmap? bitmap in LoadedFileIcons.Values)
+        {
+            bitmap?.Dispose();
+        }
+
         LoadedFileIcons.Clear();
     }
 }
