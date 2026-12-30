@@ -450,7 +450,27 @@ public sealed class RepoObjectsTreeTests
             window.UpdateLayout();
             StackPanel toolbar = tree.FindControl<StackPanel>("leftPanelToolStrip")!;
             toolbar.Children.Should().HaveCount(7);
-            toolbar.Children.Should().OnlyContain(control => control.Bounds.Width == 23 && control.Bounds.Height == 22);
+            Grid search = tree.FindControl<Grid>("branchSearchPanel")!;
+            foreach ((double scale, int width, int height, int stripHeight) in new[]
+            {
+                (1.0, 23, 22, 25), (1.25, 29, 24, 27), (1.5, 34, 28, 33), (1.0, 23, 22, 25),
+            })
+            {
+                window.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                (toolbar.Bounds.Height * scale).Should().BeApproximately(stripHeight, 0.01);
+                (search.Bounds.Top * scale).Should().BeApproximately(stripHeight, 0.01);
+                for (int index = 0; index < toolbar.Children.Count; index++)
+                {
+                    Control item = toolbar.Children[index];
+                    Point point = item.TranslatePoint(default, toolbar)!.Value;
+                    (point.X * scale).Should().BeApproximately(index * width, 0.01);
+                    (point.Y * scale).Should().BeApproximately(Math.Round(scale), 0.01);
+                    (item.Bounds.Width * scale).Should().BeApproximately(width, 0.01);
+                    (item.Bounds.Height * scale).Should().BeApproximately(height, 0.01);
+                }
+            }
         }
         finally
         {

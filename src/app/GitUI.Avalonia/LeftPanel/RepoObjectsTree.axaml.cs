@@ -110,6 +110,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     public RepoObjectsTree()
     {
         InitializeComponent();
+        NativeToolStrip.ConfigureFixedImageToolbar(leftPanelToolStrip);
         _scrollAdapter = new NativeTreeScrollAdapter(treeMain);
         _txtBranchCriterion = CreateSearchBox();
         Grid.SetColumn(_txtBranchCriterion, 0);

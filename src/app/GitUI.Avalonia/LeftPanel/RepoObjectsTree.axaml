@@ -27,7 +27,8 @@
       <Setter Property="Foreground" Value="{DynamicResource GitExtensionsRepoNodeInvisibleBrush}" />
     </Style>
   </UserControl.Styles>
-  <Grid x:Name="repoTreePanel" RowDefinitions="25,26,*">
+  <!-- The source table auto-sizes this row to the shared ToolStrip device-pixel height. -->
+  <Grid x:Name="repoTreePanel" RowDefinitions="Auto,26,*">
     <StackPanel x:Name="leftPanelToolStrip"
                 Grid.Row="0"
                 Background="{DynamicResource GitExtensionsKnownColorControlBrush}"
