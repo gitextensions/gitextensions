@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -5,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using GitExtensions.Platform;
 using Point = Avalonia.Point;
 using Size = Avalonia.Size;
 
@@ -18,8 +20,6 @@ internal sealed class WinFormsFocusAdorner : Control
     public static readonly StyledProperty<IBrush?> StrokeProperty =
         AvaloniaProperty.Register<WinFormsFocusAdorner, IBrush?>(nameof(Stroke));
 
-    private readonly bool _nativeButton;
-
     static WinFormsFocusAdorner()
     {
         AffectsRender<WinFormsFocusAdorner>(StrokeProperty);
@@ -32,7 +32,7 @@ internal sealed class WinFormsFocusAdorner : Control
 
     internal WinFormsFocusAdorner(bool nativeButton)
     {
-        _nativeButton = nativeButton;
+        NativeButton = nativeButton;
         Focusable = false;
         IsHitTestVisible = false;
 
@@ -48,10 +48,12 @@ internal sealed class WinFormsFocusAdorner : Control
 
     public double Inset { get; set; } = 3.5;
 
+    public bool NativeButton { get; set; }
+
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        if (_nativeButton && Stroke is { } brush)
+        if (NativeButton && Stroke is { } brush)
         {
             // ControlPaint uses device pixels for both the focus texture and the three-pixel inset.
             double scale = WinFormsTextMeasurer.GetRenderScaling(this);
@@ -143,24 +145,70 @@ internal sealed class WinFormsFocusAdornerTemplate : ITemplate<Control>
 /// <summary>Retains the focus-cue state of each WinForms-shaped window and hosted view.</summary>
 internal sealed class WinFormsKeyboardCues : AvaloniaObject
 {
+    private const uint ChangeUiState = 0x0127;
+    private const uint QueryUiState = 0x0129;
+    private const int InitializeUiState = 3;
+    private const int HideFocus = 1;
+
     public static readonly AttachedProperty<bool> VisibleProperty =
         AvaloniaProperty.RegisterAttached<WinFormsKeyboardCues, Control, bool>("Visible", inherits: true);
+
+    private static readonly AttachedProperty<bool> LastInputWasKeyboardProperty =
+        AvaloniaProperty.RegisterAttached<WinFormsKeyboardCues, TopLevel, bool>("LastInputWasKeyboard");
 
     internal static void ObserveWindowFocus()
     {
         InputElement.GotFocusEvent.AddClassHandler<Window>(ShowForKeyboardFocus, RoutingStrategies.Bubble, handledEventsToo: true);
         InputElement.GotFocusEvent.AddClassHandler<UserControl>(ShowForKeyboardFocus, RoutingStrategies.Bubble, handledEventsToo: true);
+        InputElement.KeyDownEvent.AddClassHandler<TopLevel>((scope, _) => RecordInput(scope, keyboard: true),
+            RoutingStrategies.Tunnel, handledEventsToo: true);
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((scope, _) => RecordInput(scope, keyboard: false),
+            RoutingStrategies.Tunnel, handledEventsToo: true);
     }
+
+    private static void RecordInput(TopLevel scope, bool keyboard)
+        => ApplicationForms.FindTopLevel(scope)?.SetCurrentValue(LastInputWasKeyboardProperty, keyboard);
+
+    // Win32 initializes a new MessageBox's focus cue from the last input device, not
+    // from the logical fact that its default button receives focus on opening.
+    internal static void FocusInitialMessageBoxAction(Window dialog, Window? owner, Button button)
+    {
+        bool showCue = owner?.GetValue(LastInputWasKeyboardProperty) == true;
+        if (AppPlatform.IsWindows && dialog.TryGetPlatformHandle() is { HandleDescriptor: "HWND", Handle: not 0 } handle)
+        {
+            SendMessage(handle.Handle, ChangeUiState, InitializeUiState, 0);
+            showCue = (SendMessage(handle.Handle, QueryUiState, 0, 0).ToInt64() & HideFocus) == 0;
+        }
+
+        button.Focus(showCue ? NavigationMethod.Tab : NavigationMethod.Unspecified);
+    }
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, uint message, nint wordParameter, nint longParameter);
 
     internal static void ObserveDialogActions(Window window)
     {
         window.AddHandler(InputElement.GotFocusEvent, UpdateDefaultButtonCue, RoutingStrategies.Bubble, handledEventsToo: true);
         window.AddHandler(InputElement.LostFocusEvent, UpdateDefaultButtonCue, RoutingStrategies.Bubble, handledEventsToo: true);
+        window.AddHandler(InputElement.KeyDownEvent, RevealCueForTab, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        static bool IsDialogAction(Button button)
+            => button.Classes.Contains("gitextensions-dialog-action") || button.Classes.Contains("gitextensions-native-dialog-action");
+
+        static void RevealCueForTab(object? sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Tab && sender is Window dialog && dialog.FocusManager?.GetFocusedElement() is Button button
+                && IsDialogAction(button) && !button.Classes.Contains(":focus-visible"))
+            {
+                // Even a one-action native dialog reveals its focus cue on Tab, without moving focus.
+                dialog.SetCurrentValue(VisibleProperty, true);
+            }
+        }
 
         static void UpdateDefaultButtonCue(object? sender, FocusChangedEventArgs e)
         {
             if (sender is not Window dialog || e.Source is not Button button
-                || (!button.Classes.Contains("gitextensions-dialog-action") && !button.Classes.Contains("gitextensions-native-dialog-action")))
+                || !IsDialogAction(button))
             {
                 return;
             }

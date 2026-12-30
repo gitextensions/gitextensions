@@ -61,7 +61,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 button.Classes.Add("gitextensions-dialog-action");
                 if (button.IsDefault)
                 {
-                    dialog.Opened += (_, _) => button.Focus(NavigationMethod.Tab);
+                    dialog.Opened += (_, _) => WinFormsKeyboardCues.FocusInitialMessageBoxAction(dialog, ownerWindow, button);
                 }
 
                 button.Click += (_, _) =>

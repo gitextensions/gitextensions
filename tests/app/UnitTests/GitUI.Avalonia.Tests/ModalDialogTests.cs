@@ -336,6 +336,37 @@ public sealed class ModalDialogTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Message_box_initial_focus_cue_should_follow_the_portable_owners_last_input(bool keyboard)
+    {
+        Button origin = new() { Content = "Open" };
+        using TestForm owner = new() { Content = origin };
+        owner.Show();
+        origin.Focus();
+        owner.PressKey(Key.Tab, PhysicalKey.Tab);
+        if (!keyboard)
+        {
+            owner.ClickControl(origin);
+        }
+
+        bool focused = false;
+        bool cue = false;
+        using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            Button action = dialog.GetVisualDescendants().OfType<Button>().Single(button => button.IsDefault);
+            focused = action.IsFocused;
+            cue = HasDialogActionFocusCue(action);
+            dialog.AnswerMessageBox(accept: true);
+        });
+        AvaloniaMessageBoxHost host = new(new ClassicDesktopStyleApplicationLifetime());
+        host.Show(owner, "Continue?", "Confirmation", MessageButtons.YesNo,
+            WinFormsShims.MessageBoxIcon.Question, WinFormsShims.MessageBoxDefaultButton.Button1).Should().Be(MessageResult.Yes);
+        focused.Should().BeTrue();
+        cue.Should().Be(keyboard);
+    }
+
+    [AvaloniaTest]
     [TestCase(MessageButtons.OK, "enter", MessageResult.OK)]
     [TestCase(MessageButtons.OK, "escape", MessageResult.OK)]
     [TestCase(MessageButtons.OK, "tab", MessageResult.OK)]
@@ -362,6 +393,7 @@ public sealed class ModalDialogTests
         string? initial = null;
         string? afterTab = null;
         bool keyboardCue = false;
+        bool cueAfterTab = false;
         bool secondaryCue = false;
         bool titleRestricted = false;
         bool stillOpen = false;
@@ -375,12 +407,14 @@ public sealed class ModalDialogTests
                 Button configured = actions.Single(button => button.IsDefault);
                 configured.Content.Should().Be(first);
                 initial = actions.SingleOrDefault(button => button.IsFocused)?.Content as string;
-                keyboardCue = configured.Classes.Contains(":focus-visible");
+                keyboardCue = HasDialogActionFocusCue(configured);
                 titleRestricted = !dialog.CanMinimize && !dialog.CanMaximize && !dialog.CanResize;
                 if (route == "tab")
                 {
                     dialog.PressKey(Key.Tab, PhysicalKey.Tab);
+                    Dispatcher.UIThread.RunJobs();
                     afterTab = actions.SingleOrDefault(button => button.IsFocused)?.Content as string;
+                    cueAfterTab = actions.SingleOrDefault(button => button.IsFocused) is Button focused && HasDialogActionFocusCue(focused);
                     secondaryCue = dialog.Classes.Contains("gitextensions-secondary-action-focused");
                     configured.IsDefault.Should().BeTrue();
                 }
@@ -420,14 +454,18 @@ public sealed class ModalDialogTests
         }
 
         initial.Should().Be(first);
-        keyboardCue.Should().BeTrue();
+        keyboardCue.Should().BeFalse();
         titleRestricted.Should().BeTrue();
         if (route == "tab")
         {
             afterTab.Should().Be(expected.ToString());
+            cueAfterTab.Should().BeTrue();
             secondaryCue.Should().Be(buttons != MessageButtons.OK);
         }
     }
+
+    private static bool HasDialogActionFocusCue(Button action)
+        => action.Classes.Contains(":focus-visible") || AdornerLayer.GetAdorner(action) is WinFormsFocusAdorner { IsEffectivelyVisible: true };
 
     [AvaloniaTest]
     public void Message_box_should_cancel_accepted_reply_when_its_owner_closes()

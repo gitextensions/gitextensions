@@ -3822,6 +3822,16 @@
       </ControlTemplate>
     </Setter>
   </Style>
+  <Style Selector="Button.gitextensions-native-dialog-action[(compat|WinFormsKeyboardCues.Visible)=true]:focus:not(:focus-visible),
+                   Button.gitextensions-dialog-action[(compat|WinFormsKeyboardCues.Visible)=true]:focus:not(:focus-visible)">
+    <!-- A WinForms dialog reveals the focus cue on keyboard navigation even if focus does not move. -->
+    <Setter Property="AdornerLayer.Adorner">
+      <Template>
+        <compat:WinFormsFocusAdorner NativeButton="True"
+                                    Stroke="{DynamicResource GitExtensionsNativeButtonFocusCueBrush}" />
+      </Template>
+    </Setter>
+  </Style>
   <Style Selector="Button.gitextensions-icon-button.gitextensions-native-dialog-action:not(.gitextensions-icon-only):not(.gitextensions-native-image-left)">
     <Setter Property="Padding" Value="4,0" />
   </Style>
