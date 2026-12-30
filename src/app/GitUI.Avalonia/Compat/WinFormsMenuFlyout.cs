@@ -10,10 +10,13 @@ public sealed class WinFormsMenuFlyout : MenuFlyout
     /// <summary>Gets or sets the source menu identity for compiled AXAML.</summary>
     public string? Name { get; set; }
 
+    internal MenuMnemonicInteractionHandler? Mnemonics { get; private set; }
+
     protected override Control CreatePresenter()
     {
         EnsureWritableItems(this);
-        MenuFlyoutPresenter presenter = new(new MenuMnemonicInteractionHandler(true))
+        Mnemonics = new MenuMnemonicInteractionHandler(true);
+        MenuFlyoutPresenter presenter = new(Mnemonics)
         {
             ItemsSource = Items,
         };

@@ -466,6 +466,7 @@ internal static class WinFormsToolStripMenuSizer
         private TopLevel? _contextWindow;
         private ResourceDictionary? _contextResources;
         private IDisposable? _transientDismissal;
+        private IDisposable? _transientMnemonics;
         private IDisposable? _disabledSelection;
         private IDisposable? _showModeValue;
         private Key? _handledOpenKey;
@@ -562,6 +563,16 @@ internal static class WinFormsToolStripMenuSizer
                 if (_flyout.ShowMode == FlyoutShowMode.Transient)
                 {
                     _transientDismissal = MenuPopup.HandleDismissalFromOwner(_owner, presenter, DismissTransientMenu);
+                    if (_contextWindow is { } root && _flyout is WinFormsMenuFlyout { Mnemonics: { } handler })
+                    {
+                        _transientMnemonics = handler.TrackOwnerInput(root, presenter, IsActive);
+                    }
+
+                    bool IsActive() => OwnsFlyout() && _flyout.IsOpen
+                        && _flyout.ShowMode == FlyoutShowMode.Transient
+                        && ReferenceEquals(_flyout.Popup.Child, presenter)
+                        && ReferenceEquals(_presenter, presenter)
+                        && ReferenceEquals(TopLevel.GetTopLevel(_owner), _contextWindow);
                 }
             }
         }
@@ -696,6 +707,8 @@ internal static class WinFormsToolStripMenuSizer
 
             _transientDismissal?.Dispose();
             _transientDismissal = null;
+            _transientMnemonics?.Dispose();
+            _transientMnemonics = null;
             _disabledSelection?.Dispose();
             _disabledSelection = null;
             _presenter = null;

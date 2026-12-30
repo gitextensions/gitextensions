@@ -229,6 +229,90 @@ public sealed class MenuMnemonicTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Transient_toolbar_mnemonics_should_use_the_open_popup_with_owner_focus(bool modified)
+    {
+        int clicks = 0;
+        MenuItem choice = new() { Header = "_Choice", ToggleType = MenuItemToggleType.CheckBox, StaysOpenOnClick = true };
+        choice.Click += (_, _) => clicks++;
+        MenuItem title = new() { Header = "_Catalog", Items = { new MenuItem { Header = "Entry" } } };
+        MenuStrip main = new() { Items = { title } };
+        Button owner = new() { Content = "Focus target" };
+        TextBox editor = new() { Text = string.Empty };
+        WinFormsMenuFlyout menu = new() { Items = { choice } };
+        DropDownButton button = new() { Content = "Options", Flyout = menu };
+        WinFormsToolStripMenuSizer.ConfigureToolbarDropDown(menu, button);
+        Window window = new() { Width = 400, Height = 240, Content = new StackPanel { Children = { main, owner, editor, button } } };
+        InputAccessibility.Apply(window);
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            RawInputModifiers modifiers = modified ? RawInputModifiers.Alt : RawInputModifiers.None;
+            for (int opening = 0; opening < 2; opening++)
+            {
+                owner.Focus().Should().BeTrue();
+                menu.ShowAt(button);
+                Dispatcher.UIThread.RunJobs();
+                menu.IsOpen.Should().BeTrue();
+                owner.IsFocused.Should().BeTrue();
+
+                window.KeyPress(Key.C, modifiers, PhysicalKey.C, "c");
+                clicks.Should().Be((2 * opening) + (modified ? 1 : 0));
+                window.KeyTextInput("c");
+                window.KeyRelease(Key.C, RawInputModifiers.None, PhysicalKey.C, "c");
+                clicks.Should().Be((2 * opening) + 1);
+                choice.IsChecked.Should().BeTrue();
+                menu.IsOpen.Should().BeTrue();
+                owner.IsFocused.Should().BeTrue();
+                title.IsSubMenuOpen.Should().BeFalse();
+
+                Type(window, Key.C, PhysicalKey.C, "c", modifiers);
+                clicks.Should().Be((2 * opening) + 2);
+                choice.IsChecked.Should().BeFalse();
+                Type(window, Key.C, PhysicalKey.C, "c", RawInputModifiers.Control);
+                clicks.Should().Be((2 * opening) + 2);
+                Type(window, Key.Z, PhysicalKey.Z, "z");
+                clicks.Should().Be((2 * opening) + 2);
+                menu.IsOpen.Should().BeTrue();
+                menu.Hide();
+            }
+
+            editor.Focus().Should().BeTrue();
+            menu.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            editor.IsFocused.Should().BeTrue();
+            Type(window, Key.C, PhysicalKey.C, "c", modifiers);
+            clicks.Should().Be(5);
+            choice.IsChecked.Should().BeTrue();
+            editor.IsFocused.Should().BeTrue();
+            editor.Text.Should().BeEmpty();
+            title.IsSubMenuOpen.Should().BeFalse();
+            Type(window, Key.Z, PhysicalKey.Z, "z");
+            clicks.Should().Be(5);
+            editor.Text.Should().BeEmpty("the transient menu retains unmatched character input");
+            menu.IsOpen.Should().BeTrue();
+            menu.Hide();
+            Type(window, Key.C, PhysicalKey.C, "c");
+            editor.Text.Should().Be("c");
+            clicks.Should().Be(5);
+
+            owner.Focus();
+            Type(window, Key.C, PhysicalKey.C, "c", RawInputModifiers.Alt);
+            title.IsSubMenuOpen.Should().BeTrue("the closed popup must no longer receive owner input");
+            clicks.Should().Be(5);
+        }
+        finally
+        {
+            main.Close();
+            menu.Hide();
+            WinFormsToolStripMenuSizer.ClearToolbarDropDown(menu);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Alt_mnemonics_should_check_and_click_once_when_the_menu_stays_open()
     {
         MenuItem choice = new() { Header = "_Choice", ToggleType = MenuItemToggleType.CheckBox, StaysOpenOnClick = true };
