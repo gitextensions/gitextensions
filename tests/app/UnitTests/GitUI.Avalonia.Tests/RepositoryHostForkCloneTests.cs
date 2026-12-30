@@ -730,21 +730,31 @@ public sealed class RepositoryHostForkCloneTests
     }
 
     [AvaloniaTest]
-    public void ForkAndCloneForm_should_preserve_target_directory_and_depth_rules()
+    public async Task ForkAndCloneForm_should_preserve_target_directory_and_depth_rules()
     {
-        using ForkAndCloneForm form = CreateForm(Substitute.For<IRepositoryHostPlugin>());
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        IHostedRepository repository = CreateRepository("source", owner: "me", isFork: false);
+        host.GetMyRepos().Returns([repository]);
+        using ForkAndCloneForm form = CreateForm(host);
         ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
         accessor.Destination = Path.Combine(Path.GetTempPath(), "destination");
         accessor.CreateDirectory = "project";
+        accessor.CreateDirectory.Should().BeEmpty();
+        accessor.GetTargetDirectoryWithValidation().Should().Be(accessor.Destination);
 
-        accessor.TargetDirectory.Should().Be(Path.Combine(accessor.Destination, "project"));
+        await accessor.LoadMyRepositoriesAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        accessor.SelectMyRepository(0);
+        accessor.CreateDirectory.Should().Be("source");
+        accessor.CreateDirectory = "project";
+
+        accessor.GetTargetDirectoryWithValidation().Should().Be(Path.Combine(accessor.Destination, "project"));
         accessor.Depth.Should().BeNull();
 
         accessor.SetDepth(42);
         accessor.Depth.Should().Be(42);
 
         accessor.CreateDirectory = " project ";
-        accessor.TargetDirectory.Should().Be(Path.Combine(accessor.Destination, " project "));
+        accessor.GetTargetDirectoryWithValidation().Should().Be(Path.Combine(accessor.Destination, " project "));
     }
 
     [AvaloniaTest]
@@ -766,6 +776,94 @@ public sealed class RepositoryHostForkCloneTests
         accessor.CloneEnabled.Should().BeTrue();
         destinationInvalid.Should().BeFalse();
         createDirectoryInvalid.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase(true, false, false)]
+    [TestCase(true, false, true)]
+    [TestCase(true, true, false)]
+    [TestCase(false, false, false)]
+    public async Task ForkAndCloneForm_should_preview_one_selection_in_source_event_order(bool protocols, bool fork, bool populated)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DefaultCloneDestinationPath.Value = Path.GetTempPath();
+        IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();
+        IHostedRepository repository = CreateRepository("project", "me", fork);
+        if (!protocols)
+        {
+            repository.SupportedCloneProtocols.Returns([]);
+        }
+
+        if (fork)
+        {
+            repository.ParentOwner.Returns("parent");
+        }
+
+        host.GetMyRepos().Returns([repository]);
+        using ForkAndCloneForm form = CreateForm(host);
+        ForkAndCloneFormTestSupport.Accessor accessor = form.GetTestAccessor();
+        form.Show();
+        try
+        {
+            await accessor.JoinOperationsAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Dispatcher.UIThread.RunJobs();
+            if (!populated)
+            {
+                accessor.Destination = string.Empty;
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            _messageBoxHost.Messages.Should().BeEmpty();
+            ComboBox upstream = form.FindControl<ComboBox>("addUpstreamRemoteAsCB")!;
+            List<(string Directory, string Remote, int Index)> previews = [];
+            repository.CloneUrl.Returns(_ =>
+            {
+                previews.Add((accessor.CreateDirectory, accessor.UpstreamRemoteName, upstream.SelectedIndex));
+                return "https://example.test/project.git";
+            });
+
+            int depth = 0;
+            int peak = 0;
+            _messageBoxHost.OnShow = () =>
+            {
+                peak = Math.Max(peak, ++depth);
+                if (depth == 1)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                }
+
+                depth--;
+            };
+
+            accessor.SelectMyRepository(0);
+
+            List<(string Directory, string Remote, int Index)> expected = [];
+            if (protocols)
+            {
+                expected.Add((string.Empty, string.Empty, -1));
+            }
+
+            expected.Add(("project", string.Empty, -1));
+            if (fork)
+            {
+                expected.Add(("project", "parent", -1));
+                expected.Add(("project", "parent", 0));
+            }
+
+            expected.Add(fork ? ("project", "parent", 0) : ("project", string.Empty, -1));
+            using AwesomeAssertions.Execution.AssertionScope assertions = new();
+            previews.Should().Equal(expected);
+            Dispatcher.UIThread.RunJobs();
+            previews.Should().Equal(expected);
+            peak.Should().Be(populated ? 0 : 1);
+            _messageBoxHost.Messages.Should().Equal(Enumerable.Repeat("Clone folder can not be empty", populated ? 0 : expected.Count));
+            accessor.CloneEnabled.Should().BeTrue();
+            accessor.IsMyRepositoriesTabSelected.Should().BeTrue();
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
@@ -1063,6 +1161,8 @@ public sealed class RepositoryHostForkCloneTests
 
     private sealed class StubMessageBoxHost : WinFormsShims.IMessageBoxHost
     {
+        public Action? OnShow { get; set; }
+
         public List<string> Messages { get; } = [];
 
         public WinFormsShims.DialogResult Show(
@@ -1074,6 +1174,7 @@ public sealed class RepositoryHostForkCloneTests
             WinFormsShims.MessageBoxDefaultButton defaultButton)
         {
             Messages.Add(text ?? string.Empty);
+            OnShow?.Invoke();
             return WinFormsShims.DialogResult.OK;
         }
     }

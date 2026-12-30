@@ -119,7 +119,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
         RevisionGrid.SelectionChanged += FileChangesSelectionChanged;
         RevisionGrid.DoubleTapped += FileChangesDoubleClick;
-        tabControl1.SelectionChanged += TabControl1SelectedIndexChanged;
+        tabControl1.SelectedIndexChanged += TabControl1SelectedIndexChanged;
         CommitDiff.EscapePressed += Close;
         Diff.EscapePressed += Close;
         View.EscapePressed += Close;
@@ -304,7 +304,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         object? selectedTab = tabControl1.SelectedItem;
 
         // Avalonia updates selection as each tab is detached or inserted. Refresh the viewer for the final selection.
-        tabControl1.SelectionChanged -= TabControl1SelectedIndexChanged;
+        tabControl1.SelectedIndexChanged -= TabControl1SelectedIndexChanged;
         try
         {
             if (revision.IsArtificial)
@@ -348,7 +348,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         }
         finally
         {
-            tabControl1.SelectionChanged += TabControl1SelectedIndexChanged;
+            tabControl1.SelectedIndexChanged += TabControl1SelectedIndexChanged;
         }
 
         Encoding encoding = Diff.Encoding ?? Module.FilesEncoding;
@@ -402,19 +402,16 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void TabControl1SelectedIndexChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (ReferenceEquals(e.Source, tabControl1))
-        {
-            object? selectedTab = tabControl1.SelectedItem;
+        object? selectedTab = tabControl1.SelectedItem;
 
-            // Apply dynamic tab membership after Avalonia finishes changing the selected item.
-            Dispatcher.UIThread.Post(() =>
+        // Apply dynamic tab membership after Avalonia finishes changing the selected item.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (IsVisible && ReferenceEquals(selectedTab, tabControl1.SelectedItem))
             {
-                if (IsVisible && ReferenceEquals(selectedTab, tabControl1.SelectedItem))
-                {
-                    UpdateSelectedFileViewers();
-                }
-            });
-        }
+                UpdateSelectedFileViewers();
+            }
+        });
     }
 
     private void FileChangesDoubleClick(object? sender, TappedEventArgs e)

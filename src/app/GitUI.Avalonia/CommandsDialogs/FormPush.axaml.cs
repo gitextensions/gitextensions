@@ -207,7 +207,7 @@ public sealed partial class FormPush : GitModuleForm
         NativeComboBoxInteraction.AddEnterHandler(_NO_TRANSLATE_Branch, _NO_TRANSLATE_Branch_Enter);
         _NO_TRANSLATE_Branch.SelectionChanged += _NO_TRANSLATE_Branch_SelectedIndexChanged;
         _NO_TRANSLATE_Branch.SelectionChanged += BranchSelectedValueChanged;
-        TabControlTagBranch.SelectionChanged += TabControlTagBranch_Selected;
+        TabControlTagBranch.Selected += TabControlTagBranch_Selected;
         ckForceWithLease.IsCheckedChanged += ForceWithLeaseCheckedChanged;
         ForcePushBranches.IsCheckedChanged += ForcePushBranchesCheckedChanged;
         ForcePushTags.IsCheckedChanged += ForceWithLeaseCheckedChanged;
@@ -1257,12 +1257,6 @@ public sealed partial class FormPush : GitModuleForm
 
     private void TabControlTagBranch_Selected(object? sender, EventArgs e)
     {
-        if (e is SelectionChangedEventArgs selectionChanged
-            && selectionChanged.Source != TabControlTagBranch)
-        {
-            return;
-        }
-
         if (TabControlTagBranch.SelectedItem == MultipleBranchTab)
         {
             UpdateMultiBranchView();

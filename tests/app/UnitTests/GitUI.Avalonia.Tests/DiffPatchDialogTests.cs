@@ -1093,6 +1093,7 @@ public sealed class DiffPatchDialogTests
         });
         form.Show();
         accessor.OutputPath.Text = previousPath;
+        AppSettings.LastFormatPatchDir.Value.Should().Be(previousPath);
         Dispatcher.UIThread.RunJobs();
         form.ClickControl(accessor.Browse);
         Dispatcher.UIThread.RunJobs();

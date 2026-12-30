@@ -4497,6 +4497,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "7551f224412c25f16ddf20f7a91461e4174ca7a0",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BlameAndLogTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WinFormsEventControlsTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W4-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-182352-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261215-183657-edit/receipt.json",
@@ -4507,7 +4509,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Exercise command selection, saving and clearing, ownership, focus, reopening and preferences. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W4-functional.json."
+          "note": "Exercise command selection, saving and clearing, ownership, focus, reopening and preferences. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W4-functional.json. The cache tab test checks that bubbled list selection does not refresh the other page."
         },
         "visual": {
           "status": "verified",
@@ -8148,6 +8150,7 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WinFormsEventControlsTests.cs",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
@@ -8156,7 +8159,7 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "Activation ignores process-dialog focus returns. The toolbar displays cached worktrees immediately and refreshes an open flyout from the shared provider. Module changes reset the fetch chain. Window closure releases the provider in OnFormClosed. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Headless cases exercise the closed Tools menu, dashboard and repository graph refresh with pointer selections. Main menu tests assert the open title color and the hovered command color in light, dark and custom themes."
+          "note": "Activation ignores process-dialog focus returns. The toolbar displays cached worktrees immediately and refreshes an open flyout from the shared provider. Module changes reset the fetch chain. Window closure releases the provider in OnFormClosed. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Headless cases exercise the closed Tools menu, dashboard and repository graph refresh with pointer selections. Main menu tests assert the open title color and the hovered command color in light, dark and custom themes. The active page remains authoritative when dynamic GPG membership changes."
         },
         "visual": {
           "status": "verified",
@@ -10360,6 +10363,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "bfef585e94bb03e7e3703b5eedbd74c6a6d5cf22",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileHistoryTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WinFormsEventControlsTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W6-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-185310-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.FormFileHistory.functional-findings.json"
@@ -10369,7 +10374,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify history loading, selected blob and panes, editor actions, command log, export and cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W6-functional.json."
+          "note": "Verify history loading, selected blob and panes, editor actions, command log, export and cancellation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W6-functional.json. History still changes the active viewer when switching to Blame."
         },
         "visual": {
           "status": "verified",
@@ -10598,6 +10603,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "bfef585e94bb03e7e3703b5eedbd74c6a6d5cf22",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffPatchDialogTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WinFormsEventControlsTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W6-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-185310-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.FormFormatPatch.functional-findings.json"
@@ -10607,7 +10614,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Check single, two and multi-revision ranges, error and empty selection, picker cancellation, Git output and remembered folder on reopen. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. A real Git export checks the selected range and the remembered directory. No desktop portal activation is inferred from the headless chooser. Windows and Linux case names and the earlier inventory note are recorded by source in W6-functional.json."
+          "note": "Check single, two and multi-revision ranges, error and empty selection, picker cancellation, Git output and remembered folder on reopen. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. A real Git export checks the selected range and the remembered directory. No desktop portal activation is inferred from the headless chooser. Windows and Linux case names and the earlier inventory note are recorded by source in W6-functional.json. A valid output path updates the saved directory before the native picker can open."
         },
         "visual": {
           "status": "verified",
@@ -12291,6 +12298,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "ee31427ef496fff1f0db92de4a39d22193d4f131",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormPushTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WinFormsEventControlsTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W10-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-192827-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.CommandsDialogs.FormPush.functional-findings.json"
@@ -12300,7 +12309,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Exercise local and remote rows, filtering, push and delete decisions, failure and create-request continuation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
+          "note": "Exercise local and remote rows, filtering, push and delete decisions, failure and create-request continuation. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json. Push selection covers the branch and tag pages and case-distinct remote selection."
         },
         "visual": {
           "status": "verified",
@@ -16890,6 +16899,8 @@
           "verifiedOn": "2026-12-18",
           "commit": "5235fb0b1c64a4b67941de6eea9fc1e2c04e3452",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/clone-driver/results/pairedAfter/matched.csv",
+            "eng/avalonia/parity-evidence/run-20270107/clone-driver/results/pairedAfter/samples.csv",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/windows/ForkAndCloneForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/inventory/linux/ForkAndCloneForm.json",
             "eng/avalonia/parity-evidence/P8.6i/repository-host-source-shape-56/tests/windows/focused-final.trx",
@@ -16905,7 +16916,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "owner live check 2026-12-18. Windows cloned the existing fork. Confined Linux created a fork and cloned over HTTPS with the fork as origin and its parent as upstream. The wide-list and label regressions are exercised on the selected Search tab and My repositories."
+          "note": "owner live check 2026-12-18. Windows cloned the existing fork. Confined Linux created a fork and cloned over HTTPS with the fork as origin and its parent as upstream. The wide-list and label regressions are exercised on the selected Search tab and My repositories. The isolated GitHub, populated, fork and no-protocol selections preview 3, 3, 5 and 2 times. The original validates on each preview when the destination is empty. One dialog remains active at a time."
         },
         "visual": {
           "status": "verified",
@@ -17168,6 +17179,8 @@
           "verifiedOn": "2026-12-15",
           "commit": "ee31427ef496fff1f0db92de4a39d22193d4f131",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/RepositoryHostPullRequestTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/WinFormsEventControlsTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W10-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-192827-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.CommandsDialogs.RepoHosting.ViewPullRequestsForm.functional-findings.json"
@@ -17177,7 +17190,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verify list, diff, discussion, requests, checkout, refresh and release of pending work. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
+          "note": "Verify list, diff, discussion, requests, checkout, refresh and release of pending work. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json. The selected discussion page still loads and scrolls while changes within its own content no longer count as a page change."
         },
         "visual": {
           "status": "verified",

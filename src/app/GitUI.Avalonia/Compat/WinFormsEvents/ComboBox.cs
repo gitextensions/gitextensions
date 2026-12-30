@@ -12,6 +12,7 @@ namespace GitUI.Compat.WinFormsEvents;
 public sealed class ComboBox : Avalonia.Controls.ComboBox
 {
     private string? _lastText = string.Empty;
+    private string? _assignedText;
 
     public ComboBox()
     {
@@ -32,19 +33,62 @@ public sealed class ComboBox : Avalonia.Controls.ComboBox
     public event EventHandler<CancelEventArgs>? Validating;
     public event EventHandler? Validated;
 
+    // Setting WinForms Text on a realized editable combo changes the edit first,
+    // then selects the matching item. Typing and binding updates skip that setter.
+    public new string? Text
+    {
+        get => base.Text;
+        set
+        {
+            string? previous = _assignedText;
+            _assignedText = IsEditable && IsLoaded && !string.IsNullOrEmpty(value) ? value : null;
+            try
+            {
+                base.Text = value;
+            }
+            finally
+            {
+                _assignedText = previous;
+            }
+        }
+    }
+
     // Framework constraint: Avalonia derived controls must opt into the base ComboBox theme template.
     protected override Type StyleKeyOverride => typeof(Avalonia.Controls.ComboBox);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
-        base.OnPropertyChanged(change);
-        if (change.Property != TextProperty || string.Equals(_lastText, Text, StringComparison.Ordinal))
+        if (_assignedText is string text && text == Text)
         {
-            return;
+            if (change.Property == TextProperty)
+            {
+                // Avalonia matches the index inside the base TextProperty callback.
+                _assignedText = null;
+                NotifyTextChanged();
+                _assignedText = text;
+            }
+            else if (change.Property == SelectedIndexProperty && SelectedIndex >= 0)
+            {
+                // WinForms raises TextChanged again before SelectedIndexChanged.
+                _assignedText = null;
+                TextChanged?.Invoke(this, EventArgs.Empty);
+            }
         }
 
-        _lastText = Text;
-        TextChanged?.Invoke(this, EventArgs.Empty);
+        base.OnPropertyChanged(change);
+        if (change.Property == TextProperty)
+        {
+            NotifyTextChanged();
+        }
+    }
+
+    private void NotifyTextChanged()
+    {
+        if (_lastText != Text)
+        {
+            _lastText = Text;
+            TextChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private void OnLosingFocus(object? sender, FocusChangingEventArgs e)

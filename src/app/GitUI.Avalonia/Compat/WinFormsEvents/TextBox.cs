@@ -19,6 +19,14 @@ public sealed class TextBox : Avalonia.Controls.TextBox
         LosingFocus += OnLosingFocus;
     }
 
+    // Avalonia posts TextChanged. WinForms runs the handler with the updated text
+    // before the setter returns, including when it opens a modal dialog.
+    public new event EventHandler<Avalonia.Controls.TextChangingEventArgs>? TextChanged
+    {
+        add => TextChanging += value;
+        remove => TextChanging -= value;
+    }
+
     public event EventHandler<CancelEventArgs>? Validating;
 
     /// <summary>Enables the source directory-only SuggestAppend route.</summary>

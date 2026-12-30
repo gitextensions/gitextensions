@@ -99,7 +99,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         _NO_TRANSLATE_closeBtn.Click += _closeBtn_Click;
         myReposLV.SelectionChanged += _myReposLV_SelectedIndexChanged;
         searchResultsLV.SelectionChanged += _searchResultsLV_SelectedIndexChanged;
-        tabControl.SelectionChanged += _tabControl_SelectedIndexChanged;
+        tabControl.SelectedIndexChanged += _tabControl_SelectedIndexChanged;
         destinationTB.TextChanged += _destinationTB_TextChanged;
         createDirTB.TextChanged += _createDirTB_TextChanged;
         addUpstreamRemoteAsCB.TextChanged += _addRemoteAsTB_TextChanged;

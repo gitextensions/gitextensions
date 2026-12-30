@@ -39,7 +39,7 @@
   </Window.Styles>
   <winformsControls:TableLayoutPanel x:Name="tableLayoutPanel2"
         RowDefinitions="*,183,40">
-    <TabControl x:Name="tabControl"
+    <winformsEvents:TabControl x:Name="tabControl"
                 Classes="gitextensions-native-tabs"
                 Margin="3"
                 Padding="0">
@@ -201,7 +201,7 @@
                   Content="Fork!" />
         </winformsControls:TableLayoutPanel>
       </winformsControls:TabPage>
-    </TabControl>
+    </winformsEvents:TabControl>
 
     <winformsControls:GroupBox x:Name="cloneSetupGB"
                             Grid.Row="1"

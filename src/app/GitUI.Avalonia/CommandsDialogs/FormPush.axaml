@@ -15,7 +15,7 @@
         Title="Push">
   <Grid Classes="gitextensions-dialog-main"
         RowDefinitions="80,*,25">
-    <TabControl x:Name="TabControlTagBranch"
+    <winFormsEvents:TabControl x:Name="TabControlTagBranch"
                 Grid.Row="1"
                 Classes="gitextensions-native-tabs"
                 Margin="0,6,0,6"
@@ -242,7 +242,7 @@
                   IsHitTestVisible="False" />
         </wf:TableLayoutPanel>
       </wf:TabPage>
-    </TabControl>
+    </winFormsEvents:TabControl>
 
     <wf:GroupBox x:Name="groupBox2"
                  Classes="remote-source-group"

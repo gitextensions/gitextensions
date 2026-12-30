@@ -46,7 +46,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
         LogItems.SelectionChanged += LogItems_SelectedIndexChanged;
         CommandCacheItems.SelectionChanged += CommandCacheItems_SelectedIndexChanged;
-        TabControl.SelectionChanged += TabControl_SelectedIndexChanged;
+        TabControl.SelectedIndexChanged += TabControl_SelectedIndexChanged;
         chkAlwaysOnTop.IsCheckedChanged += alwaysOnTopCheckBox_CheckedChanged;
         mnuSaveToFile.Click += mnuSaveToFile_Click;
         mnuCopyCommandLine.Click += mnuCopyCommandLine_Click;
@@ -178,12 +178,6 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private void TabControl_SelectedIndexChanged(object? sender, SelectionChangedEventArgs e)
     {
-        // Avalonia selection events bubble from descendant lists; WinForms raised this handler only for the TabControl.
-        if (!ReferenceEquals(e.Source, TabControl))
-        {
-            return;
-        }
-
         RefreshLogItems();
         RefreshCommandCacheItems();
     }

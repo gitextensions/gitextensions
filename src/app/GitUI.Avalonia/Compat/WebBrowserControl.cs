@@ -18,9 +18,9 @@ public sealed class WebBrowserControl : ListBox
 
     protected override Type StyleKeyOverride => typeof(ListBox);
 
-    internal void ObserveVisibility(TabControl tabControl, TabItem page)
+    internal void ObserveVisibility(Compat.WinFormsEvents.TabControl tabControl, TabItem page)
     {
-        tabControl.SelectionChanged += (_, _) =>
+        tabControl.SelectedIndexChanged += (_, _) =>
         {
             if (tabControl.SelectedItem == page && ItemCount > 0)
             {

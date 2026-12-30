@@ -367,7 +367,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         InitCommitDetails();
         RevisionInfo.CommandClicked += RevisionInfo_CommandClicked;
-        CommitInfoTabControl.SelectionChanged += CommitInfoTabControl_SelectedIndexChanged;
+        CommitInfoTabControl.SelectedIndexChanged += CommitInfoTabControl_SelectedIndexChanged;
 
         refreshToolStripMenuItem.Click += RefreshToolStripMenuItemClick;
         refreshDashboardToolStripMenuItem.Click += RefreshDashboardToolStripMenuItemClick;
@@ -2243,12 +2243,6 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void CommitInfoTabControl_SelectedIndexChanged(object? sender, SelectionChangedEventArgs e)
     {
-        // Avalonia bubbles child selections; WinForms raises this only for a tab change.
-        if (!ReferenceEquals(e.Source, CommitInfoTabControl))
-        {
-            return;
-        }
-
         object? selectedTab = CommitInfoTabControl.SelectedItem;
         bool selectingGpgInfo = selectedTab == GpgInfoTabPage;
         if (!selectingGpgInfo)

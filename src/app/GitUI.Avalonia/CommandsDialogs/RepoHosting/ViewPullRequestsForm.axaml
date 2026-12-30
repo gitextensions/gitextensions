@@ -5,6 +5,7 @@
         xmlns:spellChecker="using:GitUI.SpellChecker"
         xmlns:usercontrols="using:GitUI.UserControls"
         xmlns:winformsControls="using:GitUI.Compat.WinFormsControls"
+        xmlns:winformsEvents="using:GitUI.Compat.WinFormsEvents"
         x:Class="GitUI.CommandsDialogs.RepoHosting.ViewPullRequestsForm"
         Width="754"
         Height="511"
@@ -135,7 +136,7 @@
     <GridSplitter Grid.Row="1"
                   ResizeDirection="Rows" />
 
-    <TabControl x:Name="tabControl1"
+    <winformsEvents:TabControl x:Name="tabControl1"
                 Grid.Row="2"
                 Classes="gitextensions-native-tabs"
                 Margin="0"
@@ -203,6 +204,6 @@
           </winformsControls:FlowLayoutPanel>
         </winformsControls:TableLayoutPanel>
       </winformsControls:TabPage>
-    </TabControl>
+    </winformsEvents:TabControl>
   </winformsControls:SplitContainer>
 </Window>
