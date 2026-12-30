@@ -184,6 +184,12 @@ public sealed class HotkeyTests
                 command.CommandCode == (int)FormCommit.Command.FocusUnstagedFiles
                 && command.KeyData == (WinFormsShims.Keys.Control | WinFormsShims.Keys.D1));
             hotkeys.Should().ContainSingle(command =>
+                command.CommandCode == (int)FormCommit.Command.FocusSelectedDiff
+                && command.KeyData == (WinFormsShims.Keys.Control | WinFormsShims.Keys.D2));
+            hotkeys.Should().ContainSingle(command =>
+                command.CommandCode == (int)FormCommit.Command.FocusStagedFiles
+                && command.KeyData == (WinFormsShims.Keys.Control | WinFormsShims.Keys.D3));
+            hotkeys.Should().ContainSingle(command =>
                 command.CommandCode == (int)FormCommit.Command.FocusCommitMessage
                 && command.KeyData == (WinFormsShims.Keys.Control | WinFormsShims.Keys.D4));
             hotkeys.Should().ContainSingle(command =>

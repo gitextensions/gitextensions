@@ -9095,6 +9095,9 @@
           "verifiedOn": "2026-12-15",
           "commit": "f14e09a97bed036c3917fd191435817a6e921ad1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/shortcut-driver/results/enterFinal/paired.tsv",
+            "eng/avalonia/parity-evidence/run-20270107/pane-keys-driver/results/paneFinal/paired.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormCommitTests.cs",
             "eng/avalonia/parity-evidence/run-20261226/W5-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-184401-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.CommandsDialogs.CommitKindExtensions.functional-findings.json",
@@ -9105,7 +9108,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Exercise staging, unstaging, diff commands, author and message validation, branch refresh, cancellation, draft persistence and commit outcomes. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W5-functional.json."
+          "note": "Exercise staging, unstaging, diff commands, author and message validation, branch refresh, cancellation, draft persistence and commit outcomes. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W5-functional.json. Attached Commit keyboard visits at light 100% and dark 150% matched all four pane destinations and both Conventional Commit shortcuts. Enter activates feat once, closes both popups and restores message focus at caret 6 or 5. The port uses the bundled UI font, which changes these menu widths and permits a left-opening submenu near the right edge."
         },
         "visual": {
           "status": "verified",
@@ -36714,13 +36717,15 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/pane-keys-driver/results/paneFinal/paired.tsv",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FormCommitTests.cs",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/HotkeyTests.cs"
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The default FileViewer hunk shortcuts are Shift+S, Shift+U and Shift+R. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "The default FileViewer hunk shortcuts are Shift+S, Shift+U and Shift+R. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Commit Ctrl+1 through Ctrl+4 target Unstaged, the selected diff text area, Staged and the message editor respectively. Paired default visits compared installed keys and actual focus, with saved overrides for the Conventional Commit shortcuts covered separately in tests."
         },
         "visual": {
           "status": "notApplicable",

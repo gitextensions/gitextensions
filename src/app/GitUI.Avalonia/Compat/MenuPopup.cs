@@ -28,6 +28,21 @@ internal static class MenuPopup
         return true;
     }
 
+    internal static void SelectSubMenuItem(MenuFlyout menu, MenuItem parent, string header)
+    {
+        // Avalonia keeps separate selections in the flyout presenter and the nested menu.
+        if (menu.IsOpen && menu.Popup.Child is MenuFlyoutPresenter presenter)
+        {
+            // Opening may have populated and resized the parent after the flyout's first layout.
+            presenter.UpdateLayout();
+            presenter.SelectedItem = parent;
+            parent.IsSubMenuOpen = true;
+            MenuItem child = parent.Items.OfType<MenuItem>().First(item => Equals(item.Header, header));
+            parent.SelectedItem = child;
+            child.Focus(NavigationMethod.Directional);
+        }
+    }
+
     internal static IDisposable? HandleEscapeFromOwner(Control owner, Control popupContent, Func<bool> dismiss)
     {
         if (TopLevel.GetTopLevel(owner) is not { } root)

@@ -33,6 +33,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.HelperDialogs;
+using GitUI.Hotkey;
 using GitUI.ScriptsEngine;
 using GitUI.SpellChecker;
 using GitUI.Theming;
@@ -40,6 +41,7 @@ using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
+using ResourceManager;
 using ToolStripMenuItem = GitUI.Compat.WinFormsControls.ToolStripMenuItem;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
@@ -1245,6 +1247,142 @@ public sealed class FormCommitTests
             form.Close();
             await form.WaitForClosePersistenceAsync();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(Key.D1, PhysicalKey.Digit1)]
+    [TestCase(Key.D2, PhysicalKey.Digit2)]
+    [TestCase(Key.D3, PhysicalKey.Digit3)]
+    [TestCase(Key.D4, PhysicalKey.Digit4)]
+    public async Task FormCommit_should_focus_the_original_pane_for_each_default_shortcut(Key key, PhysicalKey physical)
+    {
+        AppSettings.SerializedHotkeys.Value.Should().BeNullOrEmpty();
+        FormCommit form = new(new GitUICommands(_serviceContainer, CreateRepositoryWithStagedAndUnstagedChanges()));
+        try
+        {
+            form.Show();
+            FileStatusList unstaged = form.FindControl<FileStatusList>("Unstaged")!;
+            FileStatusList staged = form.FindControl<FileStatusList>("Staged")!;
+            TextEditor diff = form.FindControl<FileViewer>("SelectedDiff")!.TextEditor;
+            await WaitForCountsAsync(unstaged, 1, staged, 1);
+            await WaitUntilAsync(() => diff.Text.Contains("unstaged line", StringComparison.Ordinal));
+            TextBox message = form.GetTestAccessor().Message.GetVisualDescendants().OfType<TextBox>().Single();
+            Control source = key == Key.D4 ? diff.TextArea : message;
+            source.Focus().Should().BeTrue();
+            form.FocusManager!.GetFocusedElement().Should().BeSameAs(source);
+
+            form.PressKey(key, physical, RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+
+            Control target = key switch
+            {
+                Key.D1 => unstaged,
+                Key.D2 => diff.TextArea,
+                Key.D3 => staged,
+                Key.D4 => message,
+                _ => throw new ArgumentOutOfRangeException(nameof(key)),
+            };
+            if (target is FileStatusList)
+            {
+                target.IsKeyboardFocusWithin.Should().BeTrue();
+                form.GetCurrentFilesList().Should().BeSameAs(target);
+            }
+            else
+            {
+                form.FocusManager!.GetFocusedElement().Should().BeSameAs(target);
+            }
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(RawInputModifiers.Control, "feat: ", 6)]
+    [TestCase(RawInputModifiers.Control | RawInputModifiers.Shift, "feat(): ", 5)]
+    public async Task ConventionalCommit_shortcut_should_select_feat_and_insert_the_prefix_on_Enter(
+        RawInputModifiers modifiers, string expected, int caret)
+    {
+        AppSettings.UseFormCommitMessage.Value = true;
+        GitModule module = CreateRepositoryWithTwoUnstagedChanges();
+        using FormCommit form = new(new GitUICommands(_serviceContainer, module)) { Width = 1200, Height = 820 };
+        try
+        {
+            form.Show();
+            await WaitForCountsAsync(form.FindControl<FileStatusList>("Unstaged")!, 2, form.FindControl<FileStatusList>("Staged")!, 0);
+            form.UpdateLayout();
+            EditNetSpell message = form.GetTestAccessor().Message;
+            TextBox input = message.GetVisualDescendants().OfType<TextBox>().Single();
+            MenuFlyout templates = (MenuFlyout)form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!.Flyout!;
+            message.Text = string.Empty;
+            form.ClickControl(input);
+            input.IsFocused.Should().BeTrue();
+
+            double widthAtOpen = 0;
+            templates.Opening += (_, _) =>
+            {
+                foreach (MenuItem parent in templates.Items.OfType<MenuItem>())
+                {
+                    parent.AddHandler(MenuItem.SubmenuOpenedEvent, (_, _) => widthAtOpen = parent.Bounds.Width);
+                }
+            };
+
+            form.PressKey(Key.T, PhysicalKey.T, modifiers);
+            await WaitUntilAsync(() => templates.IsOpen, () => "the shortcut should open Templates");
+            MenuItem conventional = templates.Items.OfType<MenuItem>().Single(parent =>
+                parent.Items.OfType<MenuItem>().Any(item => Equals(item.Header, FeatCommitTypeForTest)));
+            MenuItem feat = conventional.Items.OfType<MenuItem>().Single(item => Equals(item.Header, FeatCommitTypeForTest));
+            await WaitUntilAsync(() => conventional.IsSubMenuOpen && feat.IsAttachedToVisualTree() && feat.Bounds.Width > 0,
+                () => "the shortcut should open Conventional Commits and display its feat row");
+            conventional.GetVisualAncestors().OfType<MenuFlyoutPresenter>().Single().SelectedItem.Should().BeSameAs(conventional);
+            conventional.SelectedItem.Should().BeSameAs(feat);
+            feat.IsSelected.Should().BeTrue();
+            feat.IsEffectivelyVisible.Should().BeTrue();
+            TopLevel popup = TopLevel.GetTopLevel(feat)!;
+            popup.FocusManager!.GetFocusedElement().Should().BeSameAs(feat);
+            widthAtOpen.Should().BePositive().And.Be(conventional.Bounds.Width, "the submenu must anchor to the final width of its parent row");
+            message.Text.Should().BeEmpty();
+            WinFormsToolStripMenuSizer.GetShortcutDisplayString(feat).Should().Be("Ctrl+T, Ctrl+Shift+T");
+            conventional.Items.OfType<MenuItem>().Last().Icon.Should().BeOfType<Image>().Which.Source.Should().Be(GitUI.Properties.Images.Information);
+
+            int clicks = 0;
+            feat.Click += (_, _) => clicks++;
+            popup.PressKey(Key.Enter, PhysicalKey.Enter);
+            await WaitUntilAsync(() => !templates.IsOpen && !conventional.IsSubMenuOpen && input.IsFocused,
+                () => "Enter should close both menus and return keyboard focus to the message editor");
+            clicks.Should().Be(1);
+            message.Text.Should().Be(expected);
+            input.CaretIndex.Should().Be(caret);
+            message.SelectionStart.Should().Be(caret);
+            message.SelectionLength.Should().Be(0);
+        }
+        finally
+        {
+            form.Close();
+            await form.WaitForClosePersistenceAsync();
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(WinFormsShims.Keys.F7, WinFormsShims.Keys.None, "F7")]
+    [TestCase(WinFormsShims.Keys.None, WinFormsShims.Keys.F8, "F8")]
+    [TestCase(WinFormsShims.Keys.None, WinFormsShims.Keys.None, null)]
+    public void ConventionalCommit_shortcut_column_should_only_list_assigned_keys(WinFormsShims.Keys prefix, WinFormsShims.Keys scope, string? expected)
+    {
+        IHotkeySettingsManager hotkeys = _serviceContainer.GetRequiredService<IHotkeySettingsManager>();
+        hotkeys.SaveSettings([new HotkeySettings(
+            FormCommit.HotkeySettingsName,
+            new HotkeyCommand((int)FormCommit.Command.ConventionalCommit_PrefixMessage, nameof(FormCommit.Command.ConventionalCommit_PrefixMessage)) { KeyData = prefix },
+            new HotkeyCommand((int)FormCommit.Command.ConventionalCommit_PrefixMessageWithScope, nameof(FormCommit.Command.ConventionalCommit_PrefixMessageWithScope)) { KeyData = scope })]);
+
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateCleanRepository()));
+        form.PopulateCommitTemplates();
+        MenuFlyout templates = (MenuFlyout)form.FindControl<DropDownButton>("commitTemplatesToolStripMenuItem")!.Flyout!;
+        MenuItem feat = templates.Items.OfType<MenuItem>().SelectMany(parent => parent.Items.OfType<MenuItem>())
+            .Single(item => Equals(item.Header, FeatCommitTypeForTest));
+        WinFormsToolStripMenuSizer.GetShortcutDisplayString(feat).Should().Be(expected);
     }
 
     [AvaloniaTest]
