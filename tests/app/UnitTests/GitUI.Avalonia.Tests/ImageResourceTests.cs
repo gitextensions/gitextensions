@@ -11,6 +11,8 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.Extensibility.Git;
+using GitExtensions.Platform;
+using GitExtensions.Platform.Desktop;
 using GitExtUtils.GitUI.Theming;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -348,13 +350,67 @@ public sealed class ImageResourceTests
     public void Dialog_icons_should_preserve_each_supported_semantic()
     {
         DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.None).Should().BeNull();
-        DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Information)
-            .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.Information);
-        DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Warning)
-            .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.Warning);
-        DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Error)
-            .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.StatusBadgeError);
-        DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Question).Should().BeOfType<Border>();
+        if (AppPlatform.IsWindows)
+        {
+            (WinFormsShims.MessageBoxIcon Icon, WindowsStockDialogIcon Stock)[] semantics =
+            [
+                (WinFormsShims.MessageBoxIcon.Error, WindowsStockDialogIcon.Error),
+                (WinFormsShims.MessageBoxIcon.Question, WindowsStockDialogIcon.Question),
+                (WinFormsShims.MessageBoxIcon.Warning, WindowsStockDialogIcon.Warning),
+                (WinFormsShims.MessageBoxIcon.Information, WindowsStockDialogIcon.Information),
+            ];
+            StackPanel icons = new();
+            foreach ((WinFormsShims.MessageBoxIcon icon, _) in semantics)
+            {
+                icons.Children.Add(DialogIconFactory.Create(icon)!);
+            }
+
+            Window host = new() { Width = 160, Height = 200, Content = icons };
+            host.Show();
+            try
+            {
+                foreach (double scale in new[] { 1d, 1.25, 1.5, 1d })
+                {
+                    host.SetRenderScaling(scale);
+                    Dispatcher.UIThread.RunJobs();
+                    int size = (int)Math.Round(32 * scale);
+                    for (int index = 0; index < semantics.Length; index++)
+                    {
+                        Control wrapper = icons.Children[index];
+                        wrapper.Bounds.Size.Should().Be(new Size(32, 32));
+                        Image presented = ((Decorator)wrapper).Child.Should().BeOfType<Image>().Subject;
+                        WriteableBitmap bitmap = presented.Source.Should().BeOfType<WriteableBitmap>().Subject;
+                        bitmap.PixelSize.Should().Be(new PixelSize(size, size));
+                        bitmap.Dpi.Should().Be(new Vector(96, 96));
+                        bitmap.Size.Should().Be(new Size(size, size));
+                        byte[] expected = WindowsSystemDialogIcon.Get(semantics[index].Stock, size)!;
+                        expected.Should().NotBeNull();
+                        using ILockedFramebuffer frame = bitmap.Lock();
+                        byte[] actual = new byte[size * size * 4];
+                        for (int row = 0; row < size; row++)
+                        {
+                            Marshal.Copy(frame.Address + (row * frame.RowBytes), actual, row * size * 4, size * 4);
+                        }
+
+                        actual.Should().Equal(expected, "the message maps to its native semantic stock icon");
+                    }
+                }
+            }
+            finally
+            {
+                host.Close();
+            }
+        }
+        else
+        {
+            DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Information)
+                .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.Information);
+            DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Warning)
+                .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.Warning);
+            DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Error)
+                .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.StatusBadgeError);
+            DialogIconFactory.Create(WinFormsShims.MessageBoxIcon.Question).Should().BeOfType<Border>();
+        }
 
         DialogIconFactory.Create(TaskDialogIcon.Information)
             .Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.Information);
