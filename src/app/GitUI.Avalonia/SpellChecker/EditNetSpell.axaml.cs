@@ -961,8 +961,7 @@ public partial class EditNetSpell : GitModuleControl
         }
 
         // WinForms ListBox.IntegralHeight reduces SetBounds heights to complete 15-pixel rows.
-        double clientHeight = Math.Max(itemHeight, height - (2 * listBorderWidth));
-        height = (Math.Floor(clientHeight / itemHeight) * itemHeight) + (2 * listBorderWidth);
+        height = NativeIntegralListLayout.GetIntegralHeight(height, itemHeight, 2 * listBorderWidth);
 
         Canvas.SetLeft(AutoComplete, Math.Clamp(cursorPosition.X, 0, Math.Max(0, Bounds.Width - width)));
         Canvas.SetTop(AutoComplete, top);

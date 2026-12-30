@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:compat="using:GitUI.Compat"
         x:Class="GitUI.HelperDialogs.FormSelectMultipleBranches"
         Width="263"
         Height="252"
@@ -7,12 +8,15 @@
         MinHeight="200"
         WindowStartupLocation="CenterOwner"
         Title="Select multiple branches">
-  <Grid Classes="gitextensions-dialog-main" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-    <TextBlock x:Name="selectBranchesLabel" Text="Select branches" />
-    <ListBox x:Name="Branches" Classes="gitextensions-settings-list-frame gitextensions-compact-list gitextensions-native-checked-list gitextensions-native-list-box-selection" Grid.Row="1" />
+  <!-- Source anchored client slots: label at (12,9), list at (12,32), and 25 DIPs from its requested bottom to OK. -->
+  <Grid Margin="12,9,12,6" RowDefinitions="23,*,25,23">
+    <TextBlock x:Name="selectBranchesLabel" Text="Select branches" Padding="3,0" VerticalAlignment="Top" />
+    <compat:NativeIntegralListLayout Grid.Row="1">
+      <ListBox x:Name="Branches" Classes="gitextensions-settings-list-frame gitextensions-compact-list gitextensions-native-checked-list gitextensions-native-list-box-selection gitextensions-native-integral-list" />
+    </compat:NativeIntegralListLayout>
     <Button x:Name="okButton"
             Classes="gitextensions-dialog-action"
-            Grid.Row="2"
+            Grid.Row="3"
             MinHeight="23"
             HorizontalAlignment="Right"
             Content="OK" />

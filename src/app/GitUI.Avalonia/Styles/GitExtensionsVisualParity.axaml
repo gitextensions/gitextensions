@@ -28,6 +28,7 @@
       <SolidColorBrush x:Key="GitExtensionsNativeListHotSelectionBorderBrush" Color="#000000" />
       <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionBackgroundBrush" Color="#0078D7" />
       <SolidColorBrush x:Key="GitExtensionsNativeListBoxSelectionForegroundBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="GitExtensionsNativeFixed3DListBorderBrush" Color="#828790" />
       <FontStyle x:Key="GitExtensionsUiFontStyle">Normal</FontStyle>
       <FontWeight x:Key="GitExtensionsUiFontWeight">Normal</FontWeight>
       <FontStyle x:Key="GitExtensionsCommitFontStyle">Normal</FontStyle>
@@ -3153,6 +3154,21 @@
   <Style Selector="ListBox.gitextensions-compact-list.gitextensions-native-checked-list CheckBox">
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="Height" Value="18" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-integral-list /template/ Border#border">
+    <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsNativeFixed3DListBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeSearchInnerRimBrush}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource GitExtensionsNativeIntegralListPixel}" />
+    <Setter Property="Padding" Value="{DynamicResource GitExtensionsNativeIntegralListPixel}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-integral-list /template/ ScrollViewer">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-integral-list ListBoxItem">
+    <Setter Property="Height" Value="{DynamicResource GitExtensionsNativeIntegralListRowHeight}" />
+  </Style>
+  <Style Selector="ListBox.gitextensions-native-integral-list CheckBox">
+    <Setter Property="Height" Value="{DynamicResource GitExtensionsNativeIntegralListRowHeight}" />
   </Style>
   <Style Selector="ListBox.gitextensions-compact-list ListBoxItem">
     <Setter Property="MinHeight" Value="0" />

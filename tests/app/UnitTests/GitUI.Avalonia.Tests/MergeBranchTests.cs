@@ -24,6 +24,7 @@ using GitExtensions.Extensibility.Translations;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.Compat;
 using GitUI.Help;
 using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
@@ -579,6 +580,54 @@ public sealed class MergeBranchTests
 
         static ContentPresenter Face(ListBoxItem row) => row.GetVisualDescendants().OfType<ContentPresenter>()
             .Single(presenter => presenter.Name == "PART_ContentPresenter" && ReferenceEquals(presenter.TemplatedParent, row));
+    }
+
+    [AvaloniaTest]
+    public void FormSelectMultipleBranches_should_keep_anchored_integral_list_and_action_slots()
+    {
+        using FormSelectMultipleBranches form = new([CreateRef("one"), CreateRef("two"), CreateRef("three")]);
+        form.Show();
+        try
+        {
+            ListBox list = form.FindControl<ListBox>("Branches")!;
+            Button button = form.FindControl<Button>("okButton")!;
+            Dispatcher.UIThread.RunJobs();
+            list.IsKeyboardFocusWithin.Should().BeTrue();
+            button.IsFocused.Should().BeFalse();
+            foreach (double scale in new[] { 1d, 1.25, 1.5, 1d })
+            {
+                form.SetRenderScaling(scale);
+                Dispatcher.UIThread.RunJobs();
+                form.UpdateLayout();
+                CheckLayout(scale);
+            }
+
+            form.Width += 40;
+            form.Height += 70;
+            Dispatcher.UIThread.RunJobs();
+            form.UpdateLayout();
+            CheckLayout(1);
+
+            void CheckLayout(double scale)
+            {
+                Point origin = list.TranslatePoint(default, form)!.Value;
+                origin.Should().Be(new Point(12, 32));
+                double row = WinFormsGraphicsTextMeasurer.GetFontHeight(list, scale) + (2 * Math.Round(scale, MidpointRounding.AwayFromZero));
+                list.ContainerFromIndex(0)!.Bounds.Height.Should().BeApproximately(row / scale, 0.01);
+                double clientHeight = (list.Bounds.Height * scale) - 4;
+                (clientHeight / row).Should().BeApproximately(Math.Round(clientHeight / row), 0.001);
+                double slot = (form.ClientSize.Height - 86) * scale;
+                list.Bounds.Height.Should().BeApproximately(NativeIntegralListLayout.GetIntegralHeight(Math.Round(slot) - (4 * (scale - 1)), row, 4) / scale, 0.01);
+                Point action = button.TranslatePoint(default, form)!.Value;
+                action.X.Should().BeApproximately(form.ClientSize.Width - 87, 0.01);
+                action.Y.Should().BeApproximately(form.ClientSize.Height - 29, 0.01);
+                button.Bounds.Size.Should().Be(new Size(75, 23));
+            }
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaTest]
