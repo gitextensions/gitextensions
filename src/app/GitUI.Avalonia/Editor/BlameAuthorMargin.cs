@@ -39,7 +39,9 @@ public class BlameAuthorMargin : AbstractMargin
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     }
 
-    public int LineHeight => Math.Max(1, (int)Math.Ceiling(CreateFormattedText("Ag").Height));
+    public int LineHeight => TextView is { } view
+        ? (int)Math.Round(view.DefaultLineHeight * WinFormsTextMeasurer.GetRenderScaling(this))
+        : Math.Max(1, (int)Math.Ceiling(CreateFormattedText("Ag").Height));
 
     /// <summary>
     ///  Shows the author gutter built by the blame control: one line of text per file
@@ -74,13 +76,7 @@ public class BlameAuthorMargin : AbstractMargin
             }
         }
 
-        double avatarWidth = _showAvatars ? LineHeight + TextPadding : 0;
-        _width = AgeBucketMarkerWidth + avatarWidth + TextPadding + maxTextWidth + TextPadding;
-        if (_showAvatars && maxTextWidth == 0)
-        {
-            // Avalonia measures the original two-DIP trailing inset in the native avatar-only margin.
-            _width = AgeBucketMarkerWidth + LineHeight + 2;
-        }
+        _width = maxTextWidth;
 
         InvalidateMeasure();
         InvalidateVisual();
@@ -124,7 +120,21 @@ public class BlameAuthorMargin : AbstractMargin
 
     protected override Avalonia.Size MeasureOverride(Avalonia.Size availableSize)
     {
-        return new Avalonia.Size(_authorLines.Length == 0 ? 0 : _width, 0);
+        if (_authorLines.Length == 0)
+        {
+            return default;
+        }
+
+        // The live editor row height can change without a new request for the avatar images.
+        double lineHeight = LineHeight / WinFormsTextMeasurer.GetRenderScaling(this);
+        if (_showAvatars && _width == 0)
+        {
+            // Avalonia measures the original two-DIP trailing inset in the native avatar-only margin.
+            return new Avalonia.Size(AgeBucketMarkerWidth + lineHeight + 2, 0);
+        }
+
+        double avatarWidth = _showAvatars ? lineHeight + TextPadding : 0;
+        return new Avalonia.Size(AgeBucketMarkerWidth + avatarWidth + TextPadding + _width + TextPadding, 0);
     }
 
     protected override void OnTextViewChanged(TextView oldTextView, TextView newTextView)
@@ -161,7 +171,7 @@ public class BlameAuthorMargin : AbstractMargin
         if (_showAvatars && _blameLines.Length > 0)
         {
             // The native margin owns only the raw Window background under the age strip and avatars.
-            double width = Math.Min(Bounds.Width, AgeBucketMarkerWidth + LineHeight + 2);
+            double width = Math.Min(Bounds.Width, AgeBucketMarkerWidth + textView.DefaultLineHeight + 2);
             context.FillRectangle(GetResourceBrush("GitExtensionsNativeTreeDefaultBackgroundBrush"), new Rect(0, 0, width, Bounds.Height));
         }
 
@@ -203,7 +213,7 @@ public class BlameAuthorMargin : AbstractMargin
             return textX;
         }
 
-        double avatarSize = Math.Min(LineHeight, visualLine.Height);
+        double avatarSize = Math.Min(TextView!.DefaultLineHeight, visualLine.Height);
         if (index < _avatars.Length && _avatars[index] is Bitmap avatar)
         {
             double imageY = y + ((visualLine.Height - avatarSize) / 2);
@@ -213,7 +223,7 @@ public class BlameAuthorMargin : AbstractMargin
                 new Avalonia.Rect(AgeBucketMarkerWidth, imageY, avatarSize, avatarSize));
         }
 
-        return textX + LineHeight + TextPadding;
+        return textX + avatarSize + TextPadding;
     }
 
     private void ReplaceAvatars(Bitmap?[] avatars)

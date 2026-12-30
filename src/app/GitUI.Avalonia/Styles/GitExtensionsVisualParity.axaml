@@ -4774,6 +4774,15 @@
                    ScrollBar /template/ RepeatButton#PART_LineDownButton">
     <Setter Property="ClickMode" Value="Press" />
   </Style>
+  <!-- Native arrow buttons reserve a square at each end of the fixed track. -->
+  <Style Selector="ScrollBar:vertical[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton,
+                   ScrollBar:vertical[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton">
+    <Setter Property="Height" Value="17" />
+  </Style>
+  <Style Selector="ScrollBar:horizontal[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton,
+                   ScrollBar:horizontal[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton">
+    <Setter Property="Width" Value="17" />
+  </Style>
   <Style Selector="ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineUpButton /template/ ContentPresenter,
                    ScrollBar[AllowAutoHide=False] /template/ RepeatButton#PART_LineDownButton /template/ ContentPresenter">
     <Setter Property="Background" Value="Transparent" />

@@ -66,9 +66,8 @@ public class DiffViewerLineNumberControl : AbstractMargin
         }
 
         int digits = MaxLineNumber > 0 ? ((int)Math.Log10(MaxLineNumber) + 1) : 0;
-        int spaceWidth = (int)Math.Round(CreateFormattedText(" ", bold: false, Brushes.Black).Width, MidpointRounding.AwayFromZero);
-        int xWidth = (int)Math.Round(CreateFormattedText("x", bold: false, Brushes.Black).Width, MidpointRounding.AwayFromZero);
-        int wideSpaceWidth = Math.Max(1, Math.Max(spaceWidth, xWidth));
+        double scale = WinFormsTextMeasurer.GetRenderScaling(this);
+        int wideSpaceWidth = FileViewerTextEditor.GetWideSpaceWidth(_editor.FontFamily, _editor.FontSize, scale);
 
         // The source measures an integer WideSpaceWidth for one space and one 'x'
         // before multiplying by the digits and their trailing spaces.
@@ -76,7 +75,7 @@ public class DiffViewerLineNumberControl : AbstractMargin
 
         // add a space behind each number
         int width = _textHorizontalMargin + (columnCount * wideSpaceWidth * (digits + 1));
-        return new Avalonia.Size(width, 0);
+        return new Avalonia.Size(width / scale, 0);
     }
 
     protected override void OnTextViewChanged(TextView oldTextView, TextView newTextView)
@@ -122,9 +121,13 @@ public class DiffViewerLineNumberControl : AbstractMargin
         IBrush selectedBrush = GetBrush("GitExtensionsDiffLineNumberSelectedBrush", GetSystemColor(System.Drawing.KnownColor.WindowText));
         context.FillRectangle(background, new Avalonia.Rect(Bounds.Size));
 
+        // The editor's four-pixel inset stays fixed as the glyph cells scale.
+        double scale = WinFormsTextMeasurer.GetRenderScaling(this);
         (double backgroundSplit, double rightNumberX) = _showLeftColumn
-            ? GetTwoColumnGeometry(Bounds.Width)
+            ? GetTwoColumnGeometry(Bounds.Width * scale)
             : (0, _textHorizontalMargin);
+        backgroundSplit /= scale;
+        rightNumberX /= scale;
         foreach (VisualLine visualLine in textView.VisualLines)
         {
             int documentLine = visualLine.FirstDocumentLine.LineNumber;
@@ -141,7 +144,7 @@ public class DiffViewerLineNumberControl : AbstractMargin
             IBrush textBrush = current ? selectedBrush : numberBrush;
             if (info.LeftLineNumber != DiffLineInfo.NotApplicableLineNum)
             {
-                DrawNumber(context, info.LeftLineNumber, _textHorizontalMargin, y, current, textBrush);
+                DrawNumber(context, info.LeftLineNumber, _textHorizontalMargin / scale, y, current, textBrush);
             }
 
             if (info.RightLineNumber != DiffLineInfo.NotApplicableLineNum)

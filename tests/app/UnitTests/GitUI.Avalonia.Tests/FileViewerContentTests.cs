@@ -1319,6 +1319,9 @@ public sealed class FileViewerContentTests
             {
                 viewer.VScrollPosition = (int)Math.Ceiling(scrollViewer.ScrollBarMaximum.Y);
                 window.UpdateLayout();
+                viewer.VScrollPosition.Should().Be((int)Math.Round(scrollViewer.ScrollBarMaximum.Y) - 1);
+                window.MouseWheel(textView.TranslatePoint(new Point(20, 8), window)!.Value, new Vector(0, -1));
+                window.UpdateLayout();
             }
 
             scrollViewer.Offset.Y.Should().Be(atBottom ? scrollViewer.ScrollBarMaximum.Y : 0);
@@ -3887,11 +3890,13 @@ public sealed class FileViewerContentTests
             Dispatcher.UIThread.RunJobs();
 
             ScrollViewer scrollViewer = textView.FindAncestorOfType<ScrollViewer>()!;
-            if (foldToFit)
-            {
-                scrollViewer.ScrollBarMaximum.Y.Should().Be(0);
-                return;
-            }
+            double page = scrollViewer.Viewport.Height;
+            double row = textView.DefaultLineHeight;
+            int visibleLineCount = 1 + (int)(page / row);
+            int unfoldedLines = editor.Document.LineCount - (lastFoldedLine - 6);
+            textView.DocumentHeight.Should().BeApproximately(unfoldedLines * row, 0.01);
+            double maximum = ((unfoldedLines + (visibleLineCount * 2 / 3)) * row) + 1 - page;
+            scrollViewer.ScrollBarMaximum.Y.Should().BeApproximately(maximum, 0.01);
 
             Point wheelPoint = textView.TranslatePoint(new Point(40, 40), window)!.Value;
             window.MouseWheel(wheelPoint, new Vector(0, -1000));

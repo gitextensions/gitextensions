@@ -30748,6 +30748,9 @@
           "verifiedOn": "2026-12-15",
           "commit": "bfef585e94bb03e7e3703b5eedbd74c6a6d5cf22",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/BlameControlTests.cs",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerScrollTests.cs",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-more/results/extendedVerified/paired.csv",
             "eng/avalonia/parity-evidence/run-20261226/W6-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-185310-edit/receipt.json",
             "eng/avalonia/parity-evidence/run-20261226/W4-inventory/types/GitUI.Editor.BlameAuthorMargin.functional-findings.json"
@@ -30757,7 +30760,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Check author metadata, visibility, width, pointer drag and detach. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W6-functional.json."
+          "note": "Check author metadata, visibility, width, pointer drag and detach. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W6-functional.json. Zooming the author pane remeasures its age strip and avatar allocation without changing the file font or asking for a new image. The offline null-email case uses the local fallback only on the first row of a commit."
         },
         "visual": {
           "status": "verified",
@@ -31724,6 +31727,9 @@
           "verifiedOn": "2026-12-03",
           "commit": "f8cf15dddc007ff37f04e49e19b9849414bcbb7e",
           "evidence": [
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerScrollTests.cs",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-driver/results/scrollVerified/summary.csv",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-more/results/extendedVerified/paired.csv",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffRenderingTests.cs",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/DiffGutterParityTests.cs",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
@@ -31734,7 +31740,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Real gutter controls exercise left and right numbering, navigation, source width options and preserving caret markers and overlays when disabled."
+          "note": "Real gutter controls exercise left and right numbering, navigation, source width options and preserving caret markers and overlays when disabled. Two number columns track the live zoom in the paired diff and combined-diff captures. FileViewerScrollTests exercises the source cell width at three scales."
         },
         "visual": {
           "status": "notApplicable",
@@ -33179,6 +33185,14 @@
           "verifiedOn": "2026-12-27",
           "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270107/linux-zoom-driver/results/touchTrace/x11/result.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerScrollTests.cs",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-driver/results/scrollVerified/summary.csv",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-more/results/extendedVerified/paired.csv",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-more/results/peerVerified/paired.csv",
+            "eng/avalonia/parity-evidence/run-20270107/scroll-more/results/verified-pairs.csv",
+            "eng/avalonia/parity-evidence/run-20270107/linux-zoom-driver/README.md",
+            "eng/avalonia/parity-evidence/run-20270107/report.md",
             "eng/avalonia/parity-evidence/run-20270107/syntax-driver/results/syntaxAfter/comparison.json",
             "eng/avalonia/parity-evidence/run-20270107/marker-driver/results/syntaxAfter/backgrounds.csv",
             "eng/avalonia/parity-evidence/run-20270107/style-driver/results/syntaxAfter/comparison-subset.json",
@@ -33189,7 +33203,7 @@
           ],
           "platforms": [],
           "findingCount": 0,
-          "note": "The editor exposes the active caret offset independently of the start of the selection for hunk operations. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. The file viewer uses the source catalog for diff and file highlighting. The comparison covers 18 file names, two palettes and changed Markdown with inline code. SourceHighlightingTests covers the selected definitions, live palette changes and multiline edits."
+          "note": "The editor exposes the active caret offset independently of the start of the selection for hunk operations. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. The file viewer uses the source catalog for diff and file highlighting. The comparison covers 18 file names, two palettes and changed Markdown with inline code. SourceHighlightingTests covers the selected definitions, live palette changes and multiline edits. Scroll and zoom evidence covers short and long text, ordinary and combined patches, the two blame panes, font changes and reload. A larger viewport clamps the port offset while the original may retain an offset above its wheel range. A raw two-contact pinch and a following single-contact hold distinguish the delayed context request from the intended one."
         },
         "visual": {
           "status": "verified",

@@ -148,6 +148,8 @@ public sealed class NativeScrollBarTests
             Rect thumbBounds = thumb.Bounds;
             Rect startBounds = start.Bounds;
             Rect endBounds = end.Bounds;
+            (vertical ? startBounds.Height : startBounds.Width).Should().Be(17);
+            (vertical ? endBounds.Height : endBounds.Width).Should().Be(17);
             CheckTrack(false);
             Move(Center(thumb));
             thumb.IsPointerOver.Should().BeTrue();

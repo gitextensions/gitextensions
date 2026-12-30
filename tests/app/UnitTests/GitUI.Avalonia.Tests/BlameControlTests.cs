@@ -20,6 +20,7 @@ using GitExtensions.Extensibility.Translations;
 using GitUI;
 using GitUI.Avatars;
 using GitUI.Blame;
+using GitUI.Compat;
 using GitUI.Editor;
 using GitUIPluginInterfaces;
 using GitUIPluginInterfaces.RepositoryHosts;
@@ -413,6 +414,64 @@ public sealed class BlameControlTests
         List<GitBlameEntry> blameEntries = accessor.CalculateBlameGutterData([line]);
 
         blameEntries[0].AgeBucketIndex.Should().Be(0);
+    }
+
+    [AvaloniaTest]
+    public async Task Zoom_should_reuse_the_local_blame_image_on_the_first_row_of_a_commit_without_email()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.BlameShowAuthorAvatar.Value = true;
+        AppSettings.AutomaticContinuousScroll.Value = false;
+        DateTime date = new(2010, 3, 22);
+        GitBlameCommit commit = new(ObjectId.Random(), "author", null!, date, "+0000", "author", null!, date, "+0000", "summary", "file.txt");
+        GitRevision revision = new(ObjectId.Random());
+        GitBlame blame = new([new GitBlameLine(commit, 1, 1, "first"), new GitBlameLine(commit, 2, 2, "second")]);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.Blame("file.txt", revision.Guid, Encoding.UTF8, null, Arg.Any<CancellationToken>()).Returns(blame);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        IAvatarProvider provider = Substitute.For<IAvatarProvider>();
+        using BlameControl control = new(provider) { UICommandsSource = source };
+        control.HideCommitInfo();
+        Window host = new() { Content = control, Width = 880, Height = 210 };
+        try
+        {
+            host.Show();
+            await control.LoadBlameAsync(revision, null, "file.txt", null, null, null, Encoding.UTF8,
+                joinableTaskFactory: ThreadHelper.JoinableTaskFactory);
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+            var editor = control.BlameAuthor.TextEditor;
+            editor.FontFamily = new Media.FontFamily("Consolas");
+            host.UpdateLayout();
+            TextView view = editor.TextArea.TextView;
+            BlameAuthorMargin margin = editor.TextArea.LeftMargins.OfType<BlameAuthorMargin>().Single();
+            PixelSize? before = margin.GetAvatarPixelSize(0);
+            before.Should().NotBeNull();
+            double width = margin.Bounds.Width;
+            double fileSize = control.BlameFile.TextEditor.FontSize;
+            host.MouseWheel(view.TranslatePoint(new Avalonia.Point(12, 8), host)!.Value, new Vector(0, 1), Avalonia.Input.RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            host.UpdateLayout();
+            double size = Math.Round(editor.FontSize);
+            double textHeight = WinFormsTextMeasurer.MeasureSize(
+                editor.FontFamily, Media.FontStyle.Normal, Media.FontWeight.Normal, size, "_", useTextRendererPadding: true).Height;
+            int graphicsHeight = WinFormsGraphicsTextMeasurer.GetFontHeight(
+                editor.FontFamily, Media.FontStyle.Normal, Media.FontWeight.Normal, size);
+            view.DefaultLineHeight.Should().BeApproximately(Math.Max(textHeight, graphicsHeight) + 1, 0.001);
+            margin.Bounds.Width.Should().BeGreaterThan(width);
+            margin.Bounds.Width.Should().BeApproximately(view.DefaultLineHeight + 6, 0.001);
+            margin.GetAvatarPixelSize(0).Should().Be(before);
+            margin.GetAvatarPixelSize(1).Should().BeNull();
+            control.BlameFile.TextEditor.FontSize.Should().Be(fileSize);
+            _ = provider.DidNotReceiveWithAnyArgs().GetAvatarAsync(default!, default, default);
+        }
+        finally
+        {
+            host.Close();
+        }
     }
 
     [AvaloniaTest]
