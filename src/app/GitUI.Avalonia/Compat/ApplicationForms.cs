@@ -27,6 +27,22 @@ public static class ApplicationForms
     static ApplicationForms()
     {
         TextBoxWordBreakExtensions.EnableProperWordBoundaries();
+
+        // WinForms suppresses empty tooltip text, including summaries populated at runtime.
+        ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>((control, e) =>
+        {
+            if (IsEmptyToolTip(control))
+            {
+                e.Cancel = true;
+            }
+        });
+        ToolTip.TipProperty.Changed.AddClassHandler<Control>((control, _) =>
+        {
+            if (ToolTip.GetIsOpen(control) && IsEmptyToolTip(control))
+            {
+                control.SetCurrentValue(ToolTip.IsOpenProperty, false);
+            }
+        });
         InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, e) => Pointers.AddOrUpdate(e.Pointer, e.Pointer),
             RoutingStrategies.Tunnel, handledEventsToo: true);
         Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
@@ -124,6 +140,17 @@ public static class ApplicationForms
         => Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
             ? desktop.Windows.Concat(OpenWindows).Distinct()
             : OpenWindows;
+
+    private static bool IsEmptyToolTip(Control control)
+    {
+        object? content = ToolTip.GetTip(control);
+        if (content is ToolTip tip)
+        {
+            content = tip.Content;
+        }
+
+        return content is null || (content is string text && string.IsNullOrWhiteSpace(text));
+    }
 
     // parity-scaffolding: replaces only native window handles and the native foreground-window query.
     internal readonly struct TestAccessor
