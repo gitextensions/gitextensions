@@ -56,7 +56,8 @@ public sealed class BrowseCommitInfoSelectionTests
             AvatarService.UpdateAvatarProvider();
 
             string directory = Directory.CreateTempSubdirectory("GitExtensions.CommitSelection-").FullName;
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(75));
+            // A hang guard only: importing and loading the large history takes more than a minute on a loaded Windows host.
+            using CancellationTokenSource deadline = new(TimeSpan.FromMinutes(4));
             using ManualResetEventSlim releaseContainment = new();
             try
             {
@@ -185,7 +186,7 @@ public sealed class BrowseCommitInfoSelectionTests
                 releaseContainment.Set();
                 TestDirectory.Delete(directory);
             }
-        });
+        }, timeout: TimeSpan.FromMinutes(6));
     }
 
     private static bool IsContainment(string command)
