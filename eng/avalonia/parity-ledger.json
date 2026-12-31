@@ -9608,14 +9608,16 @@
           "evidence": [
             "eng/avalonia/parity-evidence/run-20261226/W10-functional.json",
             "eng/avalonia/parity-evidence/gates/20261215-192827-batch/receipt.json",
-            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.CommandsDialogs.FormCreateTag.functional-findings.json"
+            "eng/avalonia/parity-evidence/run-20261226/W10-inventory/types/GitUI.CommandsDialogs.FormCreateTag.functional-findings.json",
+            "tests/app/UnitTests/GitUI.Avalonia.Tests/CreateTagTests.cs",
+            "eng/avalonia/parity-evidence/run-20270109/report.md"
           ],
           "platforms": [
             "windows",
             "linux"
           ],
           "findingCount": 0,
-          "note": "Exercise tag validation, target, command options and result. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json."
+          "note": "Exercise tag validation, target, command options and result. No outstanding original or dependent finding. The pinned adaptations are accepted under D1. Windows and Linux case names and the earlier inventory note are recorded by source in W10-functional.json. CreateTagTests also covers upstream 0430bc9028 remote selection, the accessible caption and local creation with push checked but disabled."
         },
         "visual": {
           "status": "verified",

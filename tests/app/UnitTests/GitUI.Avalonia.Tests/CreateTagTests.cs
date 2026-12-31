@@ -93,26 +93,38 @@ public sealed class CreateTagTests
     }
 
     [AvaloniaTest]
-    [TestCase("", "origin")]
-    [TestCase("upstream", "upstream")]
-    [TestCase("release_mirror", "release_mirror")]
-    public void FormCreateTag_should_expose_the_remote_in_the_push_tag_automation_name(string remote, string expected)
+    [TestCase("alpha,upstream", null, "alpha")]
+    [TestCase("alpha,origin", null, "origin")]
+    [TestCase("alpha,origin", "alpha", "alpha")]
+    [TestCase("alpha,upstream", "missing", "alpha")]
+    [TestCase("alpha,origin", "missing", "origin")]
+    [TestCase("", null, "")]
+    [TestCase("origin", "", "origin")]
+    [TestCase("origin,upstream", "upstream", "upstream")]
+    [TestCase("origin,release_mirror", "release_mirror", "release_mirror")]
+    [TestCase("alpha,Origin", "missing", "Origin")]
+    [TestCase("origin,Upstream", "UPSTREAM", "Upstream")]
+    public void FormCreateTag_Load_should_select_an_existing_remote(string remoteNames, string? trackedRemote, string expectedRemote)
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
-        module.GetCurrentRemote().Returns(remote);
+        module.GetRemoteNames().Returns(remoteNames.Split(',', StringSplitOptions.RemoveEmptyEntries));
+        module.GetCurrentRemote().Returns(trackedRemote ?? string.Empty);
         using FormCreateTag form = new(commands, RevisionId);
         CheckBox push = form.FindControl<CheckBox>("pushTag")!;
         AutomationPeer peer = ControlAutomationPeer.CreatePeerForElement(push)!;
         form.Show();
         try
         {
-            push.Content.Should().Be($"_Push tag to '{expected.Replace("_", "__", StringComparison.Ordinal)}'");
-            peer.GetName().Should().Be($"Push tag to '{expected}'");
+            push.Content.Should().Be($"_Push tag to '{expectedRemote.Replace("_", "__", StringComparison.Ordinal)}'");
+            peer.GetName().Should().Be($"Push tag to '{expectedRemote}'");
+            push.IsEnabled.Should().Be(!string.IsNullOrEmpty(expectedRemote));
         }
         finally
         {
             form.Close();
         }
+
+        form.DialogResult.Should().NotBe(WinFormsShims.DialogResult.OK);
     }
 
     [AvaloniaTest]
@@ -293,6 +305,31 @@ public sealed class CreateTagTests
     }
 
     [AvaloniaTest]
+    public void OkClick_should_create_the_tag_without_pushing_when_push_is_checked_but_disabled()
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetRemoteNames().Returns([]);
+        TestScriptEventRecorder scripts = (TestScriptEventRecorder)commands.GetRequiredService<IScriptsRunner>();
+        scripts.CancelledEvents.Add(ScriptEvent.BeforePush);
+        using FormCreateTag form = new(commands, RevisionId);
+        commands.StartCommandLineProcessDialog(form, Arg.Any<IGitCommand>()).Returns(true);
+        form.Show();
+        CheckBox push = form.FindControl<CheckBox>("pushTag")!;
+        push.IsEnabled.Should().BeFalse();
+        push.IsChecked = true;
+        push.IsChecked.Should().BeTrue();
+        form.FindControl<TextBox>("textBoxTagName")!.Text = "local-tag";
+
+        form.FindControl<Button>("Ok")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        commands.Received(1).StartCommandLineProcessDialog(
+            form,
+            Arg.Is<IGitCommand>(command => command.Arguments.ToString() == $"tag \"local-tag\" -- {RevisionId}"));
+        scripts.Events.Should().BeEmpty();
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+    }
+
+    [AvaloniaTest]
     public void PushTag_should_stop_when_the_before_push_script_cancels()
     {
         (IGitUICommands commands, _) = CreateCommands();
@@ -389,6 +426,7 @@ public sealed class CreateTagTests
     private static (IGitUICommands Commands, IGitModule Module) CreateCommands()
     {
         IGitModule module = Substitute.For<IGitModule>();
+        module.GetRemoteNames().Returns(["origin"]);
         module.RevParse(RevisionId.ToString()).Returns(RevisionId);
         module.WorkingDir.Returns(Path.GetTempPath());
 

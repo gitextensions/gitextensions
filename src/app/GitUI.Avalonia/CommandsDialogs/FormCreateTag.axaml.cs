@@ -77,12 +77,13 @@ public sealed partial class FormCreateTag : GitModuleForm
         textBoxTagName.Focus();
 
         // The previewer opens the window without a repository.
-        _currentRemote = IsDesignMode ? "origin" : Module.GetCurrentRemote();
-        if (string.IsNullOrEmpty(_currentRemote))
-        {
-            _currentRemote = "origin";
-        }
-
+        IReadOnlyList<string> remotes = IsDesignMode ? ["origin"] : Module.GetRemoteNames();
+        string currentRemote = IsDesignMode ? string.Empty : Module.GetCurrentRemote();
+        _currentRemote = remotes.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, currentRemote))
+            ?? remotes.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, "origin"))
+            ?? remotes.FirstOrDefault()
+            ?? string.Empty;
+        pushTag.IsEnabled = !string.IsNullOrEmpty(_currentRemote);
         pushTag.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(string.Format(_pushToCaption.Text, _currentRemote));
     }
 
@@ -96,7 +97,7 @@ public sealed partial class FormCreateTag : GitModuleForm
         IGitModule module = commands.Module;
         try
         {
-            bool pushRequested = pushTag.IsChecked == true;
+            bool pushRequested = pushTag.IsChecked == true && pushTag.IsEnabled;
             string tagName = CreateTag();
             if (string.IsNullOrEmpty(tagName) || !OwnsCreation())
             {
