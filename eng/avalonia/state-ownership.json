@@ -521,7 +521,7 @@
   },
   "src/app/GitUI/UserControls/RevisionGrid/IndexWatcher.cs": {
     "reason": "IndexWatcher handles revision data, navigation or an action contract. It owns no control or visual state.",
-    "sha256": "05aed29573a0c747ef3eca56ba140b2f714b89ad7ca1d2686f59d6165a391388"
+    "sha256": "0654e0de8b516118e47a3530a74a9759d0218a29b31e219405e081d08f2e193b"
   },
   "src/app/GitUI/UserControls/RevisionGrid/NavigationHistory.cs": {
     "reason": "NavigationHistory handles revision data, navigation or an action contract. It owns no control or visual state.",
@@ -677,7 +677,7 @@
   },
   "src/app/GitUI/Hotkey/HotkeySettingsManager.cs": {
     "reason": "HotkeySettingsManager creates, merges and persists key assignments. The hotkey editor owns input and selection.",
-    "sha256": "1c664b4148e6d2d81b41ae3ea84ba4233297f19536ba9d2209329e5273d747fd"
+    "sha256": "9a4a25839d073aba332cdccf36ba39ded069baf6c17bf47fd5bac4705553f118"
   },
   "src/app/GitUI/LeftPanel/NodeExtensions.cs": {
     "reason": "NodeExtensions only queries the caller’s nodes for children or expansion eligibility. It owns no tree or expansion state.",
