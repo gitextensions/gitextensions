@@ -316,6 +316,9 @@ public sealed partial class FormCommit : GitModuleForm
         HotkeysEnabled = true;
         LoadHotkeys(HotkeySettingsName);
 
+        // Avalonia renders the form's shortcut in the shared ToolStrip shortcut column.
+        WinFormsToolStripMenuSizer.SetShortcutDisplayString(_addSelectionToCommitMessageToolStripMenuItem, GetShortcutKeyDisplayString(Command.AddSelectionToCommitMessage));
+
         // Only this ToolStripComboBox is explicitly scaled before the form scales its hosted items.
         selectionFilter.ScaleSize();
         selectionFilter.ItemsSource = _selectionFilterHistory;

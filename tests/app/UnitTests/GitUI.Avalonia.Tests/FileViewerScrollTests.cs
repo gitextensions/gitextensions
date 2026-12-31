@@ -6,14 +6,21 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AvaloniaEdit;
 using AvaloniaEdit.Rendering;
 using GitCommands;
 using GitCommands.Settings;
+using GitUI;
+using GitUI.Blame;
+using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.Editor;
 using GitUI.Editor.Diff;
+using GitUI.UserControls;
+using SkiaSharp;
 using Point = Avalonia.Point;
 
 namespace GitExtensionsTests;
@@ -23,6 +30,254 @@ namespace GitExtensionsTests;
 public sealed class FileViewerScrollTests
 {
     private const string Patch = "diff --git a/a.txt b/a.txt\nindex 9876543..0123456 100644\n--- a/a.txt\n+++ b/a.txt\n@@ -1,2 +1,2 @@\n-first\n+second\n third\n";
+
+    [AvaloniaTest]
+    public async Task CurrentFileLine_should_use_the_numbered_side_and_publish_zero_based_script_columns()
+    {
+        using ViewerFixture fixture = new(350);
+        FileViewer viewer = fixture.Viewer;
+        ScriptOptionsProvider provider = new(() => [], () => viewer.CurrentFileLine, () => viewer.CurrentFileColumn);
+        await viewer.ViewFixedPatchAsync("same.patch", Patch.Replace("-1,2 +1,2", "-30,2 +70,2", StringComparison.Ordinal));
+        fixture.Settle();
+        viewer.TextEditor.TextArea.Caret.Position = new TextViewPosition(5, 1);
+        provider.GetValues("LineNumber").Should().Equal("30");
+        provider.GetValues("ColumnNumber").Should().Equal("0");
+        viewer.TextEditor.TextArea.Caret.Position = new TextViewPosition(6, 3);
+        provider.GetValues("LineNumber").Should().Equal("30");
+        provider.GetValues("ColumnNumber").Should().Equal("2");
+        viewer.TextEditor.TextArea.Caret.Position = new TextViewPosition(7, 4);
+        provider.GetValues("LineNumber").Should().Equal("70");
+        provider.GetValues("ColumnNumber").Should().Equal("3");
+
+        await viewer.ViewTextAsync("one.txt", "single");
+        provider.GetValues("LineNumber").Should().Equal("1");
+        provider.GetValues("ColumnNumber").Should().Equal("0");
+    }
+
+    [AvaloniaTest]
+    public async Task ViewFixedPatchAsync_should_capture_the_old_line_map_before_context_changes()
+    {
+        using ViewerFixture fixture = new(350);
+        FileViewer viewer = fixture.Viewer;
+        string first = Patch.Replace("-1,2 +1,2", "-30,2 +70,2", StringComparison.Ordinal);
+        await viewer.ViewFixedPatchAsync("same.patch", first);
+        fixture.Settle();
+        viewer.TextEditor.TextArea.Caret.Position = new TextViewPosition(8, 4);
+        string expanded = first.Replace("-30,2 +70,2 @@", "-28,4 +68,4 @@\n earlier\n before", StringComparison.Ordinal);
+        await viewer.ViewFixedPatchAsync("same.patch", expanded);
+        fixture.Settle();
+
+        viewer.TextEditor.TextArea.Caret.Line.Should().Be(10);
+        viewer.TextEditor.TextArea.Caret.Column.Should().Be(4);
+        viewer.CurrentFileLine.Should().Be(71);
+    }
+
+    [AvaloniaTest]
+    public async Task CurrentFileLine_should_use_the_first_visible_diff_row_when_the_caret_is_offscreen()
+    {
+        using ViewerFixture fixture = new(180);
+        string patch = Patch + string.Concat(Enumerable.Repeat(" context\n", 50));
+        await fixture.Viewer.ViewFixedPatchAsync("long.patch", patch);
+        fixture.Settle();
+        fixture.Viewer.TextEditor.TextArea.Caret.Line = 6;
+        fixture.Scroll.Offset = new Vector(0, fixture.View.GetVisualTopByDocumentLine(18) + 1);
+        fixture.Settle();
+
+        fixture.View.VisualLines[0].FirstDocumentLine.LineNumber.Should().Be(18);
+        fixture.Viewer.CurrentFileLine.Should().Be(12);
+    }
+
+    [AvaloniaTest]
+    [TestCase("")]
+    [TestCase("\n")]
+    public void GoToNextChange_should_visit_an_isolated_change_on_the_last_line(string ending)
+    {
+        using ViewerFixture fixture = new(320);
+        fixture.Viewer.ViewPatch(Patch + "@@ -10,0 +11 @@\n+tail" + ending);
+        FileViewerInternal editor = fixture.Viewer.GetTestAccessor().FileViewerInternal;
+        editor.GoToFirstChange(contextLines: 3);
+        editor.Editor.TextArea.Caret.Line.Should().Be(6);
+        editor.GoToNextChange(contextLines: 3);
+        editor.Editor.TextArea.Caret.Line.Should().Be(10);
+        editor.GoToPreviousChange(contextLines: 3);
+        editor.Editor.TextArea.Caret.Line.Should().Be(6);
+    }
+
+    [AvaloniaTest]
+    public void GoToFirstChange_should_leave_the_header_and_requested_context_in_the_viewport()
+    {
+        using ViewerFixture fixture = new(180);
+        string context = string.Concat(Enumerable.Repeat(" context\n", 30));
+        fixture.Viewer.ViewPatch(Patch.Replace("-first", context + "-first", StringComparison.Ordinal) + context);
+        fixture.Settle();
+        FileViewerInternal editor = fixture.Viewer.GetTestAccessor().FileViewerInternal;
+        editor.VScrollPosition = 0;
+        fixture.Settle();
+        editor.GoToFirstChange(contextLines: 3);
+        fixture.Settle();
+        editor.Editor.TextArea.Caret.Line.Should().Be(36);
+        fixture.View.VisualLines[0].FirstDocumentLine.LineNumber.Should().Be(32);
+    }
+
+    [AvaloniaTest]
+    public async Task ViewFixedPatchAsync_should_leave_escape_codes_intact_while_opened_patch_files_decode_them()
+    {
+        using ViewerFixture fixture = new(320);
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        string colored = Patch.Replace("-first", "\u001b[31m-first\u001b[0m", StringComparison.Ordinal);
+        FileViewerInternal editor = fixture.Viewer.GetTestAccessor().FileViewerInternal;
+        await fixture.Viewer.ViewFixedPatchAsync("ansi.patch", colored);
+        editor.DiffHighlightService!.IsUsingGitColoring().Should().BeFalse();
+        editor.GetText().Should().Be(colored);
+        await fixture.Viewer.ViewTextAsync("ansi.patch", colored);
+        editor.DiffHighlightService!.IsUsingGitColoring().Should().BeTrue();
+        editor.GetText().Should().Be(Patch);
+    }
+
+    [AvaloniaTest]
+    public void SetText_should_apply_the_requested_service_and_clear_it_for_plain_text()
+    {
+        using FileViewerInternal editor = new();
+        editor.IsReadOnly.Should().BeFalse();
+        using FileViewer viewer = new();
+        viewer.IsReadOnly.Should().BeTrue();
+        editor.SetText(string.Empty, null, ViewMode.Diff, useGitColoring: false, contentIdentification: "empty.diff");
+        editor.MaxLineNumber.Should().Be(0);
+        string colored = Patch.Replace("-first", "\u001b[31m-first\u001b[0m", StringComparison.Ordinal);
+        editor.SetText(colored, null, ViewMode.Diff, useGitColoring: true, contentIdentification: "a.txt");
+        editor.GetText().Should().Be(Patch);
+        editor.Editor.ShowLineNumbers.Should().BeFalse();
+        editor.GetFullDiffPrefixes().Should().Equal(" ", "+", "-");
+        editor.MaxLineNumber.Should().Be(2);
+        editor.SetText("first\nsecond\nthird", null);
+        editor.DiffHighlightService.Should().BeNull();
+        editor.Editor.ShowLineNumbers.Should().BeTrue();
+        editor.LineNumbersControl.GetLineInfo(5).Should().BeNull();
+        editor.MaxLineNumber.Should().Be(3);
+        Action unsupported = () => editor.SetText("text", null, ViewMode.Image, useGitColoring: false, contentIdentification: null);
+        unsupported.Should().Throw<ArgumentException>().WithParameterName("viewMode");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SetText_should_ignore_scroll_requests_when_the_short_diff_has_a_hidden_scrollbar(bool toBottom)
+    {
+        using ViewerFixture fixture = new(210);
+        FileViewerInternal editor = fixture.Viewer.GetTestAccessor().FileViewerInternal;
+        if (toBottom)
+        {
+            editor.ScrollToBottom();
+        }
+        else
+        {
+            editor.ScrollToTop();
+        }
+
+        bool positionSet = editor.SetText(Patch, null, ViewMode.Diff, useGitColoring: false, contentIdentification: null);
+        fixture.Settle();
+        fixture.Scroll.ScrollBarMaximum.Y.Should().BePositive();
+        fixture.Bar.IsEffectivelyVisible.Should().BeFalse();
+        positionSet.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public async Task HighlightLines_should_ignore_an_invalid_range_instead_of_painting_a_partial_span()
+    {
+        using ViewerFixture fixture = new(240);
+        await fixture.Viewer.ViewTextAsync("a.txt", "one\ntwo\nthree");
+        fixture.Settle();
+        fixture.Viewer.HighlightLines(1, 3, System.Drawing.Color.Magenta);
+        fixture.Viewer.HighlightLines(2, 1, System.Drawing.Color.Magenta);
+        ReadSecondRow().Should().NotBe(SKColors.Magenta);
+        fixture.Viewer.HighlightLines(1, 2, System.Drawing.Color.Magenta);
+        ReadSecondRow().Should().Be(SKColors.Magenta);
+        fixture.Viewer.ClearHighlighting();
+        ReadSecondRow().Should().NotBe(SKColors.Magenta);
+
+        SKColor ReadSecondRow()
+        {
+            Point hit = fixture.View.TranslatePoint(new Point(200, fixture.View.DefaultLineHeight * 1.5), fixture.Host)!.Value;
+            using WriteableBitmap frame = fixture.Host.CaptureRenderedFrame() ?? throw new AssertionException("Expected a rendered text editor.");
+            using MemoryStream stream = new();
+            frame.Save(stream, PngBitmapEncoderOptions.Default);
+            stream.Position = 0;
+            using SKBitmap bitmap = SKBitmap.Decode(stream);
+            return bitmap.GetPixel((int)hit.X, (int)hit.Y);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("FileViewer")]
+    [TestCase("DiffText")]
+    [TestCase("BlameFile")]
+    [TestCase("BlameAuthor")]
+    public void EscapePressed_should_forward_modified_escape_without_a_selection_and_reserve_the_owner_fallback_for_plain_escape(string target)
+    {
+        using AppSettingsTestScope settings = new();
+        using GitModuleControl content = target switch
+        {
+            "FileViewer" => new FileViewer(),
+            "DiffText" => new CommitDiff(),
+            _ => new BlameControl()
+        };
+        using InitializedTestForm owner = new() { Content = content, Width = 680, Height = 520 };
+        owner.Show();
+        FileViewer viewer = content as FileViewer ?? content.FindControl<FileViewer>(target)!;
+        viewer.ViewPatch(Patch);
+        owner.UpdateLayout();
+        viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+        int count = 0;
+        Action unsubscribe;
+        switch (content)
+        {
+            case CommitDiff diff:
+                diff.EscapePressed += OnEscape;
+                unsubscribe = () => diff.EscapePressed -= OnEscape;
+                break;
+            case BlameControl blame:
+                blame.EscapePressed += OnEscape;
+                unsubscribe = () => blame.EscapePressed -= OnEscape;
+                break;
+            default:
+                viewer.EscapePressed += OnEscape;
+                unsubscribe = () => viewer.EscapePressed -= OnEscape;
+                break;
+        }
+
+        viewer.TextEditor.Select(0, 4);
+        owner.PressKey(Key.Escape, PhysicalKey.Escape, RawInputModifiers.Shift);
+        count.Should().Be(0);
+        viewer.TextEditor.SelectedText.Should().Be("diff");
+        viewer.TextEditor.Select(0, 0);
+        owner.PressKey(Key.Escape, PhysicalKey.Escape, RawInputModifiers.Shift);
+        count.Should().Be(1);
+        owner.IsVisible.Should().BeTrue();
+
+        unsubscribe();
+        owner.PressKey(Key.Escape, PhysicalKey.Escape, RawInputModifiers.Shift);
+        owner.IsVisible.Should().BeTrue();
+        owner.PressKey(Key.Escape, PhysicalKey.Escape);
+        count.Should().Be(1);
+        owner.IsVisible.Should().BeFalse();
+
+        void OnEscape() => count++;
+    }
+
+    [AvaloniaTest]
+    public void FileViewer_disposal_should_close_find_before_the_editor_detaches()
+    {
+        using ViewerFixture fixture = new(240);
+        fixture.Viewer.Find(replace: false);
+        FindAndReplaceForm form = fixture.Viewer.GetAvaloniaTestAccessor().FindAndReplaceForm;
+        form.IsVisible.Should().BeTrue();
+        ((IDisposable)fixture.Viewer).Dispose();
+        fixture.Viewer.GetAvaloniaTestAccessor().IsFindAndReplaceFormCreated.Should().BeFalse();
+        form.IsVisible.Should().BeFalse();
+        fixture.Host.Content = null;
+        fixture.Settle();
+        fixture.Viewer.GetAvaloniaTestAccessor().IsFindAndReplaceFormCreated.Should().BeFalse();
+    }
 
     [AvaloniaTest]
     [TestCase(210, 1.0)]

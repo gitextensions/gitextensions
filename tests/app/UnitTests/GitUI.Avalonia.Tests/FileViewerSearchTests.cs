@@ -15,8 +15,11 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtUtils.GitUI.Theming;
 using GitUI;
+using GitUI.Compat;
 using GitUI.Editor;
+using GitUI.Theming;
 using GitUI.UserControls;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -30,6 +33,45 @@ namespace GitExtensionsTests;
 [TestFixture]
 public sealed class FileViewerSearchTests
 {
+    [AvaloniaTest]
+    [NonParallelizable]
+    public void FileViewer_should_adapt_the_continuous_scroll_and_word_diff_menu_icons()
+    {
+        try
+        {
+            using AppSettingsTestScope settings = new();
+            ThemePathProvider paths = new();
+            Directory.CreateDirectory(paths.UserThemesDirectory!);
+            ThemeId custom = new("viewer-icons");
+            File.WriteAllText(paths.GetThemePath(custom), "@import url(\"dark.css\");\n.WindowText { color: #EDDBBA; }");
+            foreach (ThemeId theme in new[] { ThemeId.DefaultLight, ThemeId.DefaultDark, custom })
+            {
+                AppSettings.ThemeId = theme;
+                if (theme == custom)
+                {
+                    ThemeModule.TestAccessor.ReloadThemeSettings(new ThemeRepository());
+                    AvaloniaThemeResources.Apply(Application.Current!, ThemeModule.Settings);
+                }
+                else
+                {
+                    AvaloniaThemeSettings.ApplyAppSettings();
+                }
+
+                ThemeModule.Settings.Theme.Id.Should().Be(theme);
+                using FileViewer viewer = new();
+                using AwesomeAssertions.Execution.AssertionScope assertions = new();
+                viewer.FindControl<MenuItem>("automaticContinuousScrollToolStripMenuItem")!.Icon.Should()
+                    .BeOfType<Image>().Which.Source.Should().BeSameAs(GitUI.Properties.Images.UiScrollBar.AdaptLightness());
+                viewer.FindControl<MenuItem>("showGitWordColoringToolStripMenuItem")!.Icon.Should()
+                    .BeOfType<Image>().Which.Source.Should().BeSameAs(GitUI.Properties.Images.EditColor.AdaptLightness());
+            }
+        }
+        finally
+        {
+            AvaloniaThemeSettings.ApplyAppSettings();
+        }
+    }
+
     [AvaloniaTest]
     public void FileViewer_should_show_the_source_images_in_the_context_menu()
     {

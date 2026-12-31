@@ -31,7 +31,21 @@ public sealed partial class BlameControl : GitModuleControl
     /// <summary>
     /// Raised when the Escape key is pressed (and only when no selection exists, as the default behaviour of escape is to clear the selection).
     /// </summary>
-    public event Action? EscapePressed;
+    public event Action? EscapePressed
+    {
+        // Direct subscription lets either editor route unclaimed plain Escape to the Avalonia owner.
+        add
+        {
+            BlameAuthor.EscapePressed += value;
+            BlameFile.EscapePressed += value;
+        }
+
+        remove
+        {
+            BlameAuthor.EscapePressed -= value;
+            BlameFile.EscapePressed -= value;
+        }
+    }
 
     private readonly CancellationTokenSequence _blameLoader = new();
     private static readonly IAvatarProvider _noAuthorAvatarProvider = new StaticImageAvatarProvider(AvatarImage.Encode(Images.User80));
@@ -84,14 +98,12 @@ public sealed partial class BlameControl : GitModuleControl
         ToolTip.SetPlacement(BlameAuthor, PlacementMode.RightEdgeAlignedTop);
         BlameAuthor.SelectedLineChanged += SelectedLineChanged;
         BlameAuthor.RequestDiffView += ActiveTextAreaControlDoubleClick;
-        BlameAuthor.EscapePressed += () => BlameAuthor.ForwardEscapePressed(EscapePressed);
         BlameAuthor.DontMarkGutterSelectedLine();
 
         BlameFile.IsReadOnly = true;
         BlameFile.VScrollPositionChanged += BlameFile_VScrollPositionChanged;
         BlameFile.PointerMoved += BlameFile_MouseMove;
         BlameFile.SelectedLineChanged += SelectedLineChanged;
-        BlameFile.EscapePressed += () => BlameFile.ForwardEscapePressed(EscapePressed);
         BlameFile.EnableAutomaticContinuousScroll = false;
 
         CommitInfo.CommandClicked += commitInfo_CommandClicked;

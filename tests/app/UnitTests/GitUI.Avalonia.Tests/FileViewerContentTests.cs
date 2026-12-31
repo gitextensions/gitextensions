@@ -712,6 +712,65 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    public void FileViewer_should_update_the_appearance_and_replace_items_before_the_first_menu_opening()
+    {
+        using FileViewer viewer = CreateViewer();
+        MenuItem replace = viewer.FindControl<MenuItem>("replaceToolStripMenuItem")!;
+        viewer.FindControl<MenuItem>("diffAppearanceToolStripMenuItem")!.IsVisible.Should().BeFalse();
+        replace.IsVisible.Should().BeFalse();
+        viewer.IsReadOnly = false;
+        replace.IsVisible.Should().BeTrue();
+        viewer.IsReadOnly = true;
+        replace.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task FileViewer_should_route_control_c_after_configured_hotkeys(bool overrideCopy)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        AppSettings.SerializedHotkeys.Value = string.Empty;
+        if (overrideCopy)
+        {
+            HotkeyCommand command = new((int)FileViewer.Command.TreatFileAsText, nameof(FileViewer.Command.TreatFileAsText))
+            {
+                KeyData = WinFormsShims.Keys.Control | WinFormsShims.Keys.C,
+            };
+            HotkeySettingsTestSupport.CreateManagerWithoutUserScripts().SaveSettings([new HotkeySettings(FileViewer.HotkeySettingsName, command)]);
+        }
+
+        using FileViewer viewer = CreateViewer();
+        using InitializedTestForm owner = new() { Width = 565, Height = 320, Content = viewer };
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(owner);
+        owner.Show();
+        try
+        {
+            const string selection = "-before\n+after";
+            const string patch = "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n" + selection + "\n";
+            viewer.ViewPatch(patch);
+            owner.UpdateLayout();
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            viewer.TextEditor.Select(patch.IndexOf(selection, StringComparison.Ordinal), selection.Length);
+            int copies = 0;
+            viewer.GetTestAccessor().CopyToolStripMenuItem.Click += (_, _) => copies++;
+            owner.PressKey(Key.C, PhysicalKey.C, RawInputModifiers.Control);
+            copies.Should().Be(overrideCopy ? 0 : 1);
+            viewer.GetExtraDiffArguments().ToString().Contains("--text", StringComparison.Ordinal).Should().Be(overrideCopy);
+            if (!overrideCopy)
+            {
+                string? text = await owner.Clipboard!.TryGetTextAsync();
+                (text?.ReplaceLineEndings("\n")).Should().Be("before\nafter");
+            }
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task File_viewer_copy_commands_should_put_the_patch_or_the_selected_version_on_the_clipboard()
     {
         using FormEditor owner = new(_commands, fileName: null, showWarning: false);
@@ -741,6 +800,41 @@ public sealed class FileViewerContentTests
             viewer.FindControl<MenuItem>(name)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             string? actual = await owner.Clipboard!.TryGetTextAsync();
             (actual?.ReplaceLineEndings("\n")).Should().Be(expected);
+        }
+    }
+
+    [AvaloniaTest]
+    public void FileViewer_should_route_the_editor_context_menu_to_the_host_override()
+    {
+        using FileViewer viewer = CreateViewer();
+        ContextMenu defaultMenu = viewer.FindControl<ContextMenu>("contextMenu")!;
+        ContextMenu hostMenu = new() { Items = { new MenuItem { Header = "Host action" } } };
+        viewer.ContextMenu = hostMenu;
+        using InitializedTestForm owner = new() { Width = 565, Height = 320, Content = viewer };
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(owner);
+        owner.Show();
+        try
+        {
+            viewer.ViewPatch("@@ -1 +1 @@\n-before\n+after\n");
+            owner.UpdateLayout();
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            owner.PressKey(Key.Apps, PhysicalKey.ContextMenu);
+            hostMenu.IsOpen.Should().BeTrue();
+            defaultMenu.IsOpen.Should().BeFalse();
+            hostMenu.Close();
+
+            viewer.TextEditor.TextArea.Focus().Should().BeTrue();
+            viewer.TextEditor.Select(0, 2);
+            int copies = 0;
+            viewer.GetTestAccessor().CopyToolStripMenuItem.Click += (_, _) => copies++;
+            owner.PressKey(Key.C, PhysicalKey.C, RawInputModifiers.Control);
+            copies.Should().Be(0);
+        }
+        finally
+        {
+            defaultMenu.Close();
+            hostMenu.Close();
+            owner.Close();
         }
     }
 
@@ -1039,6 +1133,70 @@ public sealed class FileViewerContentTests
         {
             owner.Close();
         }
+    }
+
+    [AvaloniaTest]
+    [TestCase(DiffDisplayAppearance.GitWordDiff)]
+    [TestCase(DiffDisplayAppearance.Difftastic)]
+    public void FileViewer_should_refresh_the_appearance_checks_on_a_new_view(DiffDisplayAppearance appearance)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.UseGitColoring.Value = false;
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        using FileViewer viewer = CreateViewer();
+        const string patch = "@@ -1 +1 @@\n-old\n+new\n";
+        viewer.ViewPatch(patch);
+        AppSettings.DiffDisplayAppearance.Value = appearance;
+        viewer.ViewPatch(patch);
+        viewer.FindControl<MenuItem>("showPatchToolStripMenuItem")!.IsChecked.Should().BeFalse();
+        viewer.FindControl<MenuItem>("showDifftasticToolStripMenuItem")!.IsChecked.Should().Be(appearance == DiffDisplayAppearance.Difftastic);
+        viewer.FindControl<MenuItem>("showGitWordColoringToolStripMenuItem")!.IsChecked.Should().Be(appearance == DiffDisplayAppearance.GitWordDiff);
+        viewer.PatchUseGitColoring.Should().Be(appearance == DiffDisplayAppearance.GitWordDiff);
+
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        viewer.ViewPatch(patch);
+        viewer.FindControl<MenuItem>("showPatchToolStripMenuItem")!.IsChecked.Should().BeTrue();
+        viewer.PatchUseGitColoring.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void FileViewer_should_reject_an_unknown_ignore_whitespace_setting()
+    {
+        using AppSettingsTestScope settings = new();
+        IgnoreWhitespaceKind previous = AppSettings.IgnoreWhitespaceKind.Value;
+        try
+        {
+            AppSettings.RememberIgnoreWhiteSpacePreference.Value = true;
+            AppSettings.IgnoreWhitespaceKind.Value = (IgnoreWhitespaceKind)99;
+            Action construct = () =>
+            {
+                using FileViewer viewer = CreateViewer();
+            };
+            construct.Should().Throw<NotSupportedException>().WithMessage("Unsupported value for IgnoreWhitespaceKind: 99");
+        }
+        finally
+        {
+            AppSettings.IgnoreWhitespaceKind.Value = previous;
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase("showEntireFileToolStripMenuItem")]
+    [TestCase("showPatchToolStripMenuItem")]
+    [TestCase("showGitWordColoringToolStripMenuItem")]
+    [TestCase("showDifftasticToolStripMenuItem")]
+    public void FileViewer_should_only_persist_whitespace_on_a_whitespace_action(string action)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.IgnoreWhitespaceKind.Value = IgnoreWhitespaceKind.None;
+        AppSettings.RememberIgnoreWhiteSpacePreference.Value = true;
+        using FileViewer first = CreateViewer();
+        using FileViewer second = CreateViewer();
+        second.GetTestAccessor().IgnoreAllWhitespacesMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        AppSettings.IgnoreWhitespaceKind.Value.Should().Be(IgnoreWhitespaceKind.AllSpace);
+        first.FindControl<MenuItem>(action)!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        AppSettings.IgnoreWhitespaceKind.Value.Should().Be(IgnoreWhitespaceKind.AllSpace);
+        first.GetTestAccessor().IgnoreWhitespace.Should().Be(IgnoreWhitespaceKind.None);
     }
 
     [AvaloniaTest]
@@ -3006,6 +3164,46 @@ public sealed class FileViewerContentTests
     }
 
     [AvaloniaTest]
+    [NonParallelizable]
+    public async Task ViewFileAsync_should_handle_a_missing_file_after_the_preview_warning()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.MaxDiffFileSizeMb.Value = 1;
+        const string name = "deferred.txt";
+        string path = Path.Combine(_workingDirectory, name);
+        File.WriteAllText(path, new string('x', (1024 * 1024) + 1));
+        using FileViewer viewer = CreateViewer();
+        await viewer.ViewFileAsync(name);
+        HyperlinkButton preview = viewer.GetAvaloniaTestAccessor().ShowPreviewLink;
+        preview.IsVisible.Should().BeTrue();
+        File.Delete(path);
+        int loaded = 0;
+        TaskCompletionSource completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        viewer.TextLoaded += (_, _) =>
+        {
+            loaded++;
+            completion.TrySetResult();
+        };
+
+        WinFormsShims.Application.ThreadException += Report;
+        try
+        {
+            preview.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await completion.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            loaded.Should().Be(1);
+            viewer.GetText().Should().StartWith("Unsupported file: ").And.Contain(name);
+            viewer.GetAvaloniaTestAccessor().ViewItem.Should().BeNull();
+            preview.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            WinFormsShims.Application.ThreadException -= Report;
+        }
+
+        void Report(object? sender, System.Threading.ThreadExceptionEventArgs args) => completion.TrySetException(args.Exception);
+    }
+
+    [AvaloniaTest]
     public async Task ViewTextAsync_should_defer_large_content_until_the_preview_link_is_clicked()
     {
         FileViewer viewer = CreateViewer();
@@ -3578,6 +3776,49 @@ public sealed class FileViewerContentTests
         reopened.GetText().Replace("\r\n", "\n", StringComparison.Ordinal).Should().Be(expected);
         _module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { $":{name}" })
             .Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd('\n').Should().Be(expected.TrimEnd('\n'));
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task Hunk_staging_should_wait_for_TextLoaded_while_the_view_is_being_reloaded()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
+        var (_, firstOnly, _, both) = CreateHunkChanges();
+        FileStatusItem item = new(
+            new GitRevision(ObjectId.IndexId) { ParentIds = [_module.GetCurrentCheckout()] },
+            new GitRevision(ObjectId.WorkTreeId) { ParentIds = [ObjectId.IndexId] },
+            new GitItemStatus(HunkFileName) { IsTracked = true, IsChanged = true, Staged = StagedStatus.WorkTree });
+        using FileViewer viewer = CreateViewer();
+        viewer.LinePatchingBlocksUntilReload = true;
+        int applied = 0;
+        viewer.PatchApplied += (_, _) => applied++;
+        await viewer.ViewChangesAsync(item, CancellationToken.None);
+        viewer.TextEditor.Select(viewer.GetText().IndexOf("+first change", StringComparison.Ordinal), 0);
+        viewer.StageSelectedLines(stage: true, hunk: true);
+        applied.Should().Be(1);
+        AssertHunkContents(firstOnly, both);
+
+        int attempts = 0;
+        viewer.TextChanged += (_, _) =>
+        {
+            int start = viewer.GetText().IndexOf("+second change", StringComparison.Ordinal);
+            if (start >= 0)
+            {
+                attempts++;
+                viewer.TextEditor.Select(start, 0);
+                viewer.StageSelectedLines(stage: true, hunk: true);
+            }
+        };
+        await viewer.ViewChangesAsync(item, CancellationToken.None);
+        attempts.Should().BePositive();
+        applied.Should().Be(1);
+        AssertHunkContents(firstOnly, both);
+
+        viewer.TextEditor.Select(viewer.GetText().IndexOf("+second change", StringComparison.Ordinal), 0);
+        viewer.StageSelectedLines(stage: true, hunk: true);
+        applied.Should().Be(2);
+        AssertHunkContents(both, both);
     }
 
     [AvaloniaTest]

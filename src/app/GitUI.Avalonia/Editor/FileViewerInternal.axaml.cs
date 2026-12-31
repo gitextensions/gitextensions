@@ -21,6 +21,7 @@ using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
+using ResourceManager;
 using Color = System.Drawing.Color;
 using Font = GitExtensions.Shims.WinForms.Font;
 using KeyEventHandler = System.EventHandler<Avalonia.Input.KeyEventArgs>;
@@ -32,6 +33,8 @@ namespace GitUI.Editor;
 public partial class FileViewerInternal : GitModuleControl, IFileViewer
 {
     private readonly CommitMessageValidationRenderer _validationRenderer;
+    private readonly DiffBackgroundRenderer _diffBackgroundRenderer;
+    private readonly DiffTextColorizer _diffTextColorizer;
     private PointerPointProperties? _validationPointerButtons;
     private readonly SelectionOccurrenceRenderer _selectionOccurrenceRenderer;
     private readonly List<HighlightedLines> _lineHighlights = [];
@@ -86,6 +89,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         TextEditor.TextArea.TextView.BackgroundRenderers.Add(_selectionOccurrenceRenderer);
         TextEditor.TextArea.TextView.BackgroundRenderers.Add(new HighlightBackgroundRenderer(_lineHighlights));
         TextEditor.TextArea.TextView.LineTransformers.Add(_selectionOccurrenceRenderer);
+        _diffBackgroundRenderer = new DiffBackgroundRenderer(this);
+        _diffTextColorizer = new DiffTextColorizer(this);
+        TextEditor.TextArea.TextView.BackgroundRenderers.Add(_diffBackgroundRenderer);
+
+        // The source occurrence marker overrides syntax and diff foreground colors.
+        TextEditor.TextArea.TextView.LineTransformers.Insert(0, _diffTextColorizer);
         TextEditor.TextChanged += (sender, e) =>
         {
             UpdateValidationMarkers();
@@ -143,22 +152,30 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         TextEditor.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
-            if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None)
+            if (e.Key != Key.Escape)
             {
                 return;
             }
 
             if (TextEditor.SelectionLength == 0)
             {
-                EscapePressed?.Invoke();
+                // AvaloniaEdit consumes plain Escape before it can bubble to the owning form.
+                if (EscapePressed is { } handler)
+                {
+                    handler();
+                }
+                else if (e.KeyModifiers == KeyModifiers.None && TopLevel.GetTopLevel(this) is GitExtensionsFormBase owner)
+                {
+                    owner.ProcessEditorEscape();
+                }
             }
-            else
+            else if (e.KeyModifiers == KeyModifiers.None)
             {
                 // AvaloniaEdit has no default Escape action for clearing the editor selection.
                 TextEditor.TextArea.ClearSelection();
             }
 
-            e.Handled = true;
+            e.Handled = e.KeyModifiers == KeyModifiers.None;
         }, RoutingStrategies.Tunnel);
         TextEditor.TextArea.KeyUp += (s, e) => KeyUp?.Invoke(s, e);
 
@@ -191,7 +208,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     public void DontMarkGutterSelectedLine()
     {
         TextEditor.TextArea.Caret.PositionChanged -= GutterSelectedLineChanged;
-        _lineNumbersControl.DontMarkSelectedLine();
+        TextEditor.DontMarkSelectedLine();
     }
 
     public void SetContinuousScrollManager(ContinuousScrollEventManager continuousScrollEventManager)
@@ -206,7 +223,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     internal void GutterSelectedLineChanged(int lineNo)
     {
-        _lineNumbersControl.InvalidateVisual();
+        TextEditor.InvalidateLineNumberMargin();
     }
 
     private void SelectionManagerSelectionChanged(object? sender, EventArgs e)
@@ -390,11 +407,44 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     /// <param name="viewMode">the view viewMode in the file viewer, the kind of info shown</param>
     /// <returns><see langword="true"/> if a position was set.</returns>
     public bool SetText(string text, Action? openWithDifftool, ViewMode viewMode, bool useGitColoring, string? contentIdentification)
+        => SetText(text, openWithDifftool, viewMode, useGitColoring, contentIdentification, isGitWordDiff: null);
+
+    // The immediate Avalonia patch entry also accepts an explicit word-diff format.
+    internal bool SetText(string text, Action? openWithDifftool, ViewMode viewMode, bool useGitColoring, string? contentIdentification, bool? isGitWordDiff)
     {
         _currentViewPositionCache.Capture();
         OpenWithDifftool = openWithDifftool;
         ClearHighlighting();
-        if (viewMode != ViewMode.Difftastic && VRulerPosition != AppSettings.DiffVerticalRulerPosition)
+
+        // Get the highlight service, possibly clean escape sequences in the text and create highlight.
+        _lineNumbersControl.Clear();
+        int vrulerpos = -1;
+        _textHighlightService = viewMode switch
+        {
+            ViewMode.Text => TextHighlightService.Instance,
+            ViewMode.Diff or ViewMode.FixedDiff when isGitWordDiff.HasValue => new PatchHighlightService(ref text, useGitColoring, isGitWordDiff.Value),
+            ViewMode.Diff or ViewMode.FixedDiff => new PatchHighlightService(ref text, useGitColoring, _lineNumbersControl),
+            ViewMode.CombinedDiff => new CombinedDiffHighlightService(ref text, useGitColoring, _lineNumbersControl),
+            ViewMode.Difftastic => new DifftasticHighlightService(ref text, _lineNumbersControl, out vrulerpos),
+            ViewMode.RangeDiff => new RangeDiffHighlightService(ref text, _lineNumbersControl),
+            ViewMode.Grep => new GrepHighlightService(ref text, _lineNumbersControl),
+            _ => throw new ArgumentException($"Unexpected viewMode: {viewMode}", nameof(viewMode))
+        };
+
+        // AvaloniaEdit renders the same parsed lines in its margin and both text layers.
+        if (isGitWordDiff.HasValue && _textHighlightService is PatchHighlightService patch)
+        {
+            _lineNumbersControl.DisplayLineNum(patch.LinesInfo, showLeftColumn: true);
+        }
+
+        _diffBackgroundRenderer.SetHighlightService(DiffHighlightService);
+        _diffTextColorizer.SetHighlightService(DiffHighlightService);
+        if (vrulerpos >= 0)
+        {
+            // Difftastic set the position (0 to hide)
+            VRulerPosition = vrulerpos;
+        }
+        else if (VRulerPosition != AppSettings.DiffVerticalRulerPosition)
         {
             // Reset if Difftastic changed the position
             VRulerPosition = AppSettings.DiffVerticalRulerPosition;
@@ -403,19 +453,22 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         TextEditor.Document ??= new TextDocument();
         TextEditor.Document.Text = text;
 
+        // important to set after the text was changed
+        // otherwise the may be rendering artifacts as noted in #5568
+        UpdateLineNumberVisibility();
+        GutterSelectedLineChanged(-1);
         if (ShowLineNumbers is false)
         {
             Padding = new Thickness(5, Padding.Top, Padding.Right, Padding.Bottom);
         }
 
-        // important to set after the text was changed
-        // otherwise the may be rendering artifacts as noted in #5568
         TextEditor.TextArea.TextView.Redraw();
 
         // Restore position if contentIdentification matches the capture
-        bool positionSet = _currentViewPositionCache.Restore(contentIdentification) && LineAtCaret > FirstLineAfterHeader;
+        bool restored = _currentViewPositionCache.Restore(contentIdentification);
+        bool positionSet = restored && LineAtCaret > FirstLineAfterHeader;
 
-        if (!positionSet && !_shouldScrollToBottom)
+        if (!restored && !_shouldScrollToBottom)
         {
             // Scintilla opens new content at its first line. AvaloniaEdit retains the old
             // caret across Document.Text replacement and can scroll a newly shown diff
@@ -428,7 +481,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         {
             // Avalonia measures the source scroll extent during layout.
             TextEditor.UpdateLayout();
-            if (TextEditor.TextArea.FindAncestorOfType<ScrollViewer>() is { } scrollViewer && scrollViewer.ScrollBarMaximum.Y > 0)
+            if (TextEditor.VerticalScrollBarVisibility != ScrollBarVisibility.Hidden
+                && TextEditor.TextArea.FindAncestorOfType<ScrollViewer>() is { } scrollViewer && scrollViewer.ScrollBarMaximum.Y > 0)
             {
                 double offset = _shouldScrollToTop ? 0 : Math.Max(0, scrollViewer.ScrollBarMaximum.Y - _bottomBlankHeight);
                 scrollViewer.Offset = new Vector(scrollViewer.Offset.X, offset);
@@ -551,10 +605,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     /// <returns>An array with the prefixes.</returns>
     /// <param name="indexInText">The line to check.</param>
     private bool IsSearchMatch(int indexInText)
-    {
-        // AvaloniaEdit's caret is one-based; the shared diff-line map retains Scintilla's zero-based indexes.
-        return _textHighlightService.IsSearchMatch(_lineNumbersControl, indexInText - 1);
-    }
+        => _textHighlightService.IsSearchMatch(_lineNumbersControl, indexInText);
 
     private int FirstLineAfterHeader
         => _textHighlightService is (PatchHighlightService or CombinedDiffHighlightService) ? 5 : 0;
@@ -584,6 +635,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     {
         // Skip the file header
         int firstValidIndex = FirstLineAfterHeader;
+        if (firstValidIndex > 0 && IsSearchMatch(firstValidIndex - 1))
+        {
+            // The immediate patch viewer can receive a four-line header with no index line.
+            firstValidIndex--;
+        }
+
         int startIndex = fromTop ? firstValidIndex : Math.Max(firstValidIndex, LineAtCaret);
         int totalNumberOfLines = TotalNumberOfLines;
 
@@ -889,15 +946,16 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public int MaxLineNumber => TextEditor.ShowLineNumbers
         ? TotalNumberOfLines
-        : Math.Max(1, _lineNumbersControl.MaxLineNumber);
+        : _lineNumbersControl.MaxLineNumber;
 
-    public int CurrentFileColumn => TextEditor.TextArea.Caret.Column;
+    // AvaloniaEdit columns are one-based, while the script column is a zero-based offset.
+    public int CurrentFileColumn => TextEditor.TextArea.Caret.Column - 1;
 
     public int CurrentFileLine()
     {
         bool isPartial = _textHighlightService is DiffHighlightService;
         _currentViewPositionCache.Capture();
-        if (!string.IsNullOrEmpty(_currentViewPositionCache._currentIdentification))
+        if (TotalNumberOfLines > 1 && !string.IsNullOrEmpty(_currentViewPositionCache._currentIdentification))
         {
             return _currentViewPositionCache.CurrentFileLine(isPartial);
         }
@@ -917,13 +975,18 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     private int LineAtCaret
     {
-        // AvaloniaEdit and the portable diff-line service expose the same one-based line identity here.
-        get => TextEditor.TextArea.Caret.Line;
-        set => TextEditor.TextArea.Caret.Position = new TextViewPosition(Math.Max(1, value), TextEditor.TextArea.Caret.Column);
+        // Only the AvaloniaEdit caret uses one-based rows. Navigation and the viewport use offsets.
+        get => TextEditor.TextArea.Caret.Line - 1;
+        set => TextEditor.TextArea.Caret.Position = new TextViewPosition(value + 1, TextEditor.TextArea.Caret.Column);
     }
 
     public void HighlightLines(int startLine, int endLine, Color color)
     {
+        if (startLine > endLine || endLine >= TotalNumberOfLines)
+        {
+            return;
+        }
+
         _lineHighlights.Add(new HighlightedLines(
             startLine,
             endLine,
@@ -1233,9 +1296,11 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     internal DiffHighlightService? DiffHighlightService => _textHighlightService as DiffHighlightService;
 
-    internal void SetTextHighlightService(ITextHighlightService textHighlightService)
+    protected override void DisposeCustomResources()
     {
-        _textHighlightService = textHighlightService;
+        // Explicit disposal of a still-attached Avalonia control does not raise DetachedFromVisualTree.
+        CloseFindAndReplaceForm();
+        base.DisposeCustomResources();
     }
 
     private FindAndReplaceForm GetOrCreateFindAndReplaceForm()

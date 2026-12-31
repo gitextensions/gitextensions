@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using AvaloniaEdit;
+using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using GitExtUtils;
 using GitUI;
@@ -123,6 +124,64 @@ public sealed class DiffGutterParityTests
     [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
+    public void Plain_gutter_should_follow_the_caret_and_theme_across_visibility_and_enabled_changes(bool disableMarking)
+    {
+        using TestBrushes brushes = new();
+        Color normal = Color.Parse("#e1edff");
+        Color disabled = Color.Parse("#d6d6d6");
+        brushes.Set("GitExtensionsDiffLineNumberBackgroundBrush", normal);
+        brushes.Set("GitExtensionsNativeDisabledGutterBackgroundBrush", disabled);
+        brushes.Set("GitExtensionsDiffLineNumberBrush", Colors.Blue);
+        brushes.Set("GitExtensionsDiffLineNumberSelectedBrush", Colors.Red);
+        using FileViewerInternal viewer = new();
+        TextEditor editor = viewer.Editor;
+        editor.Text = "first\nsecond";
+        if (disableMarking)
+        {
+            viewer.DontMarkGutterSelectedLine();
+        }
+
+        Window window = new() { Width = 480, Height = 240, Content = viewer };
+        window.Show();
+        try
+        {
+            AssertFrame(normal, 1);
+            editor.TextArea.Caret.Line = 2;
+            AssertFrame(normal, 2);
+            viewer.IsEnabled = false;
+            AssertFrame(disabled, 2);
+            viewer.IsEnabled = true;
+            AssertFrame(normal, 2);
+            viewer.ShowLineNumbers = false;
+            Dispatcher.UIThread.RunJobs();
+            viewer.ShowLineNumbers = true;
+            AssertFrame(normal, 2);
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        void AssertFrame(Color background, int current)
+        {
+            Dispatcher.UIThread.RunJobs();
+            using SKBitmap frame = Capture(window);
+            LineNumberMargin margin = editor.TextArea.LeftMargins.OfType<LineNumberMargin>().Single();
+            TextView view = editor.TextArea.TextView;
+            view.VisualLines.Should().HaveCount(2);
+            foreach (VisualLine line in view.VisualLines)
+            {
+                Rect row = GetRowBounds(margin, view, line, window);
+                frame.GetPixel((int)row.Right - 1, (int)row.Y + 1).Should().Be(ToSkColor(background));
+                bool marked = !disableMarking && line.FirstDocumentLine.LineNumber == current;
+                (CountRedInk(frame, row) > 0).Should().Be(marked);
+            }
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
     public void Disabled_gutter_should_use_native_InactiveBorder_and_keep_diff_semantic_overlays(bool disableParent)
     {
         using TestBrushes brushes = new();
@@ -232,7 +291,7 @@ public sealed class DiffGutterParityTests
         return lines;
     }
 
-    private static Rect GetRowBounds(DiffViewerLineNumberControl margin, TextView textView, VisualLine line, Window window)
+    private static Rect GetRowBounds(AbstractMargin margin, TextView textView, VisualLine line, Window window)
     {
         Point origin = margin.TranslatePoint(new Point(0, line.VisualTop - textView.ScrollOffset.Y), window)
             ?? throw new AssertionException("The gutter must belong to the fixture window.");

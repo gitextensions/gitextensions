@@ -41,8 +41,6 @@ namespace GitUI.Editor;
 
 public partial class FileViewer : GitModuleControl
 {
-    private readonly DiffBackgroundRenderer _diffBackgroundRenderer;
-    private readonly DiffTextColorizer _diffTextColorizer;
     private CancellationTokenRegistration _externalCancellationRegistration;
 
     // The commands source is assigned once, but Avalonia can reattach the same live control.
@@ -53,7 +51,6 @@ public partial class FileViewer : GitModuleControl
     private bool _runtimeStateApplied;
     private bool _runtimeLoadInvoked;
     private Bitmap? _image;
-    private Action? _openWithDifftool;
     private string? _fileName;
     private IGitUICommands? _settingsCommands;
     private bool _updatingEncoding;
@@ -61,7 +58,12 @@ public partial class FileViewer : GitModuleControl
     /// <summary>
     /// Raised when the Escape key is pressed (and only when no selection exists, as the default behaviour of escape is to clear the selection).
     /// </summary>
-    public event Action? EscapePressed;
+    public event Action? EscapePressed
+    {
+        // Direct subscription lets the editor route unclaimed plain Escape to the Avalonia owner.
+        add => internalFileViewer.EscapePressed += value;
+        remove => internalFileViewer.EscapePressed -= value;
+    }
 
     /// <summary>Forwards mouse entry from the inner text area.</summary>
     public event EventHandler? MouseEnter;
@@ -147,22 +149,20 @@ public partial class FileViewer : GitModuleControl
         ((Image)ignoreWhitespaceChangesToolStripMenuItem.Icon!).Source = ignoreWhiteSpaces.Icon;
         ignoreAllWhitespaces.Icon = Properties.Images.WhitespaceIgnoreAll.AdaptLightness();
         ((Image)ignoreAllWhitespaceChangesToolStripMenuItem.Icon!).Source = ignoreAllWhitespaces.Icon;
+        diffAppearanceToolStripMenuItem.IsVisible = false;
+        ((Image)automaticContinuousScrollToolStripMenuItem.Icon!).Source = Properties.Images.UiScrollBar.AdaptLightness();
         Bitmap showWhitespaceImage = Properties.Images.ShowWhitespace.AdaptLightness();
         ((Image)showNonPrintChars.Content!).Source = showWhitespaceImage;
         ((Image)showNonprintableCharactersToolStripMenuItem.Icon!).Source = showWhitespaceImage;
         Bitmap syntaxHighlightingImage = ((Bitmap)((Image)showSyntaxHighlighting.Content!).Source!).AdaptLightness();
         ((Image)showSyntaxHighlighting.Content!).Source = syntaxHighlightingImage;
         ((Image)showSyntaxHighlightingToolStripMenuItem.Icon!).Source = syntaxHighlightingImage;
+        ((Image)showGitWordColoringToolStripMenuItem.Icon!).Source = Properties.Images.EditColor.AdaptLightness();
 
-        _diffBackgroundRenderer = new DiffBackgroundRenderer(this);
-        _diffTextColorizer = new DiffTextColorizer(this);
-        TextEditor.TextArea.TextView.BackgroundRenderers.Add(_diffBackgroundRenderer);
+        IsReadOnly = true;
 
-        // The source occurrence marker overrides syntax and diff foreground colors.
-        TextEditor.TextArea.TextView.LineTransformers.Insert(0, _diffTextColorizer);
         internalFileViewer.AddHandler(InputElement.KeyDownEvent, TextEditor_KeyDown, RoutingStrategies.Tunnel);
         internalFileViewer.MouseEnter += (_, e) => MouseEnter?.Invoke(this, e);
-        internalFileViewer.EscapePressed += () => ForwardEscapePressed(EscapePressed);
         internalFileViewer.MouseMove += (_, _) =>
         {
             if (!fileviewerToolbar.IsVisible)
@@ -195,6 +195,7 @@ public partial class FileViewer : GitModuleControl
         _continuousScrollEventManager.TopScrollReached += _continuousScrollEventManager_TopScrollReached;
         _continuousScrollEventManager.BottomScrollReached += _continuousScrollEventManager_BottomScrollReached;
         internalFileViewer.SetContinuousScrollManager(_continuousScrollEventManager);
+        TextLoaded += (sender, args) => AllowLinePatching = SupportLinePatching;
         _async = new FileViewerAsyncLoader(InvokeOnOwnerMainThreadAsync);
         _async.LoadingError +=
             (_, e) =>
@@ -333,13 +334,6 @@ public partial class FileViewer : GitModuleControl
         {
             copyToolStripMenuItem.IsEnabled = internalFileViewer.GetSelectionLength() > 0;
             ContextMenuOpening?.Invoke(sender, e);
-            if (e.Cancel)
-            {
-                return;
-            }
-
-            replaceToolStripMenuItem.IsVisible = !TextEditor.IsReadOnly;
-            goToLineToolStripMenuItem.IsEnabled = MaxLineNumber > 0;
         };
         _NO_TRANSLATE_lblShowPreview.Click += llShowPreview_LinkClicked;
         encodingToolStripComboBox.SelectionChanged += encodingToolStripComboBox_SelectedIndexChanged;
@@ -348,6 +342,9 @@ public partial class FileViewer : GitModuleControl
         UICommandsSourceSet += OnUICommandsSourceSet;
         AttachedToVisualTree += (_, _) =>
         {
+            // AvaloniaEdit takes its menu from the inner viewer. BlameAuthor supplies its own menu.
+            internalFileViewer.ContextMenu = ContextMenu ?? contextMenu;
+
             // The Avalonia preview has no file or pointer to reveal the deferred link and diff toolbar.
             if (Design.IsDesignMode)
             {
@@ -376,7 +373,7 @@ public partial class FileViewer : GitModuleControl
         automaticContinuousScrollToolStripMenuItem.Header = TranslatedStrings.ContScrollToNextFileOnlyWithAlt;
         ToggleNonPrintingChars(showNonPrintingChars);
         UpdateSyntaxHighlightingToggleState();
-        UpdateDiffOptionState();
+        OnIgnoreWhitespaceChanged();
         VRulerPosition = AppSettings.DiffVerticalRulerPosition;
 
         InitializeComplete();
@@ -449,7 +446,11 @@ public partial class FileViewer : GitModuleControl
     public bool IsReadOnly
     {
         get => internalFileViewer.IsReadOnly;
-        set => internalFileViewer.IsReadOnly = value;
+        set
+        {
+            internalFileViewer.IsReadOnly = value;
+            replaceToolStripMenuItem.IsVisible = !value;
+        }
     }
 
     public bool EnableAutomaticContinuousScroll
@@ -734,29 +735,13 @@ public partial class FileViewer : GitModuleControl
         return internalFileViewer.GetLineFromVisualPosY(visualPosY);
     }
 
-    /// <summary>Gets the one-based column number of the caret.</summary>
-    public int CurrentFileColumn => TextEditor.TextArea.Caret.Column;
+    /// <summary>Gets the zero-based column number of the caret.</summary>
+    public int CurrentFileColumn => internalFileViewer.CurrentFileColumn;
 
     /// <summary>
     ///  Gets the one-based line number of the caret.
     /// </summary>
-    public int CurrentFileLine
-    {
-        get
-        {
-            DiffLineInfo? lineInfo = internalFileViewer.LineNumbersControl.GetLineInfo(TextEditor.TextArea.Caret.Line - 1);
-            if (lineInfo is null)
-            {
-                return TextEditor.TextArea.Caret.Line;
-            }
-
-            return lineInfo.RightLineNumber != DiffLineInfo.NotApplicableLineNum
-                ? lineInfo.RightLineNumber
-                : lineInfo.LeftLineNumber != DiffLineInfo.NotApplicableLineNum
-                    ? lineInfo.LeftLineNumber
-                    : TextEditor.TextArea.Caret.Line;
-        }
-    }
+    public int CurrentFileLine => internalFileViewer.CurrentFileLine();
 
     /// <summary>
     ///  Adds a background highlight for an inclusive range of zero-based lines.
@@ -1038,6 +1023,9 @@ public partial class FileViewer : GitModuleControl
             CancelPendingView();
             ClearImage();
             BindSettingsCommands(commands: null);
+
+            // Disposing an Avalonia control does not dispose its children.
+            ((IDisposable)internalFileViewer).Dispose();
         }
 
         base.Dispose(disposing);
@@ -1085,28 +1073,8 @@ public partial class FileViewer : GitModuleControl
             () => InvokeOnOwnerMainThreadAsync(() =>
             {
                 viewToken.ThrowIfCancellationRequested();
-                ResetView(viewMode, fileName, item, openWithDifftool, text);
-                string parsedText = text;
-                int rightColumnStart = -1;
-
-                // Get the highlight service, possibly clean escape sequences in the text and create highlight.
-                DiffHighlightService highlightService = viewMode switch
-                {
-                    ViewMode.Diff => new PatchHighlightService(ref parsedText, gitColoring, AppSettings.DiffDisplayAppearance == DiffDisplayAppearance.GitWordDiff),
-                    ViewMode.FixedDiff => new PatchHighlightService(ref parsedText, text.Contains('\u001b'), isGitWordDiff: false),
-                    ViewMode.CombinedDiff => new CombinedDiffHighlightService(ref parsedText, gitColoring),
-                    ViewMode.Difftastic => new DifftasticHighlightService(ref parsedText, internalFileViewer.LineNumbersControl, out rightColumnStart),
-                    ViewMode.RangeDiff => new RangeDiffHighlightService(ref parsedText),
-                    ViewMode.Grep => new GrepHighlightService(ref parsedText, internalFileViewer.LineNumbersControl),
-                    _ => throw new ArgumentException($"Unexpected viewMode: {viewMode}", nameof(viewMode)),
-                };
-                if (rightColumnStart >= 0)
-                {
-                    // Difftastic set the position (0 to hide)
-                    VRulerPosition = rightColumnStart;
-                }
-
-                bool positionSet = SetDiffText(parsedText, highlightService, showLeftColumn: viewMode is not (ViewMode.RangeDiff or ViewMode.Grep));
+                ResetView(viewMode, fileName, item: item, text: text);
+                bool positionSet = internalFileViewer.SetText(text, openWithDifftool, _viewMode, gitColoring, contentIdentification: fileName);
                 if (line is not null)
                 {
                     GoToLine(line.Value);
@@ -1176,6 +1144,7 @@ public partial class FileViewer : GitModuleControl
         bool isDiffAppearanceVisible = viewMode is ViewMode.Diff or ViewMode.Difftastic;
         diffAppearanceToolStripMenuItem.IsVisible = isDiffAppearanceVisible;
         showGitWordColoringToolStripMenuItem.IsEnabled = isDiffAppearanceVisible;
+        UpdateDiffOptionState();
         SetDifftasticEnabled();
 
         toolStripSeparator2.IsVisible = isPartialTextView;
@@ -1231,7 +1200,9 @@ public partial class FileViewer : GitModuleControl
     private async Task ShowOrDeferAsync(string fullPath, Func<Task> showFunc, CancellationToken cancellationToken)
     {
         long contentLength = await GetFileLengthAsync();
-        await ShowOrDeferAsync(contentLength, showFunc, cancellationToken);
+
+        // A deferred disk read runs after the original loader task has returned.
+        await ShowOrDeferAsync(contentLength, () => _async.LoadAsync(showFunc, cancellationToken), cancellationToken);
 
         async Task<long> GetFileLengthAsync()
         {
@@ -1327,7 +1298,13 @@ public partial class FileViewer : GitModuleControl
 
     private void OnIgnoreWhitespaceChanged()
     {
+        if (!Enum.IsDefined(IgnoreWhitespace))
+        {
+            throw new NotSupportedException("Unsupported value for IgnoreWhitespaceKind: " + IgnoreWhitespace);
+        }
+
         UpdateDiffOptionState();
+        AppSettings.IgnoreWhitespaceKind.Value = IgnoreWhitespace;
     }
 
     /// <summary>
@@ -1341,13 +1318,11 @@ public partial class FileViewer : GitModuleControl
         ViewMode viewMode,
         string? fileName,
         FileStatusItem? item = null,
-        Action? openWithDifftool = null,
         string? text = null)
     {
         _viewMode = viewMode;
         _fileName = fileName;
         _viewItem = item;
-        _openWithDifftool = openWithDifftool;
         _deferShowFunc = null;
         _NO_TRANSLATE_lblShowPreview.IsVisible = false;
 
@@ -1380,12 +1355,10 @@ public partial class FileViewer : GitModuleControl
             // No patching allowed if no worktree
             && hasModule
             && !Module.IsBareRepository();
-        AllowLinePatching = SupportLinePatching;
 
         ClearImage();
         PictureBox.IsVisible = _viewMode == ViewMode.Image;
         TextEditor.IsVisible = _viewMode != ViewMode.Image;
-        ClearDiffHighlighting();
         SetVisibilityDiffContextMenu(_viewMode);
         ApplySyntaxHighlighting();
     }
@@ -1425,7 +1398,7 @@ public partial class FileViewer : GitModuleControl
             await InvokeOnOwnerMainThreadAsync(() =>
             {
                 FilePreamble = preamble;
-                ResetView(ViewMode.Text, fileName, item, openWithDifftool);
+                ResetView(ViewMode.Text, fileName, item);
                 DisplayAsHexDump(_cannotViewImage.Text, fileName, text, openWithDifftool);
                 TextLoaded?.Invoke(this, EventArgs.Empty);
             }, cancellationToken);
@@ -2524,11 +2497,7 @@ public partial class FileViewer : GitModuleControl
     {
         CancelPendingView();
         ResetView(isCombinedDiff ? ViewMode.CombinedDiff : ViewMode.Diff, fileName: null, text: text);
-        string parsedText = text ?? string.Empty;
-        DiffHighlightService highlightService = isCombinedDiff
-            ? new CombinedDiffHighlightService(ref parsedText, useGitColoring)
-            : new PatchHighlightService(ref parsedText, useGitColoring, isGitWordDiff);
-        if (!SetDiffText(parsedText, highlightService, showLeftColumn: true))
+        if (!internalFileViewer.SetText(text ?? string.Empty, openWithDifftool: null, _viewMode, useGitColoring, contentIdentification: null, isGitWordDiff))
         {
             internalFileViewer.GoToFirstChange(NumberOfContextLines);
         }
@@ -2541,16 +2510,6 @@ public partial class FileViewer : GitModuleControl
     /// </summary>
     public Task ViewTextAsync(string? fileName, string text, CancellationToken cancellationToken)
         => ViewTextAsync(fileName, text, item: null, line: null, openWithDifftool: null, checkGitAttributes: false, cancellationToken);
-
-    private bool SetText(string? text)
-    {
-        return internalFileViewer.SetText(
-            text ?? string.Empty,
-            _openWithDifftool,
-            _viewMode,
-            useGitColoring: false,
-            contentIdentification: _fileName);
-    }
 
     private async Task ViewGitItemCoreAsync(
         GitItemStatus file,
@@ -2656,7 +2615,7 @@ public partial class FileViewer : GitModuleControl
 
         await InvokeOnOwnerMainThreadAsync(() =>
         {
-            ResetView(ViewMode.Text, fileName, item, openWithDifftool);
+            ResetView(ViewMode.Text, fileName, item);
             if (isBinary)
             {
                 try
@@ -2670,15 +2629,10 @@ public partial class FileViewer : GitModuleControl
             }
 
             // If the file seem to be a diff, color with escape sequences if they exist
-            else if (_viewMode == ViewMode.FixedDiff)
-            {
-                string parsedText = text;
-                PatchHighlightService highlightService = new(ref parsedText, text.Contains('\u001b'), isGitWordDiff: false);
-                SetDiffText(parsedText, highlightService, showLeftColumn: true);
-            }
             else
             {
-                SetText(text);
+                bool useGitColoring = _viewMode.IsDiffView() && text.Contains('\u001b');
+                internalFileViewer.SetText(text, openWithDifftool, _viewMode, useGitColoring, contentIdentification: fileName);
             }
 
             if (!isBinary && line is not null)
@@ -2702,8 +2656,8 @@ public partial class FileViewer : GitModuleControl
         {
             await InvokeOnOwnerMainThreadAsync(() =>
             {
-                ResetView(ViewMode.Image, fileName, item, openWithDifftool);
-                SetText(string.Empty);
+                ResetView(ViewMode.Image, fileName, item);
+                internalFileViewer.SetText(string.Empty, openWithDifftool);
                 _image = imageToDispose;
                 ImagePreview.Source = imageToDispose;
                 imageToDispose = null;
@@ -2859,7 +2813,6 @@ public partial class FileViewer : GitModuleControl
         showPatchToolStripMenuItem.IsChecked = showGitWordColoringToolStripMenuItem.IsChecked != true
                                               && showDifftasticToolStripMenuItem.IsChecked != true;
         treatAllFilesAsTextToolStripMenuItem.IsChecked = TreatAllFilesAsText;
-        AppSettings.IgnoreWhitespaceKind.Value = IgnoreWhitespace;
     }
 
     private void UpdateSyntaxHighlightingToggleState()
@@ -2896,59 +2849,13 @@ public partial class FileViewer : GitModuleControl
         internalFileViewer.Find(replace);
     }
 
-    // AvaloniaEdit consumes Escape before it can bubble to the owning form.
-    internal void ForwardEscapePressed(Action? handler)
-    {
-        if (handler is not null)
-        {
-            handler();
-        }
-        else if (TopLevel.GetTopLevel(this) is GitExtensionsFormBase owner)
-        {
-            owner.ProcessEditorEscape();
-        }
-    }
-
     /// <summary>Finds the next or previous occurrence using the current Find settings.</summary>
     public Task FindNextAsync(bool searchForwardOrOpenWithDifftool)
     {
         return internalFileViewer.FindNextAsync(searchForwardOrOpenWithDifftool);
     }
 
-    private bool SetDiffText(string text, DiffHighlightService highlightService, bool showLeftColumn)
-    {
-        internalFileViewer.SetTextHighlightService(highlightService);
-        _diffBackgroundRenderer.SetHighlightService(highlightService);
-        _diffTextColorizer.SetHighlightService(highlightService);
-        internalFileViewer.LineNumbersControl.DisplayLineNum(highlightService.LinesInfo, showLeftColumn);
-        internalFileViewer.UpdateLineNumberVisibility();
-        return SetText(text);
-    }
-
-    private void ClearDiffHighlighting()
-    {
-        internalFileViewer.SetTextHighlightService(TextHighlightService.Instance);
-        _diffBackgroundRenderer.SetHighlightService(null);
-        _diffTextColorizer.SetHighlightService(null);
-        internalFileViewer.LineNumbersControl.Clear();
-        internalFileViewer.UpdateLineNumberVisibility();
-    }
-
-    public int MaxLineNumber
-    {
-        get
-        {
-            if (internalFileViewer.DiffHighlightService is null)
-            {
-                return TextEditor.Document?.LineCount ?? 1;
-            }
-
-            IEnumerable<int> mappedLines = internalFileViewer.DiffHighlightService.LinesInfo.DiffLines.Values
-                .SelectMany(line => new[] { line.LeftLineNumber, line.RightLineNumber })
-                .Where(line => line != DiffLineInfo.NotApplicableLineNum);
-            return mappedLines.DefaultIfEmpty(1).Max();
-        }
-    }
+    public int MaxLineNumber => internalFileViewer.MaxLineNumber;
 
     /// <summary>
     ///  Redraws the text view, like the WinForms control method.
@@ -3021,7 +2928,8 @@ public partial class FileViewer : GitModuleControl
             ReloadHotkeys();
         }
 
-        if (ProcessHotkey(KeysMapper.ToKeys(e)))
+        if (ProcessHotkey(KeysMapper.ToKeys(e))
+            || (TextEditor.ContextMenu == contextMenu && MenuPopup.TryInvokeShortcut(copyToolStripMenuItem, e)))
         {
             e.Handled = true;
         }

@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
+using GitUI.Editor.Diff;
 using Size = Avalonia.Size;
 
 namespace GitUI.Compat;
@@ -18,6 +19,7 @@ namespace GitUI.Compat;
 /// </summary>
 internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
 {
+    private bool _markSelectedLine = true;
     private bool _trackingVerticalThumb;
     private double _wheelDelta;
     private double? _pinchStart;
@@ -57,6 +59,27 @@ internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
         TextArea.AddHandler(PinchEvent, OnPinch);
         TextArea.AddHandler(PinchEndedEvent, (_, _) => _pinchStart = null);
         TextArea.AddHandler(PointerTouchPadGestureMagnifyEvent, OnMagnify);
+    }
+
+    internal void DontMarkSelectedLine()
+    {
+        // AvaloniaEdit can recreate its ordinary margin when the viewer switches between files and patches.
+        _markSelectedLine = false;
+        InvalidateLineNumberMargin();
+    }
+
+    internal static bool IsCurrentLine(AvaloniaEdit.TextEditor editor, int number)
+        => editor is not FileViewerTextEditor { _markSelectedLine: false } && number == editor.TextArea.Caret.Line;
+
+    internal void InvalidateLineNumberMargin()
+    {
+        foreach (Control margin in TextArea.LeftMargins)
+        {
+            if (margin is FileViewerLineNumberMargin or DiffViewerLineNumberControl)
+            {
+                margin.InvalidateVisual();
+            }
+        }
     }
 
     internal bool IsAtBottom
@@ -160,9 +183,7 @@ internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
         {
             // Preserve AvaloniaEdit's line selection while using the original gutter allocation.
             int index = margins.IndexOf(margin);
-            FileViewerLineNumberMargin sourceMargin = new() { MinWidthInDigits = 1 };
-            sourceMargin.Bind(TextBlock.ForegroundProperty, this.GetObservable(LineNumbersForegroundProperty));
-            margins[index] = sourceMargin;
+            margins[index] = new FileViewerLineNumberMargin(this) { MinWidthInDigits = 1 };
             if (index + 1 < margins.Count && DottedLineMargin.IsDottedLineMargin(margins[index + 1]))
             {
                 margins.RemoveAt(index + 1);
@@ -195,8 +216,11 @@ internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
         return Math.Max(1, (int)Math.Round(Math.Max(letterWidth, spaceWidth)));
     }
 
-    private sealed class FileViewerLineNumberMargin : LineNumberMargin
+    private sealed class FileViewerLineNumberMargin(FileViewerTextEditor editor) : LineNumberMargin
     {
+        static FileViewerLineNumberMargin()
+            => AffectsRender<FileViewerLineNumberMargin>(IsEffectivelyEnabledProperty);
+
         protected override Size MeasureOverride(Size availableSize)
         {
             base.MeasureOverride(availableSize);
@@ -214,12 +238,15 @@ internal sealed class FileViewerTextEditor : ThemeAwareTextEditor
             }
 
             // The whole gutter selects a line, including the space outside the number's ink.
-            context.FillRectangle(Brushes.Transparent, new Avalonia.Rect(Bounds.Size));
-            IBrush? foreground = GetValue(TextBlock.ForegroundProperty);
+            (IBrush background, IBrush numberBrush, IBrush selectedBrush) = DiffBrushes.GetLineNumbers(this);
+            context.FillRectangle(background, new Avalonia.Rect(Bounds.Size));
             foreach (VisualLine line in view.VisualLines)
             {
-                FormattedText number = new(line.FirstDocumentLine.LineNumber.ToString(CultureInfo.CurrentCulture),
-                    CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Typeface, EmSize, foreground);
+                int lineNumber = line.FirstDocumentLine.LineNumber;
+                bool current = IsCurrentLine(editor, lineNumber);
+                Typeface typeface = current ? new Typeface(Typeface.FontFamily, Typeface.Style, FontWeight.Bold) : Typeface;
+                FormattedText number = new(lineNumber.ToString(CultureInfo.CurrentCulture),
+                    CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, EmSize, current ? selectedBrush : numberBrush);
                 double y = line.GetTextLineVisualYPosition(line.TextLines[0], VisualYPosition.TextTop) - view.VerticalOffset;
                 context.DrawText(number, new Avalonia.Point(0, y));
             }

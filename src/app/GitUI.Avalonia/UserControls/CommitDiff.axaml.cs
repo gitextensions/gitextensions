@@ -18,7 +18,12 @@ public partial class CommitDiff : GitModuleControl
     /// <summary>
     /// Raised when the Escape key is pressed (and only when no selection exists, as the default behaviour of escape is to clear the selection).
     /// </summary>
-    public event Action? EscapePressed;
+    public event Action? EscapePressed
+    {
+        // Direct subscription lets the editor route unclaimed plain Escape to the Avalonia owner.
+        add => DiffText.EscapePressed += value;
+        remove => DiffText.EscapePressed -= value;
+    }
 
     /// <summary>
     /// Raised when the descriptive dialog text changes.
@@ -30,7 +35,6 @@ public partial class CommitDiff : GitModuleControl
         InitializeComponent();
         InitializeComplete();
 
-        DiffText.EscapePressed += () => DiffText.ForwardEscapePressed(EscapePressed);
         DiffText.ExtraDiffArgumentsChanged += DiffText_ExtraDiffArgumentsChanged;
         DiffText.TopScrollReached += FileViewer_TopScrollReached;
         DiffText.BottomScrollReached += FileViewer_BottomScrollReached;

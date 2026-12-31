@@ -17,7 +17,6 @@ public class DiffViewerLineNumberControl : AbstractMargin
 
     private readonly TextEditor _editor;
     private IReadOnlyDictionary<int, DiffLineInfo> _diffLines = _empty;
-    private bool _markSelectedLine = true;
     private bool _visible = true;
     private bool _showLeftColumn = true;
 
@@ -111,14 +110,7 @@ public class DiffViewerLineNumberControl : AbstractMargin
 
         // The source switches only the base fill to SystemBrushes.InactiveBorder;
         // semantic added/removed/section backgrounds are still painted over it.
-        IBrush background = _editor.IsEffectivelyEnabled
-            ? GetBrush("GitExtensionsDiffLineNumberBackgroundBrush", GetAppColor(AppColor.LineNumberBackground))
-            : GetBrush("GitExtensionsNativeDisabledGutterBackgroundBrush", AvaloniaThemeResources.ToMediaColor(
-                AvaloniaThemeResources.ResolveNativeSystemColor(
-                    ThemeModule.Settings.Theme.SystemColorMode == GitExtensions.Shims.WinForms.SystemColorMode.Dark,
-                    System.Drawing.KnownColor.InactiveBorder)));
-        IBrush numberBrush = GetBrush("GitExtensionsDiffLineNumberBrush", GetSystemColor(System.Drawing.KnownColor.GrayText));
-        IBrush selectedBrush = GetBrush("GitExtensionsDiffLineNumberSelectedBrush", GetSystemColor(System.Drawing.KnownColor.WindowText));
+        (IBrush background, IBrush numberBrush, IBrush selectedBrush) = DiffBrushes.GetLineNumbers(this);
         context.FillRectangle(background, new Avalonia.Rect(Bounds.Size));
 
         // The editor's four-pixel inset stays fixed as the glyph cells scale.
@@ -140,7 +132,7 @@ public class DiffViewerLineNumberControl : AbstractMargin
             Avalonia.Rect row = new(0, y, Bounds.Width, visualLine.Height);
             DrawSemanticBackground(context, row, backgroundSplit, info);
 
-            bool current = _markSelectedLine && documentLine == _editor.TextArea.Caret.Line;
+            bool current = FileViewerTextEditor.IsCurrentLine(_editor, documentLine);
             IBrush textBrush = current ? selectedBrush : numberBrush;
             if (info.LeftLineNumber != DiffLineInfo.NotApplicableLineNum)
             {
@@ -207,20 +199,11 @@ public class DiffViewerLineNumberControl : AbstractMargin
     private static MediaColor GetAppColor(AppColor name)
         => AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveAppColor(ThemeModule.Settings, name));
 
-    private static MediaColor GetSystemColor(System.Drawing.KnownColor name)
-        => AvaloniaThemeResources.ToMediaColor(AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, name));
-
     public void SetVisibility(bool visible)
     {
         _visible = visible;
         IsVisible = visible;
         InvalidateMeasure();
-        InvalidateVisual();
-    }
-
-    public void DontMarkSelectedLine()
-    {
-        _markSelectedLine = false;
         InvalidateVisual();
     }
 

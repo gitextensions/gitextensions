@@ -12,7 +12,7 @@
   <compat:FileViewerTextEditor x:Name="TextEditor"
                                Classes="gitextensions-diff-editor"
                                FontFamily="{DynamicResource GitExtensionsGenericMonospaceFontFamily}"
-                               IsReadOnly="True"
+                               IsReadOnly="False"
                                ShowLineNumbers="True"
                                HorizontalScrollBarVisibility="Auto"
                                VerticalScrollBarVisibility="Auto" />

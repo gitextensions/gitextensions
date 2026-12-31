@@ -1366,6 +1366,26 @@ public sealed class FormCommitTests
     }
 
     [AvaloniaTest]
+    [TestCase(null, "C")]
+    [TestCase(WinFormsShims.Keys.F7, "F7")]
+    [TestCase(WinFormsShims.Keys.None, null)]
+    public void FormCommit_should_show_the_add_selection_shortcut_on_the_diff_menu(WinFormsShims.Keys? key, string? expected)
+    {
+        if (key is WinFormsShims.Keys configured)
+        {
+            _serviceContainer.GetRequiredService<IHotkeySettingsManager>().SaveSettings([new HotkeySettings(
+                FormCommit.HotkeySettingsName,
+                new HotkeyCommand((int)FormCommit.Command.AddSelectionToCommitMessage, nameof(FormCommit.Command.AddSelectionToCommitMessage)) { KeyData = configured })]);
+        }
+
+        using FormCommit form = new(new GitUICommands(_serviceContainer, CreateCleanRepository()));
+        FileViewer viewer = form.FindControl<FileViewer>("SelectedDiff")!;
+        MenuItem action = viewer.FindControl<ContextMenu>("contextMenu")!.Items.OfType<MenuItem>().Last();
+        action.Header.Should().Be("Add selection to commit message");
+        WinFormsToolStripMenuSizer.GetShortcutDisplayString(action).Should().Be(expected);
+    }
+
+    [AvaloniaTest]
     [TestCase(WinFormsShims.Keys.F7, WinFormsShims.Keys.None, "F7")]
     [TestCase(WinFormsShims.Keys.None, WinFormsShims.Keys.F8, "F8")]
     [TestCase(WinFormsShims.Keys.None, WinFormsShims.Keys.None, null)]
