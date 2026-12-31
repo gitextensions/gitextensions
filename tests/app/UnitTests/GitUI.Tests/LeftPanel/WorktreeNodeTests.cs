@@ -34,7 +34,7 @@ public sealed class WorktreeNodeTests
     [Test]
     public void ApplyStyle_should_show_the_worktree_icon_for_a_plain_worktree()
     {
-        TreeNode node = Style(new GitWorktree(@"C:\repos\feature", GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false));
+        TreeNode node = Style(new GitWorktree(Path.Combine("repos", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false));
 
         node.ImageKey.Should().Be(nameof(Images.WorkTree));
         node.SelectedImageKey.Should().Be(nameof(Images.WorkTree));
@@ -45,7 +45,7 @@ public sealed class WorktreeNodeTests
     [Test]
     public void ApplyStyle_should_show_the_locked_icon_and_reason_for_a_locked_worktree()
     {
-        TreeNode node = Style(new GitWorktree(@"C:\repos\feature", GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false)
+        TreeNode node = Style(new GitWorktree(Path.Combine("repos", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false)
         {
             IsLocked = true,
             LockReason = "on USB drive"
@@ -60,7 +60,7 @@ public sealed class WorktreeNodeTests
     public void ApplyStyle_should_prefer_the_locked_icon_for_a_locked_worktree_whose_directory_is_missing()
     {
         // Locking keeps a worktree on a removable drive from being pruned while the drive is unplugged.
-        TreeNode node = Style(new GitWorktree(@"E:\repos\feature", GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: true)
+        TreeNode node = Style(new GitWorktree(Path.Combine("removable", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: true)
         {
             IsLocked = true
         });
