@@ -79,15 +79,13 @@ public sealed partial class FormClone : GitExtensionsDialog
         _openedFromProtocolHandler = openedFromProtocolHandler;
         _url = url;
         _defaultBranchItems = new[] { _branchDefaultRemoteHead.Text, _branchNone.Text };
-        _NO_TRANSLATE_Branches.ItemsSource = _defaultBranchItems;
-        _NO_TRANSLATE_Branches.SelectedIndex = 0;
-        _NO_TRANSLATE_cbxPartialCloneFilter.ItemsSource = new[]
+        _NO_TRANSLATE_Branches.SetDataSource(_defaultBranchItems);
+        _NO_TRANSLATE_cbxPartialCloneFilter.SetDataSource(new[]
         {
             new PartialCloneFilterItem(PartialCloneFilter.None, _partialCloneFilterNone.Text),
             new PartialCloneFilterItem(PartialCloneFilter.Blobless, _partialCloneFilterBlobless.Text),
             new PartialCloneFilterItem(PartialCloneFilter.Treeless, _partialCloneFilterTreeless.Text),
-        };
-        _NO_TRANSLATE_cbxPartialCloneFilter.SelectedIndex = 0;
+        });
         ToolTip.SetTip(_NO_TRANSLATE_cbxPartialCloneFilter, _partialCloneFilterToolTip.Text);
         ToolTip.SetTip(chkAlsoFilterSubmodules, _alsoFilterSubmodulesToolTip.Text);
         cbIntializeAllSubmodules.IsChecked = AppSettings.CloneInitializeAllSubmodules;
@@ -148,12 +146,14 @@ public sealed partial class FormClone : GitExtensionsDialog
         MaxHeight = preferredHeight;
 
         IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
-        _NO_TRANSLATE_From.ItemsSource = repositoryHistory.Select(repository => repository.Path).ToArray();
+        _NO_TRANSLATE_From.SetDataSource(repositoryHistory.Select(repository => repository.Path).ToArray());
 
         IList<Repository> localsHistory = ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
+
+        // Parent directories that differ only by case are distinct on Unix.
         string[] historicPaths = [.. localsHistory.Select(x => x.GetParentPath())
                                               .Where(x => !string.IsNullOrEmpty(x))
-                                              .Distinct(StringComparer.CurrentCultureIgnoreCase)];
+                                              .Distinct(LocalRepositoryHistory.PathComparer)];
         _NO_TRANSLATE_To.ItemsSource = historicPaths;
         _NO_TRANSLATE_To.Text = AppSettings.DefaultCloneDestinationPath;
 
@@ -491,7 +491,7 @@ public sealed partial class FormClone : GitExtensionsDialog
             _NO_TRANSLATE_NewDirectory.Text = path;
         }
 
-        _NO_TRANSLATE_Branches.ItemsSource = _defaultBranchItems;
+        _NO_TRANSLATE_Branches.SetDataSource(_defaultBranchItems);
         TextBox? branchEditor = _NO_TRANSLATE_Branches.GetVisualDescendants().OfType<TextBox>()
             .FirstOrDefault(editor => editor.Name == "PART_EditableTextBox");
         if (branchEditor is not null)
@@ -575,10 +575,11 @@ public sealed partial class FormClone : GitExtensionsDialog
             Validates.NotNull(branchList.Result);
             string text = GetBranchText();
             List<string> names = [.. _defaultBranchItems, .. branchList.Result.Select(branch => branch.LocalName)];
-            _NO_TRANSLATE_Branches.ItemsSource = names;
+            _NO_TRANSLATE_Branches.SetDataSource(names);
             if (names.Any(a => a == text))
             {
-                _NO_TRANSLATE_Branches.Text = text;
+                // Avalonia matches edited text without case. Preserve the exact listed Git ref.
+                _NO_TRANSLATE_Branches.SelectedItem = text;
             }
         }
     }

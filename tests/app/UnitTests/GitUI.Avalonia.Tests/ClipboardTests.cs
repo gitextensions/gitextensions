@@ -110,6 +110,21 @@ public sealed class ClipboardTests
         });
 
     [AvaloniaTest]
+    public Task FormClone_should_read_the_installed_clipboard_before_a_main_window_exists()
+        => WithInstalledClipboardAsync(async commands =>
+        {
+            const string source = "https://example.invalid/project.git";
+            using FormClone form = new(commands, url: null, openedFromProtocolHandler: false, gitModuleChanged: null);
+            await form.Clipboard!.SetTextAsync($"git clone {source}");
+            form.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            TestAppBuilder.DesktopLifetime.MainWindow.Should().BeNull();
+            form.GetCloneTestAccessor().Source.Text.Should().Be(source);
+            form.FindControl<TextBox>("_NO_TRANSLATE_NewDirectory")!.Text.Should().Be("project");
+        });
+
+    [AvaloniaTest]
     public Task FormReflog_copy_command_should_put_the_selected_commit_on_the_installed_clipboard()
         => WithMainWindowAsync(async mainWindow =>
         {
@@ -175,7 +190,24 @@ public sealed class ClipboardTests
             copied.Should().StartWith(UserEnvironmentInformation.GetInformation());
         });
 
-    private static async Task WithMainWindowAsync(Func<Window, Task> verify)
+    private static Task WithMainWindowAsync(Func<Window, Task> verify)
+        => WithInstalledClipboardAsync(async commands =>
+        {
+            commands.StartBrowseDialog(owner: null).Should().BeTrue();
+            Window? mainWindow = TestAppBuilder.DesktopLifetime.MainWindow;
+            try
+            {
+                mainWindow.Should().BeOfType<FormBrowse>();
+                await verify(mainWindow!);
+            }
+            finally
+            {
+                mainWindow?.Close();
+                (mainWindow as IDisposable)?.Dispose();
+            }
+        });
+
+    private static async Task WithInstalledClipboardAsync(Func<GitUICommands, Task> verify)
     {
         using AppSettingsTestScope settings = new();
         using ServiceContainer services = new();
@@ -187,23 +219,17 @@ public sealed class ClipboardTests
         IClassicDesktopStyleApplicationLifetime desktop = TestAppBuilder.DesktopLifetime;
         FieldInfo[] fields = typeof(GitExtensions.Shims.WinForms.ShimHost).GetFields(BindingFlags.Static | BindingFlags.NonPublic);
         object?[] previousServices = fields.Select(field => field.GetValue(null)).ToArray();
-        Window? mainWindow = null;
         try
         {
             ShimServices.Install(desktop);
             GitExtensions.Shims.WinForms.ShimHost.OsShell = GitTestIsolation.DesktopShell;
             desktop.MainWindow.Should().BeNull();
             GitUICommands commands = new(services, new GitModule(services.GetRequiredService<IGitExecutorProvider>(), directory));
-            commands.StartBrowseDialog(owner: null).Should().BeTrue();
-            mainWindow = desktop.MainWindow;
-            mainWindow.Should().BeOfType<FormBrowse>();
             GitExtensions.Shims.WinForms.ShimHost.Clipboard.Should().BeOfType<AvaloniaClipboard>();
-            await verify(mainWindow!);
+            await verify(commands);
         }
         finally
         {
-            mainWindow?.Close();
-            (mainWindow as IDisposable)?.Dispose();
             for (int index = 0; index < fields.Length; index++)
             {
                 fields[index].SetValue(null, previousServices[index]);

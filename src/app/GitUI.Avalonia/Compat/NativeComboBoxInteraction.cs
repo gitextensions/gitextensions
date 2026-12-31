@@ -21,6 +21,7 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
         InputElement.PointerReleasedEvent.AddClassHandler<ComboBox>(OnPointerReleased, RoutingStrategies.Tunnel);
         InputElement.IsPointerOverProperty.Changed.AddClassHandler<ComboBoxItem>(OnItemPointerOverChanged);
         ItemsControl.ItemsSourceProperty.Changed.AddClassHandler<ComboBox>(OnItemsSourceChanged);
+        ComboBox.TextProperty.Changed.AddClassHandler<ComboBox>(OnTextChanged);
         ComboBox.IsDropDownOpenProperty.Changed.AddClassHandler<ComboBox>((comboBox, _) =>
         {
             // Closing a native popup can detach the hovered item before it receives PointerExited.
@@ -81,6 +82,19 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
         if (ItemsControl.ItemsControlFromItemContainer(item) is ComboBox comboBox && GetOpenOnPress(comboBox))
         {
             comboBox.Classes.Set("gitextensions-combo-row-hover", item.IsPointerOver);
+        }
+    }
+
+    private static void OnTextChanged(ComboBox comboBox, AvaloniaPropertyChangedEventArgs change)
+    {
+        // Avalonia rematches edits to the first case-insensitive item, even after selecting an exact Git ref or Unix path.
+        if (comboBox.IsEditable && comboBox.Text is string text && comboBox.SelectedItem is string selected && selected != text)
+        {
+            int exact = comboBox.Items.IndexOf(text);
+            if (exact >= 0)
+            {
+                comboBox.SetCurrentValue(ComboBox.SelectedIndexProperty, exact);
+            }
         }
     }
 

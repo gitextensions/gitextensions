@@ -63,6 +63,36 @@ public sealed class WinFormsEventControlsTests
     }
 
     [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Editable_combo_box_should_prefer_the_exact_path_or_ref_when_only_case_differs(bool directory)
+    {
+        ComboBox combo = directory ? new DirectoryComboBox() : new ComboBox();
+        combo.IsEditable = true;
+        combo.ItemsSource = new[] { "Work", "work" };
+        Window window = new() { Content = combo };
+        try
+        {
+            window.Show();
+            combo.SelectedIndex = 1;
+            combo.Text.Should().Be("work");
+            combo.SelectedItem.Should().Be("work");
+            combo.SelectedIndex.Should().Be(1);
+            combo.Text = "Work";
+            combo.SelectedIndex.Should().Be(0);
+            combo.Text = "work";
+            combo.SelectedIndex.Should().Be(1);
+            combo.Text = "unlisted";
+            combo.SelectedIndex.Should().Be(-1);
+            combo.Text.Should().Be("unlisted");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     public void Editable_combo_box_should_enter_and_validate_only_at_the_boundary_of_the_edit_and_list()
     {
         TextChangedComboBox combo = new() { IsEditable = true, ItemsSource = new[] { "main", "origin" }, SelectedIndex = 0 };

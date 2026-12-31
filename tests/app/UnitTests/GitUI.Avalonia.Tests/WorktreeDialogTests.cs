@@ -1,11 +1,16 @@
 using System.Diagnostics;
+using System.Globalization;
+using System.Text;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -16,6 +21,7 @@ using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Platform.Desktop;
 using GitExtUtils;
 using GitUI;
 using GitUI.CommandsDialogs.WorktreeDialog;
@@ -1087,6 +1093,245 @@ public sealed class WorktreeDialogTests
                 form.MouseUp(point, MouseButton.Left, Avalonia.Input.RawInputModifiers.None);
             }
         }
+    }
+
+    [AvaloniaTest]
+    public void WorktreesOnCellDoubleClick_should_open_the_selection_from_a_column_header_once()
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out IGitUICommands commands);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        accessor.txtWorktreeFilter.Text = "linked";
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+        Border header = form.FindControl<Border>("Branch")!;
+        form.ClickControl(header);
+        form.ClickControl(header);
+        commands.Received(1).WorktreeSwitch(form, "linked");
+        form.IsVisible.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, RawInputModifiers.None)]
+    [TestCase(false, RawInputModifiers.Shift)]
+    [TestCase(false, RawInputModifiers.Control)]
+    [TestCase(true, RawInputModifiers.None)]
+    public void Worktrees_KeyDown_should_open_once_before_Enter_moves_the_current_cell(bool accepted, RawInputModifiers modifiers)
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out IGitUICommands commands);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        commands.WorktreeSwitch(form, "linked").Returns(accepted);
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        accessor.Worktrees.IsKeyboardFocusWithin.Should().BeTrue();
+        form.PressKey(Key.Enter, PhysicalKey.Enter);
+        commands.DidNotReceiveWithAnyArgs().WorktreeSwitch(default, default!);
+        accessor.Worktrees.SelectedIndex.Should().Be(1);
+        form.PressKey(Key.Enter, PhysicalKey.Enter, modifiers);
+        commands.Received(1).WorktreeSwitch(form, "linked");
+        commands.DidNotReceive().WorktreeSwitch(form, "detached");
+        form.IsVisible.Should().Be(!accepted);
+        if (!accepted)
+        {
+            accessor.Worktrees.SelectedIndex.Should().Be(modifiers == RawInputModifiers.Control ? 1 : 2);
+            accessor.Worktrees.IsKeyboardFocusWithin.Should().BeTrue();
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_route_filter_Enter_the_label_mnemonic_and_Escape()
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new("");
+        using FormManageWorktree form = ShowManager(out IGitUICommands commands);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        ControlAutomationPeer.CreatePeerForElement(accessor.txtWorktreeFilter)!.GetName().Should().Be("Filter worktrees:");
+        AutomationProperties.GetAccessKey(accessor.txtWorktreeFilter).Should().Be("Alt+I");
+        form.KeyTextInput("LINKED");
+        accessor.Worktrees.Items.Should().HaveCount(1);
+        form.PressKey(Key.Enter, PhysicalKey.Enter);
+        commands.Received(1).WorktreeSwitch(form, "linked");
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        accessor.Worktrees.IsKeyboardFocusWithin.Should().BeTrue();
+        form.PressKey(Key.I, PhysicalKey.I, RawInputModifiers.Alt, symbol: "i");
+        accessor.txtWorktreeFilter.IsKeyboardFocusWithin.Should().BeTrue();
+        form.PressKey(Key.Escape, PhysicalKey.Escape);
+        form.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_traverse_cells_and_the_source_button_order()
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out _);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        ListBox grid = accessor.Worktrees;
+        TabTo(grid);
+        for (int column = 1; column < 4; column++)
+        {
+            TabTo(grid);
+            grid.SelectedIndex.Should().Be(0);
+        }
+
+        TabTo(grid);
+        grid.SelectedIndex.Should().Be(1);
+        TabTo(grid, RawInputModifiers.Shift);
+        grid.SelectedIndex.Should().Be(0);
+        form.PressKey(Key.End, PhysicalKey.End, RawInputModifiers.Control);
+        grid.SelectedIndex.Should().Be(2);
+        TabTo(accessor.Open);
+        TabTo(accessor.Delete);
+        TabTo(accessor.Create);
+        TabTo(accessor.Prune);
+        TabTo(accessor.txtWorktreeFilter);
+        TabTo(grid);
+        form.PressKey(Key.Home, PhysicalKey.Home, RawInputModifiers.Control);
+        grid.SelectedIndex.Should().Be(0);
+        TabTo(accessor.txtWorktreeFilter, RawInputModifiers.Shift);
+        TabTo(grid);
+        TabTo(accessor.Create, RawInputModifiers.Control);
+        return;
+
+        void TabTo(Control control, RawInputModifiers modifiers = RawInputModifiers.None)
+        {
+            form.PressKey(Key.Tab, PhysicalKey.Tab, modifiers);
+            control.IsKeyboardFocusWithin.Should().BeTrue("Tab should reach {0}, focus was {1}", control.Name, form.FocusManager?.GetFocusedElement());
+        }
+    }
+
+    [AvaloniaTest]
+    public void FormManageWorktree_should_track_a_pointer_cell_and_return_to_the_first_column_after_filtering()
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out _);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        ListBox grid = accessor.Worktrees;
+        TextBlock linkedBranch = grid.GetVisualDescendants().OfType<TextBlock>().Single(cell => cell.Text == "topic");
+        form.ClickControl(linkedBranch);
+        grid.SelectedIndex.Should().Be(1);
+        form.PressKey(Key.Right, PhysicalKey.ArrowRight);
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        grid.SelectedIndex.Should().Be(2);
+        form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        grid.SelectedIndex.Should().Be(1);
+        accessor.txtWorktreeFilter.Focus().Should().BeTrue();
+        form.KeyTextInput("topic");
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        grid.IsKeyboardFocusWithin.Should().BeTrue();
+        form.PressKey(Key.Home, PhysicalKey.Home);
+        form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        accessor.txtWorktreeFilter.IsKeyboardFocusWithin.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    [TestCase(Key.C, PhysicalKey.C, RawInputModifiers.Control)]
+    [TestCase(Key.C, PhysicalKey.C, RawInputModifiers.Control | RawInputModifiers.Shift)]
+    [TestCase(Key.Insert, PhysicalKey.Insert, RawInputModifiers.Control)]
+    public async Task FormManageWorktree_should_copy_the_full_selected_row_without_headers(Key key, PhysicalKey physical, RawInputModifiers modifiers)
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out _);
+        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(form);
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        form.PressKey(key, physical, modifiers);
+        (await form.Clipboard!.TryGetTextAsync()).Should().Be("linked\tBranch\ttopic\t2222222");
+        form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        form.PressKey(key, physical, modifiers);
+        (await form.Clipboard!.TryGetTextAsync()).Should().Be("detached\tDetached\t\t3333333");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FormManageWorktree_should_reload_after_prune_and_only_after_accepted_create_or_delete(bool accepted)
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out IGitUICommands commands);
+        FormManageWorktree.TestAccessor accessor = form.GetTestAccessor();
+        IGitModule module = commands.Module;
+        GitWorktree main = (GitWorktree)accessor.Worktrees.Items[0]!;
+        GitWorktree linked = (GitWorktree)accessor.Worktrees.Items[1]!;
+        commands.WorktreeCreate(form, main.Path).Returns(accepted);
+        commands.WorktreeDelete(form, linked.Path).Returns(accepted);
+        commands.StartCommandLineProcessDialog(form, null, "worktree prune").Returns(accepted);
+        module.GetWorktrees().Returns([main, linked]);
+        accessor.txtWorktreeFilter.Text = "topic";
+        accessor.Prune.IsEnabled.Should().BeTrue();
+        form.ClickControl(accessor.Prune);
+        commands.Received(1).StartCommandLineProcessDialog(form, null, "worktree prune");
+        accessor.Prune.IsEnabled.Should().BeFalse();
+        accessor.Worktrees.Items.Should().Equal(linked);
+        module.GetWorktrees().Returns([main]);
+        form.ClickControl(accessor.Delete);
+        commands.Received(1).WorktreeDelete(form, linked.Path);
+        accessor.Worktrees.ItemCount.Should().Be(accepted ? 0 : 1);
+        form.ShouldRefreshRevisionGrid.Should().BeFalse();
+        module.GetWorktrees().Returns([main, linked]);
+        form.ClickControl(accessor.Create);
+        commands.Received(1).WorktreeCreate(form, main.Path);
+        form.ShouldRefreshRevisionGrid.Should().Be(accepted);
+        accessor.Worktrees.Items.Should().Equal(linked);
+        module.Received(accepted ? 4 : 2).GetWorktrees();
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task FormManageWorktree_should_offer_a_selected_row_as_text_csv_and_html()
+    {
+        using AppSettingsTestScope settings = new();
+        using FormManageWorktree form = ShowManager(out IGitUICommands commands);
+        GitWorktree linked = new("č &  dir,1", GitWorktreeHeadType.Branch, "4444444", "q\"uote", IsDeleted: false);
+        ListBox grid = form.GetTestAccessor().Worktrees;
+        commands.Module.GetWorktrees().Returns([(GitWorktree)grid.Items[0]!, linked]);
+        form.ClickControl(form.GetTestAccessor().Prune);
+        form.GetTestAccessor().txtWorktreeFilter.Focus();
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        form.PressKey(Key.C, PhysicalKey.C, RawInputModifiers.Control);
+
+        Avalonia.Input.Platform.IClipboard clipboard = form.Clipboard!;
+        (await clipboard.TryGetTextAsync()).Should().Be("č &  dir,1\tBranch\tq\"uote\t4444444");
+        (await GetFormatAsync(ClipboardTable.CsvIdentifier)).Should().Be("\"č &  dir,1\",Branch,\"q\"\"uote\",4444444");
+        const string Fragment = "<TABLE><TR><TD>č &amp; &nbsp;dir,1</TD><TD>Branch</TD><TD>q&quot;uote</TD><TD>4444444</TD></TR></TABLE>";
+        string html = await GetFormatAsync(ClipboardHtml.Data.Identifier);
+        if (ClipboardHtml.Data.Format == ClipboardHtmlFormat.WindowsHeader)
+        {
+            string[] lines = html.Split("\r\n");
+            int[] offsets = lines.Skip(1).Take(4).Select(line => int.Parse(line.Split(':')[1], CultureInfo.InvariantCulture)).ToArray();
+            byte[] bytes = Encoding.UTF8.GetBytes(html);
+            Encoding.UTF8.GetString(bytes[offsets[0]..offsets[1]]).Should().StartWith("<HTML>").And.EndWith("</HTML>");
+            Encoding.UTF8.GetString(bytes[offsets[2]..offsets[3]]).Should().Be(Fragment);
+        }
+        else
+        {
+            html.Should().Be(Fragment);
+        }
+
+        async Task<string> GetFormatAsync(string identifier)
+            => ClipboardHtml.Data.Format == ClipboardHtmlFormat.Text
+                ? (await clipboard.TryGetValueAsync(DataFormat.CreateStringPlatformFormat(identifier)))!
+                : Encoding.UTF8.GetString((await clipboard.TryGetValueAsync(DataFormat.CreateBytesPlatformFormat(identifier)))!);
+    }
+
+    private static FormManageWorktree ShowManager(out IGitUICommands commands)
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns("main");
+        module.GetWorktrees().Returns([
+            new GitWorktree("main", GitWorktreeHeadType.Branch, "1111111", "trunk", IsDeleted: false),
+            new GitWorktree("linked", GitWorktreeHeadType.Branch, "2222222", "topic", IsDeleted: false),
+            new GitWorktree("detached", GitWorktreeHeadType.Detached, "3333333", null, IsDeleted: false) { IsPrunable = true },
+        ]);
+        commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        FormManageWorktree form = new(commands);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.UpdateLayout();
+        return form;
     }
 
     [AvaloniaTest]

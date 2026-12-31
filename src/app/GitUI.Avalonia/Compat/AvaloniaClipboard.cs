@@ -1,15 +1,61 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
+using GitExtensions.Platform.Desktop;
 using IShimClipboard = GitExtensions.Shims.WinForms.IClipboard;
 
 namespace GitUI.Compat;
 
 /// <summary>
-///  Implements the shim <see cref="IShimClipboard"/> over the main window's Avalonia clipboard.
+///  Implements the shim <see cref="IShimClipboard"/> over the application's Avalonia clipboard.
 /// </summary>
 public sealed class AvaloniaClipboard(IClassicDesktopStyleApplicationLifetime desktop) : IShimClipboard
 {
-    private IClipboard? PlatformClipboard => desktop.MainWindow?.Clipboard;
+    // Startup commands can show a modal dialog before the application creates a main window.
+    private IClipboard? PlatformClipboard => (desktop.MainWindow ?? ApplicationForms.FindShownWindow())?.Clipboard;
+
+    internal static void SetRow(Control owner, string?[] cells)
+    {
+        if (TopLevel.GetTopLevel(owner)?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        (string text, string csv, string html) = ClipboardTable.CreateRow(cells);
+        DataTransferItem item = new();
+        item.SetText(text);
+        if (ClipboardHtml.Data.Format == ClipboardHtmlFormat.Text)
+        {
+            item.Set(DataFormat.CreateStringPlatformFormat(ClipboardHtml.Data.Identifier), html);
+            item.Set(DataFormat.CreateStringPlatformFormat(ClipboardTable.CsvIdentifier), csv);
+        }
+        else
+        {
+            // Native CF_HTML and Linux MIME transfers both require UTF-8 bytes.
+            item.Set(DataFormat.CreateBytesPlatformFormat(ClipboardHtml.Data.Identifier), Encoding.UTF8.GetBytes(html));
+            item.Set(DataFormat.CreateBytesPlatformFormat(ClipboardTable.CsvIdentifier), Encoding.UTF8.GetBytes(csv));
+        }
+
+        DataTransfer data = new();
+        data.Add(item);
+        try
+        {
+            // SetDataAsync transfers ownership to the clipboard.
+            DispatcherPump.Wait(async () =>
+            {
+                await clipboard.SetDataAsync(data);
+                await clipboard.FlushAsync();
+                return true;
+            });
+        }
+        catch (ExternalException)
+        {
+            // Another process has locked the clipboard.
+        }
+    }
 
     public void SetText(string text)
         => DispatcherPump.Wait(async () =>

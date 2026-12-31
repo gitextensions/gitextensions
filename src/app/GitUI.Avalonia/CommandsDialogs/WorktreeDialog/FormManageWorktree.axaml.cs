@@ -59,7 +59,10 @@ public partial class FormManageWorktree : GitExtensionsDialog
             supportsRecycling: false);
         Worktrees.SelectionChanged += Worktrees_SelectionChanged;
         Worktrees.DoubleTapped += WorktreesOnCellDoubleClick;
-        Worktrees.KeyDown += Worktrees_KeyDown;
+
+        // The list's current-cell adapter delivers KeyDown before it moves the row on Enter.
+        ListGridLines.TrackFullRowInput<GitWorktree>(Worktrees, Sha1, Worktrees_KeyDown, WorktreesOnCellDoubleClick,
+            static worktree => [worktree.Path, worktree.HeadType.ToString(), worktree.Branch, worktree.Sha1]);
         buttonPruneWorktrees.Click += buttonPruneWorktrees_Click;
         buttonDeleteSelectedWorktree.Click += buttonDeleteSelectedWorktree_Click;
         buttonOpenSelectedWorktree.Click += buttonOpenSelectedWorktree_Click;
@@ -201,8 +204,8 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void WorktreesOnCellDoubleClick(object? sender, TappedEventArgs e)
     {
-        // Avalonia's list-wide double-tap includes the empty area beyond the native row containers.
-        if ((e.Source as Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+        // The separate header also raises CellDoubleClick. The empty list viewport does not.
+        if (sender is Grid || (e.Source as Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
         {
             OpenSelectedWorktree();
         }

@@ -16,10 +16,6 @@
           DockPanel.Dock="Bottom"
           Margin="12,8,13,8"
           ColumnDefinitions="Auto,*">
-      <Button x:Name="buttonPruneWorktrees"
-              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
-              MinWidth="144"
-              Content="_Prune deleted worktrees" />
       <compat:IconButton x:Name="buttonCreateNewWorktree"
                          Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                          Grid.Column="1"
@@ -27,6 +23,10 @@
                          Icon="{x:Static properties:Images.FileStatusAdded}"
                          MinWidth="100"
                          Content="_Create..." />
+      <Button x:Name="buttonPruneWorktrees"
+              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+              MinWidth="144"
+              Content="_Prune deleted worktrees" />
     </Grid>
 
     <Border x:Name="MainPanel" Classes="gitextensions-dialog-main" Padding="9">
@@ -86,30 +86,33 @@
 
               <ListBox x:Name="Worktrees"
                        Classes="gitextensions-dense-items gitextensions-data-grid-rows gitextensions-window-grid"
+                       SelectionMode="AlwaysSelected"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                        Grid.Row="1" />
             </Grid>
           </ScrollViewer>
         </Border>
 
-        <StackPanel x:Name="flowLayoutPanel1"
-                    Grid.Row="2" Grid.ColumnSpan="2"
-                    Margin="3"
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal"
-                    Spacing="6">
-          <compat:IconButton x:Name="buttonDeleteSelectedWorktree"
-                             Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
-                             Icon="{x:Static properties:Images.DeleteFile}"
-                             MinWidth="112"
-                             Content="_Delete selected" />
+        <!-- Preserve the right-to-left flow panel's child order for equal TabIndex values. -->
+        <Grid x:Name="flowLayoutPanel1"
+              Grid.Row="2" Grid.ColumnSpan="2"
+              Margin="3"
+              HorizontalAlignment="Right"
+              ColumnDefinitions="Auto,Auto"
+              ColumnSpacing="6">
           <compat:IconButton x:Name="buttonOpenSelectedWorktree"
+                             Grid.Column="1"
                              Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
                              Icon="{x:Static properties:Images.BrowseFileExplorer}"
                              MinWidth="108"
                              Content="_Open selected"
                              IsDefault="True" />
-        </StackPanel>
+          <compat:IconButton x:Name="buttonDeleteSelectedWorktree"
+                             Classes="gitextensions-dialog-action gitextensions-native-dialog-action"
+                             Icon="{x:Static properties:Images.DeleteFile}"
+                             MinWidth="112"
+                             Content="_Delete selected" />
+        </Grid>
       </Grid>
     </Border>
   </DockPanel>

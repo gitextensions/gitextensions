@@ -10299,6 +10299,55 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
+    public async Task FormBrowse_worktree_prune_should_refresh_the_list_without_broadcasting_a_repository_change()
+    {
+        using GitModuleTestHelper repository = new("worktree-prune");
+        GitModule module = repository.Module;
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "initial" }).Should().BeTrue();
+        string linked = Path.Combine(repository.TemporaryPath, "missing checkout");
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", "-b", "topic", "--", linked.Quote() }).Should().BeTrue();
+        TestDirectory.Delete(linked);
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        GitUICommands commands = new(_serviceContainer, module);
+        using FormBrowse form = new(commands, new BrowseArguments()) { Width = 1400 };
+        form.Show();
+        await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+        RepoObjectsTree.TestAccessor tree = form.repoObjectsTree.GetTestAccessor();
+        await WaitUntilAsync(() => Checkouts().Any(worktree => worktree.Path == linked && worktree.IsDeleted));
+
+        IconSplitButton button = form.GetTestAccessor().ToolStripWorktrees;
+        Button arrow = button.GetVisualDescendants().OfType<Button>().Single(child => child.Name == "PART_SecondaryButton");
+        MenuFlyout flyout = (MenuFlyout)button.Flyout!;
+        Click(form, arrow, MouseButton.Left);
+        await WaitUntilAsync(() => flyout.IsOpen);
+        flyout.Items.OfType<MenuItem>().Single(item => item.Tag as string == linked).IsEnabled.Should().BeFalse();
+        MenuItem prune = flyout.Items.OfType<MenuItem>().Single(item => item.Header?.ToString() == GitUI.TranslatedStrings.PruneWorktrees);
+        bool reloaded = false;
+        form.RevisionGrid.RevisionsLoaded += (_, _) => reloaded = true;
+        int notifications = 0;
+        commands.PostRepositoryChanged += (_, _) => notifications++;
+        Click(TopLevel.GetTopLevel(prune)!, prune, MouseButton.Left);
+
+        await WaitUntilAsync(() => reloaded && !flyout.IsOpen && Checkouts().Count() == 1);
+        Checkouts().Single().IsMain.Should().BeTrue();
+        module.GetWorktrees().Should().ContainSingle().Subject.IsMain.Should().BeTrue();
+        notifications.Should().Be(0);
+
+        Click(form, arrow, MouseButton.Left);
+        flyout.IsOpen.Should().BeTrue();
+        flyout.Items.OfType<MenuItem>().Where(item => item.Tag is string).Should().ContainSingle().Subject.IsChecked.Should().BeTrue();
+        flyout.Hide();
+        return;
+
+        IEnumerable<GitWorktree> Checkouts()
+            => tree.TreeView.Items.OfType<TreeViewItem>().Where(item => item.Tag is WorktreeTree)
+                .SelectMany(root => root.Items.OfType<TreeViewItem>()).Select(item => item.Tag)
+                .OfType<WorktreeNode>().Select(node => node.Worktree);
+    }
+
+    [AvaloniaTest]
+    [NonParallelizable]
     public void FormBrowse_should_share_one_submodule_provider_between_its_surfaces_and_isolate_other_windows()
     {
         AppSettings.RepoObjectsTreeShowSubmodules.Value = true;

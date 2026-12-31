@@ -74,6 +74,114 @@ public static class ListGridLines
     }
 
     /// <summary>
+    ///  Retains a read-only DataGridView's current cell while the native list selects a full row.
+    ///  The source KeyDown handler sees the current row before the grid moves down on Enter.
+    /// </summary>
+    internal static void TrackFullRowInput<T>(
+        ListBox rows,
+        Border lastHeader,
+        EventHandler<KeyEventArgs> keyDown,
+        EventHandler<TappedEventArgs> cellDoubleClick,
+        Func<T, string?[]> cells)
+    {
+        Grid header = (Grid)lastHeader.Parent!;
+        int column = 0;
+        int count = header.ColumnDefinitions.Count;
+        header.DoubleTapped += cellDoubleClick;
+        KeyboardNavigation.SetIsTabStop(rows, rows.ItemCount == 0);
+        rows.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ItemsControl.ItemsSourceProperty)
+            {
+                column = 0;
+            }
+            else if (e.Property == ItemsControl.ItemCountProperty)
+            {
+                // A populated ListBox has its own focusable row. The grid is a single tab stop.
+                KeyboardNavigation.SetIsTabStop(rows, rows.ItemCount == 0);
+            }
+        };
+        rows.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e.Source is Visual source && source.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not null)
+            {
+                column = ColumnAt(header, e);
+            }
+        }, RoutingStrategies.Tunnel);
+        rows.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            keyDown(rows, e);
+            int row = rows.SelectedIndex;
+            if (e.Handled || row < 0 || e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+            {
+                return;
+            }
+
+            bool control = (e.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Meta)) != 0;
+            bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+            switch (e.Key)
+            {
+                case Key.Enter:
+                    // The form's default button must not also act on the same key.
+                    if (!control && rows.IsKeyboardFocusWithin && row + 1 < rows.ItemCount)
+                    {
+                        Move(row + 1, column);
+                    }
+
+                    break;
+                case Key.C when control:
+                case Key.Insert when control && !shift:
+                    if (rows.SelectedItem is T item)
+                    {
+                        AvaloniaClipboard.SetRow(rows, cells(item));
+                    }
+
+                    break;
+                case Key.Tab when !control:
+                    int next = (row * count) + column + (shift ? -1 : 1);
+                    if (next < 0 || next >= rows.ItemCount * count)
+                    {
+                        return;
+                    }
+
+                    Move(next / count, next % count);
+                    break;
+                case Key.Home:
+                case Key.End:
+                    bool end = e.Key == Key.End;
+                    Move(control ? (end ? rows.ItemCount - 1 : 0) : row, end ? count - 1 : 0);
+                    break;
+                case Key.Left:
+                case Key.Right:
+                    int delta = e.Key == Key.Left ? -1 : 1;
+                    Move(row, Math.Clamp(column + ((control ? count : 1) * delta), 0, count - 1));
+                    break;
+                case Key.Up when control:
+                case Key.Down when control:
+                    Move(e.Key == Key.Up ? 0 : rows.ItemCount - 1, column);
+                    break;
+                default:
+                    return;
+            }
+
+            e.Handled = true;
+        }, RoutingStrategies.Tunnel);
+
+        void Move(int row, int targetColumn)
+        {
+            column = targetColumn;
+            if (rows.SelectedIndex != row)
+            {
+                rows.SelectedIndex = row;
+                rows.ScrollIntoView(row);
+                rows.ContainerFromIndex(row)?.Focus(NavigationMethod.Directional);
+            }
+
+            header.Children.First(cell => Grid.GetColumn(cell) == column).BringIntoView();
+        }
+    }
+
+    /// <summary>
     ///  Tracks the current column for a DataGridView with cell selection. The ListBox owns the row.
     /// </summary>
     public static Action<Grid> TrackCellSelection(ListBox list)
@@ -85,16 +193,7 @@ public static class ListGridLines
             if (e.Source is Visual visual && visual.FindAncestorOfType<ListBoxItem>() is { } item
                 && item.GetVisualDescendants().OfType<Grid>().FirstOrDefault(IsDataRow) is { } row)
             {
-                double x = e.GetPosition(row).X;
-                for (int index = 0; index < row.ColumnDefinitions.Count; index++)
-                {
-                    x -= row.ColumnDefinitions[index].ActualWidth;
-                    if (x < 0)
-                    {
-                        SelectColumn(index);
-                        break;
-                    }
-                }
+                SelectColumn(ColumnAt(row, e));
             }
         }, RoutingStrategies.Tunnel);
         list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
@@ -135,6 +234,18 @@ public static class ListGridLines
                 text.Classes.Set("gitextensions-current-cell", Grid.GetColumn(text) == column);
             }
         }
+    }
+
+    private static int ColumnAt(Grid row, PointerEventArgs e)
+    {
+        double x = e.GetPosition(row).X;
+        int index = 0;
+        while (index + 1 < row.ColumnDefinitions.Count && x >= row.ColumnDefinitions[index].ActualWidth)
+        {
+            x -= row.ColumnDefinitions[index++].ActualWidth;
+        }
+
+        return index;
     }
 
     // The DataGridView row header defaults to 41 DIPs. The current row marker follows

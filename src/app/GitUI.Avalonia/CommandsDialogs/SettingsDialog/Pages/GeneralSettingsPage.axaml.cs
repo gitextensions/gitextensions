@@ -5,6 +5,7 @@ using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
+using GitExtensions.Platform.Host;
 using GitUI.Compat;
 using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
@@ -45,10 +46,12 @@ public sealed partial class GeneralSettingsPage : SettingsPageWithHeader
         {
             IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(
                 RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
+
+            // Parent directories that differ only by case are distinct on Unix.
             cbDefaultCloneDestination.ItemsSource = repositoryHistory
                 .Select(repository => repository.GetParentPath())
                 .Where(path => !string.IsNullOrEmpty(path))
-                .Distinct(StringComparer.CurrentCultureIgnoreCase)
+                .Distinct(LocalRepositoryHistory.PathComparer)
                 .ToArray();
         }
 

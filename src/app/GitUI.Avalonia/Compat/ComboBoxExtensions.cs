@@ -1,9 +1,22 @@
+using System.Collections;
 using Avalonia.Controls;
 
 namespace GitUI;
 
 internal static class ComboBoxExtensions
 {
+    // WinForms initializes a new DataSource at its first item. Avalonia leaves the editable text unbound.
+    internal static void SetDataSource(this ComboBox comboBox, IEnumerable items)
+    {
+        if (ReferenceEquals(comboBox.ItemsSource, items))
+        {
+            return;
+        }
+
+        comboBox.ItemsSource = items;
+        comboBox.SelectedIndex = comboBox.ItemCount == 0 ? -1 : 0;
+    }
+
     internal static void AdjustWidthToFitContent(this ComboBox comboBox)
     {
         TextBlock caption = new()

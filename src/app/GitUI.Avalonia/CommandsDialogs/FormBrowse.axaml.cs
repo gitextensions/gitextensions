@@ -3874,7 +3874,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         form.ShowDialog(this);
         if (form.ShouldRefreshRevisionGrid)
         {
-            RefreshToolStripMenuItemClick(this, EventArgs.Empty);
+            RefreshRevisions();
         }
     }
 
@@ -3995,7 +3995,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             if (UICommands.StartCommandLineProcessDialog(this, command: null, "worktree prune"))
             {
-                UICommands.RepoChangedNotifier.Notify();
+                RefreshRevisions();
             }
         };
         WorktreeFlyout.Items.Add(pruneItem);
