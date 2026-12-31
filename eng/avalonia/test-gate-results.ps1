@@ -75,7 +75,32 @@ try {
         throw 'Accepted an aborted host.'
     }
     catch { if ($_ -notmatch 'Incomplete test run') { throw } }
-    'PASS: complementary hosts, overlap rejection, exact retry, failure and skip handling.'
+
+    # Only the host that logged the sequence may report its unfinished cases.
+    foreach ($hostName in 'focused-1', 'linux-focused') {
+        $folder = [guid]::NewGuid().ToString()
+        $file = "Sequence_$([guid]::NewGuid().ToString('N')).xml"
+        $directory = [IO.Directory]::CreateDirectory((Join-Path $runDirectory $folder))
+        $log = Join-Path $runDirectory "$hostName.log"
+        $path = if ($hostName -eq 'focused-1') { "C:\results\$folder\$file" } else { "/home/user/src/results/$folder/$file" }
+        Set-Content -LiteralPath $log -Value "  $path"
+        Set-Content -LiteralPath (Join-Path $directory.FullName $file) -Value @"
+<TestSequence>
+  <Test Name="Tests.previous" Completed="True" />
+  <Test Name="Tests.$hostName.check(True)" Completed="False" />
+</TestSequence>
+"@
+        try {
+            Assert-NoTestHostAbort $log $runDirectory
+            throw 'An aborted host was not identified.'
+        }
+        catch {
+            if ("$_" -notlike "VSTest aborted during Tests.$hostName.check(True).*" -or "$_" -notlike "*$file*") { throw }
+        }
+    }
+    Set-Content -LiteralPath $log -Value 'Test Run Failed.'
+    Assert-NoTestHostAbort $log $runDirectory
+    'PASS: complementary hosts, overlap rejection, exact retry, failure, skip and blame handling.'
 }
 finally {
     if ([IO.Path]::GetDirectoryName($runDirectory) -eq [IO.Path]::TrimEndingDirectorySeparator([IO.Path]::GetTempPath()) -and

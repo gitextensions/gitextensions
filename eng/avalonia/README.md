@@ -95,6 +95,12 @@ plus the WinForms solution only when a changed path can affect it. `Exit` forces
 adds the whole test assembly, the Linux inventory comparison and the runtime smokes. A receipt
 names what it did not cover, such as native captures, Flatpak and macOS.
 
+The gate runs the Windows and Linux test hosts with VSTest hang blame. After five minutes
+without test progress, VSTest collects mini dumps and stops the host. The failed leg names
+the active cases from its own `Sequence_*.xml`. Look beside that file in the run directory
+for the dumps. A case active at the time of the stall may be waiting on work from another
+case. Keep dumps local. Nested headless processes retain their own deadlines.
+
 The commands below are the underlying steps, useful when one leg needs direct attention.
 
 P0.6 keeps the Windows checkout authoritative while building and testing from a native-ext4
