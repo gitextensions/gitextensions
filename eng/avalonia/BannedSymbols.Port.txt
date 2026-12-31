@@ -1,0 +1,5 @@
+T:GitUI.Compat.FlatpakEnvironment; Use AppPlatform.IsFlatpak instead
+M:System.OperatingSystem.IsWindows; Use AppPlatform.IsWindows instead
+M:System.OperatingSystem.IsLinux; Use AppPlatform.IsLinux instead
+M:System.OperatingSystem.IsMacOS; Use AppPlatform.IsMacOS instead
+M:System.OperatingSystem.IsWindowsVersionAtLeast(System.Int32,System.Int32,System.Int32,System.Int32); Use AppPlatform.IsWindowsVersionAtLeast instead

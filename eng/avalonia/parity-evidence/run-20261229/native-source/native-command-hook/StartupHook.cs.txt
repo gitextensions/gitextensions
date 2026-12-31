@@ -1,0 +1,520 @@
+// parity-scaffolding: isolated native dialog and event capture.
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+
+public static class StartupHook
+{
+    public static void Initialize()
+    {
+        string? requestPath = Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST");
+        if (string.IsNullOrEmpty(requestPath))
+        {
+            return;
+        }
+
+        Thread listener = new(() => WaitForRequest(requestPath)) { IsBackground = true };
+        listener.Start();
+    }
+
+    private static void WaitForRequest(string requestPath)
+    {
+        try
+        {
+            while (!File.Exists(requestPath))
+            {
+                Thread.Sleep(100);
+            }
+
+            string[] request = File.ReadAllLines(requestPath);
+            if (request.Length != 2 || !long.TryParse(request[0], CultureInfo.InvariantCulture, out long handle) || handle == 0)
+            {
+                throw new InvalidOperationException("Expected a native Browse handle and a reviewed command.");
+            }
+
+            if (request[1] == "find-in-editor")
+            {
+                File.WriteAllText(requestPath + ".progress", "Received the exact native editor handle.");
+            }
+
+            if (Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_UI") == "Avalonia")
+            {
+                Type dispatcherType = Type.GetType("Avalonia.Threading.Dispatcher, Avalonia.Base", throwOnError: true)!;
+                Type applicationForms = Type.GetType("GitUI.Compat.ApplicationForms, GitUI.Avalonia", throwOnError: true)!;
+                object dispatcher = dispatcherType.GetProperty("UIThread")!.GetValue(null)!;
+                Type priority = dispatcherType.Assembly.GetType("Avalonia.Threading.DispatcherPriority", throwOnError: true)!;
+                MethodInfo post = dispatcherType.GetMethod("Post", [typeof(Action), priority])!;
+                Action run = () => RunCommand(applicationForms.GetMethod("FindWindow", BindingFlags.NonPublic | BindingFlags.Static)!
+                    .Invoke(null, [new IntPtr(handle)]), request[1]);
+                post.Invoke(dispatcher, [run, Activator.CreateInstance(priority)]);
+            }
+            else
+            {
+                Type control = Type.GetType("System.Windows.Forms.Control, System.Windows.Forms", throwOnError: true)!;
+                object owner = control.GetMethod("FromHandle", [typeof(IntPtr)])!.Invoke(null, [new IntPtr(handle)])!;
+                Action run = () => RunCommand(owner, request[1]);
+                control.GetMethods().Single(m => m.Name == "BeginInvoke" && !m.IsGenericMethod && m.GetParameters() is [var parameter] && parameter.ParameterType == typeof(Delegate)).Invoke(owner, [run]);
+            }
+        }
+        catch (Exception error)
+        {
+            File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".progress", error.ToString());
+            Console.Error.WriteLine(error);
+        }
+    }
+
+    internal static void RunCommand(object? owner, string command)
+    {
+        try
+        {
+            if (command == "spell-input" && owner?.GetType().FullName == "GitUI.CommandsDialogs.FormCommit")
+            {
+                object edit = owner.GetType().GetField("Message", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.GetValue(owner)!;
+                edit.GetType().GetProperty("Text")!.SetValue(edit, "Prepare the portal releasse notes\n\nKeep the representative changes visible.");
+                edit.GetType().GetMethod("CheckSpelling")!.Invoke(edit, null);
+                File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".done", "Commit sample populated.");
+                return;
+            }
+
+            if (command == "find-in-editor" && owner?.GetType().FullName == "GitUI.CommandsDialogs.FormEditor")
+            {
+                string progressPath = Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".progress";
+                File.AppendAllText(progressPath, "\nEntered the editor UI command.");
+                object viewer = owner.GetType().GetField("fileViewer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner)!;
+                object editor = viewer.GetType().GetField("internalFileViewer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(viewer)!;
+                editor.GetType().GetMethod("Find", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(editor, [false]);
+                File.AppendAllText(progressPath, "\nInvoked the editor's actual Find command.");
+                return;
+            }
+
+            if (command == "observe-impact" && owner?.GetType().FullName == "GitExtensions.Plugins.GitImpact.FormImpact")
+            {
+                _ = RecordImpactAsync(owner);
+                return;
+            }
+
+            if (owner?.GetType().FullName != "GitUI.CommandsDialogs.FormBrowse")
+            {
+                throw new InvalidOperationException("The supplied window is not this application's Browse view.");
+            }
+
+            if (command == "select-copy-file-tree")
+            {
+                const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                Type browse = owner.GetType();
+                object grid = browse.GetProperty("RevisionGridControl")!.GetValue(owner)!;
+                object checkout = grid.GetType().GetProperty("CurrentCheckout", fields)!.GetValue(grid)!;
+                grid.GetType().GetMethod("SetSelectedRevision")!.Invoke(grid, [checkout, false, false]);
+                object tabs = browse.GetField("CommitInfoTabControl", fields)!.GetValue(owner)!;
+                object tree = browse.GetField("TreeTabPage", fields)!.GetValue(owner)!;
+                tabs.GetType().GetProperty("SelectedItem")!.SetValue(tabs, tree);
+                File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".done", "Selected the Browse File tree tab.");
+                return;
+            }
+
+            if (command == "expand-bisect-tree")
+            {
+                const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+                object repositoryTree = owner.GetType().GetField("repoObjectsTree", fields)!.GetValue(owner)!;
+                object bisectTree = repositoryTree.GetType().GetField("_bisectTree", fields)!.GetValue(repositoryTree)!;
+                object root = bisectTree.GetType().GetProperty("TreeViewNode", fields)!.GetValue(bisectTree)!;
+                root.GetType().GetMethod("Expand", Type.EmptyTypes)!.Invoke(root, null);
+                ICollection children = (ICollection)root.GetType().GetProperty("Nodes")!.GetValue(root)!;
+                Console.Error.WriteLine($"Original Bisect tree expanded: {children.Count} child nodes.");
+                return;
+            }
+
+            if (OpenFixtureDialog(owner, command))
+            {
+                return;
+            }
+
+            if (command is "recent-repositories-settings" or "dashboard-category")
+            {
+                string name = command == "recent-repositories-settings" ? "FormRecentReposSettings" : "DashboardControl.FormDashboardCategoryTitle";
+                Type view = owner.GetType().Assembly.GetType($"GitUI.CommandsDialogs.BrowseDialog.{name}", throwOnError: true)!;
+                object dialog = Activator.CreateInstance(view)!;
+                MethodInfo show = view.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                    .Single(method => method.Name == "ShowDialog" && method.ReturnType.Name == "DialogResult" && !method.IsGenericMethod &&
+                        method.GetParameters() is [ParameterInfo parameter] && parameter.ParameterType.IsInstanceOfType(owner));
+                show.Invoke(dialog, [owner]);
+                return;
+            }
+
+            if (command == "updates-runtime")
+            {
+                Type updates = owner.GetType().Assembly.GetType("GitUI.CommandsDialogs.BrowseDialog.FormUpdates", throwOnError: true)!;
+                object dialog = Activator.CreateInstance(updates, [new Version(33, 33, 33)])!;
+                updates.GetMethod("DisplayNetRuntimeLink", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(dialog, ["Required: .NET {0} Desktop Runtime {1} or later {2}.x", new Version(99, 0, 2)]);
+                MethodInfo show = updates.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+                    .Single(method => method.Name == "ShowDialog" && method.ReturnType.Name == "DialogResult" && !method.IsGenericMethod &&
+                        method.GetParameters() is [ParameterInfo parameter] && parameter.ParameterType.IsInstanceOfType(owner));
+                show.Invoke(dialog, [owner]);
+                return;
+            }
+
+            if (command is "show-worktree" or "show-branch")
+            {
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+                object tree = owner.GetType().GetField("repoObjectsTree", flags)!.GetValue(owner)!;
+                object worktrees = tree.GetType().GetField("_worktreeTree", flags)!.GetValue(tree)!;
+                IEnumerable nodes = (IEnumerable)worktrees.GetType().GetMethod("ShownWorktrees", flags)!.Invoke(worktrees, null)!;
+                object linked = nodes.Cast<object>().Single(node =>
+                {
+                    object checkout = node.GetType().GetProperty("Worktree", flags)!.GetValue(node)!;
+                    string path = checkout.GetType().GetProperty("Path", flags)!.GetValue(checkout)!.ToString()!;
+                    return Path.GetFileName(Path.TrimEndingDirectorySeparator(path)) == "linked-checkout";
+                });
+                object branch = tree.GetType().GetMethod("FindBranch", flags)!.Invoke(tree, [linked])!;
+                if (branch is null) throw new InvalidOperationException("Worktree not mapped to its branch.");
+                string operation = command == "show-worktree" ? "ShowWorktree" : "ShowBranch";
+                object target = command == "show-worktree" ? linked : branch;
+                tree.GetType().GetMethod(operation, flags)!.Invoke(tree, [command == "show-worktree" ? branch : linked]);
+                object control = tree.GetType().GetField("treeMain", flags)!.GetValue(tree)!;
+                string prop = Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_UI") == "Avalonia" ? "SelectedItem" : "SelectedNode";
+                object? selected = control.GetType().GetProperty(prop, flags)!.GetValue(control);
+                if (selected is null || selected != target.GetType().GetProperty("TreeViewNode", flags)!.GetValue(target))
+                    throw new InvalidOperationException(operation + " did not reveal linked-checkout");
+                File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".done", operation + " selected linked-checkout");
+                return;
+            }
+
+            if (command is "progress-65" or "status-error")
+            {
+                Assembly assembly = owner.GetType().Assembly;
+                object commandsForStatus = owner.GetType().GetProperty("UICommands")!.GetValue(owner)!;
+                Type status = assembly.GetType("GitUI.HelperDialogs.FormStatus", true)!;
+                if (command == "status-error")
+                {
+                    status.GetMethod("ShowErrorDialog")!.Invoke(null, [owner, commandsForStatus, "Portal update failed", new[] { "The requested revision could not be found." }]);
+                    return;
+                }
+                Type registry = assembly.GetType("GitUI.ConsoleEmulation.PlainText.PlainTextConsoleEmulatorsRegistry", true)!;
+                object runner = registry.GetProperty("Instance")!.GetValue(null)!;
+                object dialog = Activator.CreateInstance(status, [commandsForStatus, runner, true])!;
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                Action<object> progress = s => status.GetMethod("SetProgressAsync", flags)!.Invoke(s, ["Receiving objects:  65% (65/100)"]);
+                status.GetField("ProcessCallback", flags)!.SetValue(dialog, progress);
+                MethodInfo show = status.GetMethods().Single(method => method.Name == "ShowDialog" && method.ReturnType.Name == "DialogResult" && !method.IsGenericMethod &&
+                    method.GetParameters() is [ParameterInfo parameter] && parameter.ParameterType.IsInstanceOfType(owner));
+                show.Invoke(dialog, [owner]);
+                return;
+            }
+
+            if (command == "merge-prompt")
+            {
+                owner.GetType().Assembly.GetType("GitUI.MessageBoxes", true)!.GetMethod("ConfirmResolveMergeConflicts")!.Invoke(null, [owner]);
+                return;
+            }
+
+            if (command == "remove-invalid")
+            {
+                Type remover = owner.GetType().Assembly.GetType("GitUI.CommandsDialogs.InvalidRepositoryRemover", true)!;
+                remover.GetMethod("ShowDeleteInvalidRepositoryDialog")!.Invoke(Activator.CreateInstance(remover), ["missing"]);
+                return;
+            }
+
+            if (command == "load-failure")
+            {
+                Assembly assembly = owner.GetType().Assembly;
+                Type reporter = assembly.GetType("GitUI.NBugReports.UIReporter", true)!;
+                object page = reporter.GetMethod("CreateFailedToLoadAnAssemblyReport", BindingFlags.NonPublic | BindingFlags.Static)!
+                    .Invoke(null, [new FileNotFoundException("Assembly missing", "Example.dll"), false])!;
+                Type taskDialog = assembly.GetType("GitUI.Compat.TaskDialog") ?? Type.GetType("System.Windows.Forms.TaskDialog, System.Windows.Forms", true)!;
+                MethodInfo showPage = taskDialog.GetMethods().Single(m => m.Name == "ShowDialog" && m.GetParameters() is [var first, var second, ..] && first.ParameterType.IsInstanceOfType(owner) && second.ParameterType == page.GetType() && m.GetParameters().Skip(2).All(p => p.IsOptional));
+                showPage.Invoke(null, new object[] { owner, page }.Concat(showPage.GetParameters().Skip(2).Select(p => Type.Missing)).ToArray());
+                return;
+            }
+
+            if (command == "thumbnail-icons")
+            {
+                ToolbarPreview.Show(owner);
+                return;
+            }
+
+            if (command == "process-input")
+            {
+                object processCommands = owner.GetType().GetProperty("UICommands")!.GetValue(owner)!;
+                Type process = owner.GetType().Assembly.GetType("GitUI.HelperDialogs.FormProcess", throwOnError: true)!;
+                MethodInfo show = process.GetMethods(BindingFlags.Static | BindingFlags.Public)
+                    .Single(method => method.Name == "ShowDialog" && method.GetParameters().Length == 7);
+                Type argumentType = show.GetParameters()[2].ParameterType;
+                object processArgument = argumentType.GetMethod("op_Implicit", [typeof(string)])!.Invoke(null, ["cat-file --batch"])!;
+                show.Invoke(null, [owner, processCommands, processArgument, Environment.CurrentDirectory, null, false, null]);
+                return;
+            }
+
+            if (command == "reset-another-branch")
+            {
+                object grid = owner.GetType().GetProperty("RevisionGridControl")!.GetValue(owner)!;
+                grid.GetType().GetMethod("ResetAnotherBranchToHereToolStripMenuItemClick", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(grid, [null, EventArgs.Empty]);
+                return;
+            }
+
+            if (command is "revision-filter" or "quick-refs")
+            {
+                object grid = owner.GetType().GetProperty("RevisionGridControl")!.GetValue(owner)!;
+                string gridCommand = command == "revision-filter" ? "ShowRevisionFilterDialog" : "RenameRef";
+                grid.GetType().GetMethod(gridCommand, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)!.Invoke(grid, null);
+                return;
+            }
+
+            object commands = owner.GetType().GetProperty("UICommands")!.GetValue(owner)!;
+            string method;
+            object argument;
+            switch (command)
+            {
+                case "rename-branch":
+                    method = "StartRenameDialog";
+                    argument = "main";
+                    break;
+                case "delete-remote-branch":
+                    method = "StartDeleteRemoteBranchDialog";
+                    argument = "origin/display/release";
+                    break;
+                case "revert-commit":
+                    method = "StartRevertCommitDialog";
+                    object revisionGrid = owner.GetType().GetProperty("RevisionGridControl")!.GetValue(owner)!;
+                    IEnumerable revisions = (IEnumerable)revisionGrid.GetType().GetMethod("GetSelectedRevisions")!.Invoke(revisionGrid, [null])!;
+                    argument = revisions.Cast<object>().Single();
+                    break;
+                default:
+                    throw new InvalidOperationException($"Unknown native capture command {command}.");
+            }
+
+            Console.Error.WriteLine($"Native Browse command: {method}.");
+            commands.GetType().GetMethod(method)!.Invoke(commands, [owner, argument]);
+        }
+        catch (Exception error)
+        {
+            File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".progress", error.ToString());
+            Console.Error.WriteLine(error);
+        }
+    }
+
+    private static bool OpenFixtureDialog(object owner, string command)
+    {
+        object commands = owner.GetType().GetProperty("UICommands")!.GetValue(owner)!;
+        Assembly ui = owner.GetType().Assembly;
+        string typeName;
+        object[] arguments;
+        switch (command)
+        {
+            case "inspect-empty-source":
+                object emptyGrid = owner.GetType().GetProperty("RevisionGridControl")!.GetValue(owner)!;
+                Type gridType = emptyGrid.GetType();
+                object? refreshing = gridType.GetField("_isRefreshingRevisions", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(emptyGrid);
+                object? filtered = gridType.GetMethod("FilterIsApplied", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(emptyGrid, null);
+                var gridControls = (IEnumerable)gridType.GetProperty("Controls")!.GetValue(emptyGrid)!;
+                string[] children = gridControls.Cast<object>().Select(child => child.GetType().Name).ToArray();
+                var state = new { Refreshing = refreshing, FilterApplied = filtered, Children = children };
+                File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".done", System.Text.Json.JsonSerializer.Serialize(state));
+                return true;
+            case "record-output-history":
+                Type recorderType = ui.GetType("GitUI.Models.IOutputHistoryRecorder", throwOnError: true)!;
+                Type runType = ui.GetType("GitUI.Models.RunProcessInfo", throwOnError: true)!;
+                var info = new System.Diagnostics.ProcessStartInfo("git", "status --short --branch")
+                {
+                    RedirectStandardOutput = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WorkingDirectory = Environment.CurrentDirectory,
+                };
+                using (System.Diagnostics.Process git = System.Diagnostics.Process.Start(info)!)
+                {
+                    string status = git.StandardOutput.ReadToEnd();
+                    git.WaitForExit();
+                    if (git.ExitCode != 0 || !status.Contains("unstaged.txt", StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException("The read-only Git fixture command did not return its representative status.");
+                    }
+
+                    object run = Activator.CreateInstance(runType, ["git", "status --short --branch", status, new DateTime(2026, 10, 5, 10, 30, 0)])!;
+                    object recorder = ((IServiceProvider)commands).GetService(recorderType)!;
+                    recorderType.GetMethod("RecordHistory", [runType.MakeByRefType()])!.Invoke(recorder, [run]);
+                    File.WriteAllText(Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_REQUEST") + ".done", status);
+                }
+
+                return true;
+            case "browse-for-key":
+                Type picker = ui.GetType("GitUI.BrowseForPrivateKey", throwOnError: true)!;
+                picker.GetMethod("Browse", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [owner]);
+                return true;
+            case "edit-file":
+                typeName = "GitUI.HelperDialogs.FormEdit";
+                arguments = [commands, File.ReadAllText(Path.Combine(Environment.CurrentDirectory, "portal.txt")), "portal.txt"];
+                break;
+            case "go-to-line":
+                typeName = "GitUI.Editor.FormGoToLine";
+                arguments = [];
+                break;
+            case "find-in-commit-files":
+                typeName = "GitUI.FormFindInCommitFilesGitGrep";
+                arguments = [commands];
+                break;
+            case "commit-template-settings":
+                typeName = "GitUI.CommandsDialogs.CommitDialog.FormCommitTemplateSettings";
+                arguments = [commands];
+                break;
+            case "build-server-credentials":
+                typeName = "GitUI.HelperDialogs.FormBuildServerCredentials";
+                arguments = ["http://127.0.0.1/parity"];
+                break;
+            case "putty-error":
+                typeName = "GitUI.FormPuttyError";
+                arguments = [];
+                break;
+            case "script-files":
+                typeName = "GitUI.ScriptsEngine.FormFilePrompt";
+                arguments = [];
+                break;
+            case "script-prompt":
+                typeName = "GitUI.ScriptsEngine.SimplePrompt";
+                arguments = ["Release notes", "Enter the release name", "Portal release"];
+                break;
+            case "select-branches":
+                typeName = "GitUI.HelperDialogs.FormSelectMultipleBranches";
+                object module = commands.GetType().GetProperty("Module")!.GetValue(commands)!;
+                MethodInfo getRefs = module.GetType().GetMethod("GetRefs")!;
+                object heads = Enum.Parse(getRefs.GetParameters()[0].ParameterType, "Heads");
+                arguments = [getRefs.Invoke(module, [heads])!];
+                break;
+            case "commit-diff":
+            case "reset-current-branch":
+                typeName = command == "commit-diff" ? "GitUI.HelperDialogs.FormCommitDiff" : "GitUI.HelperDialogs.FormResetCurrentBranch";
+                object fixtureModule = commands.GetType().GetProperty("Module")!.GetValue(commands)!;
+                object checkout = fixtureModule.GetType().GetMethod("GetCurrentCheckout", Type.EmptyTypes)!.Invoke(fixtureModule, null)!;
+                object revision = fixtureModule.GetType().GetMethod("GetRevision", [checkout.GetType(), typeof(bool), typeof(bool)])!
+                    .Invoke(fixtureModule, [checkout, false, true])!;
+                if (command == "reset-current-branch")
+                {
+                    Type reset = ui.GetType(typeName, throwOnError: true)!;
+                    MethodInfo create = reset.GetMethod("Create", BindingFlags.Public | BindingFlags.Static)!;
+                    object soft = Enum.Parse(create.GetParameters()[2].ParameterType, "Soft");
+                    ShowOwned(create.Invoke(null, [commands, revision, soft])!, owner);
+                    return true;
+                }
+
+                arguments = [commands, revision.GetType().GetProperty("ObjectId")!.GetValue(revision)!];
+                break;
+            case "create-pull-request":
+            case "view-pull-requests":
+            case "fork-and-clone":
+                string formName = command switch
+                {
+                    "create-pull-request" => "CreatePullRequestForm",
+                    "view-pull-requests" => "ViewPullRequestsForm",
+                    _ => "ForkAndCloneForm",
+                };
+                typeName = $"GitUI.CommandsDialogs.RepoHosting.{formName}";
+                Type hostingDialog = ui.GetType(typeName, throwOnError: true)!;
+                Type host = hostingDialog.GetConstructors().Single(constructor => constructor.GetParameters().Length > 0)
+                    .GetParameters()[1].ParameterType;
+                object hostingModule = commands.GetType().GetProperty("Module")!.GetValue(commands)!;
+                object head = hostingModule.GetType().GetMethod("GetCurrentCheckout", Type.EmptyTypes)!.Invoke(hostingModule, null)!;
+                object hostFixture = RepositoryHostFixture.Create(host, head);
+                arguments = command switch
+                {
+                    "create-pull-request" => [commands, hostFixture, "origin", "main"],
+                    "view-pull-requests" => [commands, hostFixture],
+                    _ => [commands, hostFixture, null!],
+                };
+                break;
+            case "exception-detail":
+                bool avalonia = Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_UI") == "Avalonia";
+                Assembly detailAssembly = avalonia ? ui : Assembly.Load("BugReporter");
+                Type detailType = detailAssembly.GetType("BugReporter.ExceptionDetailView", throwOnError: true)!;
+                object detail = Activator.CreateInstance(detailType)!;
+                MethodInfo showDetail = detailType.GetMethods(BindingFlags.NonPublic | BindingFlags.Instance)
+                    .Single(method => method.Name == "ShowDialog" && method.GetParameters().Length == (avalonia ? 3 : 2));
+                if (!avalonia)
+                {
+                    detailType.GetProperty("Owner")!.SetValue(detail, owner);
+                }
+
+                object[] values = avalonia
+                    ? ["Message", "The fixture operation reported an error.", owner]
+                    : ["Message", "The fixture operation reported an error."];
+                showDetail.Invoke(detail, values);
+                return true;
+            case "bug-report":
+            case "bug-report-exception":
+                Assembly reporter = Environment.GetEnvironmentVariable("WALK_NATIVE_COMMAND_UI") == "Avalonia" ? ui : Assembly.Load("BugReporter");
+                Type report = reporter.GetType("BugReporter.BugReportForm", throwOnError: true)!;
+                object form = Activator.CreateInstance(report)!;
+                MethodInfo display = report.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                    .Single(method => method.Name == "ShowDialog" && method.GetParameters().Length == 7);
+                object exception = Activator.CreateInstance(display.GetParameters()[1].ParameterType,
+                    [new InvalidOperationException("The fixture operation reported an error.")])!;
+                display.Invoke(form, [owner, exception, "Synthetic parity fixture", "Native capture environment", true, true, command == "bug-report-exception"]);
+                return true;
+            default:
+                return false;
+        }
+
+        Type view = ui.GetType(typeName, throwOnError: true)!;
+        object dialog = Activator.CreateInstance(view, arguments)!;
+        if (command == "go-to-line")
+        {
+            view.GetMethod("SetMaxLineNumber")!.Invoke(dialog, [42]);
+        }
+        else if (command == "select-branches")
+        {
+            view.GetMethod("SelectBranch")!.Invoke(dialog, ["main"]);
+        }
+
+        ShowOwned(dialog, owner);
+        return true;
+    }
+
+    private static void ShowOwned(object dialog, object owner)
+    {
+        MethodInfo show = dialog.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .Single(method => method.Name == "ShowDialog" && method.ReturnType.Name == "DialogResult" && !method.IsGenericMethod &&
+                method.GetParameters() is [ParameterInfo parameter] && parameter.ParameterType.IsInstanceOfType(owner));
+        show.Invoke(dialog, [owner]);
+    }
+
+    internal static async Task RecordImpactAsync(object view)
+    {
+        string report = Environment.GetEnvironmentVariable("WALK_IMPACT_CAPTURE_REPORT")!;
+        int expectedCommits = int.Parse(Environment.GetEnvironmentVariable("WALK_IMPACT_EXPECTED_COMMITS")!, CultureInfo.InvariantCulture);
+        const BindingFlags fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        object chart = view.GetType().GetField("Impact", fields)!.GetValue(view)!;
+        Type chartType = chart.GetType();
+        Lock dataLock = (Lock)chartType.GetField("_dataLock", fields)!.GetValue(chart)!;
+        IDictionary authors = (IDictionary)chartType.GetField("_authors", fields)!.GetValue(chart)!;
+        Dictionary<string, int> commits = [];
+        for (int attempt = 0; attempt < 160; attempt++)
+        {
+            commits.Clear();
+            lock (dataLock)
+            {
+                foreach (DictionaryEntry author in authors)
+                {
+                    object point = author.Value!;
+                    commits.Add((string)author.Key, (int)point.GetType().GetProperty("Commits")!.GetValue(point)!);
+                }
+            }
+
+            if (commits.Count == 4 && commits.Values.Sum() == expectedCommits)
+            {
+                break;
+            }
+
+            await Task.Delay(250);
+        }
+
+        string pending = report + ".pending";
+        File.WriteAllText(pending, JsonSerializer.Serialize(new
+        {
+            ExpectedCommits = expectedCommits,
+            ObservedCommits = commits.Values.Sum(),
+            Authors = commits,
+        }));
+        File.Move(pending, report, overwrite: true);
+    }
+}

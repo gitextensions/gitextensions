@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="GitUI.UserControls.RevisionGrid.EmptyRepoControl"
+             Background="{DynamicResource GitExtensionsPaneBorderBrush}">
+  <Grid x:Name="panel1"
+        ColumnDefinitions="134,6,134"
+        RowDefinitions="58,27,3"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center">
+    <Button x:Name="btnEditGitIgnore"
+            Classes="gitextensions-dialog-action"
+            Grid.Row="1"
+            HorizontalAlignment="Stretch"
+            Content="Edit .gitignore" />
+    <Button x:Name="btnOpenCommitForm"
+            Classes="gitextensions-dialog-action"
+            Grid.Row="1"
+            Grid.Column="2"
+            HorizontalAlignment="Stretch"
+            Content="Commit" />
+    <Label x:Name="lblEmptyRepository"
+           Grid.ColumnSpan="3"
+           HorizontalAlignment="Center"
+           VerticalAlignment="Center"
+           Padding="0"
+           Content="This repository does not yet contain any commits." />
+  </Grid>
+</UserControl>

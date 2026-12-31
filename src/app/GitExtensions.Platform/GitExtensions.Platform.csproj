@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Port-only desktop, process, Git and credential services for the Avalonia application.
+         No UI and no Avalonia references, so the credential helper mode and tests can use it
+         without starting a UI. Part of GitExtensions.Avalonia.slnx only. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <UseWindowsForms>false</UseWindowsForms>
+    <!-- LibraryImport generates unsafe marshalling code for the native declarations. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Cross-platform assemblies must not carry the SupportedOSPlatform("windows7.0")
+         attribute from CommonAssemblyInfo.cs; use the platform-neutral variant. -->
+    <Compile Remove="$(RepoRoot)\CommonAssemblyInfo.cs" />
+    <Compile Include="$(RepoRoot)\src\app\GitUI.Avalonia\Properties\CommonAssemblyInfoAvalonia.cs" Link="Properties\CommonAssemblyInfoAvalonia.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Match the protocol library already brought in by Avalonia.Wayland. -->
+    <PackageVersion Include="NWayland" Version="0.11.0" />
+    <PackageReference Include="EnvDTE" />
+    <PackageReference Include="NWayland" />
+    <PackageReference Include="Tmds.DBus.Protocol" />
+    <ProjectReference Include="..\GitCommands\GitCommands.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="Porta.Pty" Version="2.2.4" />
+    <PackageReference Include="Porta.Pty" />
+  </ItemGroup>
+
+</Project>

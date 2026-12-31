@@ -1,0 +1,32 @@
+{
+  "structural": {
+    "verified": 679,
+    "notApplicable": 3
+  },
+  "functional": {
+    "verified": 670,
+    "partial": 9,
+    "unverified": 1,
+    "notApplicable": 2
+  },
+  "visual": {
+    "notApplicable": 372,
+    "verified": 304,
+    "partial": 6
+  },
+  "themingAndColor": {
+    "notApplicable": 352,
+    "verified": 259,
+    "partial": 70,
+    "unverified": 1
+  },
+  "behavioralState": {
+    "notApplicable": 236,
+    "verified": 446
+  },
+  "platform": {
+    "verified": 665,
+    "partial": 17
+  },
+  "complete": 582
+}

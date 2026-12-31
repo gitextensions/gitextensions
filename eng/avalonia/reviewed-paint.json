@@ -1,0 +1,383 @@
+{
+  "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": {
+    "sha256": "7A8F57DB726959D6F53D640EB43BC46D65A3DCEFF8F1EEDD40B681B6B831A102",
+    "sources": {
+      "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": "D1742FADC01848925DD9D6FEDEFB16444BE7EA2F43C13CC6060557A267A4C4AC",
+      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "4D3D22E228D744898A61B13C3FD9B2CF45926DA5A0A39A56F426BC2817DA3ED5"
+    },
+    "reason": "DashboardTheme.Light and Dark supply the original named constructor arguments including Goldenrod.AdaptBackColor. System colors are resolved when the dashboard palette is published.",
+    "expressions": [
+      "16 untraced paint Color.FromArgb(248, 248, 255)",
+      "17 untraced paint Color.FromArgb(219, 235, 248)",
+      "18 untraced paint Color.FromArgb(230, 241, 250)",
+      "19 untraced paint Color.FromArgb(172, 208, 239)",
+      "20 untraced paint Color.FromArgb(19, 122, 212)",
+      "21 untraced paint Color.FromArgb(30, 30, 30)",
+      "22 untraced paint Color.FromArgb(100, 127, 210)",
+      "23 untraced paint Color.DarkGoldenrod",
+      "24 untraced paint Color.FromArgb(24, 29, 35)",
+      "25 untraced paint Color.DimGray",
+      "34 untraced paint Color.LightSkyBlue",
+      "35 untraced paint Color.Goldenrod",
+      "47 untraced paint searchBackColor",
+      "48 untraced paint startBackColor",
+      "49 untraced paint contributeBackColor",
+      "50 untraced paint headerBackColor",
+      "51 untraced paint logoBackColor"
+    ]
+  },
+  "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.axaml.cs": {
+    "sha256": "8A402928A7174BCCFC10BE4E8E2065A803BFE387BFA77F3E8B6FE4994E1D75E0",
+    "sources": {
+      "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.cs": "0554D3BD4EEC627E2B3C9EC831CFD6AFB40D49680F5C3F3C6C286E076007CA28",
+      "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": "7A8F57DB726959D6F53D640EB43BC46D65A3DCEFF8F1EEDD40B681B6B831A102",
+      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "4D3D22E228D744898A61B13C3FD9B2CF45926DA5A0A39A56F426BC2817DA3ED5"
+    },
+    "reason": "ApplyRepositoryColors supplies DashboardTheme text, heading, header, search and start roles. The panel, list and menu inherit WindowBackground. Setters re-resolve those roles through DashboardBrush with the supplied dashboard value.",
+    "expressions": [
+      "122 untraced paint AvaloniaThemeResources.DashboardBrush(\"LinkForeground\", _foreColor)",
+      "123 untraced paint _foreColorBrush",
+      "126 untraced paint _foreColorBrush",
+      "147 untraced paint AvaloniaThemeResources.DashboardBrush(\"Heading\", _headerColor)",
+      "148 untraced paint AvaloniaThemeResources.DashboardBrush(\"HeaderBackground\", _headerBackColor)",
+      "149 untraced paint AvaloniaThemeResources.DashboardBrush(\"WindowBackground\", _mainBackColor)",
+      "150 untraced paint AvaloniaThemeResources.DashboardBrush(\"WindowBackground\", _mainBackColor)",
+      "151 untraced paint AvaloniaThemeResources.DashboardBrush(\"WindowBackground\", _mainBackColor)",
+      "152 untraced paint menuStripRecentMenu.Background",
+      "153 untraced paint AvaloniaThemeResources.DashboardBrush(\"SearchBackground\", _searchBackColor)",
+      "230 untraced paint _foreColorBrush",
+      "231 untraced paint _foreColorBrush",
+      "246 untraced paint value",
+      "247 untraced paint AvaloniaThemeResources.DashboardBrush(\"Heading\", value)",
+      "262 untraced paint value",
+      "263 untraced paint AvaloniaThemeResources.DashboardBrush(\"HeaderBackground\", value)",
+      "286 untraced paint value",
+      "287 untraced paint AvaloniaThemeResources.DashboardBrush(\"StartBackground\", value)",
+      "304 untraced paint value",
+      "305 untraced paint AvaloniaThemeResources.DashboardBrush(\"WindowBackground\", value)",
+      "306 untraced paint AvaloniaThemeResources.DashboardBrush(\"WindowBackground\", value)",
+      "307 untraced paint listView1.Background",
+      "308 untraced paint listView1.Background",
+      "323 untraced paint value",
+      "324 untraced paint AvaloniaThemeResources.DashboardBrush(\"SearchBackground\", value)"
+    ]
+  },
+  "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.axaml": {
+    "sha256": "E8F6677AD6ECA52F85156DF871A59E45CDE6538A3B6FA0A0B518402F95B1A410",
+    "sources": {
+      "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.Designer.cs": "A3F5C46A00154DA45ABF74A4DD9278183682701B59E74C7E0E51CC1581B0C3BC",
+      "src/app/GitUI.Avalonia/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesList.axaml.cs": "8A402928A7174BCCFC10BE4E8E2065A803BFE387BFA77F3E8B6FE4994E1D75E0",
+      "src/app/GitUI.Avalonia/Compat/AvaloniaThemeResources.cs": "4D3D22E228D744898A61B13C3FD9B2CF45926DA5A0A39A56F426BC2817DA3ED5"
+    },
+    "reason": "The repository list publishes the local text and hover keys at construction and from the property setters. Their brushes come from the dashboard link and start roles.",
+    "expressions": [
+      "28 untraced paint {DynamicResource DashboardRepositoryTextBrush}",
+      "37 untraced paint {DynamicResource DashboardRepositoryHoverBrush}"
+    ]
+  },
+  "src/app/GitUI.Avalonia/CommandsDialogs/FormBrowse.axaml.cs": {
+    "sha256": "FF51395EEC8807F1D17DBF183A9B6DCB93D6B3A7BFA666EA79329B8A08DBA123",
+    "sources": {
+      "src/app/GitUI/CommandsDialogs/FormBrowse.cs": "445B72378207A7C0470879C0A201F039BCF445167C9AD76CCA61DD2161183DA2",
+      "src/app/GitUI.Avalonia/CommandsDialogs/FormBrowse.InitMenusAndToolbars.cs": "176DEEB457E6FCC3BEB669D42BADBF06376F3D87D085B6EB17B9A15AD307DFC0",
+      "src/app/GitUI.Avalonia/UserControls/RepoStateVisualiser.cs": "3F6594A91F84D063D8186227CDBE956EDE426A260194B33E1A6E22A38011B204"
+    },
+    "reason": "The overlay brush is the current RepoStateVisualiser result cached by UpdateCommitButtonAndGetBrush. The selector inherits its foreground when visible and otherwise adapts the original Silver against the menu background.",
+    "expressions": [
+      "2122 untraced paint brush",
+      "2525 untraced paint isBranchVisible\n                    ? branchSelect.Foreground\n                    : new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(\n                        DrawingColor.Silver.AdaptForeColor(menuBackColor)))",
+      "2527 untraced paint new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(\n                        DrawingColor.Silver.AdaptForeColor(menuBackColor)))",
+      "2528 untraced paint DrawingColor.Silver"
+    ]
+  },
+  "src/app/GitUI.Avalonia/CommandsDialogs/FormRemotes.axaml.cs": {
+    "sha256": "2559E4A62BE68C011E1A6272DC259DFC9EDE7A7FEEAB34F0AC0181D88ABADEB5",
+    "sources": {
+      "src/app/GitUI/CommandsDialogs/FormRemotes.cs": "6CA299FC62EC74EC395E3A743E0A0E40C77CEC56C2D851E8911B50547B0D731F"
+    },
+    "reason": "SetRemoteColor displays the remote color parsed from repository config or chosen with the color picker. The picker defaults to AppColor.RemoteBranch and reset removes the override.",
+    "expressions": [
+      "1040 untraced paint MediaColor.TryParse(_selectedRemote.Color, out MediaColor color)",
+      "483 untraced paint color",
+      "489 untraced paint new SolidColorBrush(value)",
+      "550 untraced paint MediaColor.FromArgb(color.A, color.R, color.G, color.B)",
+      "563 untraced paint _remoteColor ?? GetDefaultRemoteColor()"
+    ]
+  },
+  "src/app/GitUI.Avalonia/CommandsDialogs/SearchControl.axaml.cs": {
+    "sha256": "F87BBBEAEF3C1DA3AEAE6F2982305C2E183F8B77FF586D0D77FA6D1034B26D67",
+    "sources": {
+      "src/app/GitUI/CommandsDialogs/SearchControl.cs": "E749FAB3A2B1BC7BBDD4642AEF7E98F090C0B73FAF51D38038A381CAD05B76BE"
+    },
+    "reason": "SearchBoxBorderDefaultColor, HoveredColor and FocusedColor retain the supplied border colors. ApplySearchBoxBorderColor resolves system names through the theme and preserves explicitly supplied ARGB.",
+    "expressions": [
+      "153 untraced paint value",
+      "163 untraced paint value",
+      "173 untraced paint value",
+      "402 untraced paint new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(\n            color.IsSystemColor\n                ? AvaloniaThemeResources.ResolveSystemColor(ThemeModule.Settings, color.ToKnownColor())\n                : color))"
+    ]
+  },
+  "src/app/GitUI.Avalonia/Editor/BlameAuthorMargin.cs": {
+    "sha256": "DB5B50936DE035945FF7A41C9BF1576395D58B8F8272F7B6E5C3DE5A8F7511F6",
+    "sources": {
+      "src/app/GitUI/Editor/BlameAuthorMargin.cs": "99FD80300D8F35406D8179285FEB185EB10785142CB9BAC87BDF25490116C4F9",
+      "src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs": "BA5898F8F91E237B7C7D3189BB0CF82B45022AF6244CD141C586D4D6F47C2BCF"
+    },
+    "reason": "Original Window clears the author strip. A transparent hit surface leaves it visible. The age brush preserves the supplied age bucket ARGB from BlameControl.",
+    "expressions": [
+      "153 untraced paint Brushes.Transparent",
+      "249 untraced paint Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)",
+      "249 untraced paint new SolidColorBrush(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B))",
+      "36 untraced paint System.Drawing.SystemColors.Window"
+    ]
+  },
+  "src/app/GitUI.Avalonia/Editor/Diff/AnsiEscapeUtilities.cs": {
+    "sha256": "109EBE50BB11DD6894ADD8A04CF5CA9EDB352B9FCFF61AF87618F6E5D06ADB3D",
+    "sources": {
+      "src/app/GitUI/Editor/Diff/AnsiEscapeUtilities.cs": "F6C3328ED3B309DC17A2C6512B6B80498738A63F6C08F943DC16A57EB7E62943"
+    },
+    "reason": "ParseEscape reads the original SGR foreground, background, indexed cube, grayscale and true color input. Get8bitColor resolves named slots from the ANSI palette. Unspecified text uses WindowText and reverse uses the theme contrast calculation.",
+    "expressions": [
+      "122 untraced paint SystemColors.WindowText",
+      "147 untraced paint backColor",
+      "148 untraced paint foreColor",
+      "324 untraced paint Color.FromArgb(escapeCodes[i + 1], escapeCodes[i + 2], escapeCodes[i + 3])",
+      "335 untraced paint color",
+      "340 untraced paint color",
+      "387 untraced paint Get8bitColor(currentFore, fore: false, bold: backBold, dim: backDim)",
+      "404 untraced paint Get8bitColor(currentFore, fore: true, bold, dim)",
+      "409 untraced paint Get8bitColor(currentBack, fore: false, bold, dim)",
+      "415 untraced paint AvaloniaThemeResources.ResolveTextColor(back)",
+      "536 untraced paint Color.FromArgb(red, green, blue)",
+      "547 untraced paint Color.FromArgb(i, i, i)",
+      "82 untraced paint backColor",
+      "83 untraced paint foreColor"
+    ]
+  },
+  "src/app/GitUI.Avalonia/Editor/Diff/HighlightInfo.cs": {
+    "sha256": "0F0035C9EA2D15A567AD8741EEE9D3B42775604E7FE3C810CA9C1FD75BD78697",
+    "sources": {
+      "src/app/GitUI/Editor/Diff/HighlightInfo.cs": "1945A230CC378BA533A71C87E4BBF461DA6588898453FE54D7D2142968FFCE49",
+      "src/app/GitUI.Avalonia/Editor/Diff/AnsiEscapeUtilities.cs": "109EBE50BB11DD6894ADD8A04CF5CA9EDB352B9FCFF61AF87618F6E5D06ADB3D"
+    },
+    "reason": "TryGetTextMarker forwards the parsed ANSI HighlightInfo foreground and background to a text marker without remapping its ARGB.",
+    "expressions": [
+      "18 untraced paint color",
+      "19 untraced paint foreColor"
+    ]
+  },
+  "src/app/GitUI.Avalonia/Editor/FileViewerInternal.axaml.cs": {
+    "sha256": "16A6E0A0E3B283821F3B433F04C30E4C7B895D25910287AF5ED5C79A072FD90F",
+    "sources": {
+      "src/app/GitUI/Editor/FileViewerInternal.cs": "169F755E36B0C47ECD96EF770F67C0682417526DB7BED25D4D356594E0474B9E",
+      "src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs": "BA5898F8F91E237B7C7D3189BB0CF82B45022AF6244CD141C586D4D6F47C2BCF"
+    },
+    "reason": "HighlightLines converts the caller color unchanged. BlameControl supplies the selected line range and the ControlLight role.",
+    "expressions": [
+      "943 untraced paint Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)",
+      "943 untraced paint new SolidColorBrush(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B))"
+    ]
+  },
+  "src/app/GitUI.Avalonia/SpellChecker/EditNetSpell.axaml.cs": {
+    "sha256": "C2FCE9133BC1A796B289F128B3E9D9FE6446939917BD732C2A1263E899D2FFB1",
+    "sources": {
+      "src/app/GitUI/SpellChecker/EditNetSpell.cs": "768510720FA54D2697E95DD13B79CC47C0A3276B880024B1C94C51D71963AFF2"
+    },
+    "reason": "ChangeTextColor copies the caller-supplied drawing color into the editor range with the same alpha and channels.",
+    "expressions": [
+      "905 untraced paint Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)"
+    ]
+  },
+  "src/app/GitUI.Avalonia/SpellChecker/SpellCheckAdorner.cs": {
+    "sha256": "50B59A18EB7932BC71EF1DE5410DEED23DF2F06AA0287E1F18C9A14F85927AB0",
+    "sources": {
+      "src/app/GitUI/SpellChecker/SpellCheckEditControl.cs": "75F92F01175C21D27C30FD1B93BEBC7AFA7953642CC74220D5DFCA48EF03B8E5",
+      "src/app/GitUI.Avalonia/SpellChecker/EditNetSpell.axaml.cs": "C2FCE9133BC1A796B289F128B3E9D9FE6446939917BD732C2A1263E899D2FFB1"
+    },
+    "reason": "SpellCheckEditControl uses the identical adapted translucent yellow for ill-formed lines and red adjusted against the editor background for spelling. The transparent buffer preserves the text. ChangeTextColor supplies each explicit range.",
+    "expressions": [
+      "145 untraced paint Brushes.Transparent",
+      "159 untraced paint new SolidColorBrush(range.Color)",
+      "43 untraced paint DrawingColor.FromArgb(120, 255, 255, 0)",
+      "50 untraced paint DrawingColor.FromArgb(brush.Color.A, brush.Color.R, brush.Color.G, brush.Color.B)",
+      "50 untraced paint brush.Color.A",
+      "50 untraced paint brush.Color.B",
+      "50 untraced paint brush.Color.G",
+      "50 untraced paint brush.Color.R",
+      "52 untraced paint DrawingColor.Red",
+      "70 untraced paint new SolidColorBrush(IllFormedMarkColor)",
+      "84 untraced paint new SolidColorBrush(SpellingWaveColor)"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/BlameControl.axaml.cs": {
+    "sha256": "BA5898F8F91E237B7C7D3189BB0CF82B45022AF6244CD141C586D4D6F47C2BCF",
+    "sources": {
+      "src/app/GitUI/UserControls/BlameControl.cs": "27CFC6585F67D5EE8113B08AA1FAA732A7B1F48E5A277F64C41126EE07DF3CBA"
+    },
+    "reason": "GetAgeBucketGradientColors has the original seven ColorBrewer Greens inputs and AdaptBackColor. AgeBucketColor selects the corresponding adapted color by relative age and preserves all channels.",
+    "expressions": [
+      "739 untraced paint Color.FromArgb(247, 252, 245)",
+      "740 untraced paint Color.FromArgb(199, 233, 192)",
+      "741 untraced paint Color.FromArgb(161, 217, 155)",
+      "742 untraced paint Color.FromArgb(116, 196, 118)",
+      "743 untraced paint Color.FromArgb(65, 171, 93)",
+      "744 untraced paint Color.FromArgb(35, 139, 69)",
+      "745 untraced paint Color.FromArgb(0, 68, 27)",
+      "773 untraced paint ageBucketGradientColors[ageBucketIndex]",
+      "975 untraced paint Color.FromArgb(color.A, color.R, color.G, color.B)"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/FilterToolBar.axaml.cs": {
+    "sha256": "31A3454B915A69B19ED9D84939BBD28D12EB57989674D4280AD1AE8F31E5D461",
+    "sources": {
+      "src/app/GitUI/UserControls/FilterToolBar.cs": "A87958217D3150014AE539FCF14EB8453496E9469F4C9A1FC1D4902723EC58CE"
+    },
+    "reason": "InitToolStripStyles forwards the original caller foreground and background to the strip and filter controls. Text input surfaces separately use Window.",
+    "expressions": [
+      "477 untraced paint foreground",
+      "478 untraced paint background",
+      "479 untraced paint foreground",
+      "484 untraced paint foreground"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/RevisionGrid/Graph/Rendering/GraphRenderer.cs": {
+    "sha256": "7824E6B4609EB14FE533B4AB9F83945AE439A058D4D6CD4AF2B51B5CCF1547C5",
+    "sources": {
+      "src/app/GitUI/UserControls/RevisionGrid/Graph/Rendering/GraphRenderer.cs": "6EB91A105B1D8833293182C8BC339E065EDDCA515EF267BD08B17F377F101E19",
+      "src/app/GitUI.Avalonia/Compat/NativeRevisionGraphNodeRaster.cs": "FA16021ABA8B53144B05026EA1877B603A34DE82FA6AB3DADB26C03321EE61DA"
+    },
+    "reason": "GetOutlineColor resolves the original native SystemColors.WindowText for the HEAD outline. The pen retains its channels.",
+    "expressions": [
+      "146 untraced paint new SolidColorBrush(AvaloniaThemeResources.ToMediaColor(outlineColor))"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": {
+    "sha256": "28BCCD2CECD676DD1FC6414188E946354D3CF1A9A8D34057AC7023A44F36F6BF",
+    "sources": {
+      "src/app/GitUI/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": "59F2CDB8DB5B96CB99078B1010EDCF1295663F3B03E5E5DDE4371025F054D703"
+    },
+    "reason": "GetHeadColor selects the tag, branch, remote branch or other AppColor. A configured remote overrides its brush. Fill is the original boolean. DrawRefEx blends text toward black by 0.25 and DrawRefBackground blends the outline toward Window by 0.83 or 0.5. Conversion preserves ARGB.",
+    "expressions": [
+      "418 untraced paint MediaColor.FromArgb(color.A, color.R, color.G, color.B)",
+      "418 untraced paint new SolidColorBrush(MediaColor.FromArgb(color.A, color.R, color.G, color.B))",
+      "596 untraced paint refBrush",
+      "599 untraced paint fill",
+      "717 untraced paint new SolidColorBrush(ToMediaColor(GitRef is null ? AppColor.OtherTag.GetThemeColor() : GetHeadColor(GitRef)))",
+      "724 untraced paint new SolidColorBrush(\n            ToMediaColor(ThemingColorHelper.Lerp(ToDrawingColor(RefBrush), DrawingColor.Black, 0.25F)))",
+      "725 untraced paint DrawingColor.Black",
+      "727 untraced paint new SolidColorBrush(\n            ToMediaColor(ThemingColorHelper.Lerp(\n                ToDrawingColor(RefBrush),\n                ToDrawingColor(CapsuleBackgroundBrush),\n                Fill ? 0.83F : 0.5F)))",
+      "958 untraced paint DrawingColor.FromArgb(solid.Color.A, solid.Color.R, solid.Color.G, solid.Color.B)",
+      "958 untraced paint solid.Color.A",
+      "958 untraced paint solid.Color.B",
+      "958 untraced paint solid.Color.G",
+      "958 untraced paint solid.Color.R"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/WaitSpinner.cs": {
+    "sha256": "F543175F75870584518CBEB764163F4C2830D2855A2505135B19DBF4FA9A114A",
+    "sources": {
+      "src/app/GitUI/UserControls/WaitSpinner.cs": "A8DD502333EB61ABC231D3BD0BF101940F6CF59E72168023D0B45A2579E3A6FD"
+    },
+    "reason": "ResolveColor reads the ControlDarkDark resource. The spinner animation changes only its alpha according to the dot position.",
+    "expressions": [
+      "125 untraced paint MediaColor.FromArgb(currentAlpha, _color.R, _color.G, _color.B)"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/WatermarkComboBox.cs": {
+    "sha256": "1C6A7DB0B0E919BF46F32D70678A1ACECEEC8D938B49C516CB3DDF7160334068",
+    "sources": {
+      "src/app/GitUI/UserControls/WatermarkComboBox.cs": "615BCFB122CB82A026DABF33313739A58660E1E358ECD58EA0E6C4E3F2B47043"
+    },
+    "reason": "The editable child inherits the owning combo Foreground while enabled. The disabled state uses the shared disabled text resource.",
+    "expressions": [
+      "117 untraced paint Foreground"
+    ]
+  },
+  "src/plugins/Statistics/GitImpact/FormImpact.axaml.cs": {
+    "sha256": "053F37DA5048FAC7F7C224F2D5F4832E57E40EC758D67B33DD0D6599699BDE92",
+    "sources": {
+      "src/plugins/Statistics/GitImpact/FormImpact.cs": "A85594EA022FD07D3795E0C019E7F8AA607AF01615DD06EF2E979770EF40FCDA",
+      "src/plugins/Statistics/GitImpact/ImpactControl.axaml.cs": "5EB5DB607B68BC801BA1D9FC3FAD1F381324CB692590B86489A175646CB910C0"
+    },
+    "reason": "GetAuthorColor returns the cached, contrast-adjusted author hash used by ImpactControl.",
+    "expressions": [
+      "67 untraced paint new SolidColorBrush(Impact.GetAuthorColor(author))"
+    ]
+  },
+  "src/plugins/Statistics/GitImpact/ImpactControl.axaml.cs": {
+    "sha256": "5EB5DB607B68BC801BA1D9FC3FAD1F381324CB692590B86489A175646CB910C0",
+    "sources": {
+      "src/plugins/Statistics/GitImpact/ImpactControl.cs": "264D68A488CCFEBDEDC3F99C7D7A02FEDC6E64BD9FB1D5F7B7395A3C589BC04C"
+    },
+    "reason": "ImpactControl.OnPaint clears SystemColors.Window and outlines with WindowText. The two resources have the original light defaults. The original week brush is Gray, line count White, and a missing author Transparent. Each opaque author hash passes through AdaptBackColor.",
+    "expressions": [
+      "248 untraced paint Brushes.White",
+      "289 untraced paint Brushes.Black",
+      "320 untraced paint Brushes.White",
+      "328 untraced paint Brushes.Gray",
+      "433 untraced paint DrawingColor.FromArgb(author.GetHashCode() | unchecked((int)0xFF000000))",
+      "434 untraced paint MediaColor.FromArgb(adapted.A, adapted.R, adapted.G, adapted.B)",
+      "435 untraced paint new SolidColorBrush(color)",
+      "464 untraced paint Brushes.Gray",
+      "507 untraced paint Brushes.White",
+      "569 untraced paint Colors.Transparent"
+    ]
+  },
+  "src/plugins/Statistics/GitStatistics/FormGitStatistics.axaml.cs": {
+    "sha256": "65409DF70E291E88A0E526284789B9A9799CE5D1505CF726449CDBAF82B82F2E",
+    "sources": {
+      "src/plugins/Statistics/GitStatistics/FormGitStatistics.cs": "1A134BF9051FE5AF0727333389D05B61EFC92525D93C9B81E57CA46C6F095FAF"
+    },
+    "reason": "The ordered thirteen DecentColors are the source pie palette. Each slice is passed through the same AdaptBackColor transform and copied with all four channels.",
+    "expressions": [
+      "390 untraced paint DrawingColor.FromArgb(color.A, color.R, color.G, color.B)",
+      "392 untraced paint Color.FromArgb(adapted.A, adapted.R, adapted.G, adapted.B)",
+      "46 untraced paint Colors.Red",
+      "47 untraced paint Colors.Yellow",
+      "48 untraced paint Colors.DodgerBlue",
+      "49 untraced paint Colors.LightGreen",
+      "50 untraced paint Colors.Coral",
+      "51 untraced paint Colors.Goldenrod",
+      "52 untraced paint Colors.YellowGreen",
+      "53 untraced paint Colors.MediumPurple",
+      "54 untraced paint Colors.LightGray",
+      "55 untraced paint Colors.Brown",
+      "56 untraced paint Colors.Pink",
+      "57 untraced paint Colors.DarkBlue",
+      "58 untraced paint Colors.Purple"
+    ]
+  },
+  "src/plugins/Statistics/GitStatistics/FormGitStatistics.axaml": {
+    "sha256": "BCE3EF6D79B16C412B38F6C81F3479818A069E1FE0C842905277B947E26B8228",
+    "sources": {
+      "src/plugins/Statistics/GitStatistics/FormGitStatistics.Designer.cs": "C2980677ECD962041998F8D8D62B8B0797A181C02838FC408721EC6A17A93474"
+    },
+    "reason": "The transparent splitter preserves the native tab surface behind the source split area and accepts pointer input.",
+    "expressions": [
+      "26 untraced paint Transparent"
+    ]
+  },
+  "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RefLabelIconRenderer.cs": {
+    "sha256": "C5A4A2E89623BAA999D9CAB9AC2811FF949481F782C66A321707044C7C6B6A68",
+    "sources": {
+      "src/app/GitUI/UserControls/RevisionGrid/RefLabelIconRenderer.cs": "EF5504687A1CC524876E43CA2508E2A05DB8D72743762AF34E0F02BA434F02DE",
+      "src/app/GitUI.Avalonia/UserControls/RevisionGrid/RevisionGridRefRenderer.cs": "28BCCD2CECD676DD1FC6414188E946354D3CF1A9A8D34057AC7023A44F36F6BF"
+    },
+    "reason": "The icon receives the active reference color from RevisionGridRefRenderer.DrawRef. The stroke preserves that solid color.",
+    "expressions": [
+      "136 untraced paint new SolidColorBrush(color)"
+    ]
+  },
+  "src/app/GitUI.Avalonia/Theming/HighlightingExtension.cs": {
+    "sha256": "C5CE9D345B853CA50340659AE9D97E5422E312969B12A4F328C81D1693AC98C8",
+    "sources": {
+      "src/app/GitUI/Theming/HighlightingExtension.cs": "3DB7E91B8FCB87AFC9D95BC8AD81FAE63856CD483AF9C1164056711ED0017CF5"
+    },
+    "reason": "Transform reads the resolved syntax run. Empty denotes an absent background. Explicit syntax colors use AdaptBackColor and AdaptForeColor against the active background or AppColor.EditorBackground before brush caching.",
+    "expressions": [
+      "18 untraced paint DrawingColor.Empty",
+      "27 untraced paint brushes.GetBrush(AvaloniaThemeResources.ToMediaColor(backColor))",
+      "43 untraced paint DrawingColor.FromArgb(color.A, color.R, color.G, color.B)"
+    ]
+  }
+}

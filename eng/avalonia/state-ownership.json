@@ -1,0 +1,946 @@
+{
+  "src/app/GitUI/GitModuleExtensions.cs": {
+    "reason": "GitModuleExtensions handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "a5c163b34c44cc6d9e1073bdceebd2ac1581542d502a9c9ed64d6ae7a3c97589"
+  },
+  "src/app/GitCommands/Git/Extensions/ProcessExtensions.cs": {
+    "reason": "ProcessExtensions handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "c2a900cd391dc9f518ef9970bda4af3a84bef7a0c6230323a45d49f9fb898e59"
+  },
+  "src/app/GitUI/AutoCompletion/AutoCompleteRegexes.cs": {
+    "reason": "AutoCompleteRegexes handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "a4548b8e0e7057ec822dc260a73c83ac45bfc082731c7c8068b4e2d4e53776c4"
+  },
+  "src/app/GitUI/AutoCompletion/CommitAutoCompleteProvider.cs": {
+    "reason": "CommitAutoCompleteProvider handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "2d44e2ba1fa0d2fc99d3280fadad2ddea6dfe38f4b98891168a133e37a7a8eae"
+  },
+  "src/app/GitUI/AutoCompletion/IAutoCompleteProvider.cs": {
+    "reason": "IAutoCompleteProvider handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "c103ea578da8d640578dc49c952880798516bdf5f18514cc208818b751ced0d4"
+  },
+  "src/app/GitUI/Avatars/AvatarDownloader.cs": {
+    "reason": "AvatarDownloader handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "7bd11df4f70fc41930e2cfe87953573879e9c4a6918df0b50dea27eb0e5cc512"
+  },
+  "src/app/GitUI/Avatars/AvatarMemoryCache.cs": {
+    "reason": "AvatarMemoryCache handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "cac6714ba9ddff8100b7b0798131ffa2120134632e569c90ef4baaebf98f9834"
+  },
+  "src/app/GitUI/Avatars/AvatarService.cs": {
+    "reason": "AvatarService handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "40e6606c0a9999ad352676fdfcfd8eb53bb165ca742692ccebb6a19f04439bb2"
+  },
+  "src/app/GitUI/Avatars/ChainedAvatarProvider.cs": {
+    "reason": "ChainedAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "822a7ed951d856ea63ac0d9b3baedf7f48904a280bdbd46d3ea064b6d4a7c7d2"
+  },
+  "src/app/GitUI/Avatars/CustomAvatarProvider.UriTemplateData.cs": {
+    "reason": "CustomAvatarProvider.UriTemplateData handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "b56898a7430b3a7b838a1bab058c9909cbd522fef5afbb126c7fe1b168cd7bc1"
+  },
+  "src/app/GitUI/Avatars/CustomAvatarProvider.UriTemplateResolver.cs": {
+    "reason": "CustomAvatarProvider.UriTemplateResolver handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "98a77b0ea9c304d80585ac522ecb7d8b8da7e6437b7ad3ceaf496e59cff831a2"
+  },
+  "src/app/GitUI/Avatars/CustomAvatarProvider.cs": {
+    "reason": "CustomAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "0b2845bb542a1c5b93f3226d57571a4d72228c6662813de23fb76ad98c37254f"
+  },
+  "src/app/GitUI/Avatars/FileSystemAvatarCache.cs": {
+    "reason": "FileSystemAvatarCache handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "df5b8305232efa38eda9eafa3ccce4cdb63fb4d69cd968c18b80905552b9ba50"
+  },
+  "src/app/GitUI/Avatars/GithubAvatarProvider.cs": {
+    "reason": "GithubAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "c0899f2860d489b5e9645aed6f6cff4f10076724f080e5c2af5d92f55d1c7afc"
+  },
+  "src/app/GitUI/Avatars/GravatarProvider.cs": {
+    "reason": "GravatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "0eec3b72b62a5ba29d68b5b2b4eefcc424eb7439e7f5cbfdcb30e9ab456e6986"
+  },
+  "src/app/GitUI/Avatars/HexString.cs": {
+    "reason": "HexString handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "0783d033db159eab8b9c82b9b314a052ec28316ac476bd0915f17bbef9e96d18"
+  },
+  "src/app/GitUI/Avatars/HotSwapAvatarProvider.cs": {
+    "reason": "HotSwapAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "531da2a5058f07d120cb3fba9c044bd4c6e0bc84b90e13a3fd2adabe1e77cf4f"
+  },
+  "src/app/GitUI/Avatars/IAvatarCacheCleaner.cs": {
+    "reason": "IAvatarCacheCleaner handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "215326a172c6ff093ddf7c65ecd9f08ab9448c62ab2593c72da02418ca15f77c"
+  },
+  "src/app/GitUI/Avatars/IAvatarDownloader.cs": {
+    "reason": "IAvatarDownloader handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "687cb61e532c8925eeb2e1091e01e671a1f9b613d378969f4716a870b636dfd1"
+  },
+  "src/app/GitUI/Avatars/IAvatarProvider.cs": {
+    "reason": "IAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "aaff07d92c46c20f7746b30e775fc981f7358ac415edb8718f4fb14f61a1dab8"
+  },
+  "src/app/GitUI/Avatars/InitialsAvatarProvider.cs": {
+    "reason": "InitialsAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "db80bb12106cb59e5b8151fda91a217c731f5cf296d24ab694ec639e316f6489"
+  },
+  "src/app/GitUI/Avatars/MultiCacheCleaner.cs": {
+    "reason": "MultiCacheCleaner handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "46183422f0701214e48d0e479eed219da27f7a8aa1a59f2d0135f79d0e023667"
+  },
+  "src/app/GitUI/Avatars/SafetynetAvatarProvider.cs": {
+    "reason": "SafetynetAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "b31f45fe2bc5d12e6eb941c0618415e101352b4cca3a4a663148876cd745a49a"
+  },
+  "src/app/GitUI/Avatars/StaticImageAvatarProvider.cs": {
+    "reason": "StaticImageAvatarProvider handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "c350a6ac5dee860050fd903371c201cfc394e6cb02c25c82d9914d63ad1b155b"
+  },
+  "src/app/GitUI/Avatars/TemplateFormatter.cs": {
+    "reason": "TemplateFormatter handles avatar data acquisition, generation or caching. It owns no control or visual state.",
+    "sha256": "9712f981ca75dd0768a31d95de03e2302dc26147ebc3334f2773a643afa04c80"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/FormBrowseUtil.cs": {
+    "reason": "FormBrowseUtil handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "ed5799715270834233afbe1f88d48087927181bfd2d0d9b495ebd6b7b82dccdb"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/GitFileTreeComparer.cs": {
+    "reason": "GitFileTreeComparer handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "90aa16775cd25f17a4eea995858035b02e7e829457ffc5f7687dc05ead0a941f"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/GitStatusMonitor.cs": {
+    "reason": "GitStatusMonitor handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "cde53e7ea2581efc3d0777d578070d90e007371b680b74f342e258c9a3dfc511"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/GitStatusMonitorState.cs": {
+    "reason": "GitStatusMonitorState handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "dc2d1ded1e71916d8af8465794fba503cc76f8bd306382ebb8a4334bb7ccbdc8"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/GitStatusMonitorStateEventArgs.cs": {
+    "reason": "GitStatusMonitorStateEventArgs handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "979b841ed649d3c3c452d257f23330249c4513e0dfd8f7c916fa9fdb49ea8374"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/GitWorkingDirectoryStatusEventArgs.cs": {
+    "reason": "GitWorkingDirectoryStatusEventArgs handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "8922580d7a2a4591aabb432c6d51ee953c32495008c51cbc2ed7708d63fe2d4a"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/ReleaseType.cs": {
+    "reason": "ReleaseType handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "1fb275f96454c6bae766ed77eb743528e08d32d96f8ef063374ab65730e9b544"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/ReleaseVersion.cs": {
+    "reason": "ReleaseVersion handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "f7efa587105f7ead278e0970ae9f8a178674091319552b0c38757c6c6772dec0"
+  },
+  "src/app/GitUI/CommandsDialogs/IRevisionGridFileUpdate.cs": {
+    "reason": "IRevisionGridFileUpdate handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "b0141d365a28a35996150eafead0c69e2cc8e5b535df9f60ce1f36831a4e1499"
+  },
+  "src/app/GitUI/CommandsDialogs/IRevisionGridInfo.cs": {
+    "reason": "IRevisionGridInfo handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "b7747960c7e9e66e8990fb65971c48a68d7bac2f4a38ce211d41140a02eba631"
+  },
+  "src/app/GitUI/CommandsDialogs/IRevisionGridUpdate.cs": {
+    "reason": "IRevisionGridUpdate handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "a45fc48a2d23d4c4d123ad41351c7b7364e4677e2ed0c36559c9e878ee60257e"
+  },
+  "src/app/GitUI/CommandsDialogs/Menus/SettingsChangedEventArgs.cs": {
+    "reason": "SettingsChangedEventArgs handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "a3f0deabcfebbcdc028b83a43ed721623448e894330b774b8d614d2d7482dff6"
+  },
+  "src/app/GitUI/CommandsDialogs/RevisionDiffContoller.ContextMenuSelectionInfo.cs": {
+    "reason": "RevisionDiffContoller.ContextMenuSelectionInfo handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "9f8b9f1289e4c866ca1b998a0204dd646cdc3448a42a082ef8a5603722cfe3e0"
+  },
+  "src/app/GitUI/CommandsDialogs/ScriptOptionsProvider.cs": {
+    "reason": "ScriptOptionsProvider handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "2dcff7031d1ff30bdf2bb5785cdd348ca183361a077c2a01764b5ddac93b65d0"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/DistributedSettingsSet.cs": {
+    "reason": "DistributedSettingsSet handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "3ecaa74d55390c1e824eb30e080c7b3864bb61d1cfd485a6c442d70379a7e4ce"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/GitConfigSettingsSet.cs": {
+    "reason": "GitConfigSettingsSet handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "a8c7b1207d9e1f55b608a7546ba49ed82d21b6e7e61646623e4230d0f58b400a"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/ISettingsPage.cs": {
+    "reason": "ISettingsPage handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "8501580cfabc6d50e6b5db43c9dd7254253d998915e99b7d5333ef0ae2c67dc9"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/ISettingsPageHost.cs": {
+    "reason": "ISettingsPageHost handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "c72fd1b2a636ad0596ef3982898fdece6d75f197c5e42b8abed83949a543b8f7"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/ColorsSettings/IColorsSettingsPage.cs": {
+    "reason": "IColorsSettingsPage handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "8b963fbaf5e968a601dc6bb95b780f801e5eb397d1b5ab2d343379fff38c7e6c"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/AzureDevopsExternalLinkDefinitionExtractor.cs": {
+    "reason": "AzureDevopsExternalLinkDefinitionExtractor handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "eff04d74caeb1919a2e457afab9eff1fbcdc357f31eca69c280ae63a1d2e1b86"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/CloudProviderExternalLinkDefinitionExtractorFactory.cs": {
+    "reason": "CloudProviderExternalLinkDefinitionExtractorFactory handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "b452d1f3c93701a7f2581974b9bc5c8bca5182eecaee935c7e0b10f79f178898"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/CloudProviderKind.cs": {
+    "reason": "CloudProviderKind handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "6a724583a11e1a2f38aa66e352c371a1a11f47cd66870bc953f165859db2233e"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/ExternalLinkDefinitionExtractor.cs": {
+    "reason": "ExternalLinkDefinitionExtractor handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "1382be6850e679f8c4dd99631b6e2ab04e1515f32dc9f264732172566f3df3cf"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/GitHubExternalLinkDefinitionExtractor.cs": {
+    "reason": "GitHubExternalLinkDefinitionExtractor handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "e1b75b9db6a5733261fbe1b53773603bd49fa9b44615e5b459e7e9e2769e1d08"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/ICloudProviderExternalLinkDefinitionExtractor.cs": {
+    "reason": "ICloudProviderExternalLinkDefinitionExtractor handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "1bab905a2ebf3ceabcad0f9f98a2218828eb2bb34c6b198dad94fd7c5350950a"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/RevisionLinks/ICloudProviderExternalLinkDefinitionExtractorFactory.cs": {
+    "reason": "ICloudProviderExternalLinkDefinitionExtractorFactory handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "a84118e95247c08644a896647827e71cfce533e9529d8c0927685f6922921184"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/SettingsPageReference.cs": {
+    "reason": "SettingsPageReference handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "1fe86e440755ff600b8500a6cb6a05ff9e5ab0f1f8e8002060fbead4154c920e"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/ShellExtension/ShellExtensionManager.cs": {
+    "reason": "ShellExtensionManager handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "7f45a8f1a65dc2ca209ebf7c921ff2eab3b21750305bd9ea72789146aa8310e3"
+  },
+  "src/app/GitUI/ConsoleEmulation/ConsoleEmulatorsRegistry.cs": {
+    "reason": "ConsoleEmulatorsRegistry handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "cd12d46a47453214487424aae26f4179b61dd29f5d92aefa6884a333f5f2403c"
+  },
+  "src/app/GitUI/ConsoleEmulation/ConsoleEmulatorSettings.cs": {
+    "reason": "ConsoleEmulatorSettings handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "ff399a39959ee7e09d36f9761738fe49e51973028315fe8643fd55769b40ffda"
+  },
+  "src/app/GitUI/ConsoleEmulation/PlainText/PlainTextConsoleEmulatorsRegistry.cs": {
+    "reason": "PlainTextConsoleEmulatorsRegistry handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "d97a583f5f5383bcf658b4d23b7b161d6badc27c9609e35053af36415fa92ad5"
+  },
+  "src/app/GitUI/Editor/Diff/AnsiEscapeUtilities.cs": {
+    "reason": "AnsiEscapeUtilities handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "109ebe50bb11dd6894add8a04cf5ca9edb352b9fcff61af87618f6e5d06adb3d"
+  },
+  "src/app/GitUI/Editor/Diff/DiffLineInfo.cs": {
+    "reason": "DiffLineInfo handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "d9d7d06d8a60d1619c0fa1a33efcf7ece82d9b93039b99cd7f9f7f10014fdbf7"
+  },
+  "src/app/GitUI/Editor/Diff/DiffLineNumAnalyzer.cs": {
+    "reason": "DiffLineNumAnalyzer handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "47ada620262d5936fef9bca11696fb9f2cb8e385aaa43513c6693f6fbb9659c6"
+  },
+  "src/app/GitUI/Editor/Diff/DiffLineType.cs": {
+    "reason": "DiffLineType handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "ba88de41d14f5839f730c89dc6cc08a45322ba09e582c1875dfb46fdd2505383"
+  },
+  "src/app/GitUI/Editor/Diff/DiffLinesInfo.cs": {
+    "reason": "DiffLinesInfo handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "8bf2e61f1823c4b85731404fc8b74bb7858f6ec07050d85fcb41c3530e9081db"
+  },
+  "src/app/GitUI/Editor/Diff/HighlightInfo.cs": {
+    "reason": "HighlightInfo handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "0f0035c9ea2d15a567ad8741eee9d3b42775604e7fe3c810ca9c1fd75bd78697"
+  },
+  "src/app/GitUI/Editor/Diff/ITextHighlightService.cs": {
+    "reason": "ITextHighlightService handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "de364374d42d2563cdde851f3d8e88785c0cbbf7220ba45f8561f574de0de734"
+  },
+  "src/app/GitUI/Editor/Diff/LineSegmentGetter.cs": {
+    "reason": "LineSegmentGetter handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "ff97b57b8c35cfaf30cebba3dc43a1428f75477eaa6325ad538abd601bf34365"
+  },
+  "src/app/GitUI/Editor/Diff/LinesMatcher.cs": {
+    "reason": "LinesMatcher handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "caaa7b3da748a861d5fb2b1599463a2102af44dd12535c2dec049323f1664fac"
+  },
+  "src/app/GitUI/Editor/Diff/Segment.cs": {
+    "reason": "Segment handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "5627c937d2a6c27f5c04d35092a5192ada784b0bec8f5f2e543cff0f25c54afb"
+  },
+  "src/app/GitUI/Editor/DifftasticWidth.cs": {
+    "reason": "DifftasticWidth handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "f9482f67022cd2ea10056bdb59d31e82960b3c52c4a1351d5ef1cf2e4bf569bb"
+  },
+  "src/app/GitUI/Editor/GitBlameEntry.cs": {
+    "reason": "GitBlameEntry handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "a0f4854845cf15e9c7051c63d7218f3bbe891f80a1831da333fe3b0711743b2e"
+  },
+  "src/app/GitUI/Editor/ViewMode.cs": {
+    "reason": "ViewMode handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "725f1fe0a1d3d3c791b25fc7fecbc24aad0e6b1049002bee83d69a9e873ad2db"
+  },
+  "src/app/GitUI/Editor/ViewModeExtension.cs": {
+    "reason": "ViewModeExtension handles diff analysis or line data. It owns no control or visual state.",
+    "sha256": "dbde6327b66a111790d4dd7e73c57fd020e360b851cf156565cfc653731f1dcf"
+  },
+  "src/app/GitUI/FindFilePredicateProvider.cs": {
+    "reason": "FindFilePredicateProvider handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "3501be698bf3e89cfe2893a09574c49b2beafa5ead0e5e46e0e916e46834741e"
+  },
+  "src/app/GitUI/GitUICommandsSourceEventArgs.cs": {
+    "reason": "GitUICommandsSourceEventArgs handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "0a3cc3d5331e1f0dd686c86e652315f58ee23ffad86f999c0f5807fa41d672ea"
+  },
+  "src/app/GitUI/Hotkey/HotkeySettings.cs": {
+    "reason": "HotkeySettings handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "c913a83dcf24d2afc97da0d9171b1241e604edcf02e961e463c73e419d53df8a"
+  },
+  "src/app/GitUI/IGitUICommandsSource.cs": {
+    "reason": "IGitUICommandsSource handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "1b6415f740ed3f8c44e83ee41c71af665c021c6070afe4d7d84266b049208ae6"
+  },
+  "src/app/GitUI/LeftPanel/ContextMenu/IMenuItemFactory.cs": {
+    "reason": "IMenuItemFactory handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "8f5e27bf31959bd6fa958218f9d78638ea747199f0577c78ae2be74a80b5e7b6"
+  },
+  "src/app/GitUI/LeftPanel/ContextMenu/MenuItemKey.cs": {
+    "reason": "MenuItemKey handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "fc1cc7f8e026b7ce44783322d063e9f7cdcc9a84aada0d44d9ffb303a3c95d0b"
+  },
+  "src/app/GitUI/LeftPanel/ContextMenu/MenuItemsStrings.cs": {
+    "reason": "MenuItemsStrings handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "22d763dfbc1f6e60075d66a7a42055f12576ed71a18f4461e4a305c61137a04a"
+  },
+  "src/app/GitUI/LeftPanel/Interfaces/ICanDelete.cs": {
+    "reason": "ICanDelete handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "d2d3d98094cbe47734e6657bfe787773ffbe41a6dd359af952509d39715eec47"
+  },
+  "src/app/GitUI/LeftPanel/Interfaces/ICanRename.cs": {
+    "reason": "ICanRename handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "c3678db45ca36373b9cd48addcb215fce518975eb69b9a29dcff21b7ad2cb7e8"
+  },
+  "src/app/GitUI/LeftPanel/Interfaces/IGitRefActions.cs": {
+    "reason": "IGitRefActions handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "432fa26bbcb6a2f8d60aefd424baaab017534f9844b336973fada7cb6bcda129"
+  },
+  "src/app/GitUI/LeftPanel/Interfaces/INode.cs": {
+    "reason": "INode handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "7605566b3a8cfc7a60400ede6799ff8ca2ffec1054259862350351983b030bfc"
+  },
+  "src/app/GitUI/Models/OutputHistoryModel.cs": {
+    "reason": "OutputHistoryModel handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "7d3e1c9f366cad149214943f9ce338733f1584ac57e09ce7e68755983e1d1e70"
+  },
+  "src/app/GitUI/NBugReports/ExceptionExtensions.cs": {
+    "reason": "ExceptionExtensions handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "bc360ab8dc429cc61ae7511a26a902a4a94ed84dbcd722fedd2200acf00b8282"
+  },
+  "src/app/GitUI/NBugReports/OperationInfo.cs": {
+    "reason": "OperationInfo handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "bd5b85015da57177bd4cbd6fa03370050eade6326bd21a7070d3198ddec9ef8e"
+  },
+  "src/app/GitUI/Plugin/FailedPluginWrapper.cs": {
+    "reason": "FailedPluginWrapper handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "23e896bfdb1cd7fc2f27c8a0b9ec162c246f45fe9b0d63980c0830f989bb91d1"
+  },
+  "src/app/GitUI/Plugin/GitPluginSettingsContainer.cs": {
+    "reason": "GitPluginSettingsContainer handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "78ed1a12a6198fb64a18a8e5635b51ff3300a62321f70a070447cd996f73a397"
+  },
+  "src/app/GitUI/Plugin/PluginRegistry.cs": {
+    "reason": "PluginRegistry handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "cc625c4eba4420f11de2e2d2e9bdc78d21937bea567954eb186b84e368ac5aea"
+  },
+  "src/app/GitUI/RepositoryCurrentBranchNameCache.cs": {
+    "reason": "RepositoryCurrentBranchNameCache handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "d8553630b68fccf5e2f901742e289a5b741ded0d4988c16cf6ac0c9161762e14"
+  },
+  "src/app/GitUI/RepositoryCurrentBranchNameProvider.cs": {
+    "reason": "RepositoryCurrentBranchNameProvider handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "16813f6dd3633a96494006a7f2a04f899726977d5b59ce26336acade88710c53"
+  },
+  "src/app/GitUI/RevisionDiffInfoProvider.cs": {
+    "reason": "RevisionDiffInfoProvider handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "6410014cb8913acc6ed582ec0254d8284b72fa8eb4b7cff0daf62ca417cdcc5e"
+  },
+  "src/app/GitUI/ScriptsEngine/IScriptOptionsForm.cs": {
+    "reason": "IScriptOptionsForm handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "f30e2ce399089f1910ba87c93f542a832b9b688e37e45ef0c70ea1e007fa1a32"
+  },
+  "src/app/GitUI/ScriptsEngine/IScriptOptionsProvider.cs": {
+    "reason": "IScriptOptionsProvider handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "c088c318c000b313c6a1a7740f708f439ffb90d3320441158737f59c42fda883"
+  },
+  "src/app/GitUI/ScriptsEngine/IScriptsManager.cs": {
+    "reason": "IScriptsManager handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "f43068fe0d7165f34e4926d2d271b965ad471d5e69d6d735303676b93dceb161"
+  },
+  "src/app/GitUI/ScriptsEngine/IScriptsRunner.cs": {
+    "reason": "IScriptsRunner handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "66b61230bafa0ccf5b20c9e3ddc3988805d6e81e4d81345cc9310ad07cdf3f14"
+  },
+  "src/app/GitUI/ScriptsEngine/IUserInputPrompt.cs": {
+    "reason": "IUserInputPrompt handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "b483cd1ad1862936277c7e10a9144368eb1370ba21af810e2b4b2f27d24d55d8"
+  },
+  "src/app/GitUI/ScriptsEngine/PowerShellHelper.cs": {
+    "reason": "PowerShellHelper handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "ca124eb75f30a64a85610c88b6c3e453d91a8713ed077b1af792050aeca9d605"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptEvent.cs": {
+    "reason": "ScriptEvent handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "61ddc2f4258cb27450f0e9b04e151bf4f8edb8fdd57abf6cfa3767dff0d55fc6"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptInfo.cs": {
+    "reason": "ScriptInfo handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "d6d489bdb410f67914dde48ae7ac173f944e48bf4d06413c935de205930fc812"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptOptionsProviderBase.cs": {
+    "reason": "ScriptOptionsProviderBase handles settings, scripts or command metadata. It owns no control or visual state.",
+    "sha256": "8d821ffab0c2ad2902f07bb4002d4e0c700bb1065223e5d65a5fa8430ca4344e"
+  },
+  "src/app/GitUI/SortableBindingList.cs": {
+    "reason": "SortableBindingList handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "fb68785109eb63194243d3962d7494047257b2bc907ff0c789edf660e8207146"
+  },
+  "src/app/GitUI/ServiceContainerRegistry.cs": {
+    "reason": "ServiceContainerRegistry handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "224ddb453b88c44b55290f69b2c838b8957859da972f89ac377524882ff6b152"
+  },
+  "src/app/GitUI/SpellChecker/SpellCheckerHelper.cs": {
+    "reason": "SpellCheckerHelper handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "d7a3b99d2496b9fc60de34bda08004e9b1b190219dc06dea80ddbdfcde4324d8"
+  },
+  "src/app/GitUI/SpellChecker/TextPos.cs": {
+    "reason": "TextPos handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "59363c761b16b3ec0216ccf7ce031b58d5fe38d61980b643f25955a728cbbe68"
+  },
+  "src/app/GitUI/SpellChecker/WordAtCursorExtractor.cs": {
+    "reason": "WordAtCursorExtractor handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "7bbd21379f66c7204f893430e7d74c07a56648afd7c1454cbefa1e8389f61e96"
+  },
+  "src/app/GitUI/Theming/AppColorExtension.cs": {
+    "reason": "AppColorExtension handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "20e8704f125fdcb13ef80fffa177fad014ce0b347345bee305edfc3d8680fc24"
+  },
+  "src/app/GitUI/Theming/ThemeCssUrlResolver.cs": {
+    "reason": "ThemeCssUrlResolver handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "a5f2d8d6068bacecf63103bb65a6d80de8e9a2a2079964434e3cf3d06f555efc"
+  },
+  "src/app/GitUI/Theming/ThemeCssUrlResolverException.cs": {
+    "reason": "ThemeCssUrlResolverException handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "c937845bf80d6c0d9bda1eef19c3b4a0323a201f374923aa965ac570ce22ffa8"
+  },
+  "src/app/GitUI/Theming/ThemeException.cs": {
+    "reason": "ThemeException handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "2e9c305ff01b088d23caa25d48f580998a50390aaf3c7308be769592031e46f1"
+  },
+  "src/app/GitUI/Theming/ThemeFileReader.cs": {
+    "reason": "ThemeFileReader handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "6b61ff2f4668b97d84b4455d6f3e76b4fd3b2ebae4d987aecd4614e564cfefe2"
+  },
+  "src/app/GitUI/Theming/ThemeLoader.cs": {
+    "reason": "ThemeLoader handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "03fb16256f0310372d48f0eb06296e7bdc971257430ae748d5a3d3f879e4e8bb"
+  },
+  "src/app/GitUI/Theming/ThemeModule.cs": {
+    "reason": "ThemeModule handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "51bbc4a3e6b682113614a631b438d92b033baa623399858b2dd9850d609e3065"
+  },
+  "src/app/GitUI/Theming/ThemePathProvider.cs": {
+    "reason": "ThemePathProvider handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "d788c85ca5cdd50aeddf0535b3d378adb15e9204df3af10f368448846d7daca2"
+  },
+  "src/app/GitUI/Theming/ThemePersistence.cs": {
+    "reason": "ThemePersistence handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "4c89f9af8eb92889f10c16e7c807a9e3255b6a7687edd778ac9bd07e10cf7957"
+  },
+  "src/app/GitUI/Theming/ThemeRepository.cs": {
+    "reason": "ThemeRepository handles theme values, resource lookup or configuration. It owns no control or visual state.",
+    "sha256": "8a47bb9450e226a8d09e252b2c7c92dffd2c00beb09da1194b130fec885eb94c"
+  },
+  "src/app/GitUI/UserControls/EnterEventArgs.cs": {
+    "reason": "EnterEventArgs handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "65500a456397440032d50a298a64925b3f883871520d88120b47dd123774f6f9"
+  },
+  "src/app/GitUI/UserControls/FileStatusDiffCalculator.FileStatusDiffCalculatorInfo.cs": {
+    "reason": "FileStatusDiffCalculator.FileStatusDiffCalculatorInfo handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "3179b1549ec2607cd3357a951eb6c76e5cf42872b57d779e3e507b936c0ccc0f"
+  },
+  "src/app/GitUI/UserControls/FileStatusDiffCalculator.cs": {
+    "reason": "FileStatusDiffCalculator handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "f1adbb787184243b45545ceb272c676cb73aa4d9711d85c29269a95bcca251af"
+  },
+  "src/app/GitUI/UserControls/FileStatusItem.cs": {
+    "reason": "FileStatusItem handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "1e792b0beec1cd3d26791628ec0dc8e3040f8c55607230ebcb906e42c1efc78f"
+  },
+  "src/app/GitUI/UserControls/FileStatusItemExtensions.cs": {
+    "reason": "FileStatusItemExtensions handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "e2cbd0a27a2b2314306d0d8b6a69fd519eadb013d3994c1002de1478c0dc594b"
+  },
+  "src/app/GitUI/UserControls/FileStatusWithDescription.cs": {
+    "reason": "FileStatusWithDescription handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "1f0098de082e08abcac162eb83a7c0a3a0f3fc566dfe1822ff7d91fc58278b7b"
+  },
+  "src/app/GitUI/UserControls/GitBlameParser.cs": {
+    "reason": "GitBlameParser handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "3aebe56d64ade71b2a815a095753b09c34092da527d0caa53e183ea91fccb0f1"
+  },
+  "src/app/GitUI/UserControls/MainThreadScheduler.cs": {
+    "reason": "MainThreadScheduler handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "4594dd45087f63f9cf624e6ccf6f31896a05c8bca3c612617f8db260af69e1f3"
+  },
+  "src/app/GitUI/UserControls/PatchFile.cs": {
+    "reason": "PatchFile handles repository operations, status data or a service contract. It owns no control or visual state.",
+    "sha256": "ff25e217d7f23a453fb177b096ba9813a6486a755ad94b084720130a39785fc0"
+  },
+  "src/app/GitUI/UserControls/PathFormatter.cs": {
+    "reason": "PathFormatter handles text analysis or formatting. It owns no control or visual state.",
+    "sha256": "5098c44233a61cbee40af6e047da98e2826ed07fefa40ecf2bfc694386e531aa"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/ArtificialCommitChangeCount.cs": {
+    "reason": "ArtificialCommitChangeCount handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "f6d44db03c985a94b17141df00f1e41df01f8d373c4d6e8d67b5b436e97dc628"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/DoubleClickRevisionEventArgs.cs": {
+    "reason": "DoubleClickRevisionEventArgs handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "ece2a1f6e5ffb6ba6949f32e8ea204e77a84f52663a3a99c6fc09f8e8d2ec7c4"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/FilterChangedEventArgs.cs": {
+    "reason": "FilterChangedEventArgs handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "b971bc66944fdec600efdd73e6a23bdfc65f9c41fa1686f4b5a3b61bed9faefc"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/FilterInfo.cs": {
+    "reason": "FilterInfo handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "bc945663b5ed3c27a124fed6550822e85aacffb3db587ecbe78c5b0942731cb5"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/GitRefListsForRevision.cs": {
+    "reason": "GitRefListsForRevision handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "220d958e39c91a093823f963decfc502b0ddaad5bbe90fc3ee81af0762b5507b"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/IRevisionGridFilter.cs": {
+    "reason": "IRevisionGridFilter handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "fec9b2cd0baba77ca6fa77765ea62b869e20d89160d8a469b2b31b4a2414b805"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/IndexWatcher.cs": {
+    "reason": "IndexWatcher handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "05aed29573a0c747ef3eca56ba140b2f714b89ad7ca1d2686f59d6165a391388"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/NavigationHistory.cs": {
+    "reason": "NavigationHistory handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "25012d69a8d294649b3673ce079891b230452b89e31a760fd789dae2dd3be9fa"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/ParentChildNavigationHistory.cs": {
+    "reason": "ParentChildNavigationHistory handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "b1547d1a293a3944f669aa036742502bf77041f24023681646d87ed9d168e7e1"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RevisionFilter.cs": {
+    "reason": "RevisionFilter handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "7a598f172cb5bf86a518411306c77c868a5d33277300c9f143fa82f62fc00077"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RevisionLoadEventArgs.cs": {
+    "reason": "RevisionLoadEventArgs handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "1f49b6b2fa3d112fffbcb231f9d2b500a4fdfac4d467838ef26c7764a140d5ce"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/SuperProjectInfo.cs": {
+    "reason": "SuperProjectInfo handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "c45d2d90fe903d874257b044cc499fac163d60b9ed04e721939f82b439ebee9c"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/VisibleRowRange.cs": {
+    "reason": "VisibleRowRange handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "d586e7acc0ca7b357a9e31de36651b87c0e27483bcdfddbb8c4988e10a417ed4"
+  },
+  "src/app/GitUI/VisualStudioIntegration.cs": {
+    "reason": "VisualStudioIntegration handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "a5527f729d10a1b91c5176b335b01509f50f7e5a0226517dcab4c42cdf3d5f59"
+  },
+  "src/app/GitUI/UserManual/IProvideUserManual.cs": {
+    "reason": "IProvideUserManual handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "cb40ad98f7aca22113e9783b3b118db38ed92625e9cee48c55513158db77989f"
+  },
+  "src/app/GitUI/UserManual/StandardHtmlUserManual.cs": {
+    "reason": "StandardHtmlUserManual handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "2f16cbae9a59ef484669b3c6745bc6c4a0d9e5994c91c367e0b9923edacd4a5f"
+  },
+  "src/app/GitUI/UserManual/UserManual.cs": {
+    "reason": "UserManual handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "7cb7f6fb8226049657a6a537499e3b13b602dd08893c65d39e36b4c4e255323f"
+  },
+  "src/app/GitUI/WindowPositionList.cs": {
+    "reason": "WindowPositionList handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "675a2a58d5673d8390a59b21390eea04f9628cd3410e29b3d852fa9503424ee3"
+  },
+  "src/plugins/DeleteUnusedBranches/SortableBranchesList.cs": {
+    "reason": "SortableBranchesList handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "8ce27033de6954852c652fcbb11558907cc340018d2e71c9d17b52edcb024a01"
+  },
+  "src/plugins/ReleaseNotesGenerator/HtmlFragment.cs": {
+    "reason": "HtmlFragment encodes and decodes clipboard payloads. It owns no controls or visual state.",
+    "sha256": "a2617b1d52a8b3524cb0eeefd7d754ab30dd2280e5adc8d4b7b7188829f96aad"
+  },
+  "src/plugins/Statistics/GitImpact/ImpactLoader.cs": {
+    "reason": "ImpactLoader handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "fe67330ab2f845f3d2976108f2b4830d7d2c2ec369ad417775896961dc5e515f"
+  },
+  "src/plugins/Statistics/GitStatistics/PieChart/Quadrilateral.cs": {
+    "reason": "Quadrilateral handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "f93f4b331344f03f7e51cb76dbb85dd705ffd9174ea03d88efd1850622f4dd7f"
+  },
+  "src/app/GitUI/Infrastructure/Plink.cs": {
+    "reason": "Plink handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "c6d1357a9ab7048ee6667be332f302a8633ee5b141f1322b4c9c4bdca4d37747"
+  },
+  "src/app/GitUI/Infrastructure/PuttyHelpers.cs": {
+    "reason": "PuttyHelpers handles infrastructure services or stored data. It owns no control or visual state.",
+    "sha256": "76bdc3452aa1c8d5e3d54a774fbbf4c3dadccedb8f1e8d5888696ad7405df020"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/Columns/RefLabelHitInfo.cs": {
+    "reason": "RefLabelHitInfo handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "bbf7f09f4b6572cd0d260f03c24a4bc6da97aed50c91d24f91c6d1b842ce32d1"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RefLabelIconMetrics.cs": {
+    "reason": "RefLabelIconMetrics handles revision data, navigation or an action contract. It owns no control or visual state.",
+    "sha256": "6d077e8409c9144e9e7e9d3f3f13f1fcad149ed71c2626c69ab23e880d56a98a"
+  },
+  "src/app/BugReporter/ErrorReportUrlBuilder.cs": {
+    "reason": "ErrorReportUrlBuilder handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "5f534be2827eebfdb04760c5fce39471fa733460ba60b9dddf943f6a277807c2"
+  },
+  "src/app/BugReporter/GitHubUrlBuilder.cs": {
+    "reason": "GitHubUrlBuilder handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "0c4fe524333adb48430518be70a32880f9f09d0f4f5a242fbb301bf78d8f9daa"
+  },
+  "src/app/BugReporter/Info/Report.cs": {
+    "reason": "Report handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "54a57e37fe659e1f86caffd3f547efff5ce15219aba0ef70710f914f3071d1bc"
+  },
+  "src/app/BugReporter/Info/GeneralInfo.cs": {
+    "reason": "GeneralInfo handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "ae91976e7f05591186fbb89c1f3aae70bdf5b4a367026db48eb85c9c8526b8f7"
+  },
+  "src/app/BugReporter/Serialization/SerializableException.cs": {
+    "reason": "SerializableException handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "2afeaa83b33f69a9615fa0fc3315d9b132819aa9902c4d71a3bc88e0601817f2"
+  },
+  "src/app/BugReporter/Serialization/SerializableDictionary.cs": {
+    "reason": "SerializableDictionary handles diagnostic data and reporting. It owns no control or visual state.",
+    "sha256": "de0b44e64d3fcb7423cfcb5c5f9877d951f8a1a26ba96f29b31d201586f29f7a"
+  },
+  "src/app/GitExtUtils/GitUI/DpiUtil.cs": {
+    "reason": "DpiUtil reads scale and converts measurements. The caller owns the window and its state.",
+    "sha256": "7ea3b0ac884067e4e5676252c3251d6dcb0bc24ac9902ed294c12cd0fad206d7"
+  },
+  "src/app/GitCommands/Git/OsShellUtil.cs": {
+    "reason": "OsShellUtil forwards file, directory and URI requests and returns picker results. The shell and picker own their controls.",
+    "sha256": "66975e3a12d3c0df2dbe6421cb677908e9b4c738c40ff8e8369ba45bf39bb8a4"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/UserRepositoriesListController.cs": {
+    "reason": "UserRepositoriesListController caches and filters repository records. UserRepositoriesList owns focus and selection.",
+    "sha256": "506b8fe2fe08a55c6fecb73e15a6ec689e0aec7ae48deb827d07479f25888bae"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/MenuCommandsBase.cs": {
+    "reason": "MenuCommandsBase enumerates translation entries. Concrete menu commands and their menu items own interaction.",
+    "sha256": "51d200353e7ddd1827dec60b09058e07a370ee64347d5d97f1c21d9ccefa54e2"
+  },
+  "src/app/GitUI/CommandsDialogs/FileStatusListContextMenuController.cs": {
+    "reason": "FileStatusListContextMenuController computes availability from revision metadata. The host owns the actual menu and its item states.",
+    "sha256": "6b213a4b031c50530c808ac4af5bfc708973f05b95f3acaae04ca8c7c8d581cf"
+  },
+  "src/app/GitUI/CommandsDialogs/FormRemotesController.cs": {
+    "reason": "FormRemotesController updates stored remote URLs after deletion or renaming. It has no controls or visual state.",
+    "sha256": "cd73d610f0123f5c8bb70f632dc0567fd3fbbc8dcda14dc30290c3ec18e6cb4b"
+  },
+  "src/app/GitUI/CommandsDialogs/MergeConflictHandler.cs": {
+    "reason": "MergeConflictHandler checks pending Git operations and dispatches resolution commands. The resulting dialogs own their controls.",
+    "sha256": "84e73a72eacfd0a830f9beaa4c1130fa50d78d661a5e286ab927ec740515e0b0"
+  },
+  "src/app/GitUI/CommandsDialogs/RememberFileContextMenuController.cs": {
+    "reason": "RememberFileContextMenuController retains a file and revision for later comparison and returns eligibility predicates. It owns no menu or visual state.",
+    "sha256": "487a9ed192d615604cd03b34e8bc2f6b9111cc867f77127dbe43cd984d04c827"
+  },
+  "src/app/GitUI/CommandsDialogs/RevisionDiffController.cs": {
+    "reason": "RevisionDiffController evaluates Git and path conditions and dispatches file operations. The diff view owns the menu items.",
+    "sha256": "5115151b5bbaa83940a12290ebae60e60895528566179507bc60c7ff59044c6d"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/CheckSettingsLogic.cs": {
+    "reason": "CheckSettingsLogic discovers and repairs tool paths. The checklist owns the visible status indicators.",
+    "sha256": "7e9f8a0323b5135b8955afba336bb883668809ffe420555b25a5858d4a7e406e"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/EditorHelper.cs": {
+    "reason": "EditorHelper resolves editor executables and formats command strings. It owns no picker or visual state.",
+    "sha256": "9d968a7295e01004f33a9069223f9b7c5bd96c297d7827f6d18bc0ea80f92878"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/GitConfigSettingsPageController.cs": {
+    "reason": "GitConfigSettingsPageController computes an initial folder from paths. The settings page owns the picker.",
+    "sha256": "30595210c05c3728d08229338871189b19bffdcb0e4fed2894043a0315147ff7"
+  },
+  "src/app/GitUI/Editor/IFileViewer.cs": {
+    "reason": "IFileViewer is a contract and SelectedLineEventArgs carries a line index. The implementing viewer owns the controls and their state.",
+    "sha256": "8bb740e93b7cda4b398d6eb4800714ffd7f8228c4c2198734d8f6f5e9da36307"
+  },
+  "src/app/GitUI/Hotkey/HotkeySettingsManager.cs": {
+    "reason": "HotkeySettingsManager creates, merges and persists key assignments. The hotkey editor owns input and selection.",
+    "sha256": "1c664b4148e6d2d81b41ae3ea84ba4233297f19536ba9d2209329e5273d747fd"
+  },
+  "src/app/GitUI/LeftPanel/NodeExtensions.cs": {
+    "reason": "NodeExtensions only queries the caller’s nodes for children or expansion eligibility. It owns no tree or expansion state.",
+    "sha256": "9629024c03bb29bfbc9faebd86352e3a32d14bda83e2589e7120b34a16d9abfc"
+  },
+  "src/app/GitUI/NBugReports/BugReportInvoker.cs": {
+    "reason": "BugReportInvoker classifies and logs errors and delegates reporting. UIReporter and the report form own the prompts.",
+    "sha256": "cd90244788061cdcebde58486c9e30b7f21903ef264557376291d68d29b25c09"
+  },
+  "src/app/GitUI/Properties/Images.resx": {
+    "reason": "Images provides cached image resources. Each consuming control owns interaction and selection.",
+    "sha256": "9de51509f4f099f75a448ecf52f2d80c2052ed9e5d35708f205ee8247a836f5e"
+  },
+  "src/app/GitUI/ScriptsEngine/FilePromptCreator.cs": {
+    "reason": "FilePromptCreator constructs and returns a prompt to its caller. FormFilePrompt owns all input state.",
+    "sha256": "fc3e3626dbe1061577ab912c6be0c162fa084d9b6b40c42e336b660250f37f0e"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptOptionsParser.cs": {
+    "reason": "ScriptOptionsParser resolves substitutions from command inputs and returned prompt values. The separate selector dialogs own choice state.",
+    "sha256": "0ae865af8b5f70929e946613b04abf172498432b21054ca9456f1628904141f5"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptsManager.ScriptRunner.cs": {
+    "reason": "ScriptRunner expands arguments and routes process and plugin requests. The prompt and process forms own their controls.",
+    "sha256": "990e50e3a53f8b09ffa76cddb1c9f064bf5db9ed18be472c0f5e471daa7659e2"
+  },
+  "src/app/GitUI/ScriptsEngine/ScriptsManager.cs": {
+    "reason": "ScriptsManager stores script definitions and dispatches events. The settings and execution dialogs own their controls.",
+    "sha256": "c38f0a226f49f439108eebd012ef7d129ac98478e3e843fc83e07a5a33cd6007"
+  },
+  "src/app/GitUI/ScriptsEngine/SimplePromptCreator.cs": {
+    "reason": "SimplePromptCreator constructs and returns the prompt. SimplePrompt owns focus, selection and dismissal.",
+    "sha256": "f562e9a5f46f984f46a80507b6495ecfd3b8be7929b8c979d83216f4b6567123"
+  },
+  "src/app/GitUI/SettingControlBindings/SettingControlBindingsProvider.cs": {
+    "reason": "SettingControlBindingsProvider selects binding implementations. The returned binding and its control own the edited value and interaction.",
+    "sha256": "8dfa37ae6d7bca2cdfa7f6189da53478aba881146e388dd50e6e6e1fed8a53bc"
+  },
+  "src/plugins/BackgroundFetch/BackgroundFetchPlugin.cs": {
+    "reason": "BackgroundFetchPlugin schedules Git work and requests repository refresh. The plugin settings page owns the editors.",
+    "sha256": "fb90460bfea27257cd64a2380abcac16e71c0a15bef8d192bdaba6377a1bcd30"
+  },
+  "src/app/GitUI/BrowseForPrivateKey.cs": {
+    "reason": "BrowseForPrivateKey supplies filter options to the shared picker and returns its result. The owner dialog controls retry and cancel.",
+    "sha256": "76991536874aec398754bfa6f2f067d1270115f8efb445d27d7d1d8f7161648f"
+  },
+  "src/app/GitUI/Editor/ContinuousScrollEventManager.cs": {
+    "reason": "Throttles top and bottom scroll notifications using timestamps and modifiers. The editor owns the scrolling surface.",
+    "sha256": "e49a385e78cb5be8211a98142fa03ae69976e842291805bb13f2effc8ca95c99"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/Graph/Rendering/Context.cs": {
+    "reason": "The revision graph passes a drawing context, pen, dimensions and configuration by value. This record has no interactive state.",
+    "sha256": "179569cc7f0e99f9d0c6c4f89f05413a9fca9f7276cb5f20746260b366b91f3f"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RefLabelIcon.cs": {
+    "reason": "Only enumerates the icon identifiers. The revision grid draws the label and handles its selection.",
+    "sha256": "2cc2dad76a14c6be34c4fb10828cd7b18ab460097ec4711364cb03ef3759919b"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/GroupSettingsPage.cs": {
+    "reason": "The settings group supplies a title and page reference. Its GuiControl is always null.",
+    "sha256": "299ec7b954eebc1d8c69219b0b71cd2d93b699c066f5160ee454243e5f0a959e"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/SettingsGroupPages.cs": {
+    "reason": "These descriptors name the settings groups and resolve their page references. The settings tree owns the interactive nodes.",
+    "sha256": "4c843741b44cfd83157a95a288fdd165085891966954f47c70c7fb5f9337f47f"
+  },
+  "src/app/GitUI/UserControls/Settings/ToolTipIcon.cs": {
+    "reason": "The enum identifies the Information and Warning icons. The tooltip host owns the popup.",
+    "sha256": "54a86eb2031fee6953b5a5700bf17ecf4f3897c02ad802267b8cea6352a23728"
+  },
+  "src/app/GitUI/NestedSplitterManager.cs": {
+    "reason": "Prefixes a splitter registration key before forwarding to SplitterManager. It creates no splitters and retains no selection or focus.",
+    "sha256": "20a88149ca46c0f3b7a196f491a153684a5bfe838dcd0ec72e66dad34f563e0e"
+  },
+  "src/app/GitUI/Theming/SystemBrushesCache.cs": {
+    "reason": "Caches immutable brushes by color. It has no control, interaction or state-dependent brush selection.",
+    "sha256": "f3ad015f88b86ea7b161caad8049a0201a1a3296265347790959cdb8de44fbdf"
+  },
+  "src/app/GitUI/SettingControlBindings/NumberSettingControlBinding.cs": {
+    "reason": "Only stores the shared placeholder text. The separate numeric and text binding types create the editors.",
+    "sha256": "707ff38aa74ef807de089d41149d18bda2367a94f97969be790d50d7c28edc29"
+  },
+  "src/app/GitUI/WindowsThumbnailToolbarButton.cs": {
+    "reason": "The immutable descriptor carries a caption, image and click delegate. The taskbar host creates and updates the button.",
+    "sha256": "29ff75bac55b994fbff55885b4a2db98367f7f90c3f0fbb2c4bf5f3b8c673124"
+  },
+  "src/app/GitUI/WindowsThumbnailToolbarButtons.cs": {
+    "reason": "Aggregates the four immutable command descriptors. It has no UI element or changeable button state.",
+    "sha256": "971c31d57c54acc82969d20c228d587e8bb4d94b9cba15b87b6fbdc39c406283"
+  },
+  "src/app/GitUI/CommandsDialogs/BrowseDialog/DashboardControl/DashboardTheme.cs": {
+    "reason": "Immutable dashboard palette and background image. The consuming dashboard controls own the hover, focus and press states.",
+    "sha256": "7a8f57db726959d6f53d640eb43bc46d65a3dceff8f1eedd40b681b6b831a102"
+  },
+  "src/app/GitUI/Editor/Diff/TextHighlightService.cs": {
+    "reason": "The plain-text singleton applies no highlighting and stores no state. The editor and specialized highlight services are measured separately.",
+    "sha256": "c3b5b1e8e8afd89e39441ff2ef4d14a1df7596f70005ca316e8091dae981716e"
+  },
+  "src/app/GitUI/Resources/Help/HelpCommandMerge.png": {
+    "reason": "Fixed merge help illustration. The hosting help control owns input, visibility and focus.",
+    "sha256": "74cf27570d5320ca1d9cb432890312b4cc26746d4e9a711fa5e59e810d6e31ec"
+  },
+  "src/app/GitUI/Resources/Help/HelpCommandMergeFastForward.png": {
+    "reason": "Fixed fast-forward merge illustration. It contains no control or interaction state.",
+    "sha256": "47f883ff2c7d44bf02b89fce21867a98244b6949b1e026aceaed443714059b70"
+  },
+  "src/app/GitUI/Resources/Help/HelpCommandRebase.png": {
+    "reason": "Fixed rebase illustration. Showing or hiding it is a state of the help panel.",
+    "sha256": "a5b41f5ad6548a0fdb908a620e4c41099356ed1eceebf4efdf23f6a69f7d9b41"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/RefLabelShape.cs": {
+    "reason": "Linked enum of ref label edge shapes. The label renderer owns the drawn appearance and selection.",
+    "sha256": "f5fb9e83a3ce35c7a2504698ab268857498c4fcd61f54edc26703d5f827f0a1e"
+  },
+  "src/app/ResourceManager/GitExtensionsControlInitialiser.cs": {
+    "reason": "Runs translation and input accessibility setup on an existing form or control. Its flag tracks initialization only. The host owns all interactive state.",
+    "sha256": "a1f43e74368cfbb342c6c60c31582571d1ceb0baccb995cf2c392518c0bbc2ac"
+  },
+  "src/app/GitUI/AutoCompletion/AutoCompleteWord.cs": {
+    "reason": "AutoCompleteWord compares prefixes and capital letters. The completion popup owns selection.",
+    "sha256": "957cbc7618768532a9d8054058b61a7008eb5ca41ce59e42382d30f4936363fe"
+  },
+  "src/app/GitUI/AutoCompletion/CommitMessageMetadataProvider.cs": {
+    "reason": "CommitMessageMetadataProvider returns the commit trailer vocabulary without creating a completion control.",
+    "sha256": "1eda6889927a11f67f1ab908c90dbcf180aa097143a3690aa5bcecf516da59e7"
+  },
+  "src/app/GitUI/CommandsDialogs/GitIgnoreDialog/GitIgnoreModel.cs": {
+    "reason": "GitIgnoreModel supplies the ignore path and translated prompts. The dialog owns the input and buttons.",
+    "sha256": "6607a595ee65722f913f5d94ba3af6e4db72b074a368ef905546af26b8faee54"
+  },
+  "src/app/GitUI/CommandsDialogs/GitIgnoreDialog/GitLocalExcludeModel.cs": {
+    "reason": "GitLocalExcludeModel resolves the repository exclude file and translated strings. It has no visual state.",
+    "sha256": "4a78f9e4e3a8bc4dcba2297a86e5bebd4994210c09921d520cb94a5eb0e95be7"
+  },
+  "src/app/GitUI/CommandsDialogs/GitIgnoreDialog/IGitIgnoreDialogModel.cs": {
+    "reason": "IGitIgnoreDialogModel declares file and caption properties only.",
+    "sha256": "e92edd9b96d06e2f6198efb68d4509d17b7a7535a313564deb13381784a8282d"
+  },
+  "src/app/GitUI/CommandsDialogs/RepoHosting/DiscussionHtmlCreator.cs": {
+    "reason": "DiscussionHtmlCreator formats discussion entries into data records. It owns no row control.",
+    "sha256": "1e9170677b43d84424ac6ee37c76913639ac87ca5b710e51923cdcac5bf5e20c"
+  },
+  "src/app/GitUI/CommitInfo/RefsFormatter.cs": {
+    "reason": "RefsFormatter produces branch and tag markup. Selection and link activation belong to the text control.",
+    "sha256": "cdea15b85476650e4041cdb93b660ab483b0e84a5ec10d00fc081a2d073fab29"
+  },
+  "src/app/GitUI/Shells/IShellDescriptor.cs": {
+    "reason": "IShellDescriptor declares executable metadata and a command formatter. Its icon is data for the caller.",
+    "sha256": "53032d604719eca74a932b06356d599a01227c1459ebd67809f9d6052ff3adda"
+  },
+  "src/app/GitUI/Shells/IShellProvider.cs": {
+    "reason": "IShellProvider declares shell lookup and command line methods only.",
+    "sha256": "e3a14d6c74fbed65d72d1841d9c3d8603e05681f8af205c08ea1d41c97d84915"
+  },
+  "src/app/GitUI/Shells/ShellDescriptor.cs": {
+    "reason": "ShellDescriptor stores executable metadata and exposes an image to the caller. It owns no visual element.",
+    "sha256": "df6104a3ddbc7f93ca753bed9f09b549ce29cd4520944b9fe4ef8aa5b1fda5d1"
+  },
+  "src/app/GitUI/Shells/BashShell.cs": {
+    "reason": "BashShell locates Bash and formats its directory command. It supplies the icon as shell metadata.",
+    "sha256": "6c599a27415b6ba4a8501951dba83b16e4c8b133dfed59ae119e05bd45ee9d1b"
+  },
+  "src/app/GitUI/Shells/CmdShell.cs": {
+    "reason": "CmdShell resolves cmd and quotes a directory change. It exposes an icon but owns no interactive state.",
+    "sha256": "9545ae3058087a019387152612859ec4c8db7c4c3bd4f399795773ead2d5b64b"
+  },
+  "src/app/GitUI/Shells/PwshShell.cs": {
+    "reason": "PwshShell resolves pwsh and formats the directory command. Its image is displayed by the shell selector.",
+    "sha256": "b3ec8f2588931c499067c7c9257eddad0151ef7198b23864e30b914e835a4df9"
+  },
+  "src/app/GitUI/Shells/PowerShellShell.cs": {
+    "reason": "PowerShellShell supplies the PowerShell executable, icon and change-directory command to a separate selector.",
+    "sha256": "8bb0591e9846bead55d0fee3a5896c2b9632771bf5ea7df0499b89f7ec881366"
+  },
+  "src/app/GitUI/Shells/ShellProvider.cs": {
+    "reason": "ShellProvider selects a descriptor or fallback command line without constructing the shell selector.",
+    "sha256": "743250fa7730776f78fc3c573bcd9e4c79758fa34b39750f8526555b849b288a"
+  },
+  "src/app/GitUI/UserControls/DiffProvider.cs": {
+    "reason": "DiffProvider appends patch text to a StringBuilder. Viewing and selecting the output belong to the editor.",
+    "sha256": "fab742b2a5613b1ff32b579aae49cdd3caafeca64cd9f69eda066f569dc31d0f"
+  },
+  "src/app/GitUI/CommandsDialogs/CommitDialog/WordWrapper.cs": {
+    "reason": "WordWrapper calculates line breaks in commit text. It owns no editor or selection.",
+    "sha256": "5ac4ab4af1af2a8d8974440807bf4cb693d6b49b5991d0a8fb1cd34a7c3429ae"
+  },
+  "src/app/GitUI/CommandsDialogs/FormFileHistoryController.cs": {
+    "reason": "FormFileHistoryController checks paths and resolves Windows file name casing. It never creates a form.",
+    "sha256": "fa31e51fdbb1330c42f3de25ec034700db1235fdeb4037f0c489a7a087572be4"
+  },
+  "src/app/GitUI/Interops/Kernel32/GetLongPathNameW.cs": {
+    "reason": "GetLongPathNameW declares a path conversion entry point only.",
+    "sha256": "4fdebee1bc865e4f4e7b9f79e8f9a9ab7e7d216195719bb0437dd95ea9f62474"
+  },
+  "src/app/GitUI/Interops/Kernel32/GetShortPathNameW.cs": {
+    "reason": "GetShortPathNameW declares a short path conversion entry point only.",
+    "sha256": "9527026e5350e223a73aee4797d88f500b684f5b85ba22c04975d5000514c820"
+  },
+  "src/app/GitUI/Interops/Libraries.cs": {
+    "reason": "Libraries contains native library name constants only.",
+    "sha256": "b334a957eb64cc6cffe4ffc03fdef55f1c54a861cbcdbf92dd086d1fd77981e2"
+  },
+  "src/app/GitUI/UserManual/SingleHtmlUserManual.cs": {
+    "reason": "SingleHtmlUserManual resolves the help file and builds a URL. It owns no browser or link control.",
+    "sha256": "a94f94e7b2c31c89808955be977429985d3fe363fda7d3eb487c5eb033b790b3"
+  },
+  "src/app/GitUI/CommandsDialogs/SettingsDialog/CommonLogic.cs": {
+    "reason": "CommonLogic owns settings caches and reads editor configuration. It supplies data to a caller-owned combo and delegates picking to the shared storage service. It owns no control or visual state.",
+    "sha256": "76d405408601c1d1263667995a90d59c645e6686061e2041bb06f42a1ca93488"
+  },
+  "src/app/GitUI/FormExtensions.cs": {
+    "reason": "FormExtensions forwards an activation request to a supplied window. The window owns its focus and activation state. This static helper owns no control or visual state.",
+    "sha256": "923eb6661c3405a49628608e27e5bcfebef89b571f68daa4fa64e0c65f13b209"
+  },
+  "src/app/GitUI/GitUICommands.cs": {
+    "reason": "GitUICommands dispatches commands and launches the separately mapped dialogs. It owns services and repository data, with no control or visual state of its own.",
+    "sha256": "a3a7afafff32eb2e1bd6c062872a08bd0cd289e7d45470b1ac37186ee29ce22b"
+  },
+  "src/plugins/Gource/GourcePlugin.cs": {
+    "reason": "GourcePlugin resolves executable settings, downloads and launches Gource. GourceStart and the shared prompt own the controls. The plugin entry point has no visual state.",
+    "sha256": "018d74253e5834f5feb1e4734bdf1fcde102656ff81fc2f3c59a18dc9e6f0528"
+  },
+  "src/app/BugReporter/Program.cs": {
+    "reason": "Program decodes the command-line error payload and hands it to BugReportForm. That form owns the controls. The entry point has no visual state.",
+    "sha256": "8ab7170b23c3df65e03c4713d7ce0ee3fe3e1337fd4021662fa7fa4ca0c1a1a0"
+  },
+  "src/app/GitUI/Theming/HighlightingExtension.cs": {
+    "reason": "HighlightingExtension transforms the brushes of a supplied editor run. The caller owns the run and the editor selection. This static conversion has no control or visual state of its own.",
+    "sha256": "c5ce9d345b853ca50340659ae9d97e5422e312969b12a4f328c81d1693ac98c8"
+  },
+  "src/app/GitUI/LeftPanel/ContextMenu/IMenuItemsGenerator.cs": {
+    "reason": "IMenuItemsGenerator declares a lookup contract. ToolStripItemWithKey pairs a key with a borrowed control. The menu generator creates and owns the items and the pair sets no visual state.",
+    "sha256": "8991ecc8eaeef8ae8cc5d591400a72f22d16a439437b1fb1118c4f5631e4481f"
+  },
+  "src/app/GitUI.Avalonia/Compat/AvaloniaOsShell.cs": {
+    "reason": "AvaloniaOsShell owns no controls or visual states. Routes shell launches through the desktop launcher or the XDG OpenURI portal.",
+    "sha256": "aa5cecbce017c4251f0f3b908f7cfcf79b6621f512ca284d0ad730f3fd37c79c"
+  },
+  "src/app/GitUI.Avalonia/Compat/AvaloniaClipboard.cs": {
+    "reason": "AvaloniaClipboard owns no controls or visual states. Transfers clipboard data to and from the active desktop.",
+    "sha256": "020d361d094a9f580405ec689af7a8786b2692e5466c48f5f0568988bc6a2657"
+  },
+  "src/app/GitUI.Avalonia/Compat/NativePicker.cs": {
+    "reason": "NativePicker owns no controls or visual states. Delegates file and directory choice to the platform storage provider.",
+    "sha256": "1517d5f6ac296085b34327a54c1916eae8f31c274519ad60fe7a2e7cdd4ba2cc"
+  },
+  "src/app/GitUI/UserControls/NativeTreeViewDoubleClickDecorator.cs": {
+    "reason": "NativeTreeViewDoubleClickDecorator times pointer events and forwards a cancellable notification. The existing tree owns the item and its expanded state.",
+    "sha256": "9fa0e49e0a23c7ba537fab549c7e2f79cf42c89d6419ffb879acb5bda80594c4"
+  },
+  "src/app/GitExtensions/Program.cs": {
+    "reason": "Program starts the desktop lifetime and dispatches errors and prompts to their UI owners. It defines no control or visual state.",
+    "sha256": "7a57595d4ecf6fbc46e7ad45658b394271344e9e35352ab98677808889517ff0"
+  },
+  "src/app/GitUI/UserControls/RevisionGrid/Columns/NestledVirtualRef.cs": {
+    "reason": "NestledVirtualRef exposes IGitRef names and tracking data. The revision grid owns all label rendering and interaction.",
+    "sha256": "7b3a81c7eaa6ef25f95ec153ae25bce236c70f3e7d94fa54034bf87fbb06da46"
+  },
+  "src/app/GitUI/WindowPositionManager.cs": {
+    "reason": "WindowPositionManager reads window bounds and persists geometry. It returns placement data to the host, which owns the window and applies its visual state.",
+    "sha256": "6e47c592d5f638e71fa836158583b9d25d427b1f5c1fe106150b88aa2d370496"
+  },
+  "src/app/GitUI/TaskbarProgress.cs": {
+    "reason": "TaskbarProgress forwards progress calls to the desktop taskbar manager. It owns no controls and retains no progress or other visual state.",
+    "sha256": "33afeab7a00d5c628d144e2b4e4605b927cf3d9e1350506bba3ae39dfcdb5e80"
+  }
+}

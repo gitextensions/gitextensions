@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wf="using:GitUI.Compat.WinFormsEvents"
+        x:Class="GitUI.ScriptsEngine.SimplePrompt"
+        Width="334" Height="76"
+        WindowStartupLocation="CenterOwner"
+        Title="User input">
+  <Grid RowDefinitions="21,23,*,23,3">
+    <TextBlock x:Name="labelInput"
+               Margin="10,5,0,0"
+               Text="Please specify your input:" />
+    <!-- The shared TextBox restores WinForms first-focus selection. -->
+    <wf:TextBox x:Name="txtUserInput"
+                Classes="gitextensions-native-edit"
+                Grid.Row="1"
+                Margin="12,0" />
+    <Button x:Name="btnOk"
+            Grid.Row="3"
+            Classes="gitextensions-native-dialog-action"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Stretch"
+            Width="75"
+            Margin="0,0,12,0"
+            Content="_OK"
+            IsDefault="True" />
+  </Grid>
+</Window>

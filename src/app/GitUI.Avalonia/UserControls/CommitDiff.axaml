@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:gitui="using:GitUI"
+             xmlns:commitinfo="using:GitUI.CommitInfo"
+             xmlns:editor="using:GitUI.Editor"
+             x:Class="GitUI.UserControls.CommitDiff"
+             MinWidth="150"
+             MinHeight="148">
+  <!-- WinForms leaves the panels borderless and shows the Control background in both splitter gaps. -->
+  <Grid x:Name="splitContainer1"
+        RowDefinitions="200,6,*"
+        Background="{DynamicResource GitExtensionsKnownColorControlBrush}">
+    <commitinfo:CommitInfo x:Name="commitInfo" />
+
+    <GridSplitter Grid.Row="1"
+                  Height="6"
+                  ResizeDirection="Rows" />
+
+    <Grid x:Name="splitContainer2"
+          Grid.Row="2"
+          ColumnDefinitions="260,6,*">
+      <gitui:FileStatusList x:Name="DiffFiles" />
+
+      <GridSplitter Grid.Column="1"
+                    Width="6"
+                    ResizeDirection="Columns" />
+
+      <editor:FileViewer x:Name="DiffText" Grid.Column="2" />
+    </Grid>
+  </Grid>
+</UserControl>

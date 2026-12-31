@@ -1,0 +1,103 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        CanMinimize="False"
+        CanMaximize="False"
+        x:Class="GitUI.CommandsDialogs.BrowseDialog.FormGoToCommit"
+        Width="604" Height="302"
+        MinWidth="604" MinHeight="302"
+        WindowStartupLocation="CenterOwner"
+        Title="Go to commit">
+  <Window.Styles>
+    <Style Selector="GroupBox.go-to-commit-help /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="MinHeight" Value="22" />
+    </Style>
+  </Window.Styles>
+  <Grid Margin="12,10,8,10"
+        ColumnDefinitions="133,10,*,6,75"
+        RowDefinitions="28,5,141,32,23,19,23,*">
+    <GroupBox x:Name="groupBox1"
+              Classes="gitextensions-group-box gitextensions-native-group-border go-to-commit-help"
+              Grid.Row="2"
+              Grid.Column="0"
+              Grid.ColumnSpan="3"
+              Margin="33,0,0,0"
+              Padding="19,0,0,0"
+              Background="{DynamicResource GitExtensionsControlBackgroundBrush}"
+              Header="Help">
+      <StackPanel Spacing="15">
+        <TextBlock x:Name="label2"
+                   Width="413"
+                   MinHeight="75"
+                   HorizontalAlignment="Left"
+                   Padding="2,0,0,0"
+                   Text="Commit expression examples:&#x0D;&#x0A;- complete commit hash: e. g.: 8eab51fcb9c4538eb74c4dcd4c31ffd693ad25c9&#x0D;&#x0A;- partial commit hash (if unique): e. g.: 8eab51fcb9c453&#x0D;&#x0A;- tag name&#x0D;&#x0A;- branch name"
+                   TextWrapping="Wrap" />
+        <HyperlinkButton x:Name="linkGitRevParse"
+                         MinWidth="126"
+                         MinHeight="15"
+                         HorizontalAlignment="Left"
+                         Padding="3,0,0,0"
+                         Classes="gitextensions-link gitextensions-native-link-label"
+                         Focusable="True"
+                         Content="More see git-rev-parse" />
+      </StackPanel>
+    </GroupBox>
+
+    <TextBlock x:Name="label1"
+               Width="112"
+               Height="15"
+               HorizontalAlignment="Left"
+               Text="Commit expression:"
+               Margin="0,1,0,0"
+               VerticalAlignment="Center" />
+    <TextBox x:Name="textboxCommitExpression"
+             Classes="gitextensions-native-edit"
+             Grid.Column="2"
+             Height="23"
+             Margin="0,1,0,0"
+             VerticalContentAlignment="Center" />
+    <Button x:Name="goButton"
+            Classes="gitextensions-native-dialog-action"
+            Grid.Column="4"
+            MinWidth="75"
+            Height="28"
+            Content="Go"
+            IsDefault="True" />
+
+    <TextBlock x:Name="label3"
+               Grid.Row="4"
+               Width="59"
+               Height="15"
+               HorizontalAlignment="Left"
+               Text="Go to tag:"
+               Margin="0,3,0,0"
+               VerticalAlignment="Top" />
+    <ComboBox x:Name="comboBoxTags"
+              Classes="gitextensions-native-editable-list"
+              Grid.Row="4"
+              Grid.Column="2"
+              Height="23"
+              Margin="0,0,73,0"
+              HorizontalAlignment="Stretch"
+              IsEditable="True"
+              IsTextSearchEnabled="True" />
+
+    <TextBlock x:Name="label4"
+               Grid.Row="6"
+               Width="79"
+               Height="15"
+               HorizontalAlignment="Left"
+               Text="Go to branch:"
+               Margin="0,3,0,0"
+               VerticalAlignment="Top" />
+    <ComboBox x:Name="comboBoxBranches"
+              Classes="gitextensions-native-editable-list"
+              Grid.Row="6"
+              Grid.Column="2"
+              Height="23"
+              Margin="0,0,73,0"
+              HorizontalAlignment="Stretch"
+              IsEditable="True"
+              IsTextSearchEnabled="True" />
+  </Grid>
+</Window>

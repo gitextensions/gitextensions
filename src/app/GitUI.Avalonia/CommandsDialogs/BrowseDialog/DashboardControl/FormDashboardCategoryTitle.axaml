@@ -1,0 +1,49 @@
+<gitui:GitExtensionsForm xmlns="https://github.com/avaloniaui"
+                         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                         xmlns:gitui="using:GitUI"
+                         CanMinimize="False"
+                         CanMaximize="False"
+                         x:Class="GitUI.CommandsDialogs.BrowseDialog.DashboardControl.FormDashboardCategoryTitle"
+                         Width="384"
+                         Height="60"
+                         MinWidth="384"
+                         MinHeight="60"
+                         CanResize="False"
+                         WindowStartupLocation="CenterOwner"
+                         Title="Enter Caption">
+  <Grid x:Name="tableLayoutPanel1"
+        RowDefinitions="Auto,*">
+    <Grid Margin="3"
+          ColumnDefinitions="Auto,*">
+      <TextBlock x:Name="lblCategoryName"
+                 VerticalAlignment="Center"
+                 Text="Category name" />
+      <TextBox x:Name="txtCategoryName"
+               Grid.Column="1"
+               Margin="6,0,0,0"
+               Height="21"
+               MinHeight="0"
+               TabIndex="1" />
+    </Grid>
+    <!-- WinForms compares the buttons' tab indices within the footer's own scope. -->
+    <StackPanel x:Name="flpnlControls"
+                Grid.Row="1"
+                Classes="gitextensions-dialog-controls gitextensions-native-tab-scope"
+                MinHeight="0"
+                Margin="3"
+                Orientation="Horizontal">
+      <Button x:Name="btnCancel"
+              Classes="gitextensions-dialog-action"
+              Width="75"
+              Content="Cancel"
+              IsCancel="True"
+              TabIndex="1" />
+      <Button x:Name="btnOk"
+              Classes="gitextensions-dialog-action"
+              Width="124"
+              Content="OK"
+              IsDefault="True"
+              TabIndex="0" />
+    </StackPanel>
+  </Grid>
+</gitui:GitExtensionsForm>

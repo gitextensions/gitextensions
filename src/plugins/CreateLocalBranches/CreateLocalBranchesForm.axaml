@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="GitExtensions.Plugins.CreateLocalBranches.CreateLocalBranchesForm"
+        Width="414"
+        Height="63"
+        CanMinimize="False"
+        CanResize="False"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Create local tracking branches" CanMaximize="False">
+  <!-- The original Designer uses 120 DPI. These dimensions are expressed at 96 DPI. -->
+  <Grid>
+    <TextBlock x:Name="label1"
+               Classes="gitextensions-dialog-label"
+               Margin="12,9,0,0"
+               HorizontalAlignment="Left"
+               VerticalAlignment="Top"
+               Height="16"
+               Text="Remote to create tracking branches for" />
+    <TextBox x:Name="_NO_TRANSLATE_Remote"
+             Margin="0,6,17,0"
+             HorizontalAlignment="Right"
+             VerticalAlignment="Top"
+             Width="141"
+             Height="22"
+             Text="origin" />
+    <Button x:Name="button1"
+            Classes="gitextensions-dialog-action"
+            Margin="53,32,0,0"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Width="302"
+            Height="24"
+            MinHeight="24"
+            Content="Create local tracking branches" />
+  </Grid>
+</Window>

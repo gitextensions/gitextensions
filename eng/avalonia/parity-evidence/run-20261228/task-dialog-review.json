@@ -1,0 +1,163 @@
+{
+  "reviews": [
+    {
+      "view": "code/GitUI.MessageBoxes",
+      "pairs": [
+        {
+          "theme": "light",
+          "scale": 100,
+          "acquisition": "nativeMonitor",
+          "observation": "The checkbox and two actions remain readable on separate lines. Windows uses a white text panel and a gray footer. Avalonia fills the panel with gray.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "406ef8332eca397fcc3792f4688f2c16052923af",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/96-light/MessageBoxes/WinForms/dialog.png",
+            "sha256": "738e0edacec6a5b35c50d0b9a3fc31781c0ee0f24784e6a376a4a317e1e178eb",
+            "productSha256": "851647D48B9A4E80786AACAE8C5A1E36EF5474D8540BAA62F71497714A3F432E"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/96-light/MessageBoxes/Avalonia/dialog.png",
+            "sha256": "1c885bfe5f5cb515801fa57f6221fd339d71e7a0832c4e4a55ddf24d35bf0103",
+            "productSha256": "D13378F0F39BB9C1D567998E3C31A3A2F36022AA3F4A62CA9E4C632DE3A99686"
+          }
+        },
+        {
+          "theme": "dark",
+          "scale": 150,
+          "acquisition": "nativeMonitor",
+          "observation": "Both actions fit. The system task dialog stays light while Avalonia follows the application dark palette.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "406ef8332eca397fcc3792f4688f2c16052923af",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/144-dark/MessageBoxes/WinForms/dialog.png",
+            "sha256": "b56142d7428f3f65c934d50f95163feb7a307a92e44abad8dd4f7a2b6b7f1af7",
+            "productSha256": "851647D48B9A4E80786AACAE8C5A1E36EF5474D8540BAA62F71497714A3F432E"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/144-dark/MessageBoxes/Avalonia/dialog.png",
+            "sha256": "4664ccf94eac19e46fd2403006f5e741705d6290b03a3a2aeb3c9bf85980b9f7",
+            "productSha256": "D13378F0F39BB9C1D567998E3C31A3A2F36022AA3F4A62CA9E4C632DE3A99686"
+          }
+        }
+      ],
+      "captureGroup": "task-pairs"
+    },
+    {
+      "view": "code/GitUI.NBugReports.UIReporter",
+      "pairs": [
+        {
+          "theme": "light",
+          "scale": 100,
+          "acquisition": "nativeMonitor",
+          "observation": "Both descriptions and the details action fit. The original uses blue links and a blue heading on white. Avalonia uses black captions on a gray panel.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "406ef8332eca397fcc3792f4688f2c16052923af",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/96-light/UIReporter/WinForms/dialog.png",
+            "sha256": "9c0fd2de6c740d00581a947816a650649470bc96c47f1beaea2c15cdcbb3fafa",
+            "productSha256": "851647D48B9A4E80786AACAE8C5A1E36EF5474D8540BAA62F71497714A3F432E"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/96-light/UIReporter/Avalonia/dialog.png",
+            "sha256": "e9f77d8c1eda7185f3f91f06217a4ffc469aba7bddd495773a5f1bd6400f2dca",
+            "productSha256": "D13378F0F39BB9C1D567998E3C31A3A2F36022AA3F4A62CA9E4C632DE3A99686"
+          }
+        },
+        {
+          "theme": "dark",
+          "scale": 150,
+          "acquisition": "nativeMonitor",
+          "observation": "Both commands and the expander are legible. The Windows task dialog retains blue on white and Avalonia uses the dark palette.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "406ef8332eca397fcc3792f4688f2c16052923af",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/144-dark/UIReporter/WinForms/dialog.png",
+            "sha256": "065529fde384059c1f4768138d4d4709665cbbba87b33b3fcb6c5bdbb827e15a",
+            "productSha256": "851647D48B9A4E80786AACAE8C5A1E36EF5474D8540BAA62F71497714A3F432E"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/144-dark/UIReporter/Avalonia/dialog.png",
+            "sha256": "b85d115f89f639af93570fc9d1905df791d3ce894e0a3d1d42fb9641409e3d8b",
+            "productSha256": "D13378F0F39BB9C1D567998E3C31A3A2F36022AA3F4A62CA9E4C632DE3A99686"
+          }
+        }
+      ],
+      "captureGroup": "task-pairs"
+    },
+    {
+      "view": "code/GitUI.CommandsDialogs.InvalidRepositoryRemover",
+      "pairs": [
+        {
+          "theme": "light",
+          "scale": 100,
+          "acquisition": "nativeMonitor",
+          "observation": "The heading, remove action and Cancel fit. The original ownerless prompt uses a blue heading and link. Avalonia uses dark text on gray.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "406ef8332eca397fcc3792f4688f2c16052923af",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/96-light/InvalidRepositoryRemover/WinForms/dialog.png",
+            "sha256": "ad42febc0106aebec75e2cb4b937a651549d8e596de1ac7a3b1b3a0a75612233",
+            "productSha256": "851647D48B9A4E80786AACAE8C5A1E36EF5474D8540BAA62F71497714A3F432E"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/96-light/InvalidRepositoryRemover/Avalonia/dialog.png",
+            "sha256": "c95bab304ac2a38ed7280496ebc432adae44ba89f9cca1981db87ecda40875fb",
+            "productSha256": "D13378F0F39BB9C1D567998E3C31A3A2F36022AA3F4A62CA9E4C632DE3A99686"
+          }
+        },
+        {
+          "theme": "dark",
+          "scale": 150,
+          "acquisition": "nativeMonitor",
+          "observation": "No clipping. The original ownerless prompt stays light with a blue link while Avalonia uses a dark panel and white text.",
+          "result": "failed",
+          "findings": [
+            "color"
+          ],
+          "captureTree": "406ef8332eca397fcc3792f4688f2c16052923af",
+          "winforms": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/144-dark/InvalidRepositoryRemover/WinForms/dialog.png",
+            "sha256": "299dd0fda1fdd61a301a7322a129abe14181650d6c10a0852dae3485532ecdcb",
+            "productSha256": "851647D48B9A4E80786AACAE8C5A1E36EF5474D8540BAA62F71497714A3F432E"
+          },
+          "avalonia": {
+            "repositoryHead": "bd3a106163454aef1845a441f4212316373cd4a0",
+            "path": "eng/avalonia/parity-evidence/run-20261228/task-pairs/144-dark/InvalidRepositoryRemover/Avalonia/dialog.png",
+            "sha256": "e518a6cf14e42b50c513e03aa42c3bebcfc713e8759d46735d49d0afa04a6afe",
+            "productSha256": "D13378F0F39BB9C1D567998E3C31A3A2F36022AA3F4A62CA9E4C632DE3A99686"
+          }
+        }
+      ],
+      "captureGroup": "task-pairs"
+    }
+  ],
+  "tree": "406ef8332eca397fcc3792f4688f2c16052923af",
+  "repositoryFixture": "eng/avalonia/parity-evidence/run-20261228/representative.json",
+  "reviewBasis": "Representative native-monitor pairs. Each side carries its image digest and the product digest recorded by the capture harness. Retained reviews identify their own earlier capture tree. Findings block their own axis only."
+}
