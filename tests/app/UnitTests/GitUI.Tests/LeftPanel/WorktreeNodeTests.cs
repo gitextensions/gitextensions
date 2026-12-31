@@ -1,3 +1,4 @@
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.LeftPanel;
@@ -89,6 +90,19 @@ public sealed class WorktreeNodeTests
         node.ImageKey.Should().Be(nameof(Images.DeleteFile));
         node.ForeColor.Should().Be(SystemColors.GrayText);
         node.ToolTipText.Should().EndWith("\nPrunable: gitdir file points to non-existent location");
+    }
+
+    [Test]
+    public void OnSelected_should_preview_the_worktree_head_without_a_missing_revision_dialog()
+    {
+        IBrowseRepo browseRepo = Substitute.For<IBrowseRepo>();
+        _tree.UICommands.BrowseRepo.Returns(browseRepo);
+        TreeNode node = Style(new GitWorktree(@"C:\repos\feature", GitWorktreeHeadType.Branch, Sha, "feature", IsDeleted: false));
+
+        Node.GetNode(node).OnSelected();
+        Application.DoEvents();
+
+        browseRepo.Received(1).GoToRef(Sha, showNoRevisionMsg: Arg.Is(false), toggleSelection: Arg.Any<bool>());
     }
 
     private TreeNode Style(GitWorktree worktree)
