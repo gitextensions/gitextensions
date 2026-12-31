@@ -6,6 +6,7 @@ using GitCommands.Git.Tag;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Shims.WinForms;
+using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.ScriptsEngine;
 using GitUIPluginInterfaces;
@@ -17,7 +18,7 @@ public sealed partial class FormCreateTag : GitModuleForm
 {
     private readonly TranslationString _messageCaption = new("Tag");
     private readonly TranslationString _noRevisionSelected = new("Select 1 revision to create the tag on.");
-    private readonly TranslationString _pushToCaption = new("Push tag to '{0}'");
+    private readonly TranslationString _pushToCaption = new("&Push tag to '{0}'");
     private static readonly TranslationString _trsLightweight = new("Lightweight tag");
     private static readonly TranslationString _trsAnnotated = new("Annotated tag");
     private static readonly TranslationString _trsSignDefault = new("Sign with default GPG");
@@ -82,7 +83,7 @@ public sealed partial class FormCreateTag : GitModuleForm
             _currentRemote = "origin";
         }
 
-        pushTag.Content = string.Format(_pushToCaption.Text, _currentRemote);
+        pushTag.Content = AvaloniaTranslationUtils.ToAvaloniaMnemonics(string.Format(_pushToCaption.Text, _currentRemote));
     }
 
     private void OkClick(object? sender, EventArgs e)

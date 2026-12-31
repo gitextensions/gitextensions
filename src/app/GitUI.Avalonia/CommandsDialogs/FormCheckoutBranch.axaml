@@ -75,10 +75,10 @@
           <RadioButton x:Name="rbResetBranch" IsChecked="True" Content="R_eset local branch with the name:" />
           <TextBlock x:Name="branchName" Grid.Column="1" VerticalAlignment="Center" />
           <RadioButton x:Name="rbCreateBranchWithCustomName" Grid.Row="2"
-                       Content="Cr_eate local branch with custom name:" />
+                       Content="Cre_ate local branch with custom name:" />
           <TextBox x:Name="txtCustomBranchName" Grid.Row="2" Grid.Column="1" IsEnabled="False" />
           <RadioButton x:Name="rbDontCreate" Grid.Row="4"
-                       Content="Ch_eckout the commit (in detached head)" />
+                       Content="Chec_kout the commit (in detached head)" />
         </Grid>
 
       </Canvas>

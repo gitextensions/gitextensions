@@ -16,18 +16,20 @@
                        Margin="8"
                        ColumnDefinitions="Auto,*"
                        RowDefinitions="28,28,28,28,28,*,32">
-    <TextBlock x:Name="label1"
-               Classes="gitextensions-dialog-label"
-               Text="Tag name" />
+    <Label x:Name="label1"
+           Classes="gitextensions-dialog-label"
+           Content="_Tag name"
+           Target="{Binding #textBoxTagName}" />
     <TextBox x:Name="textBoxTagName"
              Grid.Column="1"
              Height="23" Margin="3" VerticalAlignment="Center" />
 
-    <TextBlock x:Name="label3"
-               Grid.Row="1"
-               Classes="gitextensions-dialog-label"
-               Text="Create tag at this revision"
-               VerticalAlignment="Center" />
+    <Label x:Name="label3"
+           Grid.Row="1"
+           Classes="gitextensions-dialog-label"
+           Content="_Create tag at this revision"
+           Target="{Binding #commitPickerSmallControl1}"
+           VerticalAlignment="Center" />
     <Grid Grid.Row="1"
           Grid.Column="1"
           Margin="3,1"
@@ -46,7 +48,7 @@
               Grid.Row="2"
               Grid.Column="1"
               Margin="3"
-              Content="Push tag to '{0}'" />
+              Content="_Push tag to '{0}'" />
 
     <ComboBox x:Name="annotate"
               compat:TranslationCompat.TranslateText="False"
@@ -70,11 +72,12 @@
              IsEnabled="False"
              MaxLength="16" />
 
-    <TextBlock x:Name="label2"
-               Grid.Row="5"
-               Classes="gitextensions-dialog-label"
-               Text="Message"
-               VerticalAlignment="Top" />
+    <Label x:Name="label2"
+           Grid.Row="5"
+           Classes="gitextensions-dialog-label"
+           Content="_Message"
+           Target="{Binding #tagMessage}"
+           VerticalAlignment="Top" />
     <!-- A multiline TextBox keeps the shared GitTagController and all tag operations
          functional until the Avalonia spell-checker control is available. -->
     <TextBox x:Name="tagMessage"

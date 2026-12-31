@@ -95,6 +95,7 @@ public sealed class CreateTagTests
     [AvaloniaTest]
     [TestCase("", "origin")]
     [TestCase("upstream", "upstream")]
+    [TestCase("release_mirror", "release_mirror")]
     public void FormCreateTag_should_expose_the_remote_in_the_push_tag_automation_name(string remote, string expected)
     {
         (IGitUICommands commands, IGitModule module) = CreateCommands();
@@ -105,7 +106,7 @@ public sealed class CreateTagTests
         form.Show();
         try
         {
-            push.Content.Should().Be($"Push tag to '{expected}'");
+            push.Content.Should().Be($"_Push tag to '{expected.Replace("_", "__", StringComparison.Ordinal)}'");
             peer.GetName().Should().Be($"Push tag to '{expected}'");
         }
         finally
@@ -128,16 +129,16 @@ public sealed class CreateTagTests
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "Ok", "Text", "Create tag");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_messageCaption", "Text", "Tag");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_noRevisionSelected", "Text", "Select 1 revision to create the tag on.");
-        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_pushToCaption", "Text", "Push tag to '{0}'");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_pushToCaption", "Text", "&Push tag to '{0}'");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_trsAnnotated", "Text", "Annotated tag");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_trsLightweight", "Text", "Lightweight tag");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_trsSignDefault", "Text", "Sign with default GPG");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "_trsSignSpecificKey", "Text", "Sign with specific GPG");
         translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "keyIdLbl", "Text", "Specific Key Id");
-        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "label1", "Text", "Tag name");
-        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "label2", "Text", "Message");
-        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "label3", "Text", "Create tag at this revision");
-        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "pushTag", "Text", "Push tag to '{0}'");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "label1", "Text", "&Tag name");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "label2", "Text", "&Message");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "label3", "Text", "&Create tag at this revision");
+        translation.Received(1).AddTranslationItem(nameof(FormCreateTag), "pushTag", "Text", "&Push tag to '{0}'");
 
         string[] emittedKeys = translation.ReceivedCalls()
             .Where(call => call.GetMethodInfo().Name == nameof(ITranslation.AddTranslationItem))

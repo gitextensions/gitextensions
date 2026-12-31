@@ -56,7 +56,7 @@ public sealed partial class PreviewabilityTests
             reset.Show();
             try
             {
-                tag.FindControl<CheckBox>("pushTag")!.Content.Should().Be("Push tag to 'origin'");
+                tag.FindControl<CheckBox>("pushTag")!.Content.Should().Be("_Push tag to 'origin'");
                 reset.FindControl<TextBlock>("_NO_TRANSLATE_BranchInfo")!.Text.Should().Be("Reset branch 'main' to revision:");
             }
             finally
