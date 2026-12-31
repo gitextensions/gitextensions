@@ -267,7 +267,7 @@ public sealed class FileRevealTests
         {
             form?.Close();
             (form as IDisposable)?.Dispose();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource deadline = new(TestTimeouts.LongOperation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             deadline.Token.ThrowIfCancellationRequested();
             OsShellUtil.TestAccessor.MockExecutable = previousExecutable;
@@ -407,7 +407,7 @@ public sealed class FileRevealTests
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource deadline = new(TestTimeouts.Operation);
         while (!condition())
         {
             Dispatcher.UIThread.RunJobs();

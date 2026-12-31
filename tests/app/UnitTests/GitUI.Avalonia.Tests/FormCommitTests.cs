@@ -730,7 +730,7 @@ public sealed class FormCommitTests
             clear.IsChecked.Should().BeTrue();
             clear.IsChecked = false;
             clear.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource deadline = new(TestTimeouts.LongOperation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             await WaitUntilAsync(() => unstaged.GitItemStatuses.Any(item => item.Name == fileName && item.IsChanged));
 
@@ -2551,7 +2551,7 @@ public sealed class FormCommitTests
             await WaitUntilAsync(() => commit.IsEnabled);
             commit.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
 
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             deadline.Token.ThrowIfCancellationRequested();
             module.GetCurrentCheckout().Should().NotBe(initialCommit);
@@ -2620,7 +2620,7 @@ public sealed class FormCommitTests
             if (closeWhileConfirming)
             {
                 await form.WaitForClosePersistenceAsync();
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
                 module.GitExecutable.GetOutput("diff --cached --name-only").Should().BeEmpty();
                 module.GetCurrentCheckout().Should().Be(initialCommit);
@@ -2629,7 +2629,7 @@ public sealed class FormCommitTests
             else
             {
                 await WaitUntilAsync(() => module.GetCurrentCheckout() != initialCommit);
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
                 scripts.Events.Should().Equal(ScriptEvent.BeforeCommit, ScriptEvent.AfterCommit);
             }

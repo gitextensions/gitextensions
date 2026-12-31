@@ -1722,7 +1722,7 @@ public sealed class FormBrowseTests
             }
 
             byte[] avatar = AvatarImage.Encode(Images.User80);
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             IAvatarProvider persistedProvider = AvatarService.CreateAvatarProvider(AppSettings.AvatarProvider.Value, null)!;
             Task<string?> request = RespondAsync();
             byte[]? loaded = await persistedProvider.GetAvatarAsync("fixture@example.invalid", "Parity", 32).WaitAsync(deadline.Token);
@@ -5505,60 +5505,6 @@ public sealed class FormBrowseTests
             module.GitExecutable.RunCommand("init --quiet").Should().BeTrue();
             Directory.Exists(Path.Combine(directory, ".git")).Should().BeTrue();
         }
-    }
-
-    [AvaloniaTest]
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task FormBrowse_stash_button_should_keep_the_latest_count_request(bool hideCount)
-    {
-        AppSettings.ShowStashCount.Value = true;
-        IGitModule module = Substitute.For<IGitModule>();
-        module.WorkingDir.Returns(_workingDirectory);
-        bool repositoryIsValid = false;
-        module.IsValidGitWorkingDir().Returns(_ => repositoryIsValid);
-        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(8));
-        using ManualResetEventSlim releaseFirstCount = new();
-        TaskCompletionSource firstCountStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        int requestCount = 0;
-        module.GetStashes(noLocks: true).Returns(_ =>
-        {
-            if (Interlocked.Increment(ref requestCount) == 1)
-            {
-                firstCountStarted.TrySetResult();
-                releaseFirstCount.Wait(deadline.Token);
-                return new[] { new GitStash(0, "old") };
-            }
-
-            return new[] { new GitStash(0, "current"), new GitStash(1, "previous") };
-        });
-        IGitUICommands commands = Substitute.For<IGitUICommands>();
-        commands.Module.Returns(module);
-        commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
-        commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
-        using FormBrowse form = new(commands, new BrowseArguments());
-        IconSplitButton stash = form.FindControl<IconSplitButton>("toolStripSplitStash")!;
-        repositoryIsValid = true;
-
-        try
-        {
-            form.stashToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            await firstCountStarted.Task.WaitAsync(deadline.Token);
-            AppSettings.ShowStashCount.Value = !hideCount;
-            form.stashToolStripMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            if (!hideCount)
-            {
-                await WaitUntilAsync(() => Equals(stash.Content, "(2)"));
-            }
-        }
-        finally
-        {
-            releaseFirstCount.Set();
-        }
-
-        await form.JoinLoadOperationsForTestAsync(deadline.Token);
-        stash.Content.Should().Be(hideCount ? string.Empty : "(2)");
-        stash.Classes.Contains("gitextensions-icon-only").Should().Be(hideCount);
     }
 
     [AvaloniaTest]

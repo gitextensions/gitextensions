@@ -441,7 +441,7 @@ public sealed class FindLargeFilesPluginTests
             ListBox? completedResults = null;
             FindLargeFilesForm? scan = null;
             using IDisposable observed = Window.WindowOpenedEvent.AddClassHandler<FindLargeFilesForm>((form, _) => scan = form);
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             using IDisposable dismiss = DispatcherTimer.Run(() =>
             {
                 if (deadline.IsCancellationRequested)
@@ -483,7 +483,7 @@ public sealed class FindLargeFilesPluginTests
             {
                 PluginSettingsPage page = form.GetTestAccessor().SettingsTreeView.SettingsPages.OfType<PluginSettingsPage>()
                     .Single(setting => setting.GetTitle() == plugin.Name);
-                using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+                using CancellationTokenSource timeout = new(TestTimeouts.Operation);
                 while (TopLevel.GetTopLevel(page) != form)
                 {
                     await Task.Delay(20, timeout.Token);

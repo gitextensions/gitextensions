@@ -47,7 +47,7 @@ public sealed class BrowsePrewarmTests
                 TaskCompletionSource<int> allBranchesStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 TaskCompletionSource logStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 using ManualResetEventSlim releaseLog = new();
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 IExecutable executable = Substitute.For<IExecutable>();
                 executable.WorkingDir.Returns(original.GitExecutable.WorkingDir);
                 executable.Command.Returns(original.GitExecutable.Command);

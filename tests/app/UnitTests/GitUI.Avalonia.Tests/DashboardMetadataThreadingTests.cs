@@ -59,7 +59,7 @@ public sealed class DashboardMetadataThreadingTests
             {
                 bool onUiThread = Dispatcher.UIThread.CheckAccess();
                 metadataStarted.TrySetResult(onUiThread);
-                if (!onUiThread && !releaseMetadata.Wait(TimeSpan.FromSeconds(10)))
+                if (!onUiThread && !releaseMetadata.Wait(TestTimeouts.Operation))
                 {
                     throw new TimeoutException("The test did not release the repository metadata lookup.");
                 }
@@ -71,9 +71,9 @@ public sealed class DashboardMetadataThreadingTests
             string dashboardPath = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(settings.WindowPositionPath)!, "dashboard")).FullName;
             form = new FormBrowse(new GitUICommands(services, new GitModule(executors, dashboardPath)), new BrowseArguments());
             form.Show();
-            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TestTimeouts.Operation);
 
-            (await metadataStarted.Task.WaitAsync(TimeSpan.FromSeconds(10))).Should().BeFalse(
+            (await metadataStarted.Task.WaitAsync(TestTimeouts.Operation)).Should().BeFalse(
                 "the original publishes tiles before background validity and branch reads");
             UserRepositoriesList list = form.GetLogicalDescendants().OfType<Dashboard>().Single().userRepositoriesList;
             form.UpdateLayout();
@@ -88,7 +88,7 @@ public sealed class DashboardMetadataThreadingTests
             }
 
             releaseMetadata.Set();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             if (closeBeforeMetadata)
             {
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
@@ -129,7 +129,7 @@ public sealed class DashboardMetadataThreadingTests
             releaseMetadata.Set();
             form?.Close();
             ((IDisposable?)form)?.Dispose();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
     }

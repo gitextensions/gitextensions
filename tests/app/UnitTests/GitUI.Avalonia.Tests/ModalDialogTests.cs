@@ -947,7 +947,7 @@ public sealed class ModalDialogTests
             };
 
             browse.Show();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(20));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await browse.JoinLoadOperationsForTestAsync(deadline.Token);
             Dispatcher.UIThread.Post(() =>
             {

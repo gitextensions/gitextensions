@@ -481,7 +481,7 @@ public sealed class StashTests
         finally
         {
             form.Close();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
     }
@@ -630,7 +630,7 @@ public sealed class StashTests
         finally
         {
             form.Close();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
 

@@ -56,7 +56,7 @@ public sealed class RevisionGridColumnResizeTests
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" }).Should().BeTrue();
             form = new FormBrowse(new GitUICommands(services, module), new BrowseArguments()) { Width = 1400, Height = 800 };
             form.Show();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             while (form.RevisionGrid.SelectedRevision?.ObjectId != module.GetCurrentCheckout()
                 || !form.RevisionGrid.FindControl<TextBlock>("lblLoadingStatus")!.Text!.EndsWith(" revisions", StringComparison.Ordinal))
             {

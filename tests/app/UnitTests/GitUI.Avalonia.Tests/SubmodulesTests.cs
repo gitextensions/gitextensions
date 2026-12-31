@@ -718,7 +718,7 @@ public sealed class SubmodulesTests
             WinFormsShims.ShimHost.MessageBoxHost = new AvaloniaMessageBoxHost(new ClassicDesktopStyleApplicationLifetime());
             form.Show();
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource loadDeadline = new(TimeSpan.FromSeconds(30));
+            using CancellationTokenSource loadDeadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(loadDeadline.Token).WaitAsync(loadDeadline.Token);
             accessor.Submodules.ItemCount.Should().Be(2);
             accessor.Submodules.SelectedItem = accessor.Submodules.Items.Cast<IGitSubmoduleInfo>()
@@ -757,7 +757,7 @@ public sealed class SubmodulesTests
             try
             {
                 form.Close();
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
             }
             finally
@@ -814,7 +814,7 @@ public sealed class SubmodulesTests
         });
 
         form.Show();
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource timeout = new(TestTimeouts.Operation);
         await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
         Dispatcher.UIThread.RunJobs();
         form.ClickControl(command);
@@ -925,7 +925,7 @@ public sealed class SubmodulesTests
 
         child.Should().NotBeNull();
         form.IsVisible.Should().BeFalse();
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(8));
+        using CancellationTokenSource timeout = new(TestTimeouts.Operation);
         await ThreadHelper.JoinPendingOperationsAsync(timeout.Token);
     }
 

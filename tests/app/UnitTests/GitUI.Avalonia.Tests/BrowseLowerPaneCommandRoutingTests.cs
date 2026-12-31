@@ -59,7 +59,7 @@ public sealed class BrowseLowerPaneCommandRoutingTests
                 TaskCompletionSource loaded = new();
                 form.RevisionGrid.RevisionsLoaded += (_, _) => loaded.TrySetResult();
                 form.Show();
-                await loaded.Task.WaitAsync(TimeSpan.FromSeconds(15));
+                await loaded.Task.WaitAsync(TestTimeouts.Operation);
                 Dispatcher.UIThread.RunJobs();
                 form.UpdateLayout();
                 form.CommitInfoTabControl.SelectedItem = activePane switch
@@ -79,7 +79,7 @@ public sealed class BrowseLowerPaneCommandRoutingTests
                 }
 
                 Dispatcher.UIThread.RunJobs();
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await form.JoinLoadOperationsForTestAsync(deadline.Token);
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 

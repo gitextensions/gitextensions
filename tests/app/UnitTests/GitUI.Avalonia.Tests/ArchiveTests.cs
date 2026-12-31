@@ -344,7 +344,7 @@ public sealed class ArchiveTests
             {
                 try
                 {
-                    using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                    using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                     RevisionGridControl grid = chooser.FindControl<RevisionGridControl>("revisionGrid")!;
                     while (chooser.SelectedRevision?.ObjectId != previous.ObjectId)
                     {

@@ -274,7 +274,7 @@ public sealed class OpenWithIntegrationTests
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource deadline = new(TestTimeouts.Operation);
         while (!condition())
         {
             Dispatcher.UIThread.RunJobs();

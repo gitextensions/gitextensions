@@ -95,7 +95,7 @@ public sealed class FormBrowseSourceActionTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource cancellation = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             Dispatcher.UIThread.RunJobs();

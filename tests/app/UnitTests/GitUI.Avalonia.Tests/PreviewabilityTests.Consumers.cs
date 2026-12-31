@@ -345,7 +345,7 @@ public sealed partial class PreviewabilityTests
                 module.GetEffectiveSetting(Arg.Any<string>(), Arg.Any<string>()).Returns("meld");
                 module.GetCustomDiffMergeTools(isDiff: true, Arg.Any<CancellationToken>()).Returns(
                     "'git difftool --tool=<tool>' may be set to one of the following:\n\t\tkdiff3\n\t\tmeld\n");
-                using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+                using CancellationTokenSource timeout = new(TestTimeouts.Operation);
                 ThreadHelper.JoinableTaskFactory.Run(async () =>
                 {
                     await _provider.ClearAsync(isDiff: true);

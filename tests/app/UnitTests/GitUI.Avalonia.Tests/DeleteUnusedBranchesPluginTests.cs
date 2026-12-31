@@ -240,7 +240,7 @@ public sealed class DeleteUnusedBranchesPluginTests
             parents.Add(dialog.Owner);
             dialog.AnswerMessageBox(decisions[parents.Count - 1]);
         });
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(20));
+        using CancellationTokenSource timeout = new(TestTimeouts.Operation);
         using DeleteUnusedBranchesForm form = new(defaults, module, commands, plugin);
         form.Show(owner);
         try
@@ -411,7 +411,7 @@ public sealed class DeleteUnusedBranchesPluginTests
         {
             form.Show();
             ListBox grid = form.FindControl<ListBox>("BranchesGrid")!;
-            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource timeout = new(TestTimeouts.Operation);
             while (grid.ItemCount != 3)
             {
                 await Task.Delay(20, timeout.Token);

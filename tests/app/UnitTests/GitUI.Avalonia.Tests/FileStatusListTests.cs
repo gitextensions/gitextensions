@@ -2993,7 +2993,7 @@ public sealed class FileStatusListTests
             MenuItem save = control.FindControl<MenuItem>("tsmiSaveAs")!;
             save.IsVisible.Should().BeTrue();
             save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
             if (multiple)

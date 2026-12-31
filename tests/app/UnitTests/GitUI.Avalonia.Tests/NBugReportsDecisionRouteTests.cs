@@ -269,7 +269,7 @@ public sealed class NBugReportsDecisionRouteTests
 
         using Process child = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Could not start the isolated NBugReports child process.");
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
+        using CancellationTokenSource timeout = new(GitExtensionsTests.TestTimeouts.Operation);
         try
         {
             await child.WaitForExitAsync(timeout.Token);

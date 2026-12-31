@@ -357,7 +357,7 @@ public sealed class GraphHistoryRenderingTests
             grid.CancelBackgroundTasks();
             window.Close();
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource cancellation = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
         }
     }
@@ -483,7 +483,7 @@ public sealed class GraphHistoryRenderingTests
             grid?.GetNativeTestAccessor().SetRevisions([]);
             window?.Close();
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource cancellation = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
             Dispatcher.UIThread.RunJobs();
             Trace.Listeners.Remove(trace);

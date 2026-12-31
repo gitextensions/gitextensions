@@ -97,7 +97,7 @@ public sealed class BrowseRepositoryDropdownFocusTests
             int notifications = 0;
             refresh.Click += (_, _) => clicks++;
             form.UICommands.PostRepositoryChanged += (_, _) => Interlocked.Increment(ref notifications);
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             if (backgroundNotification)
             {
                 await Task.Run(commands.RepoChangedNotifier.Notify).WaitAsync(deadline.Token);
@@ -160,7 +160,7 @@ public sealed class BrowseRepositoryDropdownFocusTests
 
     private static async Task WaitUntilAsync(Func<bool> condition, Func<string> description)
     {
-        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource deadline = new(TestTimeouts.Operation);
         while (!condition())
         {
             Dispatcher.UIThread.RunJobs();

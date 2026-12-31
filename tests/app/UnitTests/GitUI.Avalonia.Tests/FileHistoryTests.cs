@@ -293,7 +293,7 @@ public sealed class FileHistoryTests
             }
 
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
     }
@@ -346,7 +346,7 @@ public sealed class FileHistoryTests
             }
 
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
     }
@@ -456,7 +456,7 @@ public sealed class FileHistoryTests
             }
 
             Dispatcher.UIThread.RunJobs();
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
     }
@@ -1146,7 +1146,7 @@ public sealed class FileHistoryTests
             bool wasEnabled = save.IsEnabled;
             menu.Close();
             save.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource deadline = new(TestTimeouts.LongOperation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
 
             File.ReadAllText(destination).Should().Be(workspaceDisappears || dismissed ? previousExport : content ?? previousExport);
@@ -1523,7 +1523,7 @@ public sealed class FileHistoryTests
             tabs.Items.OfType<TabItem>().Select(item => item.Name).Should().Equal("CommitInfoTabPage", "DiffTab", "ViewTab", "BlameTab");
             tabs.SelectedItem.Should().BeSameAs(commitTab);
             commitTab.Header.Should().Be("Commit");
-            using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+            using CancellationTokenSource deadline = new(TestTimeouts.LongOperation);
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
         }
         finally

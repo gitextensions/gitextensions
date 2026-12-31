@@ -94,7 +94,7 @@ public sealed class RevisionDiffThreadingTests
                 control.CancelBackgroundTasks();
             }
 
-            using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
+            using CancellationTokenSource cancellation = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
             cancellation.IsCancellationRequested.Should().BeFalse("all owned operations must finish before restoring the UI context");
             _exceptions.Should().BeEmpty("FileAndForget must not hide a dispatcher access failure from the regression test");
@@ -393,7 +393,7 @@ public sealed class RevisionDiffThreadingTests
         {
             control.RefreshArtificial();
             // FileStatusList's real throttled notification is outside the owner's task collection.
-            await selectionChanged.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await selectionChanged.Task.WaitAsync(TestTimeouts.Operation);
             await JoinAsync(control);
         }
         finally
@@ -440,7 +440,7 @@ public sealed class RevisionDiffThreadingTests
         try
         {
             files.SelectFileOrFolder(RelativePath.From(FirstFile), notify: true).Should().BeTrue();
-            await selectionChanged.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await selectionChanged.Task.WaitAsync(TestTimeouts.Operation);
             await JoinAsync(control);
         }
         finally
@@ -575,13 +575,14 @@ public sealed class RevisionDiffThreadingTests
         module.IsValidGitWorkingDir().Returns(true);
         module.GetCurrentCheckout().Returns(_head.ObjectId);
         bool finished = false;
+        bool cancellationObserved = false;
         module.GetDiffFilesWithSubmodulesStatus(Arg.Any<ObjectId>(), Arg.Any<ObjectId>(), Arg.Any<ObjectId>(),
                 Arg.Any<bool>(), Arg.Any<UntrackedFilesMode>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
                 CancellationToken token = call.Arg<CancellationToken>();
                 started.TrySetResult(token);
-                token.WaitHandle.WaitOne(TimeSpan.FromSeconds(6));
+                cancellationObserved = token.WaitHandle.WaitOne(TestTimeouts.Operation);
                 Thread.Sleep(30);
                 finished = true;
                 return [new GitItemStatus(FirstFile) { IsChanged = true, IsTracked = true }];
@@ -589,12 +590,13 @@ public sealed class RevisionDiffThreadingTests
 
         using FormDiff form = new(new GitUICommands(_serviceContainer, module), _parent.ObjectId, _head.ObjectId, "First", "Second");
         form.Show();
-        CancellationToken calculation = await started.Task.WaitAsync(TimeSpan.FromSeconds(8));
+        CancellationToken calculation = await started.Task.WaitAsync(TestTimeouts.Operation);
         calculation.IsCancellationRequested.Should().BeFalse();
 
         form.Close();
 
         calculation.IsCancellationRequested.Should().BeTrue();
+        cancellationObserved.Should().BeTrue();
         finished.Should().BeTrue();
         form.FindControl<FileStatusList>("DiffFiles")!.AllItems.Should().BeEmpty();
     }
@@ -646,7 +648,7 @@ public sealed class RevisionDiffThreadingTests
 
     private async Task JoinAsync(RevisionDiffControl control)
     {
-        using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(10));
+        using CancellationTokenSource cancellation = new(TestTimeouts.Operation);
         await control.GetAvaloniaTestAccessor().TaskManager.JoinPendingOperationsAsync(cancellation.Token);
         cancellation.IsCancellationRequested.Should().BeFalse("the real control's background operation must complete");
         Dispatcher.UIThread.VerifyAccess();

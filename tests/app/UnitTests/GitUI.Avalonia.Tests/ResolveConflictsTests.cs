@@ -147,7 +147,7 @@ public sealed class ResolveConflictsTests
                 if (closeDuringBinaryWarning)
                 {
                     await WaitUntilAsync(() => !form.IsVisible);
-                    using CancellationTokenSource closedDeadline = new(TimeSpan.FromSeconds(10));
+                    using CancellationTokenSource closedDeadline = new(TestTimeouts.Operation);
                     await ThreadHelper.JoinPendingOperationsAsync(closedDeadline.Token);
                     promptOwners.Should().Equal(form);
                     launches.Should().Be(0);
@@ -162,7 +162,7 @@ public sealed class ResolveConflictsTests
                 }
 
                 toolExit.SetResult(exitCode);
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
                 File.ReadAllText(file).Should().Be("resolved by host\n");
                 if (exitCode == 69)

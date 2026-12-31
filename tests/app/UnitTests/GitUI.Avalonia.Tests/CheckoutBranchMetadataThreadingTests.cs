@@ -28,16 +28,18 @@ public sealed class CheckoutBranchMetadataThreadingTests
         module.GetCurrentCheckout().Returns(firstCheckout);
         TaskCompletionSource<bool> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManualResetEventSlim finishLookup = new();
+        bool lookupReleased = false;
         module.GetCommitCountString(firstCheckout, "feature").Returns(_ =>
         {
             started.TrySetResult(Dispatcher.UIThread.CheckAccess());
-            return finishLookup.Wait(TimeSpan.FromSeconds(15)) ? "Previous branch count" : string.Empty;
+            lookupReleased = finishLookup.Wait(TestTimeouts.Operation);
+            return "Previous branch count";
         });
         module.GetCommitCountString(currentCheckout, "feature").Returns("Current branch count");
         using FormCheckoutBranch form = new(commands, branch: string.Empty, remote: false);
         ComboBox branches = form.FindControl<ComboBox>("Branches")!;
         TextBlock changes = form.FindControl<TextBlock>("lbChanges")!;
-        using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(15));
+        using CancellationTokenSource deadline = new(TestTimeouts.Operation);
         form.Show();
         try
         {
@@ -62,6 +64,7 @@ public sealed class CheckoutBranchMetadataThreadingTests
 
             finishLookup.Set();
             await ThreadHelper.JoinPendingOperationsAsync(deadline.Token);
+            lookupReleased.Should().BeTrue();
             changes.Text.Should().Be(closeDuringLookup ? string.Empty : "Current branch count");
         }
         finally

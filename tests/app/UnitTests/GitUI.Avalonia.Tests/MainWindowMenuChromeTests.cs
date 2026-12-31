@@ -968,7 +968,7 @@ public sealed class MainWindowMenuChromeTests
             try
             {
                 form.Show();
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await form.JoinLoadOperationsForTestAsync(deadline.Token);
                 IconSplitButton selector = form.FindControl<IconSplitButton>("branchSelect")
                     ?? throw new AssertionException("FormBrowse must expose its actual source branch selector.");
@@ -1011,7 +1011,7 @@ public sealed class MainWindowMenuChromeTests
             finally
             {
                 form.Close();
-                using CancellationTokenSource deadline = new(TimeSpan.FromSeconds(10));
+                using CancellationTokenSource deadline = new(TestTimeouts.Operation);
                 await form.JoinLoadOperationsForTestAsync(deadline.Token);
                 repository.Dispose();
                 TestDirectory.Delete(repository.TemporaryPath);
