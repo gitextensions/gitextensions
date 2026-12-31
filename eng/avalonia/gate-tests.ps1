@@ -240,7 +240,7 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' test-project '$Projec
 "@
 }
 
-function Assert-ConfinedRoutes([string]$AppId) {
+function Assert-ConfinedRoutes([string]$AppId, [string]$TestFilter) {
     $routes = Join-Path $runDirectory 'flatpak-smoke/flatpak/routes'
     Assert-PlatformCoverage (Join-Path $routes 'flatpak-coverage')
     if ((Get-Content -LiteralPath (Join-Path $routes 'app-id.txt') -Raw).Trim() -cne $AppId) {
@@ -248,7 +248,17 @@ function Assert-ConfinedRoutes([string]$AppId) {
     }
     $result = Read-Trx (Join-Path $routes 'flatpak.trx') 0
     Assert-Tests $result 0 0
-    $cases = ([xml](Get-Content -LiteralPath (Join-Path $routes 'flatpak.trx') -Raw)).TestRun.Results.UnitTestResult
+    $run = ([xml](Get-Content -LiteralPath (Join-Path $routes 'flatpak.trx') -Raw)).TestRun
+    $cases = $run.Results.UnitTestResult
+    if ($TestFilter) {
+        # Mandatory smoke cases alone cannot satisfy a requested route.
+        $passedIds = @($cases | Where-Object outcome -EQ 'Passed' | ForEach-Object testId)
+        $names = @($run.TestDefinitions.UnitTest | Where-Object { $_.id -in $passedIds } |
+            ForEach-Object { "$($_.TestMethod.className).$($_.TestMethod.name)" })
+        foreach ($token in ($TestFilter -split '\|' -replace '^FullyQualifiedName~')) {
+            if (!($names -like "*$token*")) { throw "No passing packaged Flatpak route for $token" }
+        }
+    }
     $required = @{
         FormProcess_should_honor_the_Flatpak_terminal_setting = 2
         Flatpak_checklist_should_accept_bundled_Git_without_an_override = 1
@@ -266,13 +276,13 @@ function Assert-ConfinedRoutes([string]$AppId) {
     return $result
 }
 
-function Invoke-FlatpakRoutes {
+function Invoke-FlatpakRoutes([string]$TestFilter) {
     $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'flatpak-smoke')
     $exitCode = Invoke-WslScript 'flatpak-routes' @"
 export GITEXTENSIONS_RUNTIME_EVIDENCE=`$(mktemp -d)
 trap 'cp -a "`$GITEXTENSIONS_RUNTIME_EVIDENCE" "$runtimeEvidence" && rm -r -- "`$GITEXTENSIONS_RUNTIME_EVIDENCE"' EXIT
-bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak-routes
+bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' flatpak-routes '$TestFilter'
 "@
     if ($exitCode -ne 0) { throw "Flatpak routes failed (exit $exitCode)" }
-    Assert-ConfinedRoutes 'com.github.gitextensions.GitExtensions.Avalonia.P83Smoke'
+    Assert-ConfinedRoutes 'com.github.gitextensions.GitExtensions.Avalonia.P83Smoke' $TestFilter
 }

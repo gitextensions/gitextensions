@@ -23,7 +23,7 @@ Usage:
   eng/avalonia/wsl-gate.sh gate <dotnet-test-filter>
   eng/avalonia/wsl-gate.sh runtime
   eng/avalonia/wsl-gate.sh flatpak
-  eng/avalonia/wsl-gate.sh flatpak-routes
+  eng/avalonia/wsl-gate.sh flatpak-routes [additional-smoke-filter]
   eng/avalonia/wsl-gate.sh all <dotnet-test-filter>
   eng/avalonia/wsl-gate.sh run <command> [arguments...]
 
@@ -261,7 +261,7 @@ run_flatpak_routes()
         Missing_git_find_action_should StartPushDialog_should_pull Selected_line_patch_failures_should
         Git_tools_folder_input_should Filtered_HEAD_should_place_art
     )
-    if [[ ${3:-} == smoke ]]; then selectors=(); fi
+    if [[ -n ${3:-} ]]; then selectors=(); fi
     selectors+=(BundledFontTests FormCommit_should_resolve_the_bundled_message_font Diff_margin_should_match_WinForms_two_column_geometry
         FormProcess_should_honor_the_Flatpak_terminal_setting
         Flatpak_checklist_should_accept_bundled_Git_without_an_override
@@ -271,6 +271,7 @@ run_flatpak_routes()
     local filter
     printf -v filter 'FullyQualifiedName~%s|' "${selectors[@]}"
     filter=${filter%|}
+    if [[ -n ${3:-} && $3 != smoke ]]; then filter+="|($3)"; fi
     cd "$mirror_root"
     # /tmp is private to Flatpak. Keep the SDK and results on the native build filesystem.
     local scratch
@@ -366,9 +367,9 @@ case "$command_name" in
         run_in_test_temp run_runtime_smokes
         ;;
     flatpak-routes)
-        [[ $# -eq 1 ]] || { usage >&2; exit 2; }
+        [[ $# -le 2 ]] || { usage >&2; exit 2; }
         sync_source
-        run_flatpak_routes "${GITEXTENSIONS_FLATPAK_APP_ID:-com.github.gitextensions.GitExtensions.Avalonia.P83Smoke}" "$evidence_root/flatpak/routes"
+        run_flatpak_routes "${GITEXTENSIONS_FLATPAK_APP_ID:-com.github.gitextensions.GitExtensions.Avalonia.P83Smoke}" "$evidence_root/flatpak/routes" "${2:-}"
         ;;
     flatpak)
         [[ $# -eq 1 ]] || { usage >&2; exit 2; }

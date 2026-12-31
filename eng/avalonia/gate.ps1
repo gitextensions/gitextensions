@@ -39,6 +39,8 @@ param(
     [string]$Level = 'Batch',
 
     # dotnet test filter for the focused tests. Omit for a tooling-only Batch with -ToolTestProject.
+    # Edit -Only flatpak-routes adds FullyQualifiedName~... alternatives to the required packaged
+    # smoke cases. Run after a matching Linux build. Without a filter this runs all packaged routes.
     [string]$Filter,
 
     # Collect line and per-test hit evidence for platform routes in the UI test assembly.
@@ -551,7 +553,7 @@ bash '$(ConvertTo-WslPath $repo)/eng/avalonia/wsl-gate.sh' runtime
         }
     }
     'flatpak-routes' = {
-        Invoke-FlatpakRoutes
+        Invoke-FlatpakRoutes $leg.TestFilter
     }
     'flatpak' = {
         $runtimeEvidence = ConvertTo-WslPath (Join-Path $runDirectory 'flatpak-smoke')
@@ -654,6 +656,12 @@ if ($Only) {
         $name = $_
         $existing = @($legs | Where-Object Name -EQ $name)
         if ($existing.Count) { $existing[0] | Add-Member -NotePropertyName Skip -NotePropertyValue $null -Force -PassThru }
+        elseif ($name -eq 'flatpak-routes' -and $Level -eq 'Edit' -and $Filter) {
+            if ($Filter -notmatch '\AFullyQualifiedName~[\w.]+(\|FullyQualifiedName~[\w.]+)*\z') {
+                throw 'Use FullyQualifiedName~method or a | separated list for focused Flatpak routes.'
+            }
+            [pscustomobject]@{ Name = $name; Ignored = $anyPath; TestFilter = $Filter; Skip = $null }
+        }
         else { [pscustomobject]@{ Name = $name; Ignored = $anyPath; TestFilter = if ($name -in 'focused', 'linux') { $focusedFilter } else { $null }; Skip = $null } }
     })
 }
