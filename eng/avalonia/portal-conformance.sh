@@ -216,8 +216,9 @@ if [[ "$mode" == "present" ]]; then
     [[ -x /usr/libexec/xdg-desktop-portal-gtk ]] || { echo "error: xdg-desktop-portal-gtk is required" >&2; exit 2; }
     [[ -n "${DISPLAY:-}" ]] || { echo "error: DISPLAY is required for the isolated GTK portal backend" >&2; exit 2; }
     host_display=$DISPLAY
-    export GDK_BACKEND=x11
-    dbus-update-activation-environment HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_DATA_DIRS XDG_CACHE_HOME FLATPAK_USER_DIR DISPLAY GDK_BACKEND
+    # Keep GTK's accessible action names and the Open With title stable on translated desktops.
+    export GDK_BACKEND=x11 LC_ALL=C.UTF-8
+    dbus-update-activation-environment HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_DATA_DIRS XDG_CACHE_HOME FLATPAK_USER_DIR DISPLAY GDK_BACKEND LC_ALL
 
     recorder="$probe_root/portal-recorder.sh"
     cat > "$recorder" <<EOF
@@ -331,126 +332,58 @@ PY
     return 1
 }
 
-complete_picker()
+picker_error()
 {
-    local stage=$1
-    local title=$2
-    local selection=$3
-    wait_for_stage "$stage"
-    local window=
-    for _ in {1..80}; do
-        window=$(DISPLAY="$host_display" xdotool search --name "$title" 2>/dev/null | tail -n 1 || true)
-        [[ -n "$window" ]] && break
-        sleep 0.25
-    done
-    [[ -n "$window" ]] || { echo "error: portal dialog '$title' was not found" >&2; return 1; }
-    DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt"
-    DISPLAY="$host_display" xdotool windowfocus --sync "$window" 2>/dev/null || true
-    DISPLAY="$host_display" xdotool key ctrl+l
-    sleep 0.25
-    DISPLAY="$host_display" xdotool type --clearmodifiers "$selection"
-    DISPLAY="$host_display" xdotool key Return
-    sleep 0.5
-    if [[ "$stage" == "openFolderPicker" ]]; then
-        DISPLAY="$host_display" xdotool key Down
-    fi
-    DISPLAY="$host_display" xdotool key alt+s 2>/dev/null || true
-    for _ in {1..40}; do
-        if [[ -s "$report" ]] && ! python3 - "$report" "$stage" <<'PY'
-import json
-import sys
-try:
-    report = json.load(open(sys.argv[1], encoding="utf-8"))
-except (FileNotFoundError, json.JSONDecodeError):
-    raise SystemExit(0)
-raise SystemExit(0 if report["stage"] == sys.argv[2] else 1)
-PY
-        then
-            return 0
-        fi
-        sleep 0.25
-    done
-    echo "error: portal dialog '$title' did not accept '$selection'" >&2
+    echo "error: portal dialog '$title' $1 (stage '$stage', path '$selection')" >&2
+    {
+        echo "Visible windows after failure:"
+        DISPLAY="$host_display" xdotool search --onlyvisible --name '.*' getwindowname %@ || true
+    } >> "$evidence_dir/picker-windows.txt" 2>&1
+    cat "$evidence_dir/picker-windows.txt" >&2
+    [[ ! -s "$report" ]] || cat "$report" >&2
     return 1
 }
 
-cancel_picker()
+drive_picker()
 {
-    local stage=$1
-    local title=$2
-    wait_for_stage "$stage"
+    local stage=$1 title=$2 next=$3 selection=${4:-}
     local window=
-    for _ in {1..80}; do
-        window=$(DISPLAY="$host_display" xdotool search --name "$title" 2>/dev/null | tail -n 1 || true)
+    wait_for_stage "$stage" || picker_error "did not reach its starting stage"
+    for _ in {1..200}; do
+        window=$(DISPLAY="$host_display" xdotool search --onlyvisible --name "$title" 2>/dev/null | tail -n 1 || true)
         [[ -n "$window" ]] && break
-        sleep 0.25
+        sleep 0.1
     done
-    [[ -n "$window" ]] || { echo "error: portal cancel dialog '$title' was not found" >&2; return 1; }
-    DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt"
-    DISPLAY="$host_display" xdotool windowfocus --sync "$window" 2>/dev/null || true
-    DISPLAY="$host_display" xdotool key Escape
-    for _ in {1..40}; do
-        if [[ -s "$report" ]] && ! python3 - "$report" "$stage" <<'PY'
-import json
-import sys
-try:
-    report = json.load(open(sys.argv[1], encoding="utf-8"))
-except (FileNotFoundError, json.JSONDecodeError):
-    raise SystemExit(0)
-raise SystemExit(0 if report["stage"] == sys.argv[2] else 1)
-PY
-        then
-            return 0
-        fi
-        sleep 0.25
-    done
-    echo "error: portal dialog '$title' did not complete cancellation" >&2
-    return 1
-}
+    [[ -n "$window" ]] || picker_error "was not found"
+    DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt" || picker_error "disappeared before input"
+    DISPLAY="$host_display" timeout 5s xdotool windowfocus --sync "$window" || picker_error "could not take focus"
+    case "$stage" in
+        cancelFilePicker) DISPLAY="$host_display" xdotool key Escape ;;
+        openAsAction) DISPLAY="$host_display" xdotool key Down Return ;;
+        *) DISPLAY="$host_display" timeout 45s python3 "$(dirname -- "$0")/portal-picker.py" "$title" "$selection" ;;
+    esac || picker_error "could not complete input"
 
-complete_app_chooser()
-{
-    wait_for_stage openAsAction
-    local window=
-    for _ in {1..80}; do
-        window=$(DISPLAY="$host_display" xdotool search --name 'Open With' 2>/dev/null | tail -n 1 || true)
-        [[ -n "$window" ]] && break
-        sleep 0.25
-    done
-    [[ -n "$window" ]] || { echo "error: portal application chooser was not found" >&2; return 1; }
-    DISPLAY="$host_display" xdotool getwindowname "$window" >> "$evidence_dir/picker-windows.txt"
-    DISPLAY="$host_display" xdotool windowfocus --sync "$window" 2>/dev/null || true
-    DISPLAY="$host_display" xdotool key Down
-    DISPLAY="$host_display" xdotool key Return
-    for _ in {1..40}; do
-        if [[ -s "$report" ]] && ! python3 - "$report" <<'PY'
-import json
-import sys
-try:
-    report = json.load(open(sys.argv[1], encoding="utf-8"))
-except (FileNotFoundError, json.JSONDecodeError):
-    raise SystemExit(0)
-raise SystemExit(0 if report["stage"] == "openAsAction" else 1)
-PY
-        then
+    for _ in {1..100}; do
+        if ! DISPLAY="$host_display" xdotool search --onlyvisible --name "$title" 2>/dev/null | grep -Fxq "$window"; then
+            wait_for_stage "$next" || picker_error "closed without reaching '$next'"
             return 0
         fi
-        sleep 0.25
+        sleep 0.1
     done
-    echo "error: portal application chooser did not complete" >&2
-    return 1
+    picker_error "did not close"
 }
 
 if [[ "$mode" == "present" ]]; then
-    complete_picker openFilePicker 'P8.2 Open file' "$fixture_file"
-    complete_picker openFolderPicker 'P8.2 Open folder' "$fixture_repo"
-    complete_picker saveFilePicker 'P8.2 Save file' "$probe_root/p82-saved.txt"
-    cancel_picker cancelFilePicker 'P8.3 Cancel file'
-    complete_app_chooser
+    drive_picker openFilePicker 'P8.2 Open file' openFolderPicker "$fixture_file"
+    drive_picker openFolderPicker 'P8.2 Open folder' saveFilePicker "$fixture_repo"
+    drive_picker saveFilePicker 'P8.2 Save file' cancelFilePicker "$probe_root/p82-saved.txt"
+    drive_picker cancelFilePicker 'P8.3 Cancel file' openAsAction
     if [[ -n "$flatpak_app_id" ]]; then
-        wait_for_stage clipboard
+        drive_picker openAsAction 'Open With' clipboard
         host_window=$(xdotool search --onlyvisible --name '^repository .*Git Extensions' | head -1)
         xdotool windowfocus --sync "$host_window" key F12
+    else
+        drive_picker openAsAction 'Open With' completed
     fi
 fi
 wait_for_stage completed
@@ -492,12 +425,13 @@ expected = Counter({str(Path(sys.argv[2])): 2, str(Path(sys.argv[3])): 1,
                     "https://portal-p82.example.invalid/": 1})
 assert Counter(lines) == expected, ("file, chooser, directory and URI must reach the recorder", lines)
 PYLAUNCH
-    python3 - "$dbus_log" <<'PYREQUEST'
+    python3 - "$dbus_log" "$fixture_file" "$fixture_repo" "$probe_root/p82-saved.txt" <<'PYREQUEST'
 from pathlib import Path
 import re
 import sys
 
-requests = re.split(r"^method call ", Path(sys.argv[1]).read_text(), flags=re.M)
+trace = Path(sys.argv[1]).read_text()
+requests = re.split(r"^method call ", trace, flags=re.M)
 for interface, method, argument in [
     ("FileChooser", "OpenFile", "P8.2 Open file"),
     ("FileChooser", "OpenFile", "P8.2 Open folder"),
@@ -507,6 +441,10 @@ for interface, method, argument in [
 ]:
     header = f"interface=org.freedesktop.portal.{interface}; member={method}"
     assert any(header in request and f'string "{argument}"' in request for request in requests), (header, argument)
+responses = [event for event in re.split(r"(?=^[^\s])", trace, flags=re.M)
+             if "interface=org.freedesktop.portal.Request; member=Response" in event and 'string "uris"' in event]
+for response, path in zip(responses[:3], sys.argv[2:], strict=True):
+    assert f'string "{Path(path).as_uri()}"' in response, (path, response)
 PYREQUEST
     grep -E 'OpenFile|SaveFile|OpenURI|OpenDirectory' "$dbus_log" > "$evidence_dir/portal-methods.txt"
     for member in OpenFile SaveFile OpenURI OpenDirectory; do
