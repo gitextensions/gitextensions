@@ -32864,7 +32864,7 @@
     {
       "source": "src/app/GitUI/Editor/FileViewer.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/Editor/FileViewer.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -32880,54 +32880,77 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/viewer.md",
+            "eng/avalonia/parity-evidence/run-20270109/B/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The caret selects the complete patch hunk for Stage, Unstage or Reset. The native context menu and shortcuts share the command guards, hunk selection and translated reset confirmation. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the designer, inner editor, toolbar, gestures, popups and context actions. Both hosts exercised command state, selected lines and hunks, warning links, keyboard access and visibility."
         },
         "visual": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/B/native.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/100-light/paired.json",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/barVerified/150-dark/paired.json",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/related.txt",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised. Two native toolbar profiles compare the whole strip, fourteen item allocations, icon locations and ordinary three-item file variant, including the encoding selector."
+          "note": "Native light 100% and dark 150% pairs show the ordinary editor, both numbered diff columns and the Stage and Unstage menus. The current line, patch colors, popup layout and shortcuts are clear in both themes."
         },
         "themingAndColor": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/B/viewer.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the three-theme render and resource checks. See the report for the states exercised."
+          "note": "The static theme resource check and light, dark and custom headless renders passed on Windows and Linux for FileViewer.axaml."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/B/viewer.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised."
+          "note": "Headless state tests passed on Windows and Linux for FileViewer.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -33046,7 +33069,7 @@
     {
       "source": "src/app/GitUI/Editor/FileViewer.cs",
       "twin": "src/app/GitUI.Avalonia/Editor/FileViewer.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -33062,10 +33085,13 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/viewer.md",
+            "eng/avalonia/parity-evidence/run-20270109/B/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/focusFinal/100-light/paired.json",
             "eng/avalonia/parity-evidence/run-20270107/filebar-driver/results/focusFinal/150-dark/paired.json",
             "eng/avalonia/parity-evidence/run-20270107/menu-keys-driver/results/keysFinal/paired.tsv",
@@ -33077,37 +33103,54 @@
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The caret selects the complete patch hunk for Stage, Unstage or Reset. The native context menu and shortcuts share the command guards, hunk selection and translated reset confirmation. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. Compared text selection, non-printing character toggle, syntax and whitespace reloads, return to the editor and pointer exit. Toolbar visibility changes only on entry and exit in the captured routes. The text area retains keyboard focus during overlay clicks, reload and pointer exit. Alt dismisses the editor context menu before the next mnemonic."
+          "note": "Compared the full viewer and its host commands. Windows and Linux tests cover previews, cancellation, patch modes, clipboard, whitespace and appearance, editor access, search, settings and real Git stage, unstage and reset."
         },
         "visual": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/B/native.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "Native light 100% and dark 150% pairs show the ordinary editor, both numbered diff columns and the Stage and Unstage menus. The current line, patch colors, popup layout and shortcuts are clear in both themes."
         },
         "themingAndColor": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/B/viewer.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the three-theme render and resource checks. See the report for the states exercised."
+          "note": "The static theme resource check and light, dark and custom headless renders passed on Windows and Linux for FileViewer.axaml."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/B/viewer.md",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/toolbarEdges.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/ordinary-toolbar/ink.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
@@ -33115,9 +33158,12 @@
             "eng/avalonia/parity-evidence/run-20270105/context-driver/columns-inkchecked.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/MainWindowMenuChromeTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "All eleven mapped toolbar buttons were hovered in Commit in light 100% and dark 150%. Each returned to the original pixels on leave without disturbing the focused file tree. The new controls and menu entries still need the control state matrix. See the report for the states exercised. The open editor menu was measured at both scales, with line and hunk actions and the disabled Copy outline."
+          "note": "Headless state tests passed on Windows and Linux for FileViewer.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -33261,7 +33307,7 @@
     {
       "source": "src/app/GitUI/Editor/FileViewerInternal.cs",
       "twin": "src/app/GitUI.Avalonia/Editor/FileViewerInternal.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -33277,10 +33323,13 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/internal.md",
+            "eng/avalonia/parity-evidence/run-20270109/B/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270107/linux-zoom-driver/results/touchTrace/x11/result.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerScrollTests.cs",
             "eng/avalonia/parity-evidence/run-20270107/scroll-driver/results/scrollVerified/summary.csv",
@@ -33297,9 +33346,12 @@
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The editor exposes the active caret offset independently of the start of the selection for hunk operations. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. The file viewer uses the source catalog for diff and file highlighting. The comparison covers 18 file names, two palettes and changed Markdown with inline code. SourceHighlightingTests covers the selected definitions, live palette changes and multiline edits. Scroll and zoom evidence covers short and long text, ordinary and combined patches, the two blame panes, font changes and reload. A larger viewport clamps the port offset while the original may retain an offset above its wheel range. A raw two-contact pinch and a following single-contact hold distinguish the delayed context request from the intended one."
+          "note": "Compared layout, lifecycle, caret, mapping, navigation, highlighting, Find and Escape. Both systems exercise line positions across loads, explicit and detected diff coloring, terminal changes, hidden scrollbars, disposal and nested editor routing."
         },
         "visual": {
           "status": "verified",
@@ -33344,10 +33396,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2026-12-31",
+          "commit": "c33c38f32188dc270255e0d69d67435962d99810",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/B/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-223810-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/B/internal.md",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/verification.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/types/GitUI.Editor.FileViewerInternal.functional-findings.json",
             "eng/avalonia/parity-evidence/P8.6i/application-shell-126/batch-75/diff-native100-final/findings.json",
@@ -33372,7 +33427,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. 2026-10-03 batch75: Main lower-pane diff gutter retains source caret invalidation, raw inactive-border disabled background and zero-digit header-only sizing. Semantic diff overlays remain source-driven. Eleven FileViewer tooltips retain source Designer defaults before visibility and the same translation keys. This is cross-owner127 consumer evidence, not Progress126 ownership expansion or complete editor parity. Actual test counts, paired images, platform evidence and unresolved coverage are in verification.json; complete axes and existing finding counts are not promoted by bounded tests. Actual gate counts/limitations are in verification.json; existing axis status and finding counts are preserved, not claimed closed. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for FileViewerInternal.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
