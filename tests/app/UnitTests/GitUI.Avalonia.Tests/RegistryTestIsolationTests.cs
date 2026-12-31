@@ -105,25 +105,11 @@ public sealed class RegistryTestIsolationTests
             return;
         }
 
-        ProcessStartInfo start = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), "/d /c exit 0")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        using Process exited = Process.Start(start) ?? throw new InvalidOperationException("Cannot start the owned cleanup fixture process.");
-        bool finished = exited.WaitForExit(10000);
-        if (!finished)
-        {
-            exited.Kill(entireProcessTree: true);
-            exited.WaitForExit();
-        }
-
-        finished.Should().BeTrue();
-        exited.ExitCode.Should().Be(0);
-        string stalePath = $"{RegistryTestIsolation.TestRoot}\\{exited.Id}-{Guid.NewGuid():N}";
-        string inheritedPath = $"{RegistryTestIsolation.TestRoot}\\{exited.Id}-{Guid.NewGuid():N}";
-        string malformedPath = $"{RegistryTestIsolation.TestRoot}\\{exited.Id}-{Guid.NewGuid():N}";
-        string unknownPath = $"{RegistryTestIsolation.TestRoot}\\{exited.Id}-guard-{Guid.NewGuid():N}";
+        int exitedId = StartAndAwaitExitedProcess();
+        string stalePath = $"{RegistryTestIsolation.TestRoot}\\{exitedId}-{Guid.NewGuid():N}";
+        string inheritedPath = $"{RegistryTestIsolation.TestRoot}\\{exitedId}-{Guid.NewGuid():N}";
+        string malformedPath = $"{RegistryTestIsolation.TestRoot}\\{exitedId}-{Guid.NewGuid():N}";
+        string unknownPath = $"{RegistryTestIsolation.TestRoot}\\{exitedId}-guard-{Guid.NewGuid():N}";
         string settingsName = RegistryTestIsolation.SettingsKeyName ?? throw new InvalidOperationException("The test host must provide its isolated settings key.");
         string liveSettingsPath = settingsName[(Registry.CurrentUser.Name.Length + 1)..];
         IReadOnlyDictionary<string, string> liveBefore;
@@ -178,6 +164,100 @@ public sealed class RegistryTestIsolationTests
             Registry.CurrentUser.DeleteSubKeyTree(malformedPath, throwOnMissingSubKey: false);
             Registry.CurrentUser.DeleteSubKeyTree(unknownPath, throwOnMissingSubKey: false);
         }
+    }
+
+    [Test]
+    public void RemoveStaleRoots_should_tolerate_concurrent_hosts_removing_the_same_root()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            RegistryTestIsolation.SettingsKeyName.Should().BeNull();
+            return;
+        }
+
+        // Parallel test hosts start together, and each removes the roots of exited hosts while it initializes.
+        const int hosts = 4;
+        int exitedId = StartAndAwaitExitedProcess();
+        List<string> stalePaths = [];
+        try
+        {
+            for (int round = 0; round < 5; round++)
+            {
+                stalePaths.Clear();
+                for (int root = 0; root < 6; root++)
+                {
+                    string stalePath = $"{RegistryTestIsolation.TestRoot}\\{exitedId}-{Guid.NewGuid():N}";
+                    stalePaths.Add(stalePath);
+                    for (int child = 0; child < 40; child++)
+                    {
+                        using RegistryKey key = Registry.CurrentUser.CreateSubKey($@"{stalePath}\Settings\child{child}\nested", writable: true);
+                        key.SetValue("fixture", "exited process");
+                    }
+                }
+
+                using Barrier barrier = new(hosts);
+                Exception?[] failures = new Exception?[hosts];
+                Thread[] removals = [.. Enumerable.Range(0, hosts).Select(host => new Thread(() =>
+                {
+                    barrier.SignalAndWait();
+                    try
+                    {
+                        if (OperatingSystem.IsWindows())
+                        {
+                            RegistryTestIsolation.RemoveStaleRoots();
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        failures[host] = exception;
+                    }
+                }))];
+
+                foreach (Thread removal in removals)
+                {
+                    removal.Start();
+                }
+
+                foreach (Thread removal in removals)
+                {
+                    removal.Join(TimeSpan.FromMinutes(1)).Should().BeTrue();
+                }
+
+                failures.Where(failure => failure is not null).Should().BeEmpty();
+                foreach (string stalePath in stalePaths)
+                {
+                    using RegistryKey? removed = Registry.CurrentUser.OpenSubKey(stalePath, writable: false);
+                    removed.Should().BeNull("one of the hosts removed the root of the exited process");
+                }
+            }
+        }
+        finally
+        {
+            foreach (string stalePath in stalePaths)
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(stalePath, throwOnMissingSubKey: false);
+            }
+        }
+    }
+
+    private static int StartAndAwaitExitedProcess()
+    {
+        ProcessStartInfo start = new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), "/d /c exit 0")
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        using Process exited = Process.Start(start) ?? throw new InvalidOperationException("Cannot start the owned cleanup fixture process.");
+        bool finished = exited.WaitForExit(10000);
+        if (!finished)
+        {
+            exited.Kill(entireProcessTree: true);
+            exited.WaitForExit();
+        }
+
+        finished.Should().BeTrue();
+        exited.ExitCode.Should().Be(0);
+        return exited.Id;
     }
 
     private static IEnumerable<TestCaseData> RegistryAtDiscovery()

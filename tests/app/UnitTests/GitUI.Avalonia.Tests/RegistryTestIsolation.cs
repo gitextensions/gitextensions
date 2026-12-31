@@ -127,7 +127,15 @@ internal static class RegistryTestIsolation
                     continue;
                 }
 
-                root.DeleteSubKeyTree(name, throwOnMissingSubKey: false);
+                try
+                {
+                    root.DeleteSubKeyTree(name, throwOnMissingSubKey: false);
+                }
+                catch (IOException)
+                {
+                    // Parallel test hosts start together. Another host is already removing this root,
+                    // so its keys disappear or are marked for deletion during the recursive delete.
+                }
             }
         }
     }
