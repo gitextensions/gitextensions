@@ -82,14 +82,14 @@ internal abstract class Node : NodeBase, INode
     ///  Navigates the revision grid to the specified ref (commit SHA, branch name, tag, etc.)
     ///  and returns focus to the tree view.
     /// </summary>
-    protected void GoToRevision(string @ref)
+    protected void GoToRevision(string @ref, bool showNoRevisionMsg = true)
     {
         TreeView? treeView = TreeViewNode.TreeView;
         bool toggleSelection = Control.ModifierKeys.HasFlag(Keys.Control);
 
         treeView?.BeginInvoke(() =>
         {
-            UICommands.BrowseRepo?.GoToRef(@ref, showNoRevisionMsg: true, toggleSelection: toggleSelection);
+            UICommands.BrowseRepo?.GoToRef(@ref, showNoRevisionMsg, toggleSelection);
             treeView.Focus();
         });
     }
