@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using GitCommands;
 using Microsoft;
 
 namespace AzureDevOpsIntegration;
@@ -131,7 +132,7 @@ public sealed class ApiClient : IDisposable
     {
         System.Diagnostics.ProcessStartInfo startInfo = new()
         {
-            FileName = gitExecutable ?? "git",
+            FileName = PathUtil.GetProgramPath(gitExecutable ?? "git"),
             Arguments = "-c credential.interactive=false credential fill",
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

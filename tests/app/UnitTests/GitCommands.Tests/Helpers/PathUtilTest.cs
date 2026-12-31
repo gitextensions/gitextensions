@@ -206,6 +206,36 @@ public class PathUtilTest
     }
 
     [Test]
+    [NonParallelizable]
+    [Platform(Include = "Win")]
+    public void GetProgramPath_should_ignore_executables_in_the_current_directory()
+    {
+        WithExecutableInCurrentDirectory(path =>
+        {
+            const string command = "cmd.exe";
+            File.WriteAllText(command, string.Empty);
+            string name = Path.GetFileName(path);
+            string expected = Path.Join(AppContext.BaseDirectory, name);
+
+            PathUtil.GetProgramPath(name).Should().Be(expected);
+            PathUtil.GetProgramPath(Path.GetFileNameWithoutExtension(name)).Should().Be(expected);
+            PathUtil.GetProgramPath(path).Should().Be(path);
+            PathUtil.GetProgramPath(command).Should().Be(Path.Join(Environment.SystemDirectory, command));
+        });
+    }
+
+    [TestCase("")]
+    [TestCase("git", ExcludePlatform = "Win")]
+    [TestCase("git.exe", ExcludePlatform = "Win")]
+    [TestCase(@"C:\Windows\System32\cmd.exe", IncludePlatform = "Win")]
+    [TestCase(@"C:\this\directory\does\not\exist\git.exe", IncludePlatform = "Win")]
+    [TestCase(@"directory\git.exe", IncludePlatform = "Win")]
+    public void GetProgramPath_should_return_input_unchanged(string program)
+    {
+        PathUtil.GetProgramPath(program).Should().Be(program);
+    }
+
+    [Test]
     public void GetRepositoryNameTest()
     {
         "gitextensions".Should().Be(PathUtil.GetRepositoryName("https://github.com/gitextensions/gitextensions.git"));
@@ -408,6 +438,18 @@ public class PathUtilTest
         PathUtil.TryFindFullPath(fileName!, out _).Should().BeFalse();
     }
 
+    [Test]
+    [NonParallelizable]
+    public void TryFindFullPath_should_require_an_explicit_path_for_an_executable_in_the_current_directory()
+    {
+        WithExecutableInCurrentDirectory(path =>
+        {
+            PathUtil.TryFindFullPath(Path.GetFileName(path), out _).Should().BeFalse();
+            PathUtil.TryFindFullPath(path, out string? fullPath).Should().BeTrue();
+            fullPath.Should().Be(path);
+        });
+    }
+
     private static IEnumerable<string> GetInvalidPaths()
     {
         if (Path.DirectorySeparatorChar == '\\')
@@ -420,6 +462,24 @@ public class PathUtilTest
         else
         {
             // I am not able to figure out any invalid (giving exception) path under mono
+        }
+    }
+
+    private static void WithExecutableInCurrentDirectory(Action<string> check)
+    {
+        string previousDirectory = Environment.CurrentDirectory;
+        string directory = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string path = Path.Join(directory, "only-in-current-directory.exe");
+            File.WriteAllText(path, string.Empty);
+            Environment.CurrentDirectory = directory;
+            check(path);
+        }
+        finally
+        {
+            Environment.CurrentDirectory = previousDirectory;
+            Directory.Delete(directory, recursive: true);
         }
     }
 

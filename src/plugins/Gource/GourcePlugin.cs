@@ -13,7 +13,7 @@ using ResourceManager;
 namespace GitExtensions.Plugins.Gource;
 
 [Export(typeof(IGitPlugin))]
-public class GourcePlugin : GitPluginBase, IGitPluginForRepository
+public class GourcePlugin : GitPluginBase, IGitPluginForRepository, IUserProvidedPluginSettings
 {
     #region Translation
     private readonly TranslationString _currentDirectoryIsNotValidGit = new("The current directory is not a valid git repository.\n\n" +
@@ -50,6 +50,8 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
     }
 
     #region IGitPlugin Members
+
+    IEnumerable<StringSetting> IUserProvidedPluginSettings.UserProvidedSettings => [_gourcePath, _gourceArguments];
 
     public override IEnumerable<ISetting> GetSettings()
     {

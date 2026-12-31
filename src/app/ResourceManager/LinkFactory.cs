@@ -112,6 +112,11 @@ public sealed class LinkFactory : ILinkFactory
             return;
         }
 
+        if (!OsShellUtil.IsBrowserLink(uri))
+        {
+            throw new InvalidOperationException(TranslatedStrings.UnsupportedLink);
+        }
+
         OsShellUtil.OpenUrlInDefaultBrowser(uri.AbsoluteUri);
     }
 

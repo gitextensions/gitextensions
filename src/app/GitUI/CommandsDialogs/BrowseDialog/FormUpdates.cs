@@ -278,7 +278,7 @@ public partial class FormUpdates : GitExtensionsDialog
             {
                 Process process = new();
                 process.StartInfo.UseShellExecute = false;
-                process.StartInfo.FileName = "msiexec.exe";
+                process.StartInfo.FileName = Path.Join(Environment.SystemDirectory, "msiexec.exe");
                 process.StartInfo.Arguments = string.Format("/i \"{0}\\{1}\" /qb LAUNCH=1", Environment.GetEnvironmentVariable("TEMP"), fileName);
                 process.Start();
 

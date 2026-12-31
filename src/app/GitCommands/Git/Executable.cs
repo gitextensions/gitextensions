@@ -145,7 +145,7 @@ public sealed class Executable : IExecutable
                     RedirectStandardError = _errorOutputStream is not null,
                     StandardOutputEncoding = outputEncoding,
                     StandardErrorEncoding = _errorEncoding,
-                    FileName = fileName,
+                    FileName = useShellExecute ? fileName : PathUtil.GetProgramPath(fileName),
                     Arguments = $"{prefixArguments}{arguments}",
                     WorkingDirectory = workDir
                 }

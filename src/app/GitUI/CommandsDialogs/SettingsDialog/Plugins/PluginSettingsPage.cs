@@ -53,7 +53,7 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
         _gitPlugin = gitPlugin;
 
         // Description for old plugin setting processing as key
-        _settingsContainer = new GitPluginSettingsContainer(gitPlugin.Id, gitPlugin.Description);
+        _settingsContainer = new GitPluginSettingsContainer(gitPlugin);
         CreateSettingsControls();
         InitializeComplete();
     }

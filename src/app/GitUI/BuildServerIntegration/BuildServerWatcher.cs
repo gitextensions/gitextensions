@@ -26,10 +26,13 @@ using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.BuildServerIntegration;
 
-public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
+public sealed partial class BuildServerWatcher : IBuildServerWatcher, IDisposable
 {
     private static readonly TimeSpan ShortPollInterval = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan LongPollInterval = TimeSpan.FromSeconds(120);
+    private static readonly string[] _serverSettings = ["BuildServerUrl", "GitHubActionsApiUrl", "InstanceUrl", "ProjectUrl"];
+    private readonly ServerDecisions _serverDecisions = new();
+
     private readonly CancellationTokenSequence _launchCancellation = new();
     private readonly Lock _buildServerCredentialsLock = new();
     private readonly RevisionGridControl _revisionGrid;
@@ -283,6 +286,15 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         return projectNames;
     }
 
+    private bool ConfirmConnection(string repository, string server)
+        => MessageBoxes.Show(
+            _revisionGrid,
+            string.Format(TranslatedStrings.ConnectBuildServer, repository, server),
+            TranslatedStrings.Warning,
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+
     private async Task<IBuildServerCredentials?> ShowBuildServerCredentialsFormAsync(string buildServerUniqueKey, IBuildServerCredentials buildServerCredentials)
     {
         await _revisionGrid.SwitchToMainThreadAsync();
@@ -344,7 +356,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     {
         await TaskScheduler.Default;
 
-        SettingsSource effectiveSettings = _module().GetEffectiveSettings();
+        IGitModule module = _module();
+        SettingsSource effectiveSettings = module.GetEffectiveSettings();
 
         string? buildServerName = BuildServerSettings.ServerName[effectiveSettings];
 
@@ -375,6 +388,14 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
         // When explicitly configured, let the matching detector populate settings from remotes
         TryPopulateSettingsForBuildServer(buildServerName, BuildServerSettings.GetSettingsSource(effectiveSettings));
+
+        foreach (string server in GetServersNamedByRepository(effectiveSettings, buildServerName))
+        {
+            if (!await IsTrustedAsync(module, buildServerName, server))
+            {
+                return null;
+            }
+        }
 
         IEnumerable<Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>> exports = ManagedExtensibility.GetExports<IBuildServerAdapter, IBuildServerTypeMetadata>();
         Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>? export = exports.SingleOrDefault(x => x.Metadata.BuildServerType == buildServerName);
@@ -414,6 +435,81 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///  Gets scheme, host and port of a web address, e.g. "https://build.example.com:443".
+    ///  The rest of the address is not shown to the user because it could be misleading.
+    /// </summary>
+    /// <returns><see langword="null"/> if the address is not valid.</returns>
+    private static string? GetOrigin(string address)
+        => Uri.TryCreate(address.Contains("://") ? address : $"http://{address}", UriKind.Absolute, out Uri? uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            ? $"{uri.Scheme}://{uri.IdnHost}:{uri.Port}"
+            : null;
+
+    /// <summary>
+    ///  Gets the origins of an address before and after the variables are replaced.
+    /// </summary>
+    /// <remarks>
+    ///  The variables are taken from the URL of the remote. They can also change the server, e.g. in
+    ///  "https://{cRepoShortName}@build.example.com/" if the name ends with "?" or "#".
+    ///  Both are returned because this class does not know whether the adapter replaces them.
+    /// </remarks>
+    private static string[] GetOrigins(string address, Func<string, string> replaceVariables)
+        => [.. new[] { GetOrigin(address), GetOrigin(replaceVariables(address)) }.OfType<string>().Distinct()];
+
+    /// <summary>
+    ///  Gets the addresses of build servers which are only set in the settings file in the working directory.
+    ///  This file is part of the repository, i.e. the addresses can come from anyone.
+    /// </summary>
+    /// <remarks>
+    ///  All of them are returned because this class does not know which one is used by the adapter.
+    /// </remarks>
+    private static IReadOnlyList<string> GetServersNamedByRepository(SettingsSource settings, string buildServerName)
+    {
+        List<string> servers = [];
+        if (settings is not DistributedSettings { LowerPriority: { SettingLevel: SettingLevel.Distributed } repositorySettings } effectiveSettings)
+        {
+            return servers;
+        }
+
+        foreach (string setting in _serverSettings)
+        {
+            string name = $"BuildServer.{buildServerName}.{setting}";
+            if (!effectiveSettings.SettingsCache.HasValue(name)
+                && repositorySettings.SettingsCache.TryGetValue(name, out string? server)
+                && !string.IsNullOrWhiteSpace(server)
+                && server != repositorySettings.LowerPriority?.GetValue(name))
+            {
+                servers.Add(server);
+            }
+        }
+
+        return servers;
+    }
+
+    private async Task<bool> IsTrustedAsync(IGitModule module, string adapter, string address)
+    {
+        string[] servers = GetOrigins(address, ReplaceVariables);
+        if (servers.Length == 0)
+        {
+            return false;
+        }
+
+        await _revisionGrid.SwitchToMainThreadAsync();
+
+        foreach (string server in servers)
+        {
+            if (module != _module() ||
+                !_serverDecisions.IsTrusted(module.WorkingDir, adapter, server, ConfirmConnection))
+            {
+                return false;
+            }
+        }
+
+        // The active repository may have changed while the confirmation dialog was open.
+        return module == _module();
     }
 
     /// <summary>
@@ -528,5 +624,19 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     public void OnRepositoryChanged()
     {
         _buildServerAdapter?.OnRepositoryChanged();
+    }
+
+    internal readonly struct TestAccessor
+    {
+        public static Func<string, string, string, Func<string, string, bool>, bool> CreateTrustCheck()
+            => new ServerDecisions().IsTrusted;
+
+        public static string? GetOrigin(string address) => BuildServerWatcher.GetOrigin(address);
+
+        public static string[] GetOrigins(string address, Func<string, string> replaceVariables)
+            => BuildServerWatcher.GetOrigins(address, replaceVariables);
+
+        public static IReadOnlyList<string> GetServersNamedByRepository(SettingsSource settings, string buildServerName)
+            => BuildServerWatcher.GetServersNamedByRepository(settings, buildServerName);
     }
 }

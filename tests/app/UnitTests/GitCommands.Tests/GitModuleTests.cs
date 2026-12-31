@@ -375,6 +375,31 @@ public sealed partial class GitModuleTests
         }
     }
 
+    [Test]
+    [Platform(Include = "Win")]
+    public void RunGitK_should_resolve_bare_git_before_locating_gitk()
+    {
+        string path = GitModule.TestAccessor.GetGitKPath("git");
+        Path.IsPathFullyQualified(path).Should().BeTrue();
+        Path.GetFileName(path).Should().Be("gitk.exe");
+    }
+
+    [Platform(Include = "Win")]
+    [TestCase(@"C:\Program Files\Git\bin\git.exe", @"C:\Program Files\Git\cmd\gitk.exe")]
+    [TestCase(@"D:\PortableGit\cmd\git.cmd", @"D:\PortableGit\cmd\gitk.exe")]
+    [TestCase(@"D:\Tools\Git.exe", @"D:\Tools\gitk.exe")]
+    public void RunGitK_should_use_the_configured_git_installation(string git, string expected)
+    {
+        GitModule.TestAccessor.GetGitKPath(git).Should().Be(expected);
+    }
+
+    [Test]
+    public void RunGui_should_invoke_git_directly()
+    {
+        using IDisposable expectedCall = _executable.StageOutput("gui", string.Empty);
+        _gitModule.RunGui();
+    }
+
     [TestCase("fatal: not a git repository:")]
     [TestCase("error: something went wrong")]
     [TestCase("HEAD")]

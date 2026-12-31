@@ -79,7 +79,7 @@ public static class ShellExtensionManager
                 string arguments = string.Format(argumentsPattern, path.Quote());
                 ProcessStartInfo pi = new()
                 {
-                    FileName = "regsvr32",
+                    FileName = Path.Join(Environment.SystemDirectory, "regsvr32.exe"),
                     Arguments = arguments,
                     Verb = "RunAs",
                     UseShellExecute = true

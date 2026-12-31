@@ -145,7 +145,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
                 RedirectStandardError = true,
                 StandardOutputEncoding = outputEncoding,
                 StandardErrorEncoding = outputEncoding,
-                FileName = command,
+                FileName = PathUtil.GetProgramPath(command),
                 Arguments = arguments,
                 WorkingDirectory = workDir
             };
