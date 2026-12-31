@@ -9,11 +9,38 @@ using Avalonia.VisualTree;
 namespace GitUI.Compat;
 
 /// <summary>
-///  Returns dropdown selection to the mouse when it moves within the same row after keyboard navigation.
+///  Adapts ToolStrip command activation and mouse selection after keyboard navigation.
 /// </summary>
 internal abstract class ToolStripMenuInteractionHandler(bool isContextMenu) : DefaultMenuInteractionHandler(isContextMenu)
 {
     private Avalonia.Point? _lastPosition;
+
+    protected override void KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && e.Source is WinFormsControls.ToolStripMenuItem { HasSubMenu: false })
+        {
+            // ToolStripItem.ProcessDialogKey compares the complete keyData to
+            // Enter; a modified leaf Enter is not a source Click activation.
+            if (e.KeyModifiers != KeyModifiers.None)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            // The framework still owns Enter's click/open and menu-close sequence.
+            NativeRepositoryMenu.Activate(e.KeyModifiers, () => base.KeyDown(sender, e));
+            return;
+        }
+
+        base.KeyDown(sender, e);
+    }
+
+    protected override void PointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        // ToolStrip reads ModifierKeys at Click, which follows release, not press.
+        // The synchronous scope cannot retain a modifier on a different menu row.
+        NativeRepositoryMenu.Activate(e.KeyModifiers, () => base.PointerReleased(sender, e));
+    }
 
     protected override void PointerMoved(object? sender, PointerEventArgs e)
     {

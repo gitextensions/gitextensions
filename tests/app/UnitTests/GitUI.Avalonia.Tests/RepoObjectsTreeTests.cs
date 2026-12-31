@@ -27,6 +27,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.LeftPanel;
 using GitUI.LeftPanel.Interfaces;
+using GitUI.ScriptsEngine;
 using GitUI.UserControls.RevisionGrid;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
@@ -255,7 +256,7 @@ public sealed class RepoObjectsTreeTests
         settings.EnableAllTrees();
         AppSettings.RepoObjectsTreeShowTags.Value = false;
         using RepoObjectsTree control = new();
-        Window window = new() { Content = control };
+        Window window = new() { Content = control, Width = 450, Height = 320 };
         try
         {
             window.Show();
@@ -266,6 +267,7 @@ public sealed class RepoObjectsTreeTests
                 CreateRef("refs/tags/Branches-hidden"),
             ]);
             SearchControl<string> search = control.GetVisualDescendants().OfType<SearchControl<string>>().Single();
+            search.FocusSearchBox();
             search.FindControl<TextBox>("txtSearchBox")!.Text = "Branches";
             await search.PendingSearch.WaitAsync(TimeSpan.FromSeconds(10));
 
@@ -279,6 +281,27 @@ public sealed class RepoObjectsTreeTests
                 .ToArray();
             displayedBranches.Should().BeEquivalentTo(["Branches/visible", "Branches/visible-z"]);
             results.Items.Should().Equal(displayedBranches);
+
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            // Headless hit testing reads the last composited frame, including its overlay layer.
+            using IDisposable? shown = window.CaptureRenderedFrame();
+            ListBoxItem second = results.ContainerFromIndex(1).Should().BeOfType<ListBoxItem>().Which;
+            TopLevel.GetTopLevel(second).Should().BeSameAs(window);
+            Point point = second.TranslatePoint(new Point(10, second.Bounds.Height / 2), window)!.Value;
+            Visual hit = window.InputHitTest(point).Should().BeAssignableTo<Visual>().Which;
+            hit.GetSelfAndVisualAncestors().Should().Contain(second, "suggestions must receive input above the underlying tree");
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            results.SelectedItem.Should().Be(displayedBranches[1]);
+            results.IsVisible.Should().BeTrue("moving focus into the list must keep suggestions open");
+            search.CloseDropdown();
+            window.UpdateLayout();
+            using IDisposable? dismissed = window.CaptureRenderedFrame();
+            results.IsVisible.Should().BeFalse();
+            Visual underlying = window.InputHitTest(point).Should().BeAssignableTo<Visual>().Which;
+            underlying.GetSelfAndVisualAncestors().Should().Contain(control.GetTestAccessor().TreeView);
         }
         finally
         {
@@ -2172,6 +2195,37 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void SelectGitRef_and_collapse_all_should_follow_the_displayed_roots(bool hideBranches)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowTags.Value = true;
+        AppSettings.RepoObjectsTreeTagsIndex.Value = hideBranches ? 1 : 0;
+        AppSettings.RepoObjectsTreeBranchesIndex.Value = hideBranches ? 0 : 1;
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create();
+        control.SetRefs([CreateRef("refs/heads/release"), CreateRef("refs/tags/release")]);
+        RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+        TreeViewItem branches = accessor.BranchTree.TreeViewNode;
+        TreeViewItem tags = accessor.TagTree.TreeViewNode;
+        branches.IsExpanded = true;
+        tags.IsExpanded = true;
+        if (hideBranches)
+        {
+            control.tsbShowBranches.IsChecked = false;
+            Click(control.tsbShowBranches);
+        }
+
+        control.SelectGitRef("release");
+        control.SelectedNode.Should().BeOfType<TagNode>().Which.FullPath.Should().Be("release");
+
+        Click(control.FindControl<Button>("tsbCollapseAll")!);
+        tags.IsExpanded.Should().BeFalse();
+        branches.IsExpanded.Should().Be(hideBranches);
+    }
+
+    [AvaloniaTest]
     public void SelectGitRef_should_select_the_tag_and_not_a_worktree_folder_with_the_same_name()
     {
         // The worktrees are shown before the tags.
@@ -2549,8 +2603,8 @@ public sealed class RepoObjectsTreeTests
             settings.EnableAllTrees();
             WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
             WinFormsShims.ShimHost.MessageBoxHost = messages;
-            string top = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-            string path = Path.Combine(top, "missing");
+            string top = Path.GetTempPath();
+            string path = Path.Combine(top, Path.GetRandomFileName());
             using RepoObjectsTree control = new();
             control.SetRefs([], []);
             control.GetTestAccessor().SetSubmodules(CreateSubmoduleResult(top, new SubmoduleInfo("missing", path, bold: false)));
@@ -2574,13 +2628,53 @@ public sealed class RepoObjectsTreeTests
     }
 
     [AvaloniaTest]
-    public void Submodules_should_keep_the_top_project_and_nested_folder_hierarchy()
+    public void Submodule_tree_should_report_missing_superprojects_and_skip_only_their_children()
     {
         SettingsSnapshot settings = SettingsSnapshot.Capture();
+        FieldInfo host = typeof(WinFormsShims.ShimHost).GetField("_messageBoxHost", BindingFlags.Static | BindingFlags.NonPublic)!;
+        object? previous = host.GetValue(null);
+        DirectoryInfo directory = Directory.CreateTempSubdirectory();
         try
         {
             settings.EnableAllTrees();
-            string topPath = Path.Combine(Path.GetTempPath(), "repo");
+            WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
+            WinFormsShims.ShimHost.MessageBoxHost = messages;
+            string missing = Path.Combine(directory.FullName, "missing");
+            string outside = Path.Combine(directory.Parent!.FullName, "outside");
+            SubmoduleInfoResult result = CreateSubmoduleResult(
+                directory.FullName,
+                new SubmoduleInfo("missing", missing, bold: false),
+                new SubmoduleInfo("child", Path.Combine(missing, "child"), bold: false),
+                new SubmoduleInfo("outside", outside, bold: false));
+            using RepoObjectsTree control = new();
+            control.SetRefs([], []);
+            control.GetTestAccessor().SetSubmodules(result);
+
+            SubmoduleTree tree = control.GetTestAccessor().TreeView.Items.Cast<TreeViewItem>().Select(item => item.Tag).OfType<SubmoduleTree>().Single();
+            tree.DepthEnumerator<SubmoduleNode>().Select(node => node.Info.Path).Should().Equal(directory.FullName, missing);
+            string[] errors = [.. messages.ReceivedCalls().Select(call => (string)call.GetArguments()[1]!)];
+            errors.Should().HaveCount(2);
+            errors[0].Should().Contain(missing).And.Contain("child");
+            errors[1].Should().Contain(outside);
+        }
+        finally
+        {
+            host.SetValue(null, previous);
+            settings.Restore();
+            TestDirectory.Delete(directory.FullName);
+        }
+    }
+
+    [AvaloniaTest]
+    public void Submodules_should_keep_the_top_project_and_nested_folder_hierarchy()
+    {
+        SettingsSnapshot settings = SettingsSnapshot.Capture();
+        DirectoryInfo directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            settings.EnableAllTrees();
+            string topPath = Path.Combine(directory.FullName, "repo");
+            Directory.CreateDirectory(Path.Combine(topPath, "Externals", "alpha"));
             SubmoduleInfoResult result = CreateSubmoduleResult(
                 topPath,
                 new SubmoduleInfo("Externals/alpha (main)", Path.Combine(topPath, "Externals", "alpha"), bold: false),
@@ -2610,6 +2704,7 @@ public sealed class RepoObjectsTreeTests
         finally
         {
             settings.Restore();
+            TestDirectory.Delete(directory.FullName);
         }
     }
 
@@ -2620,7 +2715,7 @@ public sealed class RepoObjectsTreeTests
         try
         {
             settings.EnableAllTrees();
-            string topPath = Path.Combine(Path.GetTempPath(), "repo");
+            string topPath = Path.GetTempPath();
             RepoObjectsTree control = new();
             control.SetRefs([], []);
             control.GetTestAccessor().SetSubmodules(CreateSubmoduleResult(
@@ -2650,8 +2745,8 @@ public sealed class RepoObjectsTreeTests
             settings.EnableAllTrees();
             ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
             SubmoduleInfoResult result = CreateSubmoduleResult(
-                Path.Combine(Path.GetTempPath(), "repo"),
-                new SubmoduleInfo("child", Path.Combine(Path.GetTempPath(), "repo", "child"), bold: false));
+                Path.GetTempPath(),
+                new SubmoduleInfo("child", Path.Combine(Path.GetTempPath(), "child"), bold: false));
             IGitUICommands commands = Substitute.For<IGitUICommands>();
             commands.Module.Returns(result.Module!);
             commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(provider);
@@ -2666,6 +2761,8 @@ public sealed class RepoObjectsTreeTests
 
             TreeViewItem submodules = control.GetTestAccessor().TreeView.Items.Cast<TreeViewItem>()
                 .Single(item => HeaderText(item).StartsWith("Submodules", StringComparison.Ordinal));
+            submodules.Items.Should().BeEmpty("the provider notification returns before the background structure is applied");
+            RepoObjectsTreeTestExtensions.WaitForLoading(control);
             HeaderText(submodules).Should().Be("Submodules");
             HeaderText(submodules.Items.Cast<TreeViewItem>().Single().Items.Cast<TreeViewItem>().Single()).Should().Be("child");
 
@@ -2676,6 +2773,7 @@ public sealed class RepoObjectsTreeTests
             provider.StatusUpdated += Raise.Event<EventHandler<SubmoduleStatusEventArgs>>(
                 provider,
                 new SubmoduleStatusEventArgs(result, structureUpdated: true, CancellationToken.None));
+            RepoObjectsTreeTestExtensions.WaitForLoading(control);
             selectionChanges.Should().Be(0);
             HeaderText((TreeViewItem)tree.SelectedItem!).Should().Be("child");
             tree.SelectedItem = submodules;
@@ -2738,12 +2836,63 @@ public sealed class RepoObjectsTreeTests
             Click(accessor.GetActionMenuItem("SynchronizeSubmodules"));
             commands.Received(1).StartSubmodulesDialog(control);
             commands.Received(1).StartSyncSubmodulesDialog(control);
+
+            module.IsBareRepository().Returns(true);
+            accessor.OpenContextMenu();
+            accessor.GetActionMenuItem("OpenSubmoduleInGitExtensions").IsVisible.Should().BeTrue();
+            accessor.GetActionMenuItem("UpdateSubmodule").IsVisible.Should().BeTrue();
+            foreach (string action in new[] { "ManageSubmodules", "SynchronizeSubmodules", "ResetSubmodule", "StashSubmodule", "CommitSubmodule" })
+            {
+                accessor.GetActionMenuItem(action).IsVisible.Should().BeFalse(action);
+                accessor.GetActionMenuItem(action).IsEnabled.Should().BeFalse(action);
+            }
         }
         finally
         {
             settings.Restore();
             Directory.Delete(topPath, recursive: true);
         }
+    }
+
+    [AvaloniaTest]
+    public void Branch_context_menu_should_remove_scripts_when_the_revision_is_filtered_out()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        IScriptsManager scripts = Substitute.For<IScriptsManager>();
+        scripts.GetScripts().Returns(new System.ComponentModel.BindingList<ScriptInfo>(
+        [
+            new ScriptInfo { Name = "Check branch", AddToRevisionGridContextMenu = true },
+            new ScriptInfo { Name = "Nested script" },
+        ]));
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+        commands.GetService(typeof(IScriptsManager)).Returns(scripts);
+        IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+        source.UICommands.Returns(commands);
+        IGitRef branch = CreateRef("refs/heads/topic");
+        ICheckRefs refs = Substitute.For<ICheckRefs>();
+        refs.Contains(branch.ObjectId).Returns(true);
+        using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source, refsSource: refs);
+        control.SetRefs([branch]);
+        RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
+        LocalBranchNode node = accessor.BranchTree.DepthEnumerator<LocalBranchNode>().Single();
+        SelectNode<LocalBranchNode>(accessor, node.TreeViewNode);
+        accessor.OpenContextMenu();
+        MenuItem host = accessor.ContextMenu.Items.OfType<MenuItem>().Single(item => item.Name == "runScriptToolStripMenuItem");
+        host.IsVisible.Should().BeTrue();
+        host.Items.Should().HaveCount(1);
+        accessor.ContextMenu.Items.OfType<MenuItem>().Should().Contain(item => Equals(item.Header, "Check branch"));
+
+        refs.Contains(branch.ObjectId).Returns(false);
+        control.RefreshRevisionsLoaded();
+        WaitForVisibilityUpdate(() => !node.Visible);
+        accessor.OpenContextMenu();
+
+        host.IsVisible.Should().BeFalse();
+        host.Items.Should().BeEmpty();
+        accessor.ContextMenu.Items.OfType<MenuItem>().Should().NotContain(item => Equals(item.Header, "Check branch"));
     }
 
     [AvaloniaTest]

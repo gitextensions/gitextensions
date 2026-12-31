@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -38,6 +39,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     private readonly Func<string, IEnumerable<T>> _getCandidates;
     private readonly Action<AvaloniaSize> _onSizeChanged;
     private readonly AsyncLoader _backgroundLoader = new();
+    private Popup? _searchResultPopup;
     private bool _isUpdatingTextFromCode;
     private bool _disposed;
     private DrawingColor _searchBoxBorderDefaultColor = System.Drawing.SystemColors.WindowFrame;
@@ -142,7 +144,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         }
 
         _backgroundLoader.Cancel();
-        SearchResultList.IsVisible = false;
+        SetResultsVisible(false);
     }
 
     public WinFormsBorderStyle SearchBoxBorderStyle
@@ -225,11 +227,9 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
     {
         if (SearchResultList.ItemCount == 0)
         {
-            SearchResultList.IsVisible = false;
+            SetResultsVisible(false);
             return;
         }
-
-        SearchResultList.IsVisible = true;
 
         double renderScale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
         Typeface typeface = new(
@@ -280,7 +280,32 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         SearchResultList.MaxHeight = ((rows * rowPixels) + 2) / renderScale;
         SearchResultList.Height = listHeight;
 
+        SetResultsVisible(true);
         _onSizeChanged(new AvaloniaSize(width, listHeight + Math.Max(22, SearchTextBox.Bounds.Height)));
+    }
+
+    private void SetResultsVisible(bool visible)
+    {
+        // WinForms moves the list to ParentForm and brings it to the front. An embedded Avalonia
+        // editor has a fixed row, so use the window overlay there. SearchWindow sizes to the inline list.
+        if (visible && !double.IsNaN(Height) && _searchResultPopup is null && SearchResultList.Parent is Grid grid)
+        {
+            grid.Children.Remove(SearchResultList);
+            _searchResultPopup = new Popup
+            {
+                PlacementTarget = SearchTextBox,
+                Placement = PlacementMode.Bottom,
+                ShouldUseOverlayLayer = true,
+                Child = SearchResultList,
+            };
+            LogicalChildren.Add(_searchResultPopup);
+        }
+
+        SearchResultList.IsVisible = visible;
+        if (_searchResultPopup is not null)
+        {
+            _searchResultPopup.IsOpen = visible;
+        }
     }
 
     public T? SelectedItem => (T?)SearchResultList.SelectedItem;
@@ -299,7 +324,7 @@ public partial class SearchControl<T> : SearchControl, IDisposable where T : cla
         SearchTextBox.KeyUp -= txtSearchBox_KeyUp;
         SearchResultList.DoubleTapped -= listBoxSearchResult_DoubleClick;
         _backgroundLoader.Dispose();
-        SearchResultList.IsVisible = false;
+        SetResultsVisible(false);
         GC.SuppressFinalize(this);
     }
 

@@ -611,6 +611,12 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         // All app init is done, make all repo related similar to switching repos
+        // Avalonia binds the initial module before loading, so SetGitModule only runs on later switches.
+        if (_hasRuntimeCommands && Module.IsValidGitWorkingDir())
+        {
+            AppSettings.RecentWorkingDir.Value = Module.WorkingDir;
+        }
+
         bool isDashboard = _dashboard?.IsVisible ?? false;
         CancellationToken cancellationToken = _loadOperationsCancellationTokenSource.Token;
         _loadOperations.FileAndForget(async () =>
@@ -1059,7 +1065,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         if (firstHost is not null)
         {
             // TODO: support more than one Git hosting provider plugin (ADO, GitLab,...)
-            _repositoryHostsToolStripMenuItem.Header = firstHost.Name;
+            _repositoryHostsToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(firstHost.Name ?? string.Empty);
         }
     }
 
@@ -1164,7 +1170,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
 
                 SourceControls.ToolStripMenuItem item = new()
                 {
-                    Header = plugin.Name,
+                    Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(plugin.Name ?? string.Empty),
                     Tag = plugin,
                 };
                 Avalonia.Media.IImage? icon = PluginIconProvider.GetIcon(plugin);
@@ -1190,7 +1196,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
                 {
                     // Handle special case where Git Hosting plugin has already been loaded
                     object? first = pluginsToolStripMenuItem.Items[0];
-                    int index = first is Separator || string.CompareOrdinal((first as MenuItem)?.Header as string, plugin.Name) >= 0 ? 0 : 1;
+                    int index = first is Separator || string.CompareOrdinal((first as MenuItem)?.Tag is IGitPlugin firstPlugin ? firstPlugin.Name : null, plugin.Name) >= 0 ? 0 : 1;
 
                     pluginsToolStripMenuItem.Items.Insert(index, item);
                 }
@@ -1293,7 +1299,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         editgitinfoexcludeToolStripMenuItem.IsEnabled = isValidWorkingDir;
         editGitAttributesToolStripMenuItem.IsEnabled = enableWorkingTreeCommands;
         editmailmapToolStripMenuItem.IsEnabled = enableWorkingTreeCommands;
-        menuitemSparse.IsEnabled = enableWorkingTreeCommands;
+        menuitemSparse.IsEnabled = isValidWorkingDir;
         manageSubmodulesToolStripMenuItem.IsEnabled = enableWorkingTreeCommands;
         updateAllSubmodulesToolStripMenuItem.IsEnabled = enableWorkingTreeCommands;
         synchronizeAllSubmodulesToolStripMenuItem.IsEnabled = enableWorkingTreeCommands;
@@ -1424,6 +1430,9 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         // check if we are in the middle of an action (merge/rebase/etc.)
         notificationBarGitActionInProgress.RefreshGitAction(
             checkForConflicts: AppSettings.GitAsyncWhenMinimized || WindowState != WindowState.Minimized);
+
+        IndexWatcher indexWatcher = RevisionGrid.IndexWatcher;
+        ThreadHelper.FileAndForget(indexWatcher.DetectUnreportedChangesInWsl);
     }
 
     private void UpdateStashCount()
@@ -1871,7 +1880,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
     private static MenuItem CreateWorktreeFlyoutItem(string header, Avalonia.Media.IImage? icon = null)
         => new()
         {
-            Header = header,
+            Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(header),
             Icon = icon is null ? null : new Image { Width = 16, Height = 16, Source = icon },
         };
 
@@ -3310,7 +3319,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         MenuItem item = new()
         {
             Width = 200,
-            Header = string.Format(textFormat, info.Text),
+            Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(string.Format(textFormat, info.Text)),
             Tag = info.Path,
             Icon = CreateSubmoduleMenuIcon(Properties.Images.FolderSubmodule),
             FontWeight = info.Bold ? FontWeight.Bold : FontWeight.Normal,
@@ -3327,7 +3336,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         item.Icon = CreateSubmoduleMenuIcon(GetSubmoduleItemImage(info.Detailed));
-        item.Header = string.Format(textFormat, info.Text + info.Detailed.AddedAndRemovedText);
+        item.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(string.Format(textFormat, info.Text + info.Detailed.AddedAndRemovedText));
 
         static IImage GetSubmoduleItemImage(DetailedSubmoduleInfo details)
         {
@@ -3953,7 +3962,7 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
                 Path.GetFileName(worktree.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)));
             MenuItem item = new()
             {
-                Header = displayName,
+                Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(displayName),
                 Tag = worktree.Path,
                 Icon = new Image { Width = 16, Height = 16, Source = Properties.Images.WorkTree },
                 ToggleType = MenuItemToggleType.CheckBox,

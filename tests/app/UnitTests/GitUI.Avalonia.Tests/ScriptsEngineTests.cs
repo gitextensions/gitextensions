@@ -892,8 +892,8 @@ public sealed class ScriptsEngineTests
     [NUnit.Framework.Category("P8.6h.3b.2b.2b.2b.4")]
     public void User_script_context_menu_should_keep_direct_and_nested_scripts_separate()
     {
-        ScriptInfo nested = new() { Name = "Nested", HotkeyCommandIdentifier = 9001 };
-        ScriptInfo direct = new() { Name = "Direct", HotkeyCommandIdentifier = 9002, AddToRevisionGridContextMenu = true };
+        ScriptInfo nested = new() { Name = "Nested_script", HotkeyCommandIdentifier = 9001 };
+        ScriptInfo direct = new() { Name = "&Direct_script", HotkeyCommandIdentifier = 9002, AddToRevisionGridContextMenu = true };
         ScriptInfo disabled = new() { Name = "Disabled", HotkeyCommandIdentifier = 9003, Enabled = false };
         IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns(new BindingList<ScriptInfo>([nested, direct, disabled]));
@@ -911,8 +911,8 @@ public sealed class ScriptsEngineTests
         bool added = menu.AddUserScripts(host, Invoke, script => script.AddToRevisionGridContextMenu, services);
 
         added.Should().BeTrue();
-        menu.Items.OfType<MenuItem>().Select(item => item.Header).Should().Equal("Run script", "Direct", "Tail");
-        host.Items.OfType<MenuItem>().Select(item => item.Header).Should().Equal("Nested");
+        menu.Items.OfType<MenuItem>().Select(item => item.Header).Should().Equal("Run script", "_Direct__script", "Tail");
+        host.Items.OfType<MenuItem>().Select(item => item.Header).Should().Equal("Nested__script");
         MenuItem directItem = menu.Items.OfType<MenuItem>().ElementAt(1);
         directItem.InputGesture.Should().BeEquivalentTo(new KeyGesture(Key.D, KeyModifiers.Control));
         directItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));

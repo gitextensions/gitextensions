@@ -19,7 +19,7 @@
               RowDefinitions="27,25,25,25,25,25">
           <TextBlock x:Name="lblDefaultShell"
                      Margin="3,0"
-                     VerticalAlignment="Stretch"
+                     VerticalAlignment="Center"
                      Text="Default shell" />
           <ComboBox x:Name="cboTerminal"
                     Grid.Column="1"
@@ -104,7 +104,7 @@
           <TextBlock x:Name="lblOutputHistoryDepth"
                      Grid.Row="3"
                      Margin="3,0"
-                     VerticalAlignment="Stretch"
+                     VerticalAlignment="Center"
                      Text="Output history depth (0 to disable):" />
           <NumericUpDown x:Name="_NO_TRANSLATE_OutputHistoryDepth"
                          Grid.Row="3"

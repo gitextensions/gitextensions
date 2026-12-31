@@ -1,5 +1,3 @@
-using Avalonia.Controls;
-using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility;
@@ -7,6 +5,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Platform.Host;
 using GitExtUtils;
 using GitUI.Compat;
+using Microsoft.VisualStudio.Threading;
 using TreeNode = Avalonia.Controls.TreeViewItem;
 
 namespace GitUI.LeftPanel;
@@ -16,6 +15,7 @@ internal sealed class SubmoduleTree : Tree
     private ISubmoduleStatusProvider? _submoduleStatusProvider;
     private SubmoduleStatusEventArgs? _currentSubmoduleInfo;
     private Nodes? _currentNodes;
+    private HashSet<string> _expandedBeforeReload = [];
 
     public SubmoduleTree(TreeNode treeNode, IGitUICommandsSource commandsSource)
         : base(treeNode, commandsSource)
@@ -46,42 +46,55 @@ internal sealed class SubmoduleTree : Tree
             return;
         }
 
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            OnStatusUpdated(e);
-        }
-        else
-        {
-            Dispatcher.UIThread.Post(() => OnStatusUpdated(e));
-        }
+        OnStatusUpdated(e);
     }
 
     private void OnStatusUpdated(SubmoduleStatusEventArgs e)
     {
-        if (e.Token.IsCancellationRequested || !ReferenceEquals(_currentSubmoduleInfo, e) || !IsAttached || !IsEnabled
-            || !IsForCurrentModule(e.Info, Module))
+        TreeViewNode.InvokeAndForget(async () =>
         {
-            return;
-        }
+            if (e.Token.IsCancellationRequested || !ReferenceEquals(_currentSubmoduleInfo, e) || !IsAttached || !IsEnabled
+                || !IsForCurrentModule(e.Info, Module))
+            {
+                return;
+            }
 
-        // Structure is up-to-date, update status
-        bool structureMatches = !e.StructureUpdated && _currentNodes is not null && TryUpdateExistingNodes(e.Info);
-        if (!structureMatches)
-        {
-            // structure no longer matching
-            // This normally occurs with illegal paths
-            // Load the nodes in the tree
-            // Module.GetRefs() is not used for submodules
-            Load(e.Info);
-        }
+            CancellationTokenSource? cts = null;
 
-        if (_currentNodes is not null)
-        {
-            _ = LoadNodeDetailsAsync(_currentNodes, e.Token);
-            LoadNodeToolTips(_currentNodes, e.Token);
-        }
+            // Structure is up-to-date, update status
+            bool structureMatches = !e.StructureUpdated && _currentNodes is not null && TryUpdateExistingNodes(e.Info);
+            if (!structureMatches)
+            {
+                // structure no longer matching
+                // This normally occurs with illegal paths
+                _currentNodes = null;
 
-        Interlocked.CompareExchange(ref _currentSubmoduleInfo, null, e);
+                // Load the nodes in the tree
+                // Module.GetRefs() is not used for submodules
+                JoinableTask joinableTask = ReloadNodesDetached((_, token) =>
+                    {
+                        cts = CancellationTokenSource.CreateLinkedTokenSource(e.Token, token);
+                        return LoadNodesAsync(e.Info, cts.Token);
+                    },
+                    getRefs: null);
+                await joinableTask.JoinAsync(e.Token);
+            }
+
+            if (_currentNodes is not null && ReferenceEquals(_currentSubmoduleInfo, e) && IsAttached)
+            {
+                CancellationToken token = cts?.Token ?? e.Token;
+                try
+                {
+                    await LoadNodeDetailsAsync(_currentNodes, token);
+                    LoadNodeToolTips(_currentNodes, token);
+                }
+                catch (Exception) when (token.IsCancellationRequested)
+                {
+                }
+            }
+
+            Interlocked.CompareExchange(ref _currentSubmoduleInfo, null, e);
+        });
     }
 
     // The native toolbar and repository tree consume results published outside the dispatcher.
@@ -91,56 +104,21 @@ internal sealed class SubmoduleTree : Tree
             Path.TrimEndingDirectorySeparator(module.WorkingDir),
             FileSystemPath.Comparison);
 
-    public void Load(SubmoduleInfoResult result)
-        => OwnerControl.UpdateNodes(() =>
-    {
-        if (result.TopProject is null)
-        {
-            return;
-        }
-
-        HashSet<string> expanded =
-        [
-            .. DescendantsAndSelf()
-                .Where(node => node.TreeViewNode.IsExpanded)
-                .Select(RepoObjectsTree.GetNodeIdentity),
-        ];
-        TreeSelectionState selected = OwnerControl.CaptureSelectionState(this);
-        bool firstLoad = TreeViewNode.Items.Count == 0;
-        TreeViewNode.Items.Clear();
-        Nodes.Clear();
-
-        Nodes loadedNodes = FillSubmoduleTree(result);
-        Nodes.AddNodes(loadedNodes);
-        _currentNodes = Nodes;
-        Nodes.FillTreeViewNode(TreeViewNode);
-        OwnerControl.ApplyRoots();
-        TreeViewNode.IsExpanded = true;
-
-        foreach (NodeBase node in DescendantsAndSelf())
-        {
-            node.TreeViewNode.IsExpanded = firstLoad
-                || expanded.Contains(RepoObjectsTree.GetNodeIdentity(node));
-        }
-
-        OwnerControl.RestoreSelectionState(this, selected);
-    });
-
     private async Task<Nodes> LoadNodesAsync(SubmoduleInfoResult info, CancellationToken token)
     {
-        await Task.CompletedTask;
+        // A provider notification can arrive on the Avalonia dispatcher.
+        await TaskScheduler.Default.SwitchTo(alwaysYield: true);
         token.ThrowIfCancellationRequested();
 
-        return FillSubmoduleTree(info);
+        Nodes nodes = FillSubmoduleTree(info);
+        token.ThrowIfCancellationRequested();
+        return nodes;
     }
 
     private async Task LoadNodeDetailsAsync(Nodes loadedNodes, CancellationToken token)
     {
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            token.ThrowIfCancellationRequested();
-            loadedNodes.DepthEnumerator<SubmoduleNode>().ForEach(node => node.RefreshDetails());
-        });
+        await TreeViewNode.SwitchToMainThreadAsync(token);
+        loadedNodes.DepthEnumerator<SubmoduleNode>().ForEach(node => node.RefreshDetails());
     }
 
     private void LoadNodeToolTips(Nodes loadedNodes, CancellationToken token)
@@ -171,15 +149,26 @@ internal sealed class SubmoduleTree : Tree
         }
     }
 
+    // Native Avalonia tree items carry their own expansion state and can be replaced on a structure refresh.
+    protected override void OnNodesReplacing()
+    {
+        _expandedBeforeReload =
+        [
+            .. DescendantsAndSelf()
+                .Where(node => node.TreeViewNode.IsExpanded)
+                .Select(RepoObjectsTree.GetNodeIdentity),
+        ];
+    }
+
     protected override void PostFillTreeViewNode(bool firstTime)
     {
-        if (firstTime)
+        _currentNodes = Nodes;
+        foreach (NodeBase node in DescendantsAndSelf())
         {
-            foreach (NodeBase node in DescendantsAndSelf())
-            {
-                node.TreeViewNode.IsExpanded = true;
-            }
+            node.TreeViewNode.IsExpanded = firstTime || _expandedBeforeReload.Contains(RepoObjectsTree.GetNodeIdentity(node));
         }
+
+        _expandedBeforeReload.Clear();
     }
 
     private Nodes FillSubmoduleTree(SubmoduleInfoResult result)
@@ -221,8 +210,9 @@ internal sealed class SubmoduleTree : Tree
             string submodulePath = NormalizePath(submoduleInfo.Path);
             string? superPath = GetSubmoduleSuperPath(submodulePath);
 
-            if (superPath is null)
+            if (!Directory.Exists(superPath))
             {
+                MessageBoxes.SubmoduleDirectoryDoesNotExist(owner: null, superPath ?? submoduleInfo.Path, submoduleInfo.Text);
                 continue;
             }
 
@@ -465,5 +455,14 @@ internal sealed class SubmoduleTree : Tree
         }
 
         return child[parent.Length] is '/' or '\\';
+    }
+
+    // parity-scaffolding: populate deterministic provider snapshots through the same tree replacement as a live refresh.
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(SubmoduleTree tree)
+    {
+        public void FillTree(SubmoduleInfoResult result)
+            => tree.GetTreeTestAccessor().ReplaceNodes(tree.FillSubmoduleTree(result), tree.TreeViewNode.Items.Count == 0);
     }
 }

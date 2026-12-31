@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Submodules;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI.Theming;
@@ -60,6 +61,37 @@ public sealed class RepoObjectsTreeLifetimeTests
             ThreadHelper.JoinableTaskContext = _previousContext!;
             _context.Dispose();
         }
+    }
+
+    /// <summary>
+    ///  Releases the registered roots even when a command source was assigned before showing the panel.
+    /// </summary>
+    [AvaloniaTest]
+    public void Dispose_should_detach_each_registered_tree_and_unsubscribe_the_submodule_provider()
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.RepoObjectsTreeShowBranches.Value = true;
+        AppSettings.RepoObjectsTreeShowRemotes.Value = true;
+        AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
+        AppSettings.RepoObjectsTreeShowTags.Value = true;
+        AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
+        AppSettings.RepoObjectsTreeShowStashes.Value = true;
+        ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(Substitute.For<IGitModule>());
+        commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(provider);
+        RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(new TrackingCommandsSource(commands));
+        Tree[] roots = CurrentRoots(control);
+        PropertyInfo attached = typeof(Tree).GetProperty("IsAttached", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        roots.Should().HaveCount(6);
+        roots.Should().OnlyContain(root => (bool)attached.GetValue(root)!);
+        provider.ClearReceivedCalls();
+
+        ((IDisposable)control).Dispose();
+
+        roots.Should().OnlyContain(root => !(bool)attached.GetValue(root)!);
+        provider.Received(1).StatusUpdating -= Arg.Any<EventHandler>();
+        provider.Received(1).StatusUpdated -= Arg.Any<EventHandler<SubmoduleStatusEventArgs>>();
     }
 
     /// <summary>
@@ -143,13 +175,7 @@ public sealed class RepoObjectsTreeLifetimeTests
         finally
         {
             window?.Close();
-            if (control is not null)
-            {
-                foreach (Tree root in source.TreeSubscribers.Distinct())
-                {
-                    root.Dispose();
-                }
-            }
+            ((IDisposable?)control)?.Dispose();
 
             Dispatcher.UIThread.RunJobs();
             AppSettings.RepoObjectsTreeShowBranches.Value = showBranches;

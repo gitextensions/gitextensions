@@ -50,33 +50,6 @@ internal sealed class WorkingDirectoryMenuInteractionHandler(
         e.Handled = true;
     }
 
-    protected override void KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (!IsFilterInput(e.Source) && e.Key == Key.Enter)
-        {
-            if (e.KeyModifiers != KeyModifiers.None && GetMenuItem(e.Source) is { HasSubMenu: false })
-            {
-                // ToolStripItem.ProcessDialogKey compares the complete keyData to
-                // Enter; a modified leaf Enter is not a source Click activation.
-                e.Handled = true;
-                return;
-            }
-
-            // The framework still owns Enter's click/open and menu-close sequence.
-            activate(e.KeyModifiers, () => base.KeyDown(sender, e));
-            return;
-        }
-
-        base.KeyDown(sender, e);
-    }
-
-    protected override void PointerReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        // ToolStrip reads ModifierKeys at Click, which follows release, not press.
-        // The synchronous scope cannot retain a modifier on a different menu row.
-        activate(e.KeyModifiers, () => base.PointerReleased(sender, e));
-    }
-
     private void PreviewKeyDown(object? sender, KeyEventArgs e)
     {
         _keyModifiers = e.KeyModifiers;

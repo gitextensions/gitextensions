@@ -1080,7 +1080,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     public GitRevision GetActualRevision(GitRevision revision)
     {
         // Index commits must have HEAD as parent already
-        if (_parentsAreRewritten && !revision.IsArtificial)
+        if (ParentsAreRewritten && !revision.IsArtificial)
         {
             // Grid is filtered and revision may have incorrect parents
             revision = revision.Clone();
@@ -1234,6 +1234,9 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
         string revisionFilter = _lastRevisionFilter;
         string pathFilter = _lastPathFilter;
+
+        // Standalone grids can pass a path directly instead of using the Browse filter.
+        bool parentsAreRewritten = !string.IsNullOrEmpty(pathFilter);
         IReadOnlyList<ObjectId> currentlySelectedObjectIds =
             [.. _gridView.SelectedItems?.OfType<GitRevision>().Select(revision => revision.ObjectId) ?? []];
         if (currentlySelectedObjectIds.Count == 0)
@@ -1245,6 +1248,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         {
             revisionFilter = _filterInfo.GetRevisionFilter(new Lazy<ObjectId>(capturedModule.GetCurrentCheckout)).ToString();
             pathFilter = _filterInfo.PathFilter;
+            parentsAreRewritten = _filterInfo.HasRevisionFilter;
         }
 
         // Revision info is read in three parallel steps:
@@ -1302,14 +1306,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         {
             _revisionGraph.Clear();
             _headHighlighted = false;
+            _parentsAreRewritten = parentsAreRewritten;
         }
 
         ObjectId previousCheckout = _headId ?? default;
         _superprojectCurrentCheckout = null;
 
-        // A path filter makes git rewrite parents ("history simplification"), so revisions
-        // may carry parent ids that are not their real parents.
-        _parentsAreRewritten = !string.IsNullOrEmpty(pathFilter);
         lblLoadingStatus.Text = _strLoading.Text;
         _focusGridWhenShown = true;
 
@@ -2877,31 +2879,16 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         SetVisible(createTagToolStripMenuItem, revision is { IsArtificial: false } && hasCommands);
         SetVisible(deleteTagToolStripMenuItem, deleteTagToolStripMenuItem.Items.Count > 0);
         SetVisible(checkoutRevisionToolStripMenuItem, regularRevision);
-        IReadOnlyList<GitRevision> selectedRevisions = GetSelectedRevisions();
-        SetVisible(
-            revertCommitToolStripMenuItem,
-            hasCommands
-            && !isBareRepository
-            && selectedRevisions.Count > 0
-            && selectedRevisions.All(selectedRevision => !selectedRevision.IsArtificial));
-        SetVisible(
-            cherryPickCommitToolStripMenuItem,
-            hasCommands
-            && !isBareRepository
-            && selectedRevisions.Count > 0
-            && selectedRevisions.All(selectedRevision => !selectedRevision.IsArtificial));
-        SetVisible(
-            archiveRevisionToolStripMenuItem,
-            hasCommands
-            && selectedRevisions.Count is >= 1 and <= 2
-            && selectedRevisions.All(selectedRevision => !selectedRevision.IsArtificial));
+        SetVisible(revertCommitToolStripMenuItem, regularRevision);
+        SetVisible(cherryPickCommitToolStripMenuItem, regularRevision);
+        SetVisible(archiveRevisionToolStripMenuItem, revision is { IsArtificial: false } && hasCommands);
         SetVisible(openBuildReportToolStripMenuItem, !string.IsNullOrWhiteSpace(revision?.BuildStatus?.Url));
         SetVisible(openPullRequestPageStripMenuItem, !string.IsNullOrWhiteSpace(revision?.BuildStatus?.PullRequestUrl));
         SetVisible(manipulateCommitToolStripMenuItem, regularRevision);
         fixupCommitToolStripMenuItem.IsEnabled = regularRevision;
         editCommitWithFixupToolStripMenuItem.IsEnabled = regularRevision;
         squashCommitToolStripMenuItem.IsEnabled = regularRevision;
-        amendCommitToolStripMenuItem.IsEnabled = regularRevision && commands!.Module.GitVersion.SupportAmendCommits;
+        SetVisible(amendCommitToolStripMenuItem, regularRevision && commands!.Module.GitVersion.SupportAmendCommits);
         editCommitToolStripMenuItem.IsEnabled = regularRevision;
         rewordCommitToolStripMenuItem.IsEnabled = regularRevision;
         SetVisible(compareToolStripMenuItem, revision is not null);
@@ -3246,8 +3233,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             return true;
         }
 
-        GitRevision actualRevision = GetActualRevision(revision);
-        IReadOnlyList<ObjectId>? parentIds = actualRevision.ParentIds;
+        IReadOnlyList<ObjectId>? parentIds = revision.ParentIds;
         ObjectId parentId = firstParent
             ? parentIds?.FirstOrDefault() ?? default
             : parentIds?.LastOrDefault() ?? default;
@@ -3309,13 +3295,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     private void ArchiveRevisionToolStripMenuItemClick(object sender, EventArgs e)
     {
         IReadOnlyList<GitRevision> selectedRevisions = GetSelectedRevisions();
-        if (selectedRevisions.Count is (< 1 or > 2))
+        if (selectedRevisions.Count is > 2)
         {
             MessageBoxes.SelectOnlyOneOrTwoRevisions(GetOwner());
             return;
         }
 
-        GitRevision mainRevision = selectedRevisions[0];
+        GitRevision? mainRevision = selectedRevisions.Count > 0 ? selectedRevisions[0] : null;
         GitRevision? diffRevision = selectedRevisions.Count == 2 ? selectedRevisions[1] : null;
         UICommands.StartArchiveDialog(GetOwner(), mainRevision, diffRevision);
     }
@@ -3970,7 +3956,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 GoToRef(gitRef.IsRemote ? aheadBehindData.Branch : aheadBehindData.RemoteRef, showNoRevisionMsg: true, toggleSelection);
             }
         }
-        else
+        else if (gitRef.ObjectId != GetSelectedRevisionOrDefault()?.ObjectId)
         {
             GoToRef(gitRef.ObjectId.ToString(), showNoRevisionMsg: true, toggleSelection);
         }
@@ -3980,7 +3966,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     {
         // If a tracking/tracked ref label was clicked in the message column, go to the tracking/tracked branch.
         ObjectId? selectedId = GetSelectedRevisionOrDefault()?.ObjectId;
-        GoToRelatedRef(gitRef);
+        GoToRelatedRef(gitRef, handleGone: localBranch => UICommands.StartDeleteBranchDialog(GetOwner(), localBranch));
         return GetSelectedRevisionOrDefault()?.ObjectId != selectedId;
     }
 

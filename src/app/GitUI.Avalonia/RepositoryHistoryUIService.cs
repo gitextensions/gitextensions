@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using GitCommands;
@@ -52,9 +51,6 @@ public interface IRepositoryHistoryUIService
 
 internal sealed class RepositoryHistoryUIService : IRepositoryHistoryUIService
 {
-    private static readonly AttachedProperty<bool> OpenInNewInstanceProperty =
-        AvaloniaProperty.RegisterAttached<RepositoryHistoryUIService, MenuItem, bool>("OpenInNewInstance");
-
     private readonly IGitExecutorProvider _executorProvider;
     private readonly IRepositoryCurrentBranchNameCache _branchNameCache;
     private readonly IInvalidRepositoryRemover _invalidRepositoryRemover;
@@ -98,29 +94,8 @@ internal sealed class RepositoryHistoryUIService : IRepositoryHistoryUIService
             ToolTip.SetTip(item, repo.Path);
         }
 
-        // The owned native popup supplies release/Enter modifiers synchronously around Click.
-        if (!item.UseSourceMnemonicRouting)
-        {
-            item.PointerPressed += (_, e) =>
-                item.SetValue(OpenInNewInstanceProperty, e.KeyModifiers == KeyModifiers.Control);
-            item.KeyDown += (_, e) =>
-                item.SetValue(OpenInNewInstanceProperty, e.KeyModifiers == KeyModifiers.Control);
-        }
-
-        item.Click += (_, _) =>
-        {
-            bool openInNewInstance = NativeRepositoryMenu.ActivationModifiers is KeyModifiers modifiers
-                ? modifiers == KeyModifiers.Control : item.GetValue(OpenInNewInstanceProperty);
-            item.ClearValue(OpenInNewInstanceProperty);
-            if (openInNewInstance)
-            {
-                GitUICommands.LaunchBrowse(repo.Path);
-                return;
-            }
-
-            OpenRepo(repo.Path);
-        };
         menuItemContainer.Items.Add(item);
+        item.Click += (_, _) => OpenRepo(repo.Path);
     }
 
     private void ChangeWorkingDir(string path)
@@ -140,7 +115,14 @@ internal sealed class RepositoryHistoryUIService : IRepositoryHistoryUIService
 
     private void OpenRepo(string repoPath)
     {
-        ChangeWorkingDir(repoPath);
+        // Avalonia exposes current modifiers on the input event that dispatches Click.
+        if (NativeRepositoryMenu.ActivationModifiers != KeyModifiers.Control)
+        {
+            ChangeWorkingDir(repoPath);
+            return;
+        }
+
+        GitUICommands.LaunchBrowse(repoPath);
     }
 
     public void PopulateFavouriteRepositoriesMenu(ToolStripDropDownItem container)

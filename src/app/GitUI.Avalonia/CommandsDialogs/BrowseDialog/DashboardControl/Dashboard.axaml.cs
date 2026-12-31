@@ -78,7 +78,7 @@ public partial class Dashboard : GitModuleControl
 
         InitDashboardLayout();
         ApplyTheme();
-        userRepositoriesList.ShowRecentRepositories(reloadData: false);
+        userRepositoriesList.ShowRecentRepositories();
 
         return;
 

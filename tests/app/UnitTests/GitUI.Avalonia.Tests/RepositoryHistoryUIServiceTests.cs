@@ -1,8 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommonTestUtils;
 using GitCommands;
@@ -15,6 +18,7 @@ using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.Menus;
 using GitUI.Compat;
 using NSubstitute;
+using MenuStripEx = GitUI.Compat.WinFormsControls.MenuStripEx;
 using ToolStripDropDownItem = GitUI.Compat.WinFormsControls.ToolStripDropDownItem;
 using ToolStripMenuItem = GitUI.Compat.WinFormsControls.ToolStripMenuItem;
 
@@ -473,17 +477,22 @@ public sealed class RepositoryHistoryUIServiceTests
     }
 
     [AvaloniaTest]
-    [TestCase(KeyModifiers.None, false)]
-    [TestCase(KeyModifiers.Control, true)]
-    [TestCase(KeyModifiers.Control | KeyModifiers.Shift, false)]
-    [TestCase(KeyModifiers.Control | KeyModifiers.Alt, false)]
-    [TestCase(KeyModifiers.Control | KeyModifiers.Meta, false)]
-    [TestCase(KeyModifiers.Shift, false)]
-    [TestCase(KeyModifiers.Alt, false)]
-    [TestCase(KeyModifiers.Meta, false)]
-    public void Repository_item_should_capture_new_instance_routing_only_for_the_exact_source_Control_modifier(
-        KeyModifiers modifiers, bool expected)
+    [TestCase(RawInputModifiers.None, RawInputModifiers.None, false)]
+    [TestCase(RawInputModifiers.Control, RawInputModifiers.Control, true)]
+    [TestCase(RawInputModifiers.Control, RawInputModifiers.Control | RawInputModifiers.Shift, false)]
+    [TestCase(RawInputModifiers.Control, RawInputModifiers.Control | RawInputModifiers.Alt, false)]
+    [TestCase(RawInputModifiers.Control, RawInputModifiers.Control | RawInputModifiers.Meta, false)]
+    [TestCase(RawInputModifiers.None, RawInputModifiers.Shift, false)]
+    [TestCase(RawInputModifiers.None, RawInputModifiers.Alt, false)]
+    [TestCase(RawInputModifiers.None, RawInputModifiers.Meta, false)]
+    [TestCase(RawInputModifiers.None, RawInputModifiers.Control, true)]
+    [TestCase(RawInputModifiers.Control, RawInputModifiers.None, false)]
+    public async Task Repository_item_should_capture_new_instance_routing_only_for_the_exact_source_Control_modifier(
+        RawInputModifiers down, RawInputModifiers up, bool expected)
     {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        using SplitSettingsScope splitSettings = new();
         string path = Path.Join(Path.GetTempPath(), $"GitExtensions.RepositoryModifiers-{Guid.NewGuid():N}");
         string gitDirectory = Path.Join(path, ".git");
         Directory.CreateDirectory(gitDirectory);
@@ -492,9 +501,16 @@ public sealed class RepositoryHistoryUIServiceTests
         executor.WorkingDir.Returns(path);
         executor.GetGitDirectory().Returns(gitDirectory);
         _executorProvider.GetExecutor(path).Returns(executor);
-        ToolStripDropDownItem container = new();
-        _service.GetTestAccessor().AddRecentRepositories(container, new Repository(path), "Route", number: 1);
-        ToolStripMenuItem item = container.Items.OfType<ToolStripMenuItem>().Single();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.GetService(typeof(IRepositoryHistoryUIService)).Returns(_service);
+        using StartToolStripMenuItem start = new();
+        start.Initialize(() => commands);
+        Window window = new()
+        {
+            Width = 600,
+            Height = 180,
+            Content = new MenuStripEx { Items = { start }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top },
+        };
         GitModuleEventArgs? transition = null;
         _service.GitModuleChanged += (_, e) => transition = e;
         string? launchedPath = null;
@@ -506,13 +522,22 @@ public sealed class RepositoryHistoryUIServiceTests
         };
         try
         {
-            item.RaiseEvent(new KeyEventArgs
-            {
-                RoutedEvent = InputElement.KeyDownEvent,
-                Key = Key.A,
-                KeyModifiers = modifiers,
-            });
-            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await RepositoryHistoryManager.Locals.SaveRecentHistoryAsync([new Repository(path)]);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            start.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem recent = start.GetTestAccessor().RecentRepositoriesMenuItem;
+            recent.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            ToolStripMenuItem item = recent.Items.OfType<ToolStripMenuItem>().Single();
+            TopLevel popup = TopLevel.GetTopLevel(item) ?? throw new InvalidOperationException("Missing recent repository popup.");
+            Point center = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), popup)!.Value;
+            popup.MouseDown(center, MouseButton.Left, down);
+            transition.Should().BeNull();
+            launchedPath.Should().BeNull();
+            popup.MouseUp(center, MouseButton.Left, up);
+            Dispatcher.UIThread.RunJobs();
 
             (launchedPath is not null).Should().Be(expected,
                 "source Control.ModifierKeys == Keys.Control excludes every additional modifier");
@@ -526,11 +551,78 @@ public sealed class RepositoryHistoryUIServiceTests
                 transition.Should().NotBeNull();
                 transition!.GitModule.WorkingDir.Should().Be(path);
             }
+
+            transition = null;
+            launchedPath = null;
+            item.RaiseEvent(new KeyEventArgs
+            {
+                RoutedEvent = InputElement.KeyDownEvent,
+                Key = Key.A,
+                KeyModifiers = KeyModifiers.Control,
+            });
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            launchedPath.Should().BeNull("an unrelated key must not supply the modifiers for a later programmatic click");
+            transition.Should().NotBeNull();
+            transition!.GitModule.WorkingDir.Should().Be(path);
         }
         finally
         {
+            window.Close();
             GitExtensionsProcess.StartForTesting = previousStart;
             Directory.Delete(path, recursive: true);
+        }
+    }
+
+    [AvaloniaTest]
+    public async Task Start_favourite_should_ignore_modified_Enter_and_open_on_plain_Enter()
+    {
+        using AppSettingsTestScope settings = new();
+        using JoinableTaskContextTestScope context = new();
+        using SplitSettingsScope splitSettings = new();
+        string path = Path.Join(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}");
+        await RepositoryHistoryManager.Locals.SaveFavouriteHistoryAsync([new Repository(path) { Category = "Projects" }]);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.GetService(typeof(IRepositoryHistoryUIService)).Returns(_service);
+        using StartToolStripMenuItem start = new();
+        start.Initialize(() => commands);
+        Window window = new()
+        {
+            Width = 600,
+            Height = 180,
+            Content = new MenuStripEx { Items = { start }, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top },
+        };
+        Func<string, string, IProcess>? previousStart = GitExtensionsProcess.StartForTesting;
+        GitExtensionsProcess.StartForTesting = (_, _) => throw new AssertionException("Enter must not launch a second instance.");
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            start.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem favourites = start.FavouriteRepositoriesMenuItem;
+            favourites.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem category = favourites.Items.OfType<MenuItem>().Single();
+            category.IsSubMenuOpen = true;
+            Dispatcher.UIThread.RunJobs();
+            MenuItem item = category.Items.OfType<MenuItem>().Single();
+            item.Focus(NavigationMethod.Directional).Should().BeTrue();
+            TopLevel popup = TopLevel.GetTopLevel(item) ?? throw new InvalidOperationException("Missing favourite repository popup.");
+
+            popup.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, keySymbol: null);
+            popup.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            category.IsSubMenuOpen.Should().BeTrue();
+            _invalidRepositoryRemover.DidNotReceiveWithAnyArgs().ShowDeleteInvalidRepositoryDialog(default!);
+
+            popup.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            popup.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            _invalidRepositoryRemover.Received(1).ShowDeleteInvalidRepositoryDialog(path);
+            category.IsSubMenuOpen.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+            GitExtensionsProcess.StartForTesting = previousStart;
         }
     }
 

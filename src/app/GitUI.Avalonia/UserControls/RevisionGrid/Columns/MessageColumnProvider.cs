@@ -1313,10 +1313,11 @@ internal sealed class MessageColumnProvider : ColumnProvider
 
         private void OnDoubleTapped(object? sender, TappedEventArgs e)
         {
-            if (HitTest(e.GetPosition) is { GitRef: not null } label
-                && _provider._grid.TryGoToRelatedRef(label.GitRef))
+            if (HitTest(e.GetPosition) is { GitRef: not null } label)
             {
+                // The routed double tap belongs to the ref even when the grid selection stays put.
                 e.Handled = true;
+                _provider._grid.TryGoToRelatedRef(label.GitRef);
             }
         }
     }

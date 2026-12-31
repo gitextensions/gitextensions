@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -249,6 +250,56 @@ public sealed class P61SettingsPagesTests
             filters.Bounds.X.Should().Be(general.ColumnDefinitions[0].ActualWidth + 3);
             filters.Bounds.Right.Should().Be(general.Bounds.Width - 3);
             filters.Bounds.Bottom.Should().BeLessThanOrEqualTo(general.Bounds.Height);
+            AssertLabelAlignment("lblDefaultShell", "cboTerminal");
+            AssertLabelAlignment("lblSessionRefsFilters", "txtSessionRefsFilters");
+            AssertLabelAlignment("lblOutputHistoryDepth", "_NO_TRANSLATE_OutputHistoryDepth");
+
+            void AssertLabelAlignment(string labelName, string editorName)
+            {
+                TextBlock label = page.FindControl<TextBlock>(labelName)!;
+                Control editor = page.FindControl<Control>(editorName)!;
+                label.VerticalAlignment.Should().Be(Avalonia.Layout.VerticalAlignment.Center);
+                label.Bounds.Center.Y.Should().BeApproximately(editor.Bounds.Center.Y, 1);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void Browse_repository_settings_should_tab_through_the_session_filters_before_the_tab_settings()
+    {
+        using FormBrowseRepoSettingsPage page = new();
+        Window window = new() { Content = page, Width = 1000, Height = 650 };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            page.FindControl<ComboBox>("cboTerminal")!.Focus().Should().BeTrue();
+            string[] order =
+            [
+                "chkUseBrowseForFileHistory",
+                "chkUseDiffViewerForBlame",
+                "chkShowFindInCommitFilesGitGrep",
+                "chkShowRevisionGridTooltip",
+                "txtSessionRefsFilters",
+                "chkShowConsoleTab",
+                "chkShowGpgInformation",
+                "chkShowOutputHistoryAsTab",
+                "_NO_TRANSLATE_OutputHistoryDepth",
+            ];
+            foreach (string name in order)
+            {
+                window.PressKey(Key.Tab, PhysicalKey.Tab);
+                Dispatcher.UIThread.RunJobs();
+                Control? focused = window.FocusManager?.GetFocusedElement() as Control;
+                page.FindControl<Control>(name)!.IsKeyboardFocusWithin.Should().BeTrue(
+                    "Tab should reach {0}, but focus went to {1}",
+                    name,
+                    string.Join("/", focused?.GetSelfAndVisualAncestors().OfType<Control>().Select(c => c.Name ?? c.GetType().Name) ?? []));
+            }
         }
         finally
         {

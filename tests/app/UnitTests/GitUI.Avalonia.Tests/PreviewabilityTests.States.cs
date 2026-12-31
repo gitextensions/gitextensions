@@ -915,7 +915,7 @@ public sealed partial class PreviewabilityTests
                 disabledRemotes: [new Remote("inactive", "https://example.test/inactive.git", "https://example.test/inactive.git")],
                 Substitute.For<IConfigFileRemoteSettingsManager>());
             RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
-            string path = Path.Combine(Environment.CurrentDirectory, "repository");
+            string path = Environment.CurrentDirectory;
             accessor.SetWorktrees(
                 [
                     new GitWorktree(path, GitWorktreeHeadType.Branch, "1111111111111111111111111111111111111111", "main", IsDeleted: false),

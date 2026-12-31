@@ -5587,6 +5587,41 @@ public sealed class FormBrowseTests
         }
     }
 
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Activation_should_check_for_unreported_changes_only_for_a_WSL_index(bool wsl)
+    {
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
+        commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService(call.Arg<Type>()));
+        using FormBrowse form = new(commands, new BrowseArguments());
+        IndexWatcher watcher = form.RevisionGrid.IndexWatcher;
+        GetIndexWatcherEnabled(watcher) = true;
+        GetIndexWatchPath(watcher) = wsl ? @"\\wsl.localhost\test\repo\.git" : _workingDirectory;
+        bool requested = false;
+        module.GitCommonDirectory.Returns(_ =>
+        {
+            // Stop at the shared watcher's scan boundary without accessing a real distribution.
+            requested = true;
+            throw new OperationCanceledException();
+        });
+
+        ActivateBrowse(form);
+        await ThreadHelper.JoinPendingOperationsAsync(CancellationToken.None).WaitAsync(TestTimeouts.Operation);
+
+        requested.Should().Be(wsl);
+    }
+
+    [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "OnActivate")]
+    private static extern void ActivateBrowse(FormBrowse form);
+
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_gitDirPath")]
+    private static extern ref string? GetIndexWatchPath(IndexWatcher watcher);
+
     [UnsafeAccessor(UnsafeAccessorKind.Method, Name = "get_GitIndexWatcher")]
     private static extern FileSystemWatcher GetIndexFileWatcher(IndexWatcher watcher);
 
@@ -7491,7 +7526,7 @@ public sealed class FormBrowseTests
             loadedField.SetValue(null, false);
             registeredProperty.SetValue(null, false);
             StartupPhaseExports.Hoster = Substitute.For<IRepositoryHostPlugin>();
-            StartupPhaseExports.Hoster.Name.Returns("Startup host");
+            StartupPhaseExports.Hoster.Name.Returns("Startup host_plugin");
             StartupPhaseExports.Hoster.Description.Returns("Startup host plugin");
             StartupPhaseExports.Hoster.Id.Returns(Guid.Parse("0561fb5a-aeb0-4c51-a650-246f89175ff8"));
             StartupPhaseExports.Other = Substitute.For<IGitPlugin>();
@@ -7515,7 +7550,7 @@ public sealed class FormBrowseTests
 
             void ReadStartupState()
             {
-                hostMenuBeforeOtherPlugin = form.FindControl<MenuItem>("_repositoryHostsToolStripMenuItem") is { IsVisible: true, Header: "Startup host" };
+                hostMenuBeforeOtherPlugin = form.FindControl<MenuItem>("_repositoryHostsToolStripMenuItem") is { IsVisible: true, Header: "Startup host__plugin" };
                 hostLinkBeforeOtherPlugin = form.GetLogicalDescendants().OfType<DashboardLinkLabel>()
                     .Any(link => link.Text.Contains("Startup host", StringComparison.Ordinal));
             }
@@ -7532,6 +7567,7 @@ public sealed class FormBrowseTests
             int managerIndex = Array.FindIndex(entries, item => item is MenuItem menu && ReferenceEquals(menu.Tag, StartupPhaseExports.Other));
             int hostIndex = Array.FindIndex(entries, item => item is MenuItem menu && ReferenceEquals(menu.Tag, StartupPhaseExports.Hoster));
             hostIndex.Should().BeGreaterThanOrEqualTo(0).And.BeLessThan(separatorIndex);
+            ((MenuItem)entries[hostIndex]).Header.Should().Be("Startup host__plugin");
             managerIndex.Should().Be(separatorIndex + 1).And.BeLessThan(settingsIndex);
             MenuItem managerItem = (MenuItem)entries[managerIndex];
             managerItem.Header.Should().Be(StartupPhaseExports.Other.Name);
@@ -8561,6 +8597,8 @@ public sealed class FormBrowseTests
     [AvaloniaTest]
     public void FormBrowse_should_show_dashboard_only_when_the_repository_is_invalid()
     {
+        string previousWorkingDir = Path.Join(_workingDirectory, "previous");
+        AppSettings.RecentWorkingDir.Value = previousWorkingDir;
         GitModule invalidModule = new(
             _serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
@@ -8569,6 +8607,7 @@ public sealed class FormBrowseTests
             dashboardForm.Show();
             Dispatcher.UIThread.RunJobs();
 
+            AppSettings.RecentWorkingDir.Value.Should().Be(previousWorkingDir);
             Dashboard dashboard = dashboardForm.GetVisualDescendants().OfType<Dashboard>()
                 .Should().ContainSingle(dashboard => dashboard.Name == "dashboard" && dashboard.IsVisible)
                 .Which;
@@ -8587,6 +8626,7 @@ public sealed class FormBrowseTests
             dashboardForm.SetWorkingDir(_workingDirectory);
             Dispatcher.UIThread.RunJobs();
 
+            AppSettings.RecentWorkingDir.Value.Should().Be(dashboardForm.Module.WorkingDir);
             dashboard.IsVisible.Should().BeFalse();
             dashboardForm.FindControl<Grid>("mainContentGrid")!.IsVisible.Should().BeTrue();
             dashboardForm.FindControl<MenuItem>("repositoryToolStripMenuItem")!.IsVisible.Should().BeTrue();
@@ -8597,10 +8637,12 @@ public sealed class FormBrowseTests
         }
 
         invalidModule.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
+        AppSettings.RecentWorkingDir.Value = previousWorkingDir;
         using FormBrowse repositoryForm = new(new GitUICommands(_serviceContainer, invalidModule), new BrowseArguments());
         repositoryForm.Show();
         Dispatcher.UIThread.RunJobs();
 
+        AppSettings.RecentWorkingDir.Value.Should().Be(repositoryForm.Module.WorkingDir);
         repositoryForm.GetVisualDescendants().OfType<Dashboard>().Should().BeEmpty();
         repositoryForm.FindControl<Grid>("mainContentGrid")!.IsVisible.Should().BeTrue();
         repositoryForm.FindControl<SourceControls.ToolStripContainer>("toolPanel")!.IsVisible.Should().BeTrue();
@@ -9729,8 +9771,12 @@ public sealed class FormBrowseTests
     }
 
     [AvaloniaTest]
-    public void FormBrowse_F5_should_refresh_the_dashboard_without_notifying_a_repository()
+    [NonParallelizable]
+    public async Task FormBrowse_F5_should_refresh_the_dashboard_without_notifying_a_repository()
     {
+        using GitModuleTestHelper recent = new("dashboard-refresh");
+        await LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([]);
+        await LocalRepositoryHistory.Manager.SaveFavouriteHistoryAsync([]);
         GitUICommands commands = new(_serviceContainer, new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory));
         using FormBrowse form = new(commands, new BrowseArguments());
         int clicked = 0;
@@ -9746,7 +9792,11 @@ public sealed class FormBrowseTests
         form.Show();
         try
         {
+            await form.JoinLoadOperationsForTestAsync().WaitAsync(TimeSpan.FromSeconds(20));
             Dispatcher.UIThread.RunJobs();
+            UserRepositoriesList list = form.GetLogicalDescendants().OfType<Dashboard>().Single().userRepositoriesList;
+            list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>().Should().BeEmpty();
+            await LocalRepositoryHistory.Manager.SaveRecentHistoryAsync([new Repository(recent.Module.WorkingDir)]);
 
             form.KeyPress(Key.F5, RawInputModifiers.None, PhysicalKey.F5, keySymbol: null);
             form.KeyRelease(Key.F5, RawInputModifiers.None, PhysicalKey.F5, keySymbol: null);
@@ -9754,6 +9804,8 @@ public sealed class FormBrowseTests
 
             clicked.Should().Be(1);
             notified.Should().Be(0);
+            list.listView1.Items.OfType<UserRepositoriesList.RepositoryListItem>().Should().ContainSingle()
+                .Which.Repository.Repo.Path.Should().Be(recent.Module.WorkingDir);
         }
         finally
         {
@@ -10183,8 +10235,8 @@ public sealed class FormBrowseTests
         {
             AppSettings.RepoObjectsTreeShowWorktrees.Value = true;
             GitModule module = CreateRepositoryWithInitialCommit();
-            module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" });
-            module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", linkedPath.Quote(), "feature" });
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature_test" });
+            module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", linkedPath.Quote(), "feature_test" });
             form = new FormBrowse(new GitUICommands(_serviceContainer, module), new BrowseArguments());
             form.Show();
             RepoObjectsTree repoObjectsTree = form.FindControl<RepoObjectsTree>("repoObjectsTree")!;
@@ -10213,7 +10265,12 @@ public sealed class FormBrowseTests
             worktreeItems[0].IsEnabled.Should().BeFalse();
             currentIcon.Should().BeSameAs(Images.WorkTree);
             worktreeItems[1].Icon.Should().BeOfType<Image>().Which.Source.Should().BeSameAs(Images.WorkTree);
-            worktreeItems[1].Header!.ToString().Should().Contain("feature");
+            worktreeItems[1].Header!.ToString().Should().Contain("feature__test");
+            AccessText caption = worktreeItems[1].GetVisualDescendants().OfType<AccessText>().Single();
+            caption.Measure(Avalonia.Size.Infinity);
+            string rendered = string.Concat(caption.TextLayout.TextLines.SelectMany(line => line.TextRuns)
+                .OfType<Avalonia.Media.TextFormatting.ShapedTextRun>().Select(run => run.Text.ToString()));
+            rendered.Should().Contain("feature_test");
             worktreeItems[1].IsEnabled.Should().BeTrue();
             MenuItem[] commands = flyout.Items.OfType<MenuItem>().Skip(2).ToArray();
             commands.Select(item => item.Header!.ToString()).Should().Equal(
@@ -10316,6 +10373,7 @@ public sealed class FormBrowseTests
             flyout.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).Should().Contain(childName);
             if (checkTree)
             {
+                RepoObjectsTreeTestExtensions.WaitForLoading(form.repoObjectsTree);
                 form.repoObjectsTree.GetTestAccessor().TreeView.Items
                     .Cast<TreeViewItem>().Select(item => item.Tag).OfType<SubmoduleTree>().Single()
                     .DescendantsAndSelf().OfType<SubmoduleNode>()
@@ -10373,6 +10431,7 @@ public sealed class FormBrowseTests
             new SubmoduleStatusEventArgs(result, structureUpdated: true, CancellationToken.None));
         Dispatcher.UIThread.RunJobs();
 
+        RepoObjectsTreeTestExtensions.WaitForLoading(form.repoObjectsTree);
         SubmoduleTree submoduleTree = form.repoObjectsTree.GetTestAccessor().TreeView.Items
             .Cast<TreeViewItem>()
             .Select(item => item.Tag)
@@ -10555,6 +10614,7 @@ public sealed class FormBrowseTests
         using FormBrowse form = new(commands, new BrowseArguments());
 
         form.manageRemoteRepositoriesToolStripMenuItem1.IsEnabled.Should().BeTrue();
+        form.menuitemSparse.IsEnabled.Should().BeTrue();
         form.manageSubmodulesToolStripMenuItem.IsEnabled.Should().BeFalse();
         form.updateAllSubmodulesToolStripMenuItem.IsEnabled.Should().BeFalse();
         form.synchronizeAllSubmodulesToolStripMenuItem.IsEnabled.Should().BeFalse();

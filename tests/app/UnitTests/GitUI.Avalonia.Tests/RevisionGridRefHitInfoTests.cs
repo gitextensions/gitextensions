@@ -418,6 +418,57 @@ public sealed class RevisionGridRefHitInfoTests
     }
 
     [AvaloniaTest]
+    [TestCase("message")]
+    [TestCase("local")]
+    [TestCase("tracked")]
+    [TestCase("gone")]
+    [TestCase("gone-label")]
+    public void Double_tap_should_route_the_actual_ref_hit_without_opening_commit_info(string target)
+    {
+        using GridFixture fixture = new(nestled: false);
+        fixture.Grid.DoubleClickDoesNotOpenCommitInfo = true;
+        int revisionClicks = 0;
+        int doubleTaps = 0;
+        fixture.Grid.DoubleClickRevision += (_, _) => revisionClicks++;
+        fixture.Grid.AddHandler(InputElement.DoubleTappedEvent, (_, _) => doubleTaps++,
+            RoutingStrategies.Bubble, handledEventsToo: true);
+
+        const string Remote = "refs/remotes/origin/main";
+        bool gone = target is "gone" or "gone-label";
+        IGitModule module = fixture.Commands.Module;
+        if (gone || target == "tracked")
+        {
+            IAheadBehindDataProvider provider = Substitute.For<IAheadBehindDataProvider>();
+            provider.GetData(Arg.Any<string>()).Returns(new Dictionary<string, AheadBehindData>
+            {
+                ["main"] = new("main", Remote, gone ? AheadBehindData.Gone : "1", ""),
+            });
+            module.RevParse(Remote).Returns(fixture.Revision.ObjectId);
+            fixture.Grid.SetAheadBehindDataProvider(provider);
+            fixture.Grid.RefreshRealizedRows();
+            fixture.Settle("tracking");
+        }
+
+        RevisionGridRefRenderer.RefLabelControl label = fixture.Labels.Single(
+            label => (label.GitRef is NestledVirtualRef) == (target == "gone-label"));
+        Point point = target == "message"
+            ? fixture.Cell.TranslatePoint(new Point(fixture.Cell.Bounds.Width - 10, fixture.Cell.Bounds.Height / 2), fixture.Window)!.Value
+            : label.TranslatePoint(label.CapsuleBounds.Center, fixture.Window)!.Value;
+        fixture.Window.MouseMove(point);
+        for (int click = 0; click < 2; click++)
+        {
+            fixture.Window.MouseDown(point, MouseButton.Left);
+            fixture.Window.MouseUp(point, MouseButton.Left);
+        }
+
+        doubleTaps.Should().Be(1);
+        revisionClicks.Should().Be(target == "message" ? 1 : 0);
+        fixture.Commands.Received(gone ? 1 : 0).StartDeleteBranchDialog(null, "main");
+        module.Received(target == "tracked" ? 1 : 0).RevParse(Remote);
+        module.DidNotReceive().RevParse(fixture.Revision.ObjectId.ToString());
+    }
+
+    [AvaloniaTest]
     public void Leaving_a_realized_message_cell_should_clear_its_ref_highlight()
     {
         using GridFixture fixture = new(nestled: false);

@@ -575,8 +575,9 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     public void SelectGitRef(string gitRef)
     {
         // Worktree folders are shown like branch folders, but they are not refs.
-        BaseRevisionNode? node = _rootNodes
-            .SelectMany(tree => tree.DescendantsAndSelf())
+        // Avalonia retains hidden roots in registration order. Search the displayed roots in their current order.
+        BaseRevisionNode? node = treeMain.Items.Cast<TreeViewItem>()
+            .SelectMany(root => ((Tree)root.Tag!).DescendantsAndSelf())
             .OfType<BaseRevisionNode>()
             .FirstOrDefault(revisionNode => revisionNode is not WorktreeFolderNode && revisionNode.FullPath == gitRef);
         if (node is null)
@@ -644,9 +645,16 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     // Avalonia releases control-owned resources through this override.
     protected override void DisposeCustomResources()
     {
+        _doubleClickDecorator.BeforeDoubleClickExpandCollapse -= BeforeDoubleClickExpandCollapse;
+        _explorerNavigationDecorator.AfterSelect -= OnNodeSelected;
         ((IDisposable)_txtBranchCriterion).Dispose();
         _selectionCancellationTokenSequence.Dispose();
         _bisectCancellationTokenSequence.Dispose();
+        _branchesTree?.Dispose();
+        _remotesTree?.Dispose();
+        _tagTree?.Dispose();
+        _submoduleTree?.Dispose();
+        _stashTree?.Dispose();
         _worktreeTree?.Dispose();
         _bisectTree?.Dispose();
         base.DisposeCustomResources();
@@ -915,9 +923,9 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
     private void btnCollapseAll_Click(object? sender, EventArgs e)
     {
-        foreach (Tree tree in _rootNodes)
+        foreach (TreeViewItem root in treeMain.Items.Cast<TreeViewItem>())
         {
-            SetExpanded(tree.TreeViewNode, expanded: false, recursive: true);
+            SetExpanded(root, expanded: false, recursive: true);
         }
     }
 

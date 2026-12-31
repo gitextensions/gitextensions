@@ -17,6 +17,7 @@ using GitUI.Properties;
 using GitUI.UserControls;
 using GitUI.UserControls.RevisionGrid;
 using GitUI.UserControls.RevisionGrid.Columns;
+using GitUI.UserControls.RevisionGrid.Graph;
 using GitUIPluginInterfaces;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -243,6 +244,67 @@ public sealed class RevisionGridSupportTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    public async Task GetActualRevision_should_restore_the_parent_hidden_by_history_simplification(bool simplify, bool explicitPath)
+    {
+        const string FileName = "tip.txt";
+        using AppSettingsTestScope settings = new();
+        using ReferenceRepository repository = new();
+        ObjectId parent = ObjectId.Parse(repository.CreateCommit("Undecorated parent"));
+        ObjectId tip = ObjectId.Parse(repository.CreateCommit("Branch tip", "content", FileName));
+        IGitUICommandsSource source = CreateUICommandsSource();
+        source.UICommands.Module.Returns(repository.Module);
+        RevisionGridControl control = new() { UICommandsSource = source, ShowUncommittedChangesIfPossible = false };
+        control.CurrentFilter.ShowSimplifyByDecoration = simplify;
+        TaskCompletionSource loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        control.RevisionsLoaded += (_, _) => loaded.TrySetResult();
+        try
+        {
+            if (explicitPath)
+            {
+                control.ReloadRevisions(repository.Module, revisionFilter: "--parents HEAD", pathFilter: FileName);
+            }
+            else
+            {
+                control.PerformRefreshRevisions(repository.Module.GetRefs);
+            }
+
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+            GitRevision displayed = control.GetRevision(tip) ?? throw new AssertionException("Missing branch tip.");
+            GitRevision actual = control.GetActualRevision(displayed);
+            actual.ParentIds.Should().Equal(parent);
+            if (simplify || explicitPath)
+            {
+                actual.Should().NotBeSameAs(displayed);
+                displayed.ParentIds.Should().NotContain(parent);
+                control.GetRevision(parent).Should().BeNull();
+            }
+            else
+            {
+                actual.Should().BeSameAs(displayed);
+                control.GetRevision(parent).Should().NotBeNull();
+            }
+
+            GitRevision artificial = new(ObjectId.IndexId) { ParentIds = [tip] };
+            control.GetActualRevision(artificial).Should().BeSameAs(artificial);
+
+            if (simplify)
+            {
+                control.SetSelectedRevision(tip).Should().BeTrue();
+                control.ExecuteCommand(RevisionGridControl.Command.GoToFirstParent).Should().BeTrue();
+                control.SelectedRevision.Should().BeSameAs(control.GetRevision(displayed.FirstParentId));
+            }
+        }
+        finally
+        {
+            control.CancelBackgroundTasks();
+        }
+    }
+
+    [AvaloniaTest]
     public async Task Refresh_should_ignore_a_superseded_repository_readers_late_error()
     {
         using AppSettingsTestScope settings = new();
@@ -451,6 +513,44 @@ public sealed class RevisionGridSupportTests
 
         selected.Should().Be(child);
         history.HasPreviousParent.Should().BeTrue();
+    }
+
+    [Test]
+    public void Add_should_raise_shared_ancestors_when_a_child_arrives_after_a_merge()
+    {
+        ObjectId tip = Id('1');
+        ObjectId merge = Id('2');
+        ObjectId left = Id('3');
+        ObjectId right = Id('4');
+        ObjectId fork = Id('5');
+        ObjectId root = Id('6');
+        RevisionGraph graph = new() { HeadId = tip };
+        graph.Add(new GitRevision(merge) { ParentIds = [left, right] });
+        graph.Add(new GitRevision(left) { ParentIds = [root] });
+        graph.Add(new GitRevision(right) { ParentIds = [fork] });
+        graph.Add(new GitRevision(fork) { ParentIds = [root] });
+        graph.Add(new GitRevision(root) { ParentIds = [] });
+        Node(0).Objectid.Should().Be(merge);
+
+        // The shared root must stay above the longer arm even though the shorter arm reached it first.
+        graph.Add(new GitRevision(tip) { ParentIds = [merge] });
+        graph.LoadingCompleted();
+
+        graph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
+        Node(0).Objectid.Should().Be(tip);
+        Node(1).Objectid.Should().Be(merge);
+        RevisionGraphRevision ancestor = Node(5);
+        ancestor.Objectid.Should().Be(root);
+        ancestor.Children.Select(child => child.Objectid).Should().BeEquivalentTo([left, fork]);
+        Enumerable.Range(0, graph.Count).Should().OnlyContain(index => graph.IsRowRelative(index));
+
+        graph.HighlightBranch(right);
+        Enumerable.Range(0, graph.Count).Where(graph.IsRowRelative)
+            .Select(index => Node(index).Objectid).Should().BeEquivalentTo([right, fork, root]);
+
+        return;
+
+        RevisionGraphRevision Node(int row) => graph.GetNodeForRow(row) ?? throw new AssertionException($"Missing row {row}.");
     }
 
     [Test]

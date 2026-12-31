@@ -257,7 +257,7 @@ partial class FormBrowse
 
             MenuItem item = new()
             {
-                Header = shell.Name,
+                Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(shell.Name),
                 Tag = shell,
                 Icon = new Image { Source = shell.Icon, Width = 16, Height = 16 },
             };

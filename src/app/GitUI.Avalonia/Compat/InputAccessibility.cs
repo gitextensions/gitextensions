@@ -190,6 +190,14 @@ internal static class InputAccessibility
                 if (item.TabIndex is int tabIndex)
                 {
                     KeyboardNavigation.SetTabIndex(control, tabIndex);
+
+                    // WinForms compares TabIndex among siblings. Keep nested Designer indices
+                    // local so the editable child of a composite cannot jump ahead of its parent.
+                    if (control is Panel or HeaderedContentControl or UserControl
+                        && !control.IsSet(KeyboardNavigation.TabNavigationProperty))
+                    {
+                        KeyboardNavigation.SetTabNavigation(control, KeyboardNavigationMode.Local);
+                    }
                 }
 
                 if (item.IsTabStop is bool isTabStop && control is not RadioButton)

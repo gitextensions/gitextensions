@@ -86,6 +86,61 @@ public sealed class RevisionGridContextSourceActionTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void ContextMenuOpening_should_gate_commit_actions_by_the_clicked_revision_and_Git_version(bool artificial, bool supportsAmend)
+    {
+        GitRevision index = new(ObjectId.IndexId) { Subject = "Index", Refs = [] };
+        GitRevision commit = new(ObjectId.Parse(new string('a', 40))) { Subject = "Commit", Refs = [] };
+        commit.IsArtificial.Should().BeFalse();
+        using GridFixture fixture = new(bare: false, revisions: artificial ? [commit, index] : [index, commit]);
+        fixture.Module.GitVersion.SupportAmendCommits.Returns(supportsAmend);
+
+        fixture.OpenContextMenu();
+
+        fixture.Grid.GetSelectedRevisions().Should().Equal(fixture.Revisions.Reverse());
+        fixture.Grid.LatestSelectedRevision.Should().BeSameAs(fixture.Revisions[^1]);
+        fixture.AssertMenu("revertCommitToolStripMenuItem", !artificial);
+        fixture.AssertMenu("cherryPickCommitToolStripMenuItem", !artificial);
+        fixture.AssertMenu("archiveRevisionToolStripMenuItem", !artificial);
+        fixture.AssertMenu("amendCommitToolStripMenuItem", !artificial && supportsAmend);
+    }
+
+    [AvaloniaTest]
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void ArchiveRevisionToolStripMenuItemClick_should_validate_the_selection_after_opening(int count)
+    {
+        using TranslationTestScope translation = new("");
+        using GridFixture fixture = new(bare: false, count: count);
+        using IDisposable messages = DialogTestSupport.UseNativeMessageBoxes();
+        List<string?> errors = [];
+        using IDisposable observer = DialogTestSupport.OnMessageBoxOpened(dialog =>
+        {
+            errors.AddRange(dialog.GetVisualDescendants().OfType<SelectableTextBlock>().Select(block => block.Text));
+            dialog.Close();
+        });
+
+        fixture.OpenContextMenu();
+        fixture.AssertMenu("archiveRevisionToolStripMenuItem", true);
+        fixture.Item("archiveRevisionToolStripMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        if (count > 2)
+        {
+            errors.Should().Equal("Select only one or two revisions. Abort.");
+            fixture.Commands.DidNotReceiveWithAnyArgs().StartArchiveDialog();
+        }
+        else
+        {
+            errors.Should().BeEmpty();
+            fixture.Commands.Received(1).StartArchiveDialog(Arg.Any<WinFormsShims.IWin32Window?>(),
+                fixture.Revisions[^1], count == 2 ? fixture.Revisions[0] : null);
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase("commit", false)]
     [TestCase("stash", false)]
     [TestCase("autostash", false)]

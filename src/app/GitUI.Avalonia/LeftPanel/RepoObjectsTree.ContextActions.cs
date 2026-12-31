@@ -144,11 +144,8 @@ partial class RepoObjectsTree : IMenuItemFactory
         SetAction(RepoAction.OpenSubmodule, isSingleSubmoduleSelected && submoduleNode?.IsCurrent is false, enabled: true);
         SetAction(RepoAction.OpenSubmoduleInGitExtensions, isSingleSubmoduleSelected, enabled: true);
         SetAction(RepoAction.UpdateSubmodule, isSingleSubmoduleSelected, canRunCommands);
-        SetAction(RepoAction.ManageSubmodules, isSingleSubmoduleSelected && submoduleNode?.IsCurrent is true, canChangeWorkingTree);
-        SetAction(RepoAction.SynchronizeSubmodules, isSingleSubmoduleSelected && submoduleNode?.IsCurrent is true, canChangeWorkingTree);
-        SetAction(RepoAction.ResetSubmodule, isSingleSubmoduleSelected, canChangeWorkingTree);
-        SetAction(RepoAction.StashSubmodule, isSingleSubmoduleSelected, canChangeWorkingTree);
-        SetAction(RepoAction.CommitSubmodule, isSingleSubmoduleSelected, canChangeWorkingTree);
+        EnableMenuItems(isSingleSubmoduleSelected && canChangeWorkingTree && submoduleNode?.IsCurrent is true, mnubtnManageSubmodules, mnubtnSynchronizeSubmodules);
+        EnableMenuItems(isSingleSubmoduleSelected && canChangeWorkingTree, mnubtnResetSubmodule, mnubtnStashSubmodule, mnubtnCommitSubmodule);
     }
 
     private static void RegisterClick(MenuItem item, Action onClick)
@@ -314,7 +311,7 @@ partial class RepoObjectsTree : IMenuItemFactory
         EnableMoveTreeUpDownContexMenu(hasSingleSelection, selectedNode);
         EnableSortContextMenu(hasSingleSelection, selectedNode);
 
-        if (hasSingleSelection && selectedLocalBranch is not null && canRunCommands)
+        if (hasSingleSelection && selectedLocalBranch?.Visible == true && canRunCommands)
         {
             menuMain.AddUserScripts(
                 runScriptToolStripMenuItem,

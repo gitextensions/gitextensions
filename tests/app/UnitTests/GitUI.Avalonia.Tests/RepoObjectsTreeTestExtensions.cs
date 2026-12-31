@@ -54,7 +54,7 @@ internal static class RepoObjectsTreeTestExtensions
         => GetOwner(accessor).FindControl<Button>("btnSearch")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
     public static void SetSubmodules(this RepoObjectsTree.TestAccessor accessor, SubmoduleInfoResult result)
-        => ((IEnumerable<GitUI.LeftPanel.Tree>)RootNodes.GetValue(GetOwner(accessor))!).OfType<SubmoduleTree>().Single().Load(result);
+        => ((IEnumerable<GitUI.LeftPanel.Tree>)RootNodes.GetValue(GetOwner(accessor))!).OfType<SubmoduleTree>().Single().GetTestAccessor().FillTree(result);
 
     public static MenuItem GetActionMenuItem(this RepoObjectsTree.TestAccessor accessor, string action)
     {

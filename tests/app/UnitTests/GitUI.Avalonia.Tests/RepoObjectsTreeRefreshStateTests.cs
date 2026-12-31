@@ -91,10 +91,9 @@ public sealed class RepoObjectsTreeRefreshStateTests
     [TestCase(true)]
     public void Structure_refresh_should_keep_stable_submodule_state_when_branch_text_changes(bool providerRefresh)
     {
-        WithIsolatedSettings(() =>
+        WithIsolatedSettings(topPath =>
         {
             AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
-            string topPath = Path.Combine(Path.GetTempPath(), "GitExtensions-submodule-state-model");
             string submodulePath = Path.Combine(topPath, "externals", "foo");
             ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
             IGitModule module = CreateModule(topPath);
@@ -110,7 +109,8 @@ public sealed class RepoObjectsTreeRefreshStateTests
             {
                 control.SetRefs([], []);
                 RepoObjectsTree.TestAccessor accessor = control.GetTestAccessor();
-                accessor.SetSubmodules(CreateResult(module, topPath, "old"));
+                Notify(provider, CreateResult(module, topPath, "old"));
+                RepoObjectsTreeTestExtensions.WaitForLoading(control);
                 TreeViewItem before = FindSubmodule(SubmoduleRoot(control), submodulePath);
                 TreeViewItem nested = FindSubmodule(before, Path.Combine(submodulePath, "nested", "child"));
                 before.IsExpanded = true;
@@ -125,6 +125,7 @@ public sealed class RepoObjectsTreeRefreshStateTests
                 if (providerRefresh)
                 {
                     Notify(provider, replacement);
+                    RepoObjectsTreeTestExtensions.WaitForLoading(control);
                 }
                 else
                 {
@@ -151,6 +152,45 @@ public sealed class RepoObjectsTreeRefreshStateTests
     }
 
     /// <summary>
+    ///  Cancelling the provider during the background read must leave the prior structure intact.
+    /// </summary>
+    [AvaloniaTest]
+    public void Submodule_provider_cancellation_during_structure_load_should_keep_the_previous_nodes()
+    {
+        WithIsolatedSettings(topPath =>
+        {
+            AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
+            ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
+            IGitModule module = CreateModule(topPath);
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(module);
+            commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(provider);
+            IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+            source.UICommands.Returns(commands);
+            using RepoObjectsTree control = RepoObjectsTreeTestExtensions.Create(source);
+            control.SetRefs([], []);
+            control.GetTestAccessor().SetSubmodules(CreateResult(module, topPath, "original"));
+            TreeViewItem root = SubmoduleRoot(control);
+            TreeViewItem original = root.Items.Cast<TreeViewItem>().Single();
+            using CancellationTokenSource cancellation = new();
+            bool? loadedOnDispatcher = null;
+            module.GetTopModule().Returns(_ =>
+            {
+                loadedOnDispatcher = Dispatcher.UIThread.CheckAccess();
+                cancellation.Cancel();
+                return module;
+            });
+
+            provider.StatusUpdated += Raise.Event<EventHandler<SubmoduleStatusEventArgs>>(
+                provider, new SubmoduleStatusEventArgs(CreateResult(module, topPath, "cancelled"), structureUpdated: true, cancellation.Token));
+            RepoObjectsTreeTestExtensions.WaitForLoading(control);
+
+            loadedOnDispatcher.Should().BeFalse();
+            root.Items.Cast<TreeViewItem>().Should().ContainSingle().Which.Should().BeSameAs(original);
+        });
+    }
+
+    /// <summary>
     ///  Keeps hidden roots unchanged, including notifications queued before hiding, without inventing reattach replay.
     /// </summary>
     [AvaloniaTest]
@@ -159,10 +199,9 @@ public sealed class RepoObjectsTreeRefreshStateTests
     [TestCase(false, true)]
     public void Hidden_submodule_root_should_wait_for_a_new_visible_notification(bool initiallyHidden, bool queuedBeforeHide)
     {
-        WithIsolatedSettings(() =>
+        WithIsolatedSettings(topPath =>
         {
             AppSettings.RepoObjectsTreeShowSubmodules.Value = !initiallyHidden;
-            string topPath = Path.Combine(Path.GetTempPath(), "GitExtensions-submodule-hidden-model");
             string submodulePath = Path.Combine(topPath, "externals", "foo");
             ISubmoduleStatusProvider provider = Substitute.For<ISubmoduleStatusProvider>();
             IGitModule module = CreateModule(topPath);
@@ -180,6 +219,7 @@ public sealed class RepoObjectsTreeRefreshStateTests
                 if (!initiallyHidden)
                 {
                     Notify(provider, CreateResult(module, topPath, "old"));
+                    RepoObjectsTreeTestExtensions.WaitForLoading(control);
                 }
 
                 TreeViewItem[] before = [.. root.Items.Cast<TreeViewItem>()];
@@ -219,7 +259,7 @@ public sealed class RepoObjectsTreeRefreshStateTests
                 root.Items.Cast<TreeViewItem>().Should().Equal(before, "the original has no OnAttached replay of cached status");
 
                 Notify(provider, CreateResult(module, topPath, "visible"));
-                Dispatcher.UIThread.RunJobs();
+                RepoObjectsTreeTestExtensions.WaitForLoading(control);
                 ((SubmoduleNode)FindSubmodule(root, submodulePath).Tag!).Info.Text.Should().Contain("(visible)");
                 root.Items.Cast<TreeViewItem>().Should().NotEqual(before);
             }
@@ -297,15 +337,15 @@ public sealed class RepoObjectsTreeRefreshStateTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void WithIsolatedSettings(Action action)
+    private static void WithIsolatedSettings(Action<string> action)
     {
         string directory = Path.Combine(Path.GetTempPath(), "GitExtensions.SubmoduleRefreshState", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
+        Directory.CreateDirectory(Path.Combine(directory, "externals", "foo"));
         try
         {
             using GitExtSettingsCache cache = new(Path.Combine(directory, "capture.settings"), autoSave: false);
             DistributedSettings settings = new(lowerPriority: null, cache, SettingLevel.Unknown);
-            AppSettings.UsingContainer(settings, action);
+            AppSettings.UsingContainer(settings, () => action(directory));
         }
         finally
         {

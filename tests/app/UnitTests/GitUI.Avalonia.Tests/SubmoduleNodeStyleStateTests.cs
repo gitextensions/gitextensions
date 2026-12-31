@@ -73,13 +73,12 @@ public sealed class SubmoduleNodeStyleStateTests
         WinFormsShims.Font previousFont = AppSettings.Font;
         try
         {
-            WithIsolatedSettings(() =>
+            WithIsolatedSettings(topPath =>
             {
                 using ThemeScope themeScope = new(theme);
                 AppSettings.RepoObjectsTreeShowSubmodules.Value = true;
                 AppSettings.Font = new WinFormsShims.Font("Consolas", 13);
                 AvaloniaFontSettings.ApplyAppSettings();
-                string topPath = Path.Combine(Path.GetTempPath(), "GitExtensions-submodule-style-model");
                 string submodulePath = Path.Combine(topPath, "externals", "foo");
                 IGitModule module = Substitute.For<IGitModule>();
                 module.WorkingDir.Returns(topPath);
@@ -248,7 +247,7 @@ public sealed class SubmoduleNodeStyleStateTests
         window.UpdateLayout();
     }
 
-    private static void WithIsolatedSettings(Action action)
+    private static void WithIsolatedSettings(Action<string> action)
     {
         string directory = Path.Combine(Path.GetTempPath(), "GitExtensions.SubmoduleStyleState", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -256,7 +255,7 @@ public sealed class SubmoduleNodeStyleStateTests
         {
             using GitExtSettingsCache cache = new(Path.Combine(directory, "capture.settings"), autoSave: false);
             DistributedSettings settings = new(lowerPriority: null, cache, SettingLevel.Unknown);
-            AppSettings.UsingContainer(settings, action);
+            AppSettings.UsingContainer(settings, () => action(directory));
         }
         finally
         {

@@ -50,7 +50,7 @@ public static class UserScriptContextMenuExtensions
         {
             MenuItem item = new()
             {
-                Header = script.Name,
+                Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(script.Name ?? string.Empty),
                 Tag = ScriptNameSuffix,
                 InputGesture = KeysMapper.ToKeyGesture(hotkeys.FirstOrDefault(hotkey => hotkey.Name == script.GetDisplayName())?.KeyData),
             };
