@@ -280,14 +280,12 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
         string NormalizeBranchName(string branchName) => string.Join("_", branchName.Split(_invalidCharsInPath, StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.');
     }
 
-    internal static TestAccessor GetTestAccessor() => new();
-
-    internal readonly struct TestAccessor
+    internal static class TestAccessor
     {
-        public IReadOnlyList<IGitRef> GetCheckoutableBranches(IReadOnlyList<IGitRef> localBranches, IReadOnlyList<IGitRef> remoteBranches, string selectedBranch) => FormCreateWorktree.GetCheckoutableBranches(localBranches, remoteBranches, selectedBranch);
+        public static IReadOnlyList<IGitRef> GetCheckoutableBranches(IReadOnlyList<IGitRef> localBranches, IReadOnlyList<IGitRef> remoteBranches, string selectedBranch) => FormCreateWorktree.GetCheckoutableBranches(localBranches, remoteBranches, selectedBranch);
 
-        public string? GetCheckoutOption(IGitRef? gitRef) => FormCreateWorktree.GetCheckoutOption(gitRef);
+        public static string? GetCheckoutOption(IGitRef? gitRef) => FormCreateWorktree.GetCheckoutOption(gitRef);
 
-        public GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption) => FormCreateWorktree.CreateWorktreeCommand(module, relativePath, newBranchOption);
+        public static GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption) => FormCreateWorktree.CreateWorktreeCommand(module, relativePath, newBranchOption);
     }
 }
