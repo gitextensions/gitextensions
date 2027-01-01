@@ -136,10 +136,16 @@ public sealed class CreateLocalBranchesPluginTests
                         if (opens == 1)
                         {
                             form.ClickControl(form.FindControl<Button>("button1")!);
+                            form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
                         }
                         else
                         {
+                            form.CancelButton.Should().BeNull();
                             form.PressKey(Key.Escape, PhysicalKey.Escape);
+                            form.IsVisible.Should().BeTrue();
+                            form.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+                            form.Close();
+                            form.DialogResult.Should().Be(WinFormsShims.DialogResult.Cancel);
                         }
 
                         form.IsVisible.Should().BeFalse();
@@ -177,6 +183,33 @@ public sealed class CreateLocalBranchesPluginTests
     }
 
     [AvaloniaTest]
+    public void Create_local_branches_should_replace_the_button_result_with_cancel_when_there_are_no_refs()
+    {
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
+        module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" }).Should().BeTrue();
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        using InitializedTestForm owner = new();
+        using CreateLocalBranchesForm form = new(new GitUIEventArgs(owner, commands));
+        StubMessageBoxHost messageBoxHost = new();
+        WinFormsShims.IMessageBoxHost? original = TryGetMessageBoxHost();
+        WinFormsShims.ShimHost.MessageBoxHost = messageBoxHost;
+        try
+        {
+            owner.Show();
+            Dispatcher.UIThread.Post(() => form.ClickControl(form.FindControl<Button>("button1")!));
+            form.ShowDialog(owner).Should().Be(WinFormsShims.DialogResult.Cancel);
+            form.IsVisible.Should().BeFalse();
+            messageBoxHost.Messages.Should().Equal("No remote branches found.");
+        }
+        finally
+        {
+            owner.Close();
+            WinFormsShims.ShimHost.MessageBoxHost = original ?? new StubMessageBoxHost();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Create_local_branches_should_finish_its_result_before_another_remote_can_start(bool closeWhileReporting)
@@ -196,6 +229,7 @@ public sealed class CreateLocalBranchesPluginTests
                   WinFormsShims.MessageBoxIcon.Information, Arg.Any<WinFormsShims.MessageBoxDefaultButton>())
             .Returns(_ =>
             {
+                form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
                 if (++messages == 1)
                 {
                     using InitializedTestForm report = new();

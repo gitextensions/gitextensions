@@ -37,6 +37,8 @@ public partial class CreateLocalBranchesForm : ResourceManager.GitExtensionsForm
             return;
         }
 
+        // WinForms assigns button1.DialogResult before Click. The handler can still replace it with Cancel.
+        SetDialogResultOnClose(WinFormsShims.DialogResult.OK);
         string? remote = _NO_TRANSLATE_Remote.Text;
         GitArgumentBuilder args = new("branch") { "-a" };
         string[] references = _gitUiCommands.GitModule.GitExecutable.GetOutput(args)
