@@ -4847,8 +4847,11 @@ public sealed class FormBrowseTests
 
     [AvaloniaTest]
     [NonParallelizable]
-    public async Task Tools_menu_input_should_refresh_the_saved_settings_hotkey_on_the_same_browse_window()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Tools_menu_input_should_refresh_the_saved_settings_hotkey_on_the_same_browse_window(bool autoSave)
     {
+        using AppSettingsTestScope scope = new(autoSave);
         AppSettings.SerializedHotkeys.Value = string.Empty;
         // Exercise immediate settings refresh even when the file watcher has yet to deliver the save.
         AppSettings.SettingsContainer.SettingsCache.GetTestAccessor().FileSystemWatcher.EnableRaisingEvents = false;

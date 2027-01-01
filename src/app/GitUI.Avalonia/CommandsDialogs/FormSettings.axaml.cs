@@ -94,13 +94,15 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     {
         WinFormsShims.DialogResult result = WinFormsShims.DialogResult.None;
         using FormSettings form = new(uiCommands, initialPage);
+        SettingsCache original = AppSettings.SettingsContainer.SettingsCache;
         AppSettings.UsingContainer(form._commonLogic!.DistributedSettingsSet.GlobalSettings, () =>
         {
             result = form.ShowDialog(owner);
+
+            // Refresh before UsingContainer releases the original cache to a queued auto-save.
+            ModalSettings.RefreshAfterSave(original, result);
         });
 
-        // Modal callers refresh commands as soon as the dialog returns.
-        ModalSettings.RefreshAfterSave(result);
         FlatpakHostGit.InitializeEnvironment();
         return result;
     }
