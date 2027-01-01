@@ -10,8 +10,8 @@ name: Label Lifecycle
 #   * Add "status: ready" when Copilot reports containing "no open issues".
 #   * Remove "status: needs author feedback" when the *author*
 #     pushes, comments or reviews (PRs), or comments (issues).
-#   * Remove "status: no recent activity" on any new pull request activity,
-#     and on author activity for issues.
+#   * Remove "status: no recent activity" only on author activity, so that
+#     maintainer comments or reviews don't reset the stale timer.
 #
 # `pull_request_target` is used (rather than `pull_request`) so that label writes
 # work for pull requests opened from forks, consistent with the other labeler
@@ -173,7 +173,7 @@ jobs:
             }
 
             const labelsToRemove = [
-              noActivityLabel,
+              ...(actorIsAuthor ? [noActivityLabel] : []),
               ...(actorIsAuthor || copilotApproves ? [feedbackLabel] : []),
               ...(needsFeedback ? [readyLabel] : []),
             ];
@@ -209,43 +209,25 @@ jobs:
             const payload = context.payload;
 
             let issueNumber;
-            let isPr;
             let author;
             let actor;
 
             if (eventName === 'pull_request_target') {
               // The author pushed/edited/reopened the pull request.
               issueNumber = payload.pull_request.number;
-              isPr = true;
               author = payload.pull_request.user.login;
               actor = context.actor;
             } else if (eventName === 'issue_comment') {
               issueNumber = payload.issue.number;
-              isPr = Boolean(payload.issue.pull_request);
               author = payload.issue.user.login;
               actor = payload.comment.user.login;
             } else {
               return;
             }
 
-            const actorIsAuthor = actor.toLowerCase() === author.toLowerCase();
-
-            // FabricBot rules:
-            //   * Pull requests: any activity clears the no-recent-activity label;
-            //     only the author's activity clears the author-feedback label.
-            //   * Issues: only the author's activity clears either label.
-            let removeFeedback = false;
-            let removeNoActivity = false;
-
-            if (isPr) {
-              removeNoActivity = true;
-              removeFeedback = actorIsAuthor;
-            } else if (actorIsAuthor) {
-              removeFeedback = true;
-              removeNoActivity = true;
-            }
-
-            if (!removeFeedback && !removeNoActivity) {
+            // Only the author's activity clears either label; activity by anyone else
+            // (e.g. a maintainer nudging the author) must not reset the stale timer.
+            if (actor.toLowerCase() !== author.toLowerCase()) {
               return;
             }
 
@@ -276,9 +258,5 @@ jobs:
               }
             };
 
-            if (removeFeedback) {
-              await removeLabel(feedbackLabel);
-            }
-            if (removeNoActivity) {
-              await removeLabel(noActivityLabel);
-            }
+            await removeLabel(feedbackLabel);
+            await removeLabel(noActivityLabel);

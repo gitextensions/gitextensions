@@ -41,6 +41,12 @@ Ambiguous, changed, or stale targets log a warning and leave labels alone; manua
 be needed. Label removals tolerate an already-absent label (HTTP 404) but propagate all other
 errors.
 
+Stale handling counts **author activity only**: a maintainer comment, review, label change, or
+push to the author's branch never resets the timer or clears `status: no recent activity`. The
+30-day timer starts at the latest of the feedback label being applied, a reopen, or the author's
+last comment/review/force-push. `pr-check-stale.yml` uses GraphQL timelines (not `actions/stale`)
+so renamed labels still match their historical events.
+
 ## How CI runs (`app-build.yml`)
 
 1. **setup** resolves the OS matrix: `release`/`release/**` branches build **x64 + arm64**; every
@@ -61,7 +67,7 @@ errors.
 
 ## Hard rules
 
-- Label lifecycle script regression tests: `node --test .github/workflows/tests/label-lifecycle.test.cjs`.
+- Label lifecycle and stale script regression tests: `node --test .github/workflows/tests/`.
 - Before pushing: build clean, run `dotnet test`, and run `update-loc.cmd` if any UI string changed.
 - **NEVER** leave `fixup!`/`squash!` commits on a PR branch destined for merge — rebase/autosquash locally.
 - Don't disable or weaken these workflows to make a PR pass; fix the underlying issue.
