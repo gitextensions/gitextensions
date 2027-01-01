@@ -704,21 +704,26 @@ public sealed class WindowAndDialogBaseTests
         form.WindowState.Should().Be(expected);
     }
 
-    [AvaloniaTest]
-    public void Base_window_should_take_its_taskbar_default_from_the_forms_open_at_construction()
-    {
-        using LifecycleForm first = new();
-        first.ShowInTaskbar.Should().BeTrue();
-        first.Show();
+    [Test]
+    public Task Base_window_should_take_its_taskbar_default_from_the_forms_open_at_construction()
+        => DedicatedHeadlessTestSession.RunAsync(() =>
+        {
+            // A first window requires a fresh process, including the headless window registry.
+            ApplicationForms.GetWindows().Should().BeEmpty();
+            using LifecycleForm first = new();
+            first.ShowInTaskbar.Should().BeTrue();
+            first.Show();
 
-        using LifecycleForm second = new();
-        second.ShowInTaskbar.Should().BeFalse();
-        first.Close();
-        second.ShowInTaskbar.Should().BeFalse();
+            using LifecycleForm second = new();
+            second.ShowInTaskbar.Should().BeFalse();
+            first.Close();
+            second.ShowInTaskbar.Should().BeFalse();
 
-        using LifecycleForm next = new();
-        next.ShowInTaskbar.Should().BeTrue();
-    }
+            using LifecycleForm next = new();
+            next.ShowInTaskbar.Should().BeTrue();
+
+            return Task.CompletedTask;
+        });
 
     [AvaloniaTest]
     public void Base_window_should_not_close_or_invoke_a_disabled_dialog_button([Values] bool disableParent)
