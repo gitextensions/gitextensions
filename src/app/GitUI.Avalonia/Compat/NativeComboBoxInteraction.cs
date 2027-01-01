@@ -7,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using GitUI.UserControls;
 
 namespace GitUI.Compat;
 
@@ -91,7 +92,8 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
     private static void OnTextChanged(ComboBox comboBox, AvaloniaPropertyChangedEventArgs change)
     {
         // Avalonia rematches edits to the first case-insensitive item, even after selecting an exact Git ref or Unix path.
-        if (comboBox.IsEditable && comboBox.Text is string text && comboBox.SelectedItem is string selected && selected != text)
+        // CaseSensitiveComboBox corrects the index on validation so it can select the completed text.
+        if (comboBox is { IsEditable: true, Text: string text, SelectedItem: string selected } and not CaseSensitiveComboBox && selected != text)
         {
             int exact = comboBox.Items.IndexOf(text);
             if (exact >= 0)
