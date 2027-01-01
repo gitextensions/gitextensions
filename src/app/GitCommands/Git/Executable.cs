@@ -157,7 +157,9 @@ public sealed class Executable : IExecutable
             {
                 try
                 {
+#pragma warning disable RS0030 // Executable is the approved process-launch wrapper and enforces safe path resolution.
                     if (!_process.Start())
+#pragma warning restore RS0030
                     {
                         // Shell dispatch can succeed without creating an associated process.
                         _exitHandlerRemoved = true;

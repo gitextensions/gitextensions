@@ -84,7 +84,9 @@ public static class ShellExtensionManager
                     Verb = "RunAs",
                     UseShellExecute = true
                 };
+#pragma warning disable RS0030 // ShellExecute with RunAs is required to elevate the system regsvr32 operation.
                 using Process? process = Process.Start(pi);
+#pragma warning restore RS0030
                 process?.WaitForExit();
                 if (process?.ExitCode is not 0)
                 {
