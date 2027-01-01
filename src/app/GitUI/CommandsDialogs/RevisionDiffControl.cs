@@ -13,6 +13,10 @@ namespace GitUI.CommandsDialogs;
 
 public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUpdate
 {
+    // Starting a Git process takes most of the time of a diff, so a few run at once.
+    // Few enough not to run many diffs past the file where the text is found.
+    private const int _maxConcurrentDiffsInSearch = 8;
+
     private IRevisionGridInfo? _revisionGridInfo;
     private IRevisionGridUpdate? _revisionGridUpdate;
     private Func<string>? _pathFilter;
@@ -359,7 +363,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     {
         base.OnRuntimeLoad();
 
-        DiffText.SetFileLoader(GetNextPatchFile);
+        DiffText.SetFileLoader(ShowNextFileThatMayContainAsync);
         DiffText.Font = AppSettings.FixedWidthFont;
 
         ReloadHotkeys();
@@ -402,19 +406,50 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
         return _revisionGridInfo.DescribeRevision(revision, maxLength);
     }
 
-    private bool GetNextPatchFile(bool searchBackward, bool loop, out FileStatusItem? selectedItem, out Task loadFileContent)
+    private async Task<FileStatusItem?> ShowNextFileThatMayContainAsync(bool searchBackward, Func<string, bool> mayContain, Action<int, int> reportChecked, CancellationToken stopSearch)
     {
-        loadFileContent = Task.CompletedTask;
+        // Showing another file takes the next token, which stops the search, as stopping it from the find dialog does.
+        CancellationToken cancellationToken = _viewChangesSequence.Next();
+        using CancellationTokenRegistration stopSearchRegistration = stopSearch.Register(_viewChangesSequence.CancelCurrent);
+        bool forceFileView = IsFileTreeMode && !DiffFiles.FindInCommitFilesGitGrepActive;
+        IReadOnlyList<FileStatusItem> items = DiffFiles.GetNextItems(searchBackward);
 
-        FileStatusItem? prevItem = DiffFiles.SelectedItem;
-        selectedItem = DiffFiles.SelectNextItem(searchBackward, loop, notify: false);
-        if (selectedItem is null || (!loop && selectedItem == prevItem))
+        // The texts are checked without selecting and showing each file, which is slow and expands every folder of the file tree.
+        List<JoinableTask<string?>> texts = [];
+        for (int i = 0; i < items.Count; i++)
         {
-            return false;
+            while (texts.Count < Math.Min(i + _maxConcurrentDiffsInSearch, items.Count))
+            {
+                FileStatusItem item = items[texts.Count];
+                texts.Add(ThreadHelper.JoinableTaskFactory.RunAsync(() => GetTextAsync(item)));
+            }
+
+            string? text = await texts[i];
+            cancellationToken.ThrowIfCancellationRequested();
+            reportChecked(i + 1, items.Count);
+            if (text is null || mayContain(text))
+            {
+                DiffFiles.SelectItem(items[i], notify: false);
+                await ShowSelectedFileDiffAsync(ensureNoSwitchToFilter: false, line: 0);
+                return items[i];
+            }
         }
 
-        loadFileContent = ShowSelectedFileDiffAsync(ensureNoSwitchToFilter: false, line: 0);
-        return true;
+        return null;
+
+        async Task<string?> GetTextAsync(FileStatusItem item)
+        {
+            try
+            {
+                return await DiffText.GetChangesTextAsync(item, forceFileView, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                // Showing the file found cancels the diffs started ahead of it, whose tasks are not awaited then, so must not fail.
+                // The loop above checks the token itself.
+                return null;
+            }
+        }
     }
 
     private void RequestRefresh()

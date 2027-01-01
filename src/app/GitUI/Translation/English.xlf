@@ -2172,6 +2172,10 @@ Suitable for some config files modified locally.</source>
         <source>Find and replace</source>
         <target />
       </trans-unit>
+      <trans-unit id="_checkedFilesString.Text">
+        <source>Checked {0}/{1} files</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_findAndReplaceString.Text">
         <source>Find &amp; replace</source>
         <target />
@@ -2230,6 +2234,10 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="btnReplaceAll.Text">
         <source>Replace &amp;All</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="btnStop.Text">
+        <source>&amp;Stop</source>
         <target />
       </trans-unit>
       <trans-unit id="chkMatchCase.Text">

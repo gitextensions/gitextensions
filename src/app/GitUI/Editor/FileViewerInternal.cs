@@ -768,7 +768,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         set => TextEditor.IsReadOnly = value;
     }
 
-    public void SetFileLoader(GetNextFileFnc fileLoader)
+    public void SetFileLoader(ShowNextFileFnc fileLoader)
     {
         _findAndReplaceForm.SetFileLoader(fileLoader);
     }

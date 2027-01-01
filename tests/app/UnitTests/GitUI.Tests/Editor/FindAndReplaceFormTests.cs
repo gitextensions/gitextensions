@@ -186,14 +186,12 @@ public class FindAndReplaceFormTests
         int currentIndex = 0;
         FileStatusItem dummy = new(firstRev: null, secondRev: new GitRevision(ObjectId.Random()), new GitItemStatus(nameof(dummy)));
 
-        bool FileLoader(bool backward, bool loop, out FileStatusItem? fileStatusItem, out Task content)
+        Task<FileStatusItem?> FileLoader(bool backward, Func<string, bool> mayContain, Action<int, int> reportChecked, CancellationToken cancellationToken)
         {
             currentIndex = (currentIndex + 1) % texts.Length;
-            fileStatusItem = dummy;
-            content = Task.CompletedTask;
             _textEditorControl.Text = texts[currentIndex];
 
-            return true;
+            return Task.FromResult<FileStatusItem?>(dummy);
         }
 
         Arrange(texts[0], searchPhrase, scanRegion: scanRegion, fileLoader: FileLoader);
@@ -224,7 +222,7 @@ public class FindAndReplaceFormTests
         bool matchCase = false,
         bool matchWholeWordOnly = false,
         TextRegion scanRegion = default,
-        GetNextFileFnc fileLoader = null!)
+        ShowNextFileFnc fileLoader = null!)
     {
         _textEditorControl.Text = text;
         _testAccessor.SetEditor(_textEditorControl);

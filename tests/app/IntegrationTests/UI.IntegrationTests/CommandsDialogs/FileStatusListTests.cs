@@ -60,6 +60,22 @@ public class FileStatusListTests
         tree.UpdateSuspended.Should().BeFalse();
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GetNextItems_should_return_the_items_after_the_focused_one_looping_and_the_focused_one_last(bool backwards)
+    {
+        GitItemStatus[] items = [new("a/1"), new("a/2"), new("b/3"), new("c")];
+        _fileStatusList.SetDiffs(null, new GitRevision(ObjectId.Random()), items);
+        MultiSelectTreeView tree = _fileStatusList.GetTestAccessor().FileStatusListView;
+        List<FileStatusItem> itemsInTreeOrder = [.. tree.Items().Select(node => node.Tag).OfType<FileStatusItem>()];
+        _fileStatusList.SelectItem(itemsInTreeOrder[1], notify: false);
+
+        IReadOnlyList<FileStatusItem> nextItems = _fileStatusList.GetNextItems(backwards);
+
+        int[] expectedIndexes = backwards ? [0, 3, 2, 1] : [2, 3, 0, 1];
+        nextItems.Should().Equal(expectedIndexes.Select(index => itemsInTreeOrder[index]));
+    }
+
     [Test]
     public void ItemSelections()
     {
