@@ -4564,8 +4564,7 @@ Jste si jistí?</target>
         
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
-        <target>Vytvořit lokální větev s vlastním názvem: (&amp;E)</target>
+        <source>Cre&amp;ate local branch with custom name:</source>
         
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -4574,8 +4573,7 @@ Jste si jistí?</target>
         
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
-        <target>Získat odevzdání (v odpojené HEAD) (&amp;E)</target>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -5751,8 +5749,7 @@ Příklady na názvu větve: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Odeslat značku na &apos;{0}&apos;</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -5781,23 +5778,19 @@ Příklady na názvu větve: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
-        <target>Název značky</target>
+        <source>&amp;Tag name</source>
         
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
-        <target>Zpráva</target>
+        <source>&amp;Message</source>
         
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
-        <target>Vytvořit značku na této revizi</target>
+        <source>&amp;Create tag at this revision</source>
         
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Odeslat značku na &apos;{0}&apos;</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
     </body>
@@ -13086,6 +13079,14 @@ Vyberte toto odevzdání pro načtení úplné zprávy.</target>
         <target>Odevzdávající</target>
         
       </trans-unit>
+      <trans-unit id="_connectBuildServer.Text">
+        <source>The repository at {0} requests a connection to this build server:
+
+{1}
+
+Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?</source>
+        
+      </trans-unit>
       <trans-unit id="_contScrollToNextFileOnlyWithAlt.Text">
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target>Povolit automatické plynulé posouvání (bez tlačítka ALT)</target>
@@ -13638,6 +13639,14 @@ Někdy je třeba restartovat i Windows.</target>
         <target>Chcete spustit skript</target>
         
       </trans-unit>
+      <trans-unit id="_scriptConfirmOpenTarget.Text">
+        <source>This script wants to open the following target:
+
+{0}
+
+Opening it may run a program on your computer. Open it anyway?</source>
+        
+      </trans-unit>
       <trans-unit id="_scriptErrorCantFindText.Text">
         <source>Unable to find script</source>
         <target>Nepodařilo se najít skript</target>
@@ -13656,6 +13665,10 @@ Někdy je třeba restartovat i Windows.</target>
       <trans-unit id="_scriptErrorOptionWithoutRevisionText.Text">
         <source>A valid revision is required to substitute the argument options</source>
         <target>Pro nahrazení možností argumentů je vyžadována platná revize</target>
+        
+      </trans-unit>
+      <trans-unit id="_scriptRememberTarget.Text">
+        <source>&amp;Don&apos;t ask again for this script and target until restart</source>
         
       </trans-unit>
       <trans-unit id="_scriptText.Text">
@@ -13849,6 +13862,10 @@ Ano, povoluji telemetrii!</target>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Od-připravit vybrané řádky</target>
+        
+      </trans-unit>
+      <trans-unit id="_unsupportedLink.Text">
+        <source>This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.</source>
         
       </trans-unit>
       <trans-unit id="_until.Text">

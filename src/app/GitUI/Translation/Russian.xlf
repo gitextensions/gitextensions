@@ -4565,8 +4565,7 @@ Are you sure?</source>
         
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
-        <target>Создать &amp;локальную ветку с именем:</target>
+        <source>Cre&amp;ate local branch with custom name:</source>
         
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -4575,8 +4574,7 @@ Are you sure?</source>
         
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
-        <target>&amp;Переключиться на этот коммит (отсоединённый HEAD)</target>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -5753,8 +5751,7 @@ Examples on branch name: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Отправить метку в {0}</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -5783,23 +5780,19 @@ Examples on branch name: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
-        <target>Название метки</target>
+        <source>&amp;Tag name</source>
         
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
-        <target>Сообщение</target>
+        <source>&amp;Message</source>
         
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
-        <target>Создать метку на эту ревизию</target>
+        <source>&amp;Create tag at this revision</source>
         
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Отправить метку в {0}</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
     </body>
@@ -13095,6 +13088,14 @@ Select this commit to populate the full message.</source>
         <target>Автор коммита</target>
         
       </trans-unit>
+      <trans-unit id="_connectBuildServer.Text">
+        <source>The repository at {0} requests a connection to this build server:
+
+{1}
+
+Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?</source>
+        
+      </trans-unit>
       <trans-unit id="_contScrollToNextFileOnlyWithAlt.Text">
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target>Включить автоматическую непрерывную прокрутку (без использования кнопки ALT)</target>
@@ -13651,6 +13652,14 @@ Sometimes Windows may need to be restarted too.</source>
         <target>Вы хотите выполнить скрипт</target>
         
       </trans-unit>
+      <trans-unit id="_scriptConfirmOpenTarget.Text">
+        <source>This script wants to open the following target:
+
+{0}
+
+Opening it may run a program on your computer. Open it anyway?</source>
+        
+      </trans-unit>
       <trans-unit id="_scriptErrorCantFindText.Text">
         <source>Unable to find script</source>
         <target>Скрипт не найден</target>
@@ -13669,6 +13678,10 @@ Sometimes Windows may need to be restarted too.</source>
       <trans-unit id="_scriptErrorOptionWithoutRevisionText.Text">
         <source>A valid revision is required to substitute the argument options</source>
         <target>Для замены параметров аргумента нужна правильная ревизия.</target>
+        
+      </trans-unit>
+      <trans-unit id="_scriptRememberTarget.Text">
+        <source>&amp;Don&apos;t ask again for this script and target until restart</source>
         
       </trans-unit>
       <trans-unit id="_scriptText.Text">
@@ -13860,6 +13873,10 @@ Yes, I allow telemetry!</source>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Убрать из индекса выбранные строки</target>
+        
+      </trans-unit>
+      <trans-unit id="_unsupportedLink.Text">
+        <source>This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.</source>
         
       </trans-unit>
       <trans-unit id="_until.Text">

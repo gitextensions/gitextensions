@@ -4565,8 +4565,7 @@ Weet u het zeker?</target>
         
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
-        <target>Cr&amp;eëer lokale branch met aangepaste naam:</target>
+        <source>Cre&amp;ate local branch with custom name:</source>
         
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -4575,8 +4574,7 @@ Weet u het zeker?</target>
         
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
-        <target>Commit &amp;uitchecken (in detached head)</target>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -5751,8 +5749,7 @@ Voorbeelden op branchnaam: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Label verzenden naar &apos;{0}&apos;</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -5781,23 +5778,19 @@ Voorbeelden op branchnaam: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
-        <target>Label naam</target>
+        <source>&amp;Tag name</source>
         
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
-        <target>Bericht</target>
+        <source>&amp;Message</source>
         
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
-        <target>Maak label op deze revisie</target>
+        <source>&amp;Create tag at this revision</source>
         
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Label verzenden naar &apos;{0}&apos;</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
     </body>
@@ -13087,6 +13080,14 @@ Selecteer deze commit om het volledige bericht te laden.</target>
         <target>Committer</target>
         
       </trans-unit>
+      <trans-unit id="_connectBuildServer.Text">
+        <source>The repository at {0} requests a connection to this build server:
+
+{1}
+
+Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?</source>
+        
+      </trans-unit>
       <trans-unit id="_contScrollToNextFileOnlyWithAlt.Text">
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target>Automatisch doorlopend scrollen inschakelen (zonder ALT-toets)</target>
@@ -13639,6 +13640,14 @@ Soms moet Windows ook opnieuw worden gestart.</target>
         <target>Wilt u het script uitvoeren</target>
         
       </trans-unit>
+      <trans-unit id="_scriptConfirmOpenTarget.Text">
+        <source>This script wants to open the following target:
+
+{0}
+
+Opening it may run a program on your computer. Open it anyway?</source>
+        
+      </trans-unit>
       <trans-unit id="_scriptErrorCantFindText.Text">
         <source>Unable to find script</source>
         <target>Kan script niet vinden</target>
@@ -13657,6 +13666,10 @@ Soms moet Windows ook opnieuw worden gestart.</target>
       <trans-unit id="_scriptErrorOptionWithoutRevisionText.Text">
         <source>A valid revision is required to substitute the argument options</source>
         <target>Een geldige revisie is vereist om de argumentopties te vervangen</target>
+        
+      </trans-unit>
+      <trans-unit id="_scriptRememberTarget.Text">
+        <source>&amp;Don&apos;t ask again for this script and target until restart</source>
         
       </trans-unit>
       <trans-unit id="_scriptText.Text">
@@ -13850,6 +13863,10 @@ Ja, ik sta telemetrie toe!</target>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Geselecteerde regel(s) terugzetten</target>
+        
+      </trans-unit>
+      <trans-unit id="_unsupportedLink.Text">
+        <source>This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.</source>
         
       </trans-unit>
       <trans-unit id="_until.Text">

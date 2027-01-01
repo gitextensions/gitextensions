@@ -1652,6 +1652,7 @@ Please make sure that Git for Windows is installed or set the correct command ma
       </trans-unit>
       <trans-unit id="btnAiDiffPromptDefault.Text">
         <source>Overwrite with default prompt</source>
+        <target>以預設提示詞覆寫</target>
         
       </trans-unit>
       <trans-unit id="chkMergeGraphLanesHavingCommonParent.Text">
@@ -1681,14 +1682,17 @@ Please make sure that Git for Windows is installed or set the correct command ma
       </trans-unit>
       <trans-unit id="gbxAiDiffPrompt.Text">
         <source>AI prompt for diff</source>
+        <target>差異的 AI 提示詞</target>
         
       </trans-unit>
       <trans-unit id="lblAiDiffPromptPrefix.Text">
         <source>Prompt prefix:</source>
+        <target>提示詞前綴：</target>
         
       </trans-unit>
       <trans-unit id="lblAiDiffPromptSuffix.Text">
         <source>Prompt suffix:</source>
+        <target>提示詞後綴：</target>
         
       </trans-unit>
       <trans-unit id="mergeWindowGroup.Text">
@@ -1838,6 +1842,7 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
       </trans-unit>
       <trans-unit id="label2.Text">
         <source>Max file size for diff view [MB]</source>
+        <target>差異檢視的檔案大小上限 [MB]</target>
         
       </trans-unit>
     </body>
@@ -1944,14 +1949,17 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
       </trans-unit>
       <trans-unit id="_aiCaption.Text">
         <source>AI prompt</source>
+        <target>AI 提示詞</target>
         
       </trans-unit>
       <trans-unit id="_aiNoChanges.Text">
         <source>No changes found for the selected files.</source>
+        <target>找不到所選檔案的變更。</target>
         
       </trans-unit>
       <trans-unit id="_aiPromptCopied.Text">
         <source>AI prompt with {0} chars copied to clipboard.</source>
+        <target>已將包含 {0} 個字元的 AI 提示詞複製到剪貼簿。</target>
         
       </trans-unit>
       <trans-unit id="_assumeUnchangedToolTip.Text">
@@ -2172,6 +2180,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="tsmiCopyAiPromptToClipboard.Text">
         <source>Copy AI prompt with selected diffs to clipboard (&amp;Q)</source>
+        <target>將包含所選差異的 AI 提示詞複製到剪貼簿(&amp;Q)</target>
         
       </trans-unit>
       <trans-unit id="tsmiCopyPaths.Text">
@@ -2600,6 +2609,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="resetHunkToolStripMenuItem.Text">
         <source>Reset hunk</source>
+        <target>重設區塊</target>
         
       </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
@@ -2659,6 +2669,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="stageHunkToolStripMenuItem.Text">
         <source>Stage hunk</source>
+        <target>暫存區塊</target>
         
       </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
@@ -2673,6 +2684,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="unstageHunkToolStripMenuItem.Text">
         <source>Unstage hunk</source>
+        <target>取消暫存區塊</target>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4467,6 +4479,7 @@ Focus the output history and (when displayed as panel) toggle its visibility usi
       </trans-unit>
       <trans-unit id="lblSessionRefsFilters.Text">
         <source>Agentic session refs filters:</source>
+        <target>代理程式工作階段引用過濾器：</target>
         
       </trans-unit>
     </body>
@@ -4566,8 +4579,7 @@ Are you sure?</source>
         
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
-        <target>建立自訂名稱的本機分支(&amp;E)：</target>
+        <source>Cre&amp;ate local branch with custom name:</source>
         
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -4576,8 +4588,7 @@ Are you sure?</source>
         
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
-        <target>簽出提交（處於分離 HEAD 狀態）(&amp;E)</target>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -4896,6 +4907,7 @@ Are you sure?</source>
       </trans-unit>
       <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
         <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        <target>將所選的部分拓製過濾器套用至已初始化的子模組 (--also-filter-submodules)。</target>
         
       </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
@@ -4942,20 +4954,26 @@ Are you sure?</source>
       </trans-unit>
       <trans-unit id="_partialCloneFilterBlobless.Text">
         <source>Blobless (--filter=blob:none)</source>
+        <target>不含資料物件 (--filter=blob:none)</target>
         
       </trans-unit>
       <trans-unit id="_partialCloneFilterNone.Text">
         <source>None (download all objects)</source>
+        <target>無（下載所有物件）</target>
         
       </trans-unit>
       <trans-unit id="_partialCloneFilterToolTip.Text">
         <source>Create a partial clone by omitting objects until needed.
 Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
 Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        <target>透過省略物件直到需要時才抓取，以建立部分拓製。
+不含資料物件 (--filter=blob:none)：下載提交與樹狀物件；視需要抓取檔案內容。
+不含樹狀物件 (--filter=tree:0)：僅下載提交；視需要抓取樹狀物件與資料物件。</target>
         
       </trans-unit>
       <trans-unit id="_partialCloneFilterTreeless.Text">
         <source>Treeless (--filter=tree:0)</source>
+        <target>不含樹狀物件 (--filter=tree:0)</target>
         
       </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
@@ -4998,6 +5016,7 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
       </trans-unit>
       <trans-unit id="chkAlsoFilterSubmodules.Text">
         <source>Also fil&amp;ter submodules</source>
+        <target>一併過濾子模組(&amp;T)</target>
         
       </trans-unit>
       <trans-unit id="destinationLabel.Text">
@@ -5007,6 +5026,7 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
       </trans-unit>
       <trans-unit id="gbxCloneOptions.Text">
         <source>Clone options</source>
+        <target>拓製選項</target>
         
       </trans-unit>
       <trans-unit id="groupBox1.Text">
@@ -5016,6 +5036,7 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
       </trans-unit>
       <trans-unit id="lblPartialCloneFilter.Text">
         <source>Partial clone &amp;filter:</source>
+        <target>部分拓製過濾器(&amp;F)：</target>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5398,6 +5419,7 @@ You can unset the template:
       </trans-unit>
       <trans-unit id="_wordWrapCommitMessageBody.Text">
         <source>&amp;Word wrap (except subject line)</source>
+        <target>自動換行（主旨行除外）(&amp;W)</target>
         
       </trans-unit>
       <trans-unit id="branchNameLabel.Text">
@@ -5753,8 +5775,7 @@ Examples on branch name: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>推送標籤至「{0}」</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -5783,23 +5804,19 @@ Examples on branch name: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
-        <target>標籤名稱</target>
+        <source>&amp;Tag name</source>
         
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
-        <target>訊息</target>
+        <source>&amp;Message</source>
         
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
-        <target>在此修訂版本建立標籤</target>
+        <source>&amp;Create tag at this revision</source>
         
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>推送標籤至「{0}」</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
     </body>
@@ -7065,6 +7082,7 @@ Henk Westhuis &lt;henk_westhuis@hotmail.com&gt;
       </trans-unit>
       <trans-unit id="lblWorktreeFilter.Text">
         <source>F&amp;ilter worktrees:</source>
+        <target>過濾工作區(&amp;I)：</target>
         
       </trans-unit>
     </body>
@@ -7873,6 +7891,7 @@ Would you like to do it now?</source>
       </trans-unit>
       <trans-unit id="lblBranchFilter.Text">
         <source>F&amp;ilter branches:</source>
+        <target>過濾分支(&amp;I)：</target>
         
       </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
@@ -9026,6 +9045,7 @@ Is the merge conflict solved?</source>
       </trans-unit>
       <trans-unit id="_chooseFileFailedDetailFormat.Text">
         <source>File: {0}</source>
+        <target>檔案：{0}</target>
         
       </trans-unit>
       <trans-unit id="_chooseLocalButtonText.Text">
@@ -9095,10 +9115,12 @@ Is the merge conflict solved?</source>
       </trans-unit>
       <trans-unit id="_diffBaseWithModifiedButtonDescription.Text">
         <source>Opens the difftool. This dialog stays open, so solve conflict afterwards.</source>
+        <target>開啟 difftool。此對話方塊會保持開啟，請於檢視後解決衝突。</target>
         
       </trans-unit>
       <trans-unit id="_diffBaseWithModifiedButtonText.Text">
         <source>Diff base with modified</source>
+        <target>比較基底與修改版本</target>
         
       </trans-unit>
       <trans-unit id="_errorStartingMergetool.Text">
@@ -9162,6 +9184,7 @@ Choose to delete the file or keep the modified version.</source>
       </trans-unit>
       <trans-unit id="_fileDeletedLocallyAndRemotely.Text">
         <source>The file has been deleted both locally ({0}) and remotely ({1}).</source>
+        <target>此檔案在本機（{0}）與遠端（{1}）皆已刪除。</target>
         
       </trans-unit>
       <trans-unit id="_fileIsBinary.Text">
@@ -9970,6 +9993,7 @@ nodes.
       </trans-unit>
       <trans-unit id="_lostObjectUnreadable.Text">
         <source>Object could not be read. It may be corrupted or no longer available.</source>
+        <target>無法讀取物件。該物件可能已損壞或不再可用。</target>
         
       </trans-unit>
       <trans-unit id="_removeDanglingObjectsCaption.Text">
@@ -10311,50 +10335,62 @@ Context menu for additional operations</source>
       </trans-unit>
       <trans-unit id="lblCoreFsMonitor.Text">
         <source>Run a file system monitor daemon per working directory</source>
+        <target>為每個工作目錄執行檔案系統監控守護程式</target>
         
       </trans-unit>
       <trans-unit id="lblCoreUntrackedCache.Text">
         <source>Cache the untracked files in the index</source>
+        <target>在索引中快取未追蹤的檔案</target>
         
       </trans-unit>
       <trans-unit id="lblFetchPrune.Text">
         <source>Prune remote branches during fetch</source>
+        <target>抓取時清除遠端分支</target>
         
       </trans-unit>
       <trans-unit id="lblMergeAutoStash.Text">
         <source>Automatically stash before doing a merge</source>
+        <target>執行合併前自動貯存</target>
         
       </trans-unit>
       <trans-unit id="lblPullFF.Text">
         <source>Fast-forward behavior when pulling</source>
+        <target>拉取時的快轉行為</target>
         
       </trans-unit>
       <trans-unit id="lblPullRebase.Text">
         <source>Rebase local branch when pulling (instead of merge)</source>
+        <target>拉取時對本機分支重定基底（而非合併）</target>
         
       </trans-unit>
       <trans-unit id="lblReReReAutoUpdate.Text">
         <source>Automatically apply recorded resolution of conflicted merges</source>
+        <target>自動套用已記錄的衝突合併解決方案</target>
         
       </trans-unit>
       <trans-unit id="lblReReReEnabled.Text">
         <source>Reuse recorded resolution of conflicted merges</source>
+        <target>重複使用已記錄的衝突合併解決方案</target>
         
       </trans-unit>
       <trans-unit id="lblRebaseAutosquash.Text">
         <source>Automatically squash commits when doing an interactive rebase</source>
+        <target>執行互動式重定基底時自動壓縮提交</target>
         
       </trans-unit>
       <trans-unit id="lblRebaseAutostash.Text">
         <source>Automatically stash before doing a rebase</source>
+        <target>執行重定基底前自動貯存</target>
         
       </trans-unit>
       <trans-unit id="lblStatusShowUntrackedFiles.Text">
         <source>Show untracked files</source>
+        <target>顯示未追蹤的檔案</target>
         
       </trans-unit>
       <trans-unit id="lblUpdateRefs.Text">
         <source>Rebase also dependent branches</source>
+        <target>一併重定基底相依分支</target>
         
       </trans-unit>
     </body>
@@ -11613,18 +11649,22 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="mnubtnShowBranchWorktree.Text">
         <source>Show &amp;worktree</source>
+        <target>顯示工作區(&amp;W)</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
         <source>Select the worktree in which this branch is checked out</source>
+        <target>選取簽出此分支的工作區</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowWorktreeBranch.Text">
         <source>Show &amp;branch</source>
+        <target>顯示分支(&amp;B)</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
         <source>Select the branch checked out in this worktree</source>
+        <target>選取在此工作區中簽出的分支</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
@@ -11763,6 +11803,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="txtCommitGpgInfo.Text">
         <source>Loading data...</source>
+        <target>正在載入資料...</target>
         
       </trans-unit>
     </body>
@@ -11916,6 +11957,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="ShowSessionRefs.Text">
         <source>Show agentic sessions (&amp;Q)</source>
+        <target>顯示代理程式工作階段(&amp;Q)</target>
         
       </trans-unit>
       <trans-unit id="ShowStashes.Text">
@@ -12204,6 +12246,7 @@ Reset the filter via View &gt; Show all branches.</source>
       </trans-unit>
       <trans-unit id="editCommitWithFixupToolStripMenuItem.Text">
         <source>E&amp;dit commit by creating a fixup commit and squash-rebase...</source>
+        <target>透過建立 fixup 提交並壓縮重定基底來編輯提交(&amp;D)...</target>
         
       </trans-unit>
       <trans-unit id="fixupCommitToolStripMenuItem.Text">
@@ -12976,6 +13019,7 @@ When OpenSSH is used, command line dialogs are shown!
       </trans-unit>
       <trans-unit id="_bisectText.Text">
         <source>Bisect</source>
+        <target>二分搜尋</target>
         
       </trans-unit>
       <trans-unit id="_bodyNotLoaded.Text">
@@ -12991,6 +13035,7 @@ Select this commit to populate the full message.</source>
       </trans-unit>
       <trans-unit id="_branchCheckedOutInWorktree.Text">
         <source>Checked out in worktree {0}</source>
+        <target>已在工作區 {0} 中簽出</target>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -13093,6 +13138,14 @@ Select this commit to populate the full message.</source>
         <target>提交者</target>
         
       </trans-unit>
+      <trans-unit id="_connectBuildServer.Text">
+        <source>The repository at {0} requests a connection to this build server:
+
+{1}
+
+Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?</source>
+        
+      </trans-unit>
       <trans-unit id="_contScrollToNextFileOnlyWithAlt.Text">
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target>啟用自動連續捲動（無需按 ALT 鍵）</target>
@@ -13152,6 +13205,9 @@ Select this commit to populate the full message.</source>
         <source>{0} is the main worktree of the repository.
 
 Deleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.</source>
+        <target>{0} 是版本庫的主工作區。
+
+刪除它將會一併刪除版本庫本身及其所有分支與貯存，因此 Git 也拒絕將其移除。</target>
         
       </trans-unit>
       <trans-unit id="_deleteWorktreeCaption.Text">
@@ -13206,6 +13262,7 @@ Deleting it would delete the repository itself, with all of its branches and sta
       </trans-unit>
       <trans-unit id="_done.Text">
         <source>Done</source>
+        <target>完成</target>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13607,10 +13664,12 @@ Remote: {1}</source>
       </trans-unit>
       <trans-unit id="_resetHunk.Text">
         <source>Reset hunk</source>
+        <target>重設區塊</target>
         
       </trans-unit>
       <trans-unit id="_resetHunkConfirmation.Text">
         <source>Are you sure you want to reset the changes in the hunk?</source>
+        <target>確定要重設此區塊中的變更嗎？</target>
         
       </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
@@ -13645,6 +13704,14 @@ Sometimes Windows may need to be restarted too.</source>
         <target>您是否要執行指令碼</target>
         
       </trans-unit>
+      <trans-unit id="_scriptConfirmOpenTarget.Text">
+        <source>This script wants to open the following target:
+
+{0}
+
+Opening it may run a program on your computer. Open it anyway?</source>
+        
+      </trans-unit>
       <trans-unit id="_scriptErrorCantFindText.Text">
         <source>Unable to find script</source>
         <target>找不到指令碼</target>
@@ -13663,6 +13730,10 @@ Sometimes Windows may need to be restarted too.</source>
       <trans-unit id="_scriptErrorOptionWithoutRevisionText.Text">
         <source>A valid revision is required to substitute the argument options</source>
         <target>需要有效的修訂版本來替換引數選項</target>
+        
+      </trans-unit>
+      <trans-unit id="_scriptRememberTarget.Text">
+        <source>&amp;Don&apos;t ask again for this script and target until restart</source>
         
       </trans-unit>
       <trans-unit id="_scriptText.Text">
@@ -13782,6 +13853,7 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_stageHunk.Text">
         <source>Stage hunk</source>
+        <target>暫存區塊</target>
         
       </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
@@ -13851,11 +13923,16 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_unstageHunk.Text">
         <source>Unstage hunk</source>
+        <target>取消暫存區塊</target>
         
       </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>取消暫存所選行</target>
+        
+      </trans-unit>
+      <trans-unit id="_unsupportedLink.Text">
+        <source>This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.</source>
         
       </trans-unit>
       <trans-unit id="_until.Text">
@@ -13900,14 +13977,17 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_worktreeLocked.Text">
         <source>Locked</source>
+        <target>已鎖定</target>
         
       </trans-unit>
       <trans-unit id="_worktreeLockedWithReason.Text">
         <source>Locked: {0}</source>
+        <target>已鎖定：{0}</target>
         
       </trans-unit>
       <trans-unit id="_worktreePrunable.Text">
         <source>Prunable: {0}</source>
+        <target>可清除：{0}</target>
         
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

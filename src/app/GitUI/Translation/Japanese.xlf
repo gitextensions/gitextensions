@@ -2607,6 +2607,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="resetHunkToolStripMenuItem.Text">
         <source>Reset hunk</source>
+        <target>ハンクの変更をリセット</target>
         
       </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
@@ -2666,6 +2667,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="stageHunkToolStripMenuItem.Text">
         <source>Stage hunk</source>
+        <target>ハンクをステージに追加</target>
         
       </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
@@ -2680,6 +2682,7 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="unstageHunkToolStripMenuItem.Text">
         <source>Unstage hunk</source>
+        <target>ハンクのステージを取り消す</target>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4474,6 +4477,7 @@ Focus the output history and (when displayed as panel) toggle its visibility usi
       </trans-unit>
       <trans-unit id="lblSessionRefsFilters.Text">
         <source>Agentic session refs filters:</source>
+        <target>エージェント セッションの refs フィルター:</target>
         
       </trans-unit>
     </body>
@@ -4573,8 +4577,8 @@ Are you sure?</source>
         
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
-        <target>別の名前でローカル ブランチを作成(&amp;E):</target>
+        <source>Cre&amp;ate local branch with custom name:</source>
+        <target>別の名前でローカルブランチを作成(&amp;A):</target>
         
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -4583,8 +4587,8 @@ Are you sure?</source>
         
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
-        <target>コミットをチェックアウト (遊離した head)(&amp;E)</target>
+        <source>Chec&amp;kout the commit (in detached head)</source>
+        <target>コミットをチェックアウト (遊離した head)(&amp;K)</target>
         
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -4903,6 +4907,7 @@ Are you sure?</source>
       </trans-unit>
       <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
         <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        <target>選択した部分クローン フィルターを初期化されたサブモジュールにも適用します (--also-filter-submodules)。</target>
         
       </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
@@ -4949,20 +4954,26 @@ Are you sure?</source>
       </trans-unit>
       <trans-unit id="_partialCloneFilterBlobless.Text">
         <source>Blobless (--filter=blob:none)</source>
+        <target>ブロブレス (--filter=blob:none)</target>
         
       </trans-unit>
       <trans-unit id="_partialCloneFilterNone.Text">
         <source>None (download all objects)</source>
+        <target>なし (すべてのオブジェクトをダウンロード)</target>
         
       </trans-unit>
       <trans-unit id="_partialCloneFilterToolTip.Text">
         <source>Create a partial clone by omitting objects until needed.
 Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
 Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        <target>必要になるまでオブジェクトを省略して部分クローンを作成します。
+ブロブレス (--filter=blob:none): コミットとツリーをダウンロードし、ファイルの内容はオンデマンドで取得します。
+ツリーレス (--filter=tree:0): コミットのみをダウンロードし、ツリーとブロブはオンデマンドで取得します。</target>
         
       </trans-unit>
       <trans-unit id="_partialCloneFilterTreeless.Text">
         <source>Treeless (--filter=tree:0)</source>
+        <target>ツリーレス (--filter=tree:0)</target>
         
       </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
@@ -5005,6 +5016,7 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
       </trans-unit>
       <trans-unit id="chkAlsoFilterSubmodules.Text">
         <source>Also fil&amp;ter submodules</source>
+        <target>サブモジュールもフィルタリング(&amp;T)</target>
         
       </trans-unit>
       <trans-unit id="destinationLabel.Text">
@@ -5014,6 +5026,7 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
       </trans-unit>
       <trans-unit id="gbxCloneOptions.Text">
         <source>Clone options</source>
+        <target>クローン オプション</target>
         
       </trans-unit>
       <trans-unit id="groupBox1.Text">
@@ -5023,6 +5036,7 @@ Actual command line (if unchecked): --depth 1 --no-single-branch</source>
       </trans-unit>
       <trans-unit id="lblPartialCloneFilter.Text">
         <source>Partial clone &amp;filter:</source>
+        <target>部分クローン フィルター(&amp;F):</target>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5761,8 +5775,8 @@ Examples on branch name: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>タグを「{0}」にプッシュ</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
+        <target>タグを「{0}」にプッシュ(&amp;P)</target>
         
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -5791,23 +5805,23 @@ Examples on branch name: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
-        <target>タグ名</target>
+        <source>&amp;Tag name</source>
+        <target>タグ名(&amp;T)</target>
         
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
-        <target>メッセージ</target>
+        <source>&amp;Message</source>
+        <target>メッセージ(&amp;M)</target>
         
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
-        <target>このリビジョンにタグを作成</target>
+        <source>&amp;Create tag at this revision</source>
+        <target>このリビジョンにタグを作成(&amp;C)</target>
         
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>タグを「{0}」にプッシュ</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
+        <target>タグを「{0}」にプッシュ(&amp;P)</target>
         
       </trans-unit>
     </body>
@@ -7073,6 +7087,7 @@ Henk Westhuis &lt;henk_westhuis@hotmail.com&gt;
       </trans-unit>
       <trans-unit id="lblWorktreeFilter.Text">
         <source>F&amp;ilter worktrees:</source>
+        <target>ワークツリーの絞り込み(&amp;I):</target>
         
       </trans-unit>
     </body>
@@ -7881,6 +7896,7 @@ Would you like to do it now?</source>
       </trans-unit>
       <trans-unit id="lblBranchFilter.Text">
         <source>F&amp;ilter branches:</source>
+        <target>ブランチの絞り込み(&amp;I):</target>
         
       </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
@@ -11634,18 +11650,22 @@ Ctrl キーを押しながらクリックすると複数選択でき、さらに
       </trans-unit>
       <trans-unit id="mnubtnShowBranchWorktree.Text">
         <source>Show &amp;worktree</source>
+        <target>ワークツリーを表示(&amp;W)</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
         <source>Select the worktree in which this branch is checked out</source>
+        <target>このブランチがチェックアウトされているワークツリーを選択</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowWorktreeBranch.Text">
         <source>Show &amp;branch</source>
+        <target>ブランチを表示(&amp;B)</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
         <source>Select the branch checked out in this worktree</source>
+        <target>このワークツリーでチェックアウトされているブランチを選択</target>
         
       </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
@@ -13016,6 +13036,7 @@ Select this commit to populate the full message.</source>
       </trans-unit>
       <trans-unit id="_branchCheckedOutInWorktree.Text">
         <source>Checked out in worktree {0}</source>
+        <target>ワークツリー {0} でチェックアウト中</target>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -13116,6 +13137,14 @@ Select this commit to populate the full message.</source>
       <trans-unit id="_committerText.Text">
         <source>Committer</source>
         <target>コミッター</target>
+        
+      </trans-unit>
+      <trans-unit id="_connectBuildServer.Text">
+        <source>The repository at {0} requests a connection to this build server:
+
+{1}
+
+Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?</source>
         
       </trans-unit>
       <trans-unit id="_contScrollToNextFileOnlyWithAlt.Text">
@@ -13234,6 +13263,7 @@ Deleting it would delete the repository itself, with all of its branches and sta
       </trans-unit>
       <trans-unit id="_done.Text">
         <source>Done</source>
+        <target>完了</target>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13635,10 +13665,12 @@ Remote: {1}</source>
       </trans-unit>
       <trans-unit id="_resetHunk.Text">
         <source>Reset hunk</source>
+        <target>ハンクの変更をリセット</target>
         
       </trans-unit>
       <trans-unit id="_resetHunkConfirmation.Text">
         <source>Are you sure you want to reset the changes in the hunk?</source>
+        <target>ハンク内の変更を本当にリセットしますか?</target>
         
       </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
@@ -13673,6 +13705,14 @@ Windows の再起動が必要な場合もあります。</target>
         <target>以下のスクリプトを実行しますか</target>
         
       </trans-unit>
+      <trans-unit id="_scriptConfirmOpenTarget.Text">
+        <source>This script wants to open the following target:
+
+{0}
+
+Opening it may run a program on your computer. Open it anyway?</source>
+        
+      </trans-unit>
       <trans-unit id="_scriptErrorCantFindText.Text">
         <source>Unable to find script</source>
         <target>スクリプトが見つかりません</target>
@@ -13691,6 +13731,10 @@ Windows の再起動が必要な場合もあります。</target>
       <trans-unit id="_scriptErrorOptionWithoutRevisionText.Text">
         <source>A valid revision is required to substitute the argument options</source>
         <target>引数オプションを置き換えるための、有効なリビジョンが必要です</target>
+        
+      </trans-unit>
+      <trans-unit id="_scriptRememberTarget.Text">
+        <source>&amp;Don&apos;t ask again for this script and target until restart</source>
         
       </trans-unit>
       <trans-unit id="_scriptText.Text">
@@ -13810,6 +13854,7 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_stageHunk.Text">
         <source>Stage hunk</source>
+        <target>ハンクをステージに追加</target>
         
       </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
@@ -13879,11 +13924,16 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_unstageHunk.Text">
         <source>Unstage hunk</source>
+        <target>ハンクのステージを取り消す</target>
         
       </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>選択行のステージを取り消す</target>
+        
+      </trans-unit>
+      <trans-unit id="_unsupportedLink.Text">
+        <source>This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.</source>
         
       </trans-unit>
       <trans-unit id="_until.Text">

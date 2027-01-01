@@ -1,6 +1,39 @@
 ﻿Changelog
 =========
 
+### Version v7.3.1 (01 Jan 2027)
+
+#### Changes:
+* [#13574] test(revision grid): stabilize automatic tooltip dismissal
+* [#13573] test(tree view): isolate simulated drags from live keyboard modifiers
+* [#13572] fix(revision grid): prevent a deadlock when scheduling graph updates
+* [#13571] fix(security): enforce safe process-launch guidance
+* [#13569] fix(worktree): avoid blocking selection when HEAD is filtered
+* [#13564] fix(Windows on ARM64): suppress unsupported console emulators
+* [#13563] fix(exit): join pending operations
+* [#13562] fix(FormCreateTagTests): expect mnemonic too
+* [#13561] fix(revision grid): watch refs after reopening the same repo
+* [#13560] Handle missing notes marker when loading commit details
+* [#13557] Fix avatar menu InvalidCastException
+* [#13553] feat(checkout, tag): add unique mnemonics
+* [#13552] fix(tag): ensure remote exists
+
+
+[#13574]:https://github.com/gitextensions/gitextensions/pull/13574
+[#13573]:https://github.com/gitextensions/gitextensions/pull/13573
+[#13572]:https://github.com/gitextensions/gitextensions/pull/13572
+[#13571]:https://github.com/gitextensions/gitextensions/pull/13571
+[#13569]:https://github.com/gitextensions/gitextensions/pull/13569
+[#13564]:https://github.com/gitextensions/gitextensions/pull/13564
+[#13563]:https://github.com/gitextensions/gitextensions/pull/13563
+[#13562]:https://github.com/gitextensions/gitextensions/pull/13562
+[#13561]:https://github.com/gitextensions/gitextensions/pull/13561
+[#13560]:https://github.com/gitextensions/gitextensions/pull/13560
+[#13557]:https://github.com/gitextensions/gitextensions/pull/13557
+[#13553]:https://github.com/gitextensions/gitextensions/pull/13553
+[#13552]:https://github.com/gitextensions/gitextensions/pull/13552
+
+
 ### Version v7.3.0 (22 Dec 2026)
 
 #### Changes:
