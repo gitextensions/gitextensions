@@ -15,8 +15,10 @@ partial class ScriptsManager
     {
         private const string PluginPrefix = "plugin:";
         private const string NavigateToPrefix = "navigateTo:";
+        private const string OpenUrlCommand = "{openurl}";
         private const string userInput = "UserInput";
         private const string userFiles = "UserFiles";
+        private static readonly TargetApprovals _targetApprovals = new();
 
         // Regex that ensure that in the default value, there is the same number of '{' than '}' to find the right end of the default value expression.
         [GeneratedRegex(@"\{UserInput:(?<label>[^}=]+)(=(?<defaultValue>[^{}]*(({[^{}]+})+[^{}]*)*))?\}", RegexOptions.ExplicitCapture)]
@@ -24,16 +26,93 @@ partial class ScriptsManager
         [GeneratedRegex(@"\{plugin.(?<name>.+)\}", RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
         private static partial Regex PluginRegex { get; }
 
-        public static bool RunScript(ScriptInfo script, IWin32Window owner, IGitUICommands commands, IScriptOptionsProvider scriptOptionsProvider)
+        private static (bool Approved, bool Remember) ConfirmScriptTarget(IWin32Window owner, string target)
         {
-            try
+            TaskDialogPage page = new()
             {
-                return RunScriptInternal(script, owner, commands, scriptOptionsProvider);
-            }
-            catch (ExternalOperationException ex) when (ex is not UserExternalOperationException)
+                Caption = TranslatedStrings.Warning,
+                Text = string.Format(TranslatedStrings.ScriptConfirmOpenTarget, target),
+                Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
+                DefaultButton = TaskDialogButton.No,
+                Icon = TaskDialogIcon.Warning,
+                Verification = new TaskDialogVerificationCheckBox { Text = TranslatedStrings.ScriptRememberTarget },
+                SizeToContent = true
+            };
+
+            bool approved = TaskDialog.ShowDialog(owner.Handle, page) == TaskDialogButton.Yes;
+            return (approved, page.Verification.Checked);
+        }
+
+        private static string ExpandCommandVariables(string originalCommand, IGitModule module)
+        {
+            return originalCommand.Replace("{WorkingDir}", module.WorkingDir);
+        }
+
+        private static bool OpenScriptTarget(string? target, string workingDir, Func<string, bool> confirm, Action<string> openTarget, Action<string> openFile)
+        {
+            if (string.IsNullOrWhiteSpace(target))
             {
-                throw new UserExternalOperationException($"{TranslatedStrings.ScriptErrorFailedToExecute}: '{script.GetDisplayName()}'", ex);
+                return false;
             }
+
+            if (Uri.TryCreate(target, UriKind.Absolute, out Uri? uri) && OsShellUtil.IsBrowserLink(uri))
+            {
+                openTarget(uri.AbsoluteUri);
+                return true;
+            }
+
+            if (uri is null)
+            {
+                target = Path.GetFullPath(target, workingDir);
+            }
+
+            if (!confirm(target))
+            {
+                return false;
+            }
+
+            // The Windows Open with dialog expects a file path, not a file URI.
+            if (uri is { IsFile: true })
+            {
+                openFile(uri.LocalPath);
+            }
+            else if (uri is null)
+            {
+                openFile(target);
+            }
+            else
+            {
+                openTarget(target);
+            }
+
+            return true;
+        }
+
+        private static string OverrideCommandWhenNecessary(string originalCommand)
+        {
+            // Make sure we are able to run git, even if git is not in the path
+            if (originalCommand.Equals("git", StringComparison.CurrentCultureIgnoreCase) ||
+                originalCommand.Equals("{git}", StringComparison.CurrentCultureIgnoreCase))
+            {
+                return AppSettings.GitCommand;
+            }
+
+            if (originalCommand.Equals("gitextensions", StringComparison.CurrentCultureIgnoreCase) ||
+                originalCommand.Equals("{gitextensions}", StringComparison.CurrentCultureIgnoreCase) ||
+                originalCommand.Equals("gitex", StringComparison.CurrentCultureIgnoreCase) ||
+                originalCommand.Equals("{gitex}", StringComparison.CurrentCultureIgnoreCase))
+            {
+                return AppSettings.GetGitExtensionsFullPath();
+            }
+
+            // Prefix should be {plugin:pluginname},{plugin=pluginname}
+            Match match = PluginRegex.Match(originalCommand);
+            if (match.Success && match.Groups.Count > 1)
+            {
+                originalCommand = $"{PluginPrefix}{match.Groups["name"].Value.ToLower()}";
+            }
+
+            return originalCommand;
         }
 
         internal static (string? arguments, bool abort, bool cancel) ParseUserInputs(string scriptName, string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider, bool forPowerShell = false)
@@ -97,6 +176,24 @@ partial class ScriptsManager
             }
 
             return (arguments, abort: false, cancel: false);
+        }
+
+        /// <summary>
+        ///  Revokes approvals for scripts that were edited or removed, even if later restored.
+        /// </summary>
+        internal static void RetainUnchangedApprovals(IEnumerable<ScriptInfo> scripts)
+            => _targetApprovals.RetainUnchanged(scripts);
+
+        public static bool RunScript(ScriptInfo script, IWin32Window owner, IGitUICommands commands, IScriptOptionsProvider scriptOptionsProvider)
+        {
+            try
+            {
+                return RunScriptInternal(script, owner, commands, scriptOptionsProvider);
+            }
+            catch (ExternalOperationException ex) when (ex is not UserExternalOperationException)
+            {
+                throw new UserExternalOperationException($"{TranslatedStrings.ScriptErrorFailedToExecute}: '{script.GetDisplayName()}'", ex);
+            }
         }
 
         private static bool RunScriptInternal(ScriptInfo script, IWin32Window owner, IGitUICommands uiCommands, IScriptOptionsProvider scriptOptionsProvider)
@@ -203,6 +300,15 @@ partial class ScriptsManager
                 return true;
             }
 
+            if (originalCommand.Equals(OpenUrlCommand, StringComparison.OrdinalIgnoreCase))
+            {
+                return OpenScriptTarget(target: argument,
+                    workingDir: uiCommands.Module.WorkingDir,
+                    confirm: target => _targetApprovals.Confirm(script, target, () => ConfirmScriptTarget(owner, target)),
+                    openTarget: target => new Executable(target).Start(useShellExecute: true, throwOnErrorExit: false),
+                    openFile: OsShellUtil.Open);
+            }
+
             if (!script.RunInBackground)
             {
                 bool success = FormProcess.ShowDialog(owner, uiCommands, argument, uiCommands.Module.WorkingDir, null, true, process: command);
@@ -215,57 +321,30 @@ partial class ScriptsManager
             }
             else
             {
-                if (originalCommand.Equals("{openurl}", StringComparison.CurrentCultureIgnoreCase))
-                {
-                    OsShellUtil.OpenUrlInDefaultBrowser(argument);
-                }
-                else
-                {
-                    // It is totally valid to have a command without an argument, e.g.:
-                    //    Command  : myscript.cmd
-                    //    Arguments: <blank>
-                    new Executable(command, uiCommands.Module.WorkingDir).Start(argument ?? string.Empty);
-                }
+                // It is totally valid to have a command without an argument, e.g.:
+                //    Command  : myscript.cmd
+                //    Arguments: <blank>
+                new Executable(command, uiCommands.Module.WorkingDir).Start(argument ?? string.Empty);
             }
 
             return true;
         }
 
-        private static string ExpandCommandVariables(string originalCommand, IGitModule module)
+        internal readonly struct TestAccessor
         {
-            return originalCommand.Replace("{WorkingDir}", module.WorkingDir);
-        }
+            private readonly TargetApprovals _approvals = new();
 
-        private static string OverrideCommandWhenNecessary(string originalCommand)
-        {
-            // Make sure we are able to run git, even if git is not in the path
-            if (originalCommand.Equals("git", StringComparison.CurrentCultureIgnoreCase) ||
-                originalCommand.Equals("{git}", StringComparison.CurrentCultureIgnoreCase))
+            public TestAccessor()
             {
-                return AppSettings.GitCommand;
             }
 
-            if (originalCommand.Equals("gitextensions", StringComparison.CurrentCultureIgnoreCase) ||
-                originalCommand.Equals("{gitextensions}", StringComparison.CurrentCultureIgnoreCase) ||
-                originalCommand.Equals("gitex", StringComparison.CurrentCultureIgnoreCase) ||
-                originalCommand.Equals("{gitex}", StringComparison.CurrentCultureIgnoreCase))
-            {
-                return AppSettings.GetGitExtensionsFullPath();
-            }
+            public bool Confirm(ScriptInfo script, string target, Func<(bool Approved, bool Remember)> prompt)
+                => _approvals.Confirm(script, target, prompt);
 
-            if (originalCommand.Equals("{openurl}", StringComparison.CurrentCultureIgnoreCase))
-            {
-                return "explorer";
-            }
+            public static bool OpenScriptTarget(string? target, string workingDir, Func<string, bool> confirm, Action<string> openTarget, Action<string> openFile)
+                => ScriptRunner.OpenScriptTarget(target, workingDir, confirm, openTarget, openFile);
 
-            // Prefix should be {plugin:pluginname},{plugin=pluginname}
-            Match match = PluginRegex.Match(originalCommand);
-            if (match.Success && match.Groups.Count > 1)
-            {
-                originalCommand = $"{PluginPrefix}{match.Groups["name"].Value.ToLower()}";
-            }
-
-            return originalCommand;
+            public void RetainUnchanged(IEnumerable<ScriptInfo> scripts) => _approvals.RetainUnchanged(scripts);
         }
     }
 }

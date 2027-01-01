@@ -1650,6 +1650,10 @@ Győződjön meg róla, hogy a Git for Windows telepítve van, vagy állítsa be
         <target>Napló üzenetek hozzáadása</target>
         
       </trans-unit>
+      <trans-unit id="btnAiDiffPromptDefault.Text">
+        <source>Overwrite with default prompt</source>
+        
+      </trans-unit>
       <trans-unit id="chkMergeGraphLanesHavingCommonParent.Text">
         <source>Merge graph lanes having common parent</source>
         <target>Közös szülővel rendelkező összefésülési gráf sávok egyesítése</target>
@@ -1673,6 +1677,18 @@ Győződjön meg róla, hogy a Git for Windows telepítve van, vagy állítsa be
       <trans-unit id="gbRevisionGraph.Text">
         <source>&amp;Revision graph</source>
         <target>&amp;Revízió gráf</target>
+        
+      </trans-unit>
+      <trans-unit id="gbxAiDiffPrompt.Text">
+        <source>AI prompt for diff</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptPrefix.Text">
+        <source>Prompt prefix:</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptSuffix.Text">
+        <source>Prompt suffix:</source>
         
       </trans-unit>
       <trans-unit id="mergeWindowGroup.Text">
@@ -1820,6 +1836,10 @@ Az elsődleges difftool továbbra is kiválasztható a fő menüpontra kattintva
         <target>Függőleges vonalzó pozíció [karakter]</target>
         
       </trans-unit>
+      <trans-unit id="label2.Text">
+        <source>Max file size for diff view [MB]</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="EditNetSpell" source-language="en" target-language="hu">
@@ -1920,6 +1940,18 @@ Az elsődleges difftool továbbra is kiválasztható a fő menüpontra kattintva
       <trans-unit id="NoFiles.Text">
         <source>No changes</source>
         <target>Nincsenek módosítások</target>
+        
+      </trans-unit>
+      <trans-unit id="_aiCaption.Text">
+        <source>AI prompt</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiNoChanges.Text">
+        <source>No changes found for the selected files.</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiPromptCopied.Text">
+        <source>AI prompt with {0} chars copied to clipboard.</source>
         
       </trans-unit>
       <trans-unit id="_assumeUnchangedToolTip.Text">
@@ -2136,6 +2168,10 @@ Hasznos néhány helyileg módosított konfigurációs fájlhoz.</target>
       <trans-unit id="tsmiCommitSubmoduleChanges.Text">
         <source>&amp;Commit submodule changes</source>
         <target>Almodul módosítások &amp;kommitolása</target>
+        
+      </trans-unit>
+      <trans-unit id="tsmiCopyAiPromptToClipboard.Text">
+        <source>Copy AI prompt with selected diffs to clipboard (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="tsmiCopyPaths.Text">
@@ -2562,6 +2598,10 @@ Hasznos néhány helyileg módosított konfigurációs fájlhoz.</target>
         <target>&amp;Csere…</target>
         
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target>Kijelölt sor(ok) visszaállítása</target>
@@ -2617,6 +2657,10 @@ Hasznos néhány helyileg módosított konfigurációs fájlhoz.</target>
         <target>Szintaxis &amp;kiemelés megjelenítése</target>
         
       </trans-unit>
+      <trans-unit id="stageHunkToolStripMenuItem.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
         <source>Stage selected line(s)</source>
         <target>Kijelölt sor(ok) stage-elése</target>
@@ -2625,6 +2669,10 @@ Hasznos néhány helyileg módosított konfigurációs fájlhoz.</target>
       <trans-unit id="treatAllFilesAsTextToolStripMenuItem.Text">
         <source>&amp;Treat all files as text</source>
         <target>Minden fájl &amp;szövegként kezelése</target>
+        
+      </trans-unit>
+      <trans-unit id="unstageHunkToolStripMenuItem.Text">
+        <source>Unstage hunk</source>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4417,6 +4465,10 @@ A kimenet előzmények fókuszálásához és (panelként megjelenítve) láthat
         <target>Kimenet előzmények mélysége (0 a letiltáshoz):</target>
         
       </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormChangeLog" source-language="en" target-language="hu">
@@ -4842,6 +4894,10 @@ Biztos benne?</target>
         <target>&amp;Tallózás</target>
         
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target>(alapértelmezett: távoli HEAD)</target>
@@ -4884,6 +4940,24 @@ Biztos benne?</target>
 {0}</target>
         
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository &quot;{0}&quot; now?</source>
@@ -4922,14 +4996,26 @@ Tényleges parancssor (ha nincs bejelölve): --depth 1 --no-single-branch</targe
         <target>Almodulok inicializálása</target>
         
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target>&amp;Cél:</target>
         
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
         <target>Tároló típusa</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5308,6 +5394,10 @@ Eltávolíthatja a sablon beállítását:
       <trans-unit id="_untrackedRemote.Text">
         <source>(untracked)</source>
         <target>(nem követett)</target>
+        
+      </trans-unit>
+      <trans-unit id="_wordWrapCommitMessageBody.Text">
+        <source>&amp;Word wrap (except subject line)</source>
         
       </trans-unit>
       <trans-unit id="branchNameLabel.Text">
@@ -6974,6 +7064,10 @@ További információért futtassa a
         <target>Törölt worktree-k &amp;metszése</target>
         
       </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormMergeBranch" source-language="en" target-language="hu">
@@ -7778,6 +7872,10 @@ Szeretné ezt most megtenni?</target>
         <target>&amp;ide</target>
         
       </trans-unit>
+      <trans-unit id="lblBranchFilter.Text">
+        <source>F&amp;ilter branches:</source>
+        
+      </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
         <source>Select all</source>
         <target>Mindet kijelöl</target>
@@ -8444,18 +8542,6 @@ Az inaktív távoli teljesen láthatatlan a git számára.</target>
         <target>Aktív</target>
         
       </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviour.Text">
-        <source>You have added a new remote repository.
-Do you want to automatically configure the default push and pull behavior for this remote?</source>
-        <target>Új távoli tárolót adott hozzá.
-Szeretné automatikusan beállítani az alapértelmezett push és pull viselkedést ehhez a távolihoz?</target>
-        
-      </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviourCaption.Text">
-        <source>New remote</source>
-        <target>Új távoli</target>
-        
-      </trans-unit>
       <trans-unit id="_questionDeleteRemote.Text">
         <source>Are you sure you want to delete this remote?</source>
         <target>Biztosan törli ezt a távolit?</target>
@@ -8939,6 +9025,10 @@ Az összefésülési ütközés meg van oldva?</target>
         <target>Alap fájl kiválasztása sikertelen.</target>
         
       </trans-unit>
+      <trans-unit id="_chooseFileFailedDetailFormat.Text">
+        <source>File: {0}</source>
+        
+      </trans-unit>
       <trans-unit id="_chooseLocalButtonText.Text">
         <source>Choose local</source>
         <target>Helyi kiválasztása</target>
@@ -9004,6 +9094,14 @@ Az összefésülési ütközés meg van oldva?</target>
         <target>törölt</target>
         
       </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonDescription.Text">
+        <source>Opens the difftool. This dialog stays open, so solve conflict afterwards.</source>
+        
+      </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonText.Text">
+        <source>Diff base with modified</source>
+        
+      </trans-unit>
       <trans-unit id="_errorStartingMergetool.Text">
         <source>Error starting mergetool: {0}</source>
         <target>Hiba a mergetool indításakor: {0}</target>
@@ -9061,6 +9159,10 @@ Choose to delete the file or keep the modified version.</source>
 A fájl helyileg törölve ({1}), de távolról módosítva lett ({2}).
 
 Válasszon: törli a fájlt, vagy megtartja a módosított verziót.</target>
+        
+      </trans-unit>
+      <trans-unit id="_fileDeletedLocallyAndRemotely.Text">
+        <source>The file has been deleted both locally ({0}) and remotely ({1}).</source>
         
       </trans-unit>
       <trans-unit id="_fileIsBinary.Text">
@@ -9868,6 +9970,10 @@ csomópontból sem olvashatók.
 </target>
         
       </trans-unit>
+      <trans-unit id="_lostObjectUnreadable.Text">
+        <source>Object could not be read. It may be corrupted or no longer available.</source>
+        
+      </trans-unit>
       <trans-unit id="_removeDanglingObjectsCaption.Text">
         <source>Remove</source>
         <target>Eltávolítás</target>
@@ -10206,44 +10312,52 @@ Helyi menü további műveletekhez</target>
         <target>Haladó</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxFetchPrune.Text">
+      <trans-unit id="lblCoreFsMonitor.Text">
+        <source>Run a file system monitor daemon per working directory</source>
+        
+      </trans-unit>
+      <trans-unit id="lblCoreUntrackedCache.Text">
+        <source>Cache the untracked files in the index</source>
+        
+      </trans-unit>
+      <trans-unit id="lblFetchPrune.Text">
         <source>Prune remote branches during fetch</source>
-        <target>Távoli branch-ek metszése fetchelés közben</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxPullRebase.Text">
-        <source>Rebase local branch when pulling (instead of merge)</source>
-        <target>Helyi branch rebase-elése pull-oláskor (összefésülés helyett)</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReAutoUpdate.Text">
-        <source>Automatically apply recorded resolution of conflicted merges</source>
-        <target>Rögzített ütközésfeloldás automatikus alkalmazása összefésüléseknél</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReEnabled.Text">
-        <source>Reuse recorded resolution of conflicted merges</source>
-        <target>Rögzített ütközésfeloldás újrafelhasználása összefésüléseknél</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutosquash.Text">
-        <source>Automatically squash commits when doing an interactive rebase</source>
-        <target>Kommitok automatikus squasholása interaktív rebase közben</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutostash.Text">
-        <source>Automatically stash before doing a rebase</source>
-        <target>Automatikus stash rebase előtt</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxUpdateRefs.Text">
-        <source>Rebase also dependent branches</source>
-        <target>Függő branch-ek rebase-elése is</target>
-        
-      </trans-unit>
-      <trans-unit id="checkboxMergeAutoStash.Text">
+      <trans-unit id="lblMergeAutoStash.Text">
         <source>Automatically stash before doing a merge</source>
-        <target>Automatikus stash összefésülés előtt</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPullFF.Text">
+        <source>Fast-forward behavior when pulling</source>
+        
+      </trans-unit>
+      <trans-unit id="lblPullRebase.Text">
+        <source>Rebase local branch when pulling (instead of merge)</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReAutoUpdate.Text">
+        <source>Automatically apply recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReEnabled.Text">
+        <source>Reuse recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutosquash.Text">
+        <source>Automatically squash commits when doing an interactive rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutostash.Text">
+        <source>Automatically stash before doing a rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblStatusShowUntrackedFiles.Text">
+        <source>Show untracked files</source>
+        
+      </trans-unit>
+      <trans-unit id="lblUpdateRefs.Text">
+        <source>Rebase also dependent branches</source>
         
       </trans-unit>
     </body>
@@ -11500,6 +11614,22 @@ Tartsa lenyomva a CTRL billentyűt kattintás közben több elem ki/kijelölés�
         <target>Kijelölt almodul visszaállítása</target>
         
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target>Megjelenítés a &amp;mappában</target>
@@ -11635,8 +11765,7 @@ Tartsa lenyomva a CTRL billentyűt kattintás közben több elem ki/kijelölés�
         
       </trans-unit>
       <trans-unit id="txtCommitGpgInfo.Text">
-        <source>Commit is not signed</source>
-        <target>A kommit nincs aláírva</target>
+        <source>Loading data...</source>
         
       </trans-unit>
     </body>
@@ -11788,9 +11917,8 @@ Tartsa lenyomva a CTRL billentyűt kattintás közben több elem ki/kijelölés�
         <target>Távoli &amp;branch-ek megjelenítése</target>
         
       </trans-unit>
-      <trans-unit id="ShowSessionCheckpoints.Text">
-        <source>Show session checkpoints</source>
-        <target>Munkamenet ellenőrzőpontok megjelenítése</target>
+      <trans-unit id="ShowSessionRefs.Text">
+        <source>Show agentic sessions (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="ShowStashes.Text">
@@ -12075,6 +12203,10 @@ Tartsa lenyomva a CTRL billentyűt kattintás közben több elem ki/kijelölés�
       <trans-unit id="editCommitToolStripMenuItem.Text">
         <source>&amp;Edit commit</source>
         <target>Kommit &amp;szerkesztése</target>
+        
+      </trans-unit>
+      <trans-unit id="editCommitWithFixupToolStripMenuItem.Text">
+        <source>E&amp;dit commit by creating a fixup commit and squash-rebase...</source>
         
       </trans-unit>
       <trans-unit id="fixupCommitToolStripMenuItem.Text">
@@ -12847,6 +12979,10 @@ When OpenSSH is used, command line dialogs are shown!
         <target>Autostash</target>
         
       </trans-unit>
+      <trans-unit id="_bisectText.Text">
+        <source>Bisect</source>
+        
+      </trans-unit>
       <trans-unit id="_bodyNotLoaded.Text">
         <source>
 
@@ -12856,6 +12992,10 @@ Select this commit to populate the full message.</source>
 
 A teljes üzenet szövege nincs jelen a régebbi kommitokban.
 Jelölje ki ezt a kommitot a teljes üzenet betöltéséhez.</target>
+        
+      </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -13013,6 +13153,12 @@ Jelölje ki ezt a kommitot a teljes üzenet betöltéséhez.</target>
         <target>{0:Fájl törlése|Fájlok törlése}</target>
         
       </trans-unit>
+      <trans-unit id="_deleteMainWorktreeRefused.Text">
+        <source>{0} is the main worktree of the repository.
+
+Deleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.</source>
+        
+      </trans-unit>
       <trans-unit id="_deleteWorktreeCaption.Text">
         <source>Delete worktree</source>
         <target>Worktree törlése</target>
@@ -13061,6 +13207,10 @@ Jelölje ki ezt a kommitot a teljes üzenet betöltéséhez.</target>
       <trans-unit id="_disableMenuItem.Text">
         <source>Disable this dropdown</source>
         <target>Ezen lenyíló lista letiltása</target>
+        
+      </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13460,6 +13610,14 @@ Távoli: {1}</target>
         <target>Módosítások visszaállítása</target>
         
       </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
+        
+      </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
         <source>Reset selected line(s)</source>
         <target>Kijelölt sor(ok) visszaállítása</target>
@@ -13627,6 +13785,10 @@ utolsó kijelölt kommitig terjedő különbség megjelenítése.</target>
         <target>Rendezési &amp;sorrend</target>
         
       </trans-unit>
+      <trans-unit id="_stageHunk.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
         <source>Stage selected line(s)</source>
         <target>Kijelölt sor(ok) stage-elése</target>
@@ -13692,6 +13854,10 @@ Igen, engedélyezem a telemetriát!</target>
         <target>Az érdektelen diff szakaszok ki vannak hagyva.</target>
         
       </trans-unit>
+      <trans-unit id="_unstageHunk.Text">
+        <source>Unstage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Kijelölt sor(ok) unstage-elése</target>
@@ -13735,6 +13901,18 @@ Igen, engedélyezem a telemetriát!</target>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
         <target>A worktree könyvtár nem létezik: {0}</target>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
         
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

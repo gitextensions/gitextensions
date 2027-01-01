@@ -273,6 +273,10 @@ internal sealed class RepositoryHistoryUIService : IRepositoryHistoryUIService
 
             if (paths.Length > 0)
             {
+                // The awaits above resume on the UI thread when triggered from there (on every RevisionsLoaded),
+                // and ForAll blocks its calling thread until git has answered for every repository,
+                // which takes seconds with many repositories or slow ones (e.g. on WSL).
+                await TaskScheduler.Default;
                 UpdateBranchNamesCache(paths, cancellationToken);
             }
 

@@ -13,6 +13,8 @@ internal class StringSettingControlBinding : SettingControlBinding<StringSetting
     /// </remarks>
     internal const string EmptyStringValue = "<empty string>";
 
+    private bool _readOnlyForDistribution;
+
     /// <summary>
     ///  The text to be shown as a hint in the input control when the value is null.
     ///  It should contain "{0}" where the <see cref="EmptyStringValue"/> replacement text should be shown.
@@ -32,6 +34,23 @@ internal class StringSettingControlBinding : SettingControlBinding<StringSetting
 
     public override void LoadSetting(SettingsSource settings, TextBox control)
     {
+        if (settings is GitPluginSettingsContainer plugin && !plugin.CanUseDistributedSetting(Setting.Name))
+        {
+            if (settings.SettingLevel == SettingLevel.Distributed)
+            {
+                if (!control.ReadOnly)
+                {
+                    control.ReadOnly = true;
+                    _readOnlyForDistribution = true;
+                }
+            }
+            else if (_readOnlyForDistribution)
+            {
+                control.ReadOnly = false;
+                _readOnlyForDistribution = false;
+            }
+        }
+
         if (control.PlaceholderText.Length == 0 && PlaceholderText.Length > 0)
         {
             control.PlaceholderText = string.Format(PlaceholderText, EmptyStringValue);
@@ -54,6 +73,11 @@ internal class StringSettingControlBinding : SettingControlBinding<StringSetting
 
     public override void SaveSetting(SettingsSource settings, TextBox control)
     {
+        if (settings is GitPluginSettingsContainer { SettingLevel: SettingLevel.Distributed } plugin && !plugin.CanUseDistributedSetting(Setting.Name))
+        {
+            return;
+        }
+
         // Trim value because the XML serializer will trim it on load anyway.
         string? controlValue = control.Text.Trim();
         control.Text = controlValue;

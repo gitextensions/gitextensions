@@ -21,7 +21,8 @@ also makes execution **mockable** in tests (substitute a fake `IExecutable`/`IPr
    `PrefixArguments`, and a low-level `Start(...) : IProcess`.
    Contract: [IExecutable.cs](../../../src/app/GitExtensions.Extensibility/IExecutable.cs).
 2. **`Executable`** — the concrete implementation. Resolves the git path (deferred via a
-   `Func<string>`), sets up `ProcessStartInfo`, logging, and environment.
+   `Func<string>`), sets up `ProcessStartInfo`, logging, and environment. Bare program names are
+   resolved without searching the current directory, which may be an untrusted repository.
    [Executable.cs](../../../src/app/GitCommands/Git/Executable.cs).
 3. **`IProcess`** — a running process with redirected streams and an exit code.
 4. **`ExecutableExtensions`** — the high-level API most code uses instead of `Start`:
@@ -62,6 +63,11 @@ UI go through the structured path (see [structured-commands](structured-commands
 ## Hard rules
 
 - **ALWAYS** run git through `IExecutable`/`GitModule`; never `Process.Start("git")` directly.
+- Launch other programs through `Executable`; NEVER start a bare executable name from a repository
+  working directory or use `cmd.exe /c` there. Direct `Process.Start` requires a narrow
+  `RS0030` suppression with a reason and a verified trusted executable path.
+- Open external browser links only through `OsShellUtil.OpenUrlInDefaultBrowser`; it permits HTTP,
+  HTTPS, and mailto. Other schemes and local files require an explicit user-approved flow.
 - Prefer the **`-z`** (NUL-delimited) form of git commands when parsing paths (avoids newline/space bugs).
 - For UI-facing state changes, use the structured `IGitCommand` + `StartCommandLineProcessDialog`
   path so `RepoChangedNotifier` fires correctly.

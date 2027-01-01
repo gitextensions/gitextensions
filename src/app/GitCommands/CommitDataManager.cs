@@ -94,10 +94,16 @@ public sealed class CommitDataManager : ICommitDataManager
                 return;
             }
 
-            int splitPos = data.LastIndexOf(RevisionReader.NotesMarkerWithoutTrailingLF);
-            revision.Body = data[0..splitPos].TrimEnd();
-            splitPos += RevisionReader.NotesMarkerWithoutTrailingLF.Length + /*LF*/ 1;
-            revision.Notes = splitPos >= data.Length ? "" : data[splitPos..];
+            if (data.LastIndexOf(RevisionReader.NotesMarkerWithoutTrailingLF) is int splitPos and >= 0)
+            {
+                revision.Body = data[..splitPos].TrimEnd();
+                splitPos += RevisionReader.NotesMarkerWithoutTrailingLF.Length + /*LF*/ 1;
+                revision.Notes = splitPos >= data.Length ? "" : data[splitPos..];
+                return;
+            }
+
+            revision.Body = data;
+            revision.Notes = "";
         }
         finally
         {

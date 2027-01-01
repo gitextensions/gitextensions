@@ -96,34 +96,34 @@ public partial class GeneralSettingsPage : SettingsPageWithHeader
         chkFollowRenamesInFileHistoryExact.Checked = AppSettings.FollowRenamesInFileHistoryExactOnly;
         SetSubmoduleStatus();
 
-        chkTelemetry.Checked = AppSettings.TelemetryEnabled ?? false;
+        chkTelemetry.Checked = AppSettings.TelemetryEnabled.Value ?? false;
 
         base.SettingsToPage();
     }
 
     protected override void PageToSettings()
     {
-        AppSettings.CheckForUncommittedChangesInCheckoutBranch = chkCheckForUncommittedChangesInCheckoutBranch.Checked;
-        AppSettings.StartWithRecentWorkingDir = chkStartWithRecentWorkingDir.Checked;
-        AppSettings.UseHistogramDiffAlgorithm = chkUseHistogramDiffAlgorithm.Checked;
-        AppSettings.IncludeUntrackedFilesInAutoStash = chkStashUntrackedFiles.Checked;
-        AppSettings.UpdateSubmodulesOnCheckout = ToBoolean(chkUpdateModules.CheckState);
-        AppSettings.FollowRenamesInFileHistory = chkFollowRenamesInFileHistory.Checked;
-        AppSettings.ShowGitStatusInBrowseToolbar = chkShowGitStatusInToolbar.Checked;
-        AppSettings.ShowGitStatusForArtificialCommits = chkShowGitStatusForArtificialCommits.Checked;
-        AppSettings.CloseProcessDialog = chkCloseProcessDialog.Checked;
-        AppSettings.ShowGitCommandLine = chkShowGitCommandLine.Checked;
-        AppSettings.MaxRevisionGraphCommits = lblCommitsLimit.Checked ? (int)_NO_TRANSLATE_MaxCommits.Value : 0;
-        AppSettings.RevisionGridQuickSearchTimeout = (int)RevisionGridQuickSearchTimeout.Value;
-        AppSettings.ShowStashCount = chkShowStashCountInBrowseWindow.Checked;
-        AppSettings.ShowAheadBehindData = chkShowAheadBehindDataInBrowseWindow.Checked;
-        AppSettings.ShowSubmoduleStatus = chkShowSubmoduleStatusInBrowse.Checked;
+        AppSettings.CheckForUncommittedChangesInCheckoutBranch.Value = chkCheckForUncommittedChangesInCheckoutBranch.Checked;
+        AppSettings.StartWithRecentWorkingDir.Value = chkStartWithRecentWorkingDir.Checked;
+        AppSettings.UseHistogramDiffAlgorithm.Value = chkUseHistogramDiffAlgorithm.Checked;
+        AppSettings.IncludeUntrackedFilesInAutoStash.Value = chkStashUntrackedFiles.Checked;
+        AppSettings.UpdateSubmodulesOnCheckout.Value = ToBoolean(chkUpdateModules.CheckState);
+        AppSettings.FollowRenamesInFileHistory.Value = chkFollowRenamesInFileHistory.Checked;
+        AppSettings.ShowGitStatusInBrowseToolbar.Value = chkShowGitStatusInToolbar.Checked;
+        AppSettings.ShowGitStatusForArtificialCommits.Value = chkShowGitStatusForArtificialCommits.Checked;
+        AppSettings.CloseProcessDialog.Value = chkCloseProcessDialog.Checked;
+        AppSettings.ShowGitCommandLine.Value = chkShowGitCommandLine.Checked;
+        AppSettings.MaxRevisionGraphCommits.Value = lblCommitsLimit.Checked ? (int)_NO_TRANSLATE_MaxCommits.Value : 0;
+        AppSettings.RevisionGridQuickSearchTimeout.Value = (int)RevisionGridQuickSearchTimeout.Value;
+        AppSettings.ShowStashCount.Value = chkShowStashCountInBrowseWindow.Checked;
+        AppSettings.ShowAheadBehindData.Value = chkShowAheadBehindDataInBrowseWindow.Checked;
+        AppSettings.ShowSubmoduleStatus.Value = chkShowSubmoduleStatusInBrowse.Checked;
 
-        AppSettings.DefaultCloneDestinationPath = cbDefaultCloneDestination.Text;
-        AppSettings.DefaultPullAction = (GitPullAction)cboDefaultPullAction.SelectedValue!;
-        AppSettings.FollowRenamesInFileHistoryExactOnly = chkFollowRenamesInFileHistoryExact.Checked;
+        AppSettings.DefaultCloneDestinationPath.Value = cbDefaultCloneDestination.Text;
+        AppSettings.DefaultPullAction.Value = (GitPullAction)cboDefaultPullAction.SelectedValue!;
+        AppSettings.FollowRenamesInFileHistoryExactOnly.Value = chkFollowRenamesInFileHistoryExact.Checked;
 
-        AppSettings.TelemetryEnabled = chkTelemetry.Checked;
+        AppSettings.TelemetryEnabled.Value = chkTelemetry.Checked;
 
         base.PageToSettings();
     }

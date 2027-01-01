@@ -223,7 +223,8 @@ Diff selection:
             scripts.Add(proxy);
         }
 
-        AppSettings.OwnScripts = _scriptsManager.SerializeIntoXml();
+        AppSettings.OwnScripts.Value = _scriptsManager.SerializeIntoXml();
+        ScriptsManager.ScriptRunner.RetainUnchangedApprovals(scripts);
 
         base.PageToSettings();
     }

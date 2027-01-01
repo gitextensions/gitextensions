@@ -177,7 +177,6 @@ public partial class FormResolveConflicts : GitModuleForm
         {
             using (FormBusyScope.Enter(this))
             {
-                Directory.SetCurrentDirectory(Module.WorkingDir);
                 await Task.Run(() => Module.RunMergeTool());
                 Initialize();
             }
@@ -1365,7 +1364,6 @@ public partial class FormResolveConflicts : GitModuleForm
 
                 foreach (ConflictData conflict in GetConflicts().conflicts)
                 {
-                    Directory.SetCurrentDirectory(Module.WorkingDir);
                     await Task.Run(() => Module.RunMergeTool(fileName: conflict.Filename, customTool: customTool));
                     Initialize();
                 }

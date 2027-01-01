@@ -125,7 +125,7 @@ internal static class Program
             formChoose.ShowDialog();
         }
 
-        AppSettings.TelemetryEnabled ??= MessageBoxes.Show(
+        AppSettings.TelemetryEnabled.Value ??= MessageBoxes.Show(
             null,
             ResourceManager.TranslatedStrings.TelemetryPermissionMessage,
             ResourceManager.TranslatedStrings.TelemetryPermissionCaption,
@@ -292,14 +292,22 @@ internal static class Program
                             if (DialogResult.OK.Equals(MessageBoxes.Show(string.Format("Files have been deleted.{0}{0}Would you like to attempt to restart Git Extensions?", Environment.NewLine), "Configuration Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Question)))
                             {
                                 string[] args = Environment.GetCommandLineArgs();
-                                Process p = new() { StartInfo = { FileName = args[0] } };
+                                Process p = new()
+                                {
+                                    StartInfo =
+                                    {
+                                        FileName = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot determine the application path.")
+                                    }
+                                };
                                 if (args.Length > 1)
                                 {
                                     args[0] = "";
                                     p.StartInfo.Arguments = string.Join(" ", args);
                                 }
 
+#pragma warning disable RS0030 // Restart the already-running application executable after the user confirms.
                                 p.Start();
+#pragma warning restore RS0030
                             }
                         }
                         else

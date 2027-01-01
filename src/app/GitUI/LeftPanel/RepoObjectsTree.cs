@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
 using GitCommands;
@@ -113,16 +114,20 @@ public sealed partial class RepoObjectsTree : GitModuleControl
                     { nameof(Images.BranchFolder), Pad(Images.BranchFolder) },
                     { nameof(Images.BranchLocal), Pad(Images.BranchLocal) },
                     { nameof(Images.BranchLocalMerged), Pad(Images.BranchLocalMerged) },
+                    { LocalBranchNode.BranchLocalWorktreeImageKey, Pad(AddWorktreeBadge(Images.BranchLocal)) },
+                    { LocalBranchNode.BranchLocalMergedWorktreeImageKey, Pad(AddWorktreeBadge(Images.BranchLocalMerged)) },
                     { nameof(Images.BranchLocalRoot), Pad(Images.BranchLocalRoot) },
                     { nameof(Images.BranchRemote), Pad(Images.BranchRemote) },
                     { nameof(Images.BranchRemoteMerged), Pad(Images.BranchRemoteMerged) },
                     { nameof(Images.BranchRemoteRoot), Pad(Images.BranchRemoteRoot) },
+                    { nameof(Images.DeleteFile), Pad(Images.DeleteFile) },
                     { nameof(Images.EyeClosed), Pad(Images.EyeClosed.AdaptLightness()) },
                     { nameof(Images.EyeOpened), Pad(Images.EyeOpened.AdaptLightness()) },
                     { nameof(Images.FileStatusModified), Pad(Images.FileStatusModified) },
                     { nameof(Images.FolderClosed), Pad(Images.FolderClosed) },
                     { nameof(Images.FolderSubmodule), Pad(Images.FolderSubmodule) },
                     { nameof(Images.GitHub), Pad(Images.GitHub) },
+                    { nameof(Images.Lock), Pad(Images.Lock) },
                     { nameof(Images.Remote), Pad(Images.Remote) },
                     { nameof(Images.RemoteEnableAndFetch), Pad(Images.RemoteEnableAndFetch.AdaptLightness()) },
                     { nameof(Images.Stash), Pad(Images.Stash) },
@@ -141,6 +146,21 @@ public sealed partial class RepoObjectsTree : GitModuleControl
                 }
             };
             treeMain.SelectedImageKey = treeMain.ImageKey;
+
+            // A small worktree in the bottom right corner, for a branch checked out in another worktree.
+            static Image AddWorktreeBadge(Image image)
+            {
+                using (image)
+                using (Bitmap worktree = Images.WorkTree)
+                {
+                    Bitmap badged = new(image);
+                    using Graphics g = Graphics.FromImage(badged);
+                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                    int size = image.Width * 5 / 8;
+                    g.DrawImage(worktree, new Rectangle(image.Width - size, image.Height - size, size, size));
+                    return badged;
+                }
+            }
 
             Image Pad(Image image)
             {
@@ -250,12 +270,13 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     /// </summary>
     /// <param name="getRefs">Function to get refs.</param>
     /// <param name="getStashRevs">Lazy accessor for stash commits.</param>
+    /// <param name="worktrees">The worktree fetch shared with the caller, so the worktrees are not fetched twice.</param>
     /// <param name="forceRefresh">Refresh may be required as references may have been changed.</param>
-    public void RefreshRevisionsLoading(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, bool forceRefresh)
+    public void RefreshRevisionsLoading(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, Lazy<IReadOnlyCollection<GitRevision>> getStashRevs, Task<IReadOnlyList<GitWorktree>> worktrees, bool forceRefresh)
     {
         _branchesTree.Refresh(getRefs);
         _remotesTree.Refresh(getRefs);
-        _worktreeTree.Refresh();
+        _worktreeTree.Refresh(worktrees);
         _tagTree.Refresh(getRefs);
         _stashTree.Refresh(getStashRevs);
         RefreshBisectTree(getRefs);
@@ -357,7 +378,8 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     {
         foreach (TreeNode node in treeMain.Items())
         {
-            if (node.Tag is BaseRevisionNode revisionNode && revisionNode.FullPath == gitRef)
+            // Worktree folders are shown like branch folders, but they are not refs.
+            if (node.Tag is BaseRevisionNode revisionNode and not WorktreeFolderNode && revisionNode.FullPath == gitRef)
             {
                 SelectNode(revisionNode, multiple: false, includingDescendants: false);
                 node.EnsureVerticallyVisible();
@@ -365,6 +387,50 @@ public sealed partial class RepoObjectsTree : GitModuleControl
                 return;
             }
         }
+    }
+
+    /// <summary>
+    ///  Selects the node of the worktree in which the branch is checked out.
+    /// </summary>
+    private void ShowWorktree(LocalBranchNode branch)
+    {
+        if (branch.Worktree is { } worktree && _worktreeTree.FindWorktree(worktree.Path) is { } node)
+        {
+            RevealNode(node);
+        }
+    }
+
+    /// <summary>
+    ///  Selects the node of the branch checked out in the worktree.
+    /// </summary>
+    private void ShowBranch(WorktreeNode worktree)
+    {
+        if (FindBranch(worktree) is { } node)
+        {
+            RevealNode(node);
+        }
+    }
+
+    // A hidden tree keeps the nodes it had, which are not shown and may be outdated.
+    // Switching to another repository clears the tree view, but keeps the nodes of the previous one until the next load.
+    private LocalBranchNode? FindBranch(WorktreeNode worktree)
+        => worktree.Worktree is { HeadType: GitWorktreeHeadType.Branch, Branch: string branch } && _rootNodes.Contains(_branchesTree)
+            ? _branchesTree.DepthEnumerator<LocalBranchNode>().FirstOrDefault(node => node.FullPath == branch && node.TreeViewNode.TreeView is not null)
+            : null;
+
+    /// <summary>
+    ///  Selects the node like a click does, expanding the folders and the tree containing it.
+    /// </summary>
+    private void RevealNode(Node node)
+    {
+        for (TreeNode? parent = node.TreeViewNode.Parent; parent is not null; parent = parent.Parent)
+        {
+            parent.Expand();
+        }
+
+        SelectNode(node, multiple: false, includingDescendants: false);
+        treeMain.SelectedNode = node.TreeViewNode;
+        node.TreeViewNode.EnsureVerticallyVisible();
     }
 
     protected override void OnRuntimeLoad()
@@ -432,6 +498,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         };
 
         _worktreeTree = new WorktreeTree(rootNode, UICommandsSource);
+        _worktreeTree.BranchWorktreesChanged += worktreeByBranch => _branchesTree.SetWorktrees(worktreeByBranch);
     }
 
     private void CreateTags()
@@ -784,8 +851,13 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         public ContextMenuStrip ContextMenu => _repoObjectsTree.menuMain;
         public NativeTreeView TreeView => _repoObjectsTree.treeMain;
         public Tree BisectTree => _repoObjectsTree._bisectTree;
+        public LocalBranchTree BranchTree => _repoObjectsTree._branchesTree;
+        public WorktreeTree WorktreeTree => _repoObjectsTree._worktreeTree;
+        public Tree TagTree => _repoObjectsTree._tagTree;
 
         public void AddTree(Tree tree) => _repoObjectsTree.AddTree(tree);
+
+        public void RemoveTree(Tree tree) => _repoObjectsTree.RemoveTree(tree);
 
         public void SelectTree(Tree tree)
         {

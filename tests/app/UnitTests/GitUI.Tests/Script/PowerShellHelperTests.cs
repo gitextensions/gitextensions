@@ -133,7 +133,9 @@ public class PowerShellHelperTests
             RedirectStandardError = true,
             StandardOutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
+#pragma warning disable RS0030 // The test launches powershell.exe from its full path to check how it splits the arguments.
         using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("powershell.exe did not start.");
+#pragma warning restore RS0030
         using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(60));
         Task<string> standardOutputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
         Task<string> standardErrorTask = process.StandardError.ReadToEndAsync(timeout.Token);

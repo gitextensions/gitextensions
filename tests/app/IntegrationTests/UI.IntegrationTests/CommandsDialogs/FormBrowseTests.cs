@@ -1,6 +1,8 @@
 ﻿using System.Runtime.CompilerServices;
 using CommonTestUtils;
 using GitCommands;
+using GitCommands.Logging;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -28,17 +30,17 @@ public class FormBrowseTests
         _showAvailableDiffTools = AppSettings.ShowAvailableDiffTools;
 
         // Stop loading custom diff tools
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
 
         // We don't want avatars during tests, otherwise we will be attempting to download them from gravatar....
-        AppSettings.ShowAuthorAvatarColumn = false;
+        AppSettings.ShowAuthorAvatarColumn.Value = false;
     }
 
     [OneTimeTearDown]
     public void OneTimeTearDown()
     {
-        AppSettings.ShowAuthorAvatarColumn = _originalShowAuthorAvatarColumn;
-        AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;
+        AppSettings.ShowAuthorAvatarColumn.Value = _originalShowAuthorAvatarColumn;
+        AppSettings.ShowAvailableDiffTools.Value = _showAvailableDiffTools;
     }
 
     [SetUp]
@@ -74,7 +76,7 @@ public class FormBrowseTests
         AppSettings.ShowReflogReferences.Value = false;
         AppSettings.BranchFilterEnabled.Value = false;
         AppSettings.ShowCurrentBranchOnly.Value = false;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
 
         RunFormTest(
             form =>
@@ -145,7 +147,7 @@ public class FormBrowseTests
                     AppSettings.ShowReflogReferences.Value = reflogEnabled;
                     AppSettings.BranchFilterEnabled.Value = branchFilterEnabled;
                     AppSettings.ShowCurrentBranchOnly.Value = showCurrentBranchOnly;
-                    AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits;
+                    AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits;
                 }
             });
     }
@@ -175,7 +177,9 @@ public class FormBrowseTests
 
                 UITest.ProcessUntil(
                     "loading the revisions of the repository switched to",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(otherCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions
+                        && revisionGrid.GetRevision(otherCommit) is not null,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
@@ -201,11 +205,64 @@ public class FormBrowseTests
 
                 UITest.ProcessUntil(
                     "reloading the revisions",
-                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete && revisionGrid.GetRevision(newCommit) is not null,
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions
+                        && revisionGrid.GetRevision(newCommit) is not null,
                     maxMilliseconds: 10_000);
 
                 revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
             });
+    }
+
+    [Test]
+    public void Refreshing_the_grid_should_discard_a_superseded_ref_load()
+    {
+        RunFormTest(async form =>
+        {
+            WaitForRevisionsToBeLoaded(form);
+
+            RevisionGridControl revisionGrid = form.GetTestAccessor().RevisionGrid;
+            IReadOnlyList<IGitRef> oldRefs = _referenceRepository.Module.GetRefs(RefsFilter.NoFilter);
+            using ManualResetEventSlim refsRequested = new();
+            using ManualResetEventSlim releaseRefs = new();
+
+            try
+            {
+                revisionGrid.PerformRefreshRevisions(_ =>
+                {
+                    refsRequested.Set();
+                    if (!releaseRefs.Wait(AsyncTestHelper.UnexpectedTimeout))
+                    {
+                        throw new TimeoutException("Timed out waiting to release the superseded ref load.");
+                    }
+
+                    return oldRefs;
+                });
+
+                UITest.ProcessUntil("waiting for the first ref load", () => refsRequested.IsSet, maxMilliseconds: 10_000);
+                ObjectId newCommit = ObjectId.Parse(_referenceRepository.CreateCommit("Commit while the previous refresh is blocked"));
+                form.GetTestAccessor().RefreshRevisions();
+
+                UITest.ProcessUntil(
+                    "loading the replacement refresh",
+                    () => revisionGrid.GetTestAccessor().IsDataLoadComplete
+                        && !revisionGrid.GetTestAccessor().IsRefreshingRevisions
+                        && revisionGrid.GetRevision(newCommit) is not null,
+                    maxMilliseconds: 10_000);
+
+                releaseRefs.Set();
+                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+
+                ((IRevisionGridInfo)revisionGrid).CurrentCheckout.Should().Be(newCommit);
+                revisionGrid.GetRevision(newCommit).Should().NotBeNull();
+                revisionGrid.GetTestAccessor().IsRefreshingRevisions.Should().BeFalse();
+            }
+            finally
+            {
+                releaseRefs.Set();
+                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+            }
+        });
     }
 
     [TestCase("", "file.txt")]
@@ -319,8 +376,8 @@ public class FormBrowseTests
         bool showStashes = AppSettings.ShowStashes;
         bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
 
-        AppSettings.ShowStashes = false;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowStashes.Value = false;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
 
         RunFormTest(
             form =>
@@ -331,7 +388,7 @@ public class FormBrowseTests
                     Console.WriteLine("Scenario 1: set 'Show stashes' to false");
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeFalse();
+                    AppSettings.ShowStashes.Value.Should().BeFalse();
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(4);
 
                     // 2. Change ShowStashes to enabled
@@ -339,13 +396,13 @@ public class FormBrowseTests
                     form.GetTestAccessor().RevisionGrid.ToggleShowStashes();
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeTrue();
+                    AppSettings.ShowStashes.Value.Should().BeTrue();
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(7);
                 }
                 finally
                 {
-                    AppSettings.ShowStashes = showStashes;
-                    AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits;
+                    AppSettings.ShowStashes.Value = showStashes;
+                    AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits;
                 }
             },
             commands);
@@ -366,8 +423,8 @@ public class FormBrowseTests
         bool showStashes = AppSettings.ShowStashes;
         bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
 
-        AppSettings.ShowStashes = true;
-        AppSettings.RevisionGraphShowArtificialCommits = false;
+        AppSettings.ShowStashes.Value = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
         RunFormTest(
             form =>
             {
@@ -377,7 +434,7 @@ public class FormBrowseTests
                     Console.WriteLine("Scenario 1: set 'Show stash' to true");
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeTrue();
+                    AppSettings.ShowStashes.Value.Should().BeTrue();
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(7);
 
                     // 2. Change ShowStashes to disabled
@@ -385,15 +442,15 @@ public class FormBrowseTests
                     form.GetTestAccessor().RevisionGrid.ToggleShowStashes();
                     WaitForRevisionsToBeLoaded(form);
                     // Assert
-                    AppSettings.ShowStashes.Should().BeFalse();
+                    AppSettings.ShowStashes.Value.Should().BeFalse();
                     // https://github.com/gitextensions/gitextensions/issues/10170
                     // This test occasionaly fails with 3 visible revisions
                     form.GetTestAccessor().RevisionGrid.GetTestAccessor().VisibleRevisionCount.Should().Be(4);
                 }
                 finally
                 {
-                    AppSettings.ShowStashes = showStashes;
-                    AppSettings.RevisionGraphShowArtificialCommits = revisionGraphShowArtificialCommits;
+                    AppSettings.ShowStashes.Value = showStashes;
+                    AppSettings.RevisionGraphShowArtificialCommits.Value = revisionGraphShowArtificialCommits;
                 }
             },
             commands);
@@ -428,6 +485,112 @@ public class FormBrowseTests
                 },
                 commandsA);
         }
+    }
+
+    [Test]
+    public void OnLoad_should_not_run_git_commands_for_the_repository_state_on_the_UI_thread()
+    {
+        _referenceRepository.CreateCommit("Commit1", "Commit1");
+        bool logCaptureCallStacks = AppSettings.LogCaptureCallStacks;
+        AppSettings.LogCaptureCallStacks.Value = true;
+        CommandLog.Clear();
+
+        try
+        {
+            RunFormTest(
+                async form =>
+                {
+                    WaitForRevisionsToBeLoaded(form);
+                    await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+                });
+        }
+        finally
+        {
+            AppSettings.LogCaptureCallStacks.Value = logCaptureCallStacks;
+        }
+
+        CommandLog.Commands.Should().Contain(entry => !entry.IsOnMainThread && entry.Arguments.Contains("log "), "the commands of the form must have been logged");
+        CommandLogEntry[] repositoryStateCommandsOnUIThread =
+        [
+            .. CommandLog.Commands
+                .Where(entry => entry.IsOnMainThread)
+                .Where(entry => IsRepositoryStateCommand(CommandLogEntry.GetGitArgumentsWithoutConfiguration(entry.Arguments)))
+        ];
+
+        // Each of these delays showing the window, they are run in the background
+        repositoryStateCommandsOnUIThread.Should().BeEmpty(
+            "they were started by:{0}",
+            string.Concat(repositoryStateCommandsOnUIThread.Select(entry => $"{Environment.NewLine}{entry.Arguments}{Environment.NewLine}{entry.CallStack}")));
+
+        return;
+
+        static bool IsRepositoryStateCommand(string arguments)
+            => arguments is "remote" or "rev-parse --git-common-dir" or "ls-files -z --unmerged"
+            || arguments.StartsWith("config list ", StringComparison.Ordinal)
+            || arguments.StartsWith("stash list ", StringComparison.Ordinal);
+    }
+
+    [Test]
+    public void Worktrees_dropdown_should_show_worktrees_added_and_removed_outside_the_app()
+    {
+        // Regression test for the review of #13461: the dropdown shows the cached worktree list,
+        // which is renewed only by a revision refresh. A worktree added or removed from a
+        // terminal does not refresh the revisions, so opening the dropdown must refresh the list.
+        _referenceRepository.CreateCommit("Commit1", "Commit1");
+        string repositoryParent = Path.GetDirectoryName(_referenceRepository.Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar))!;
+        string externalWorktree = Path.Combine(repositoryParent, $"external-worktree-{Guid.NewGuid():N}");
+
+        try
+        {
+            RunFormTest(
+                async form =>
+                {
+                    WaitForRevisionsToBeLoaded(form);
+                    await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+
+                    ToolStripSplitButton worktrees = form.GetTestAccessor().ToolStripWorktrees;
+                    worktrees.Visible = true;
+
+                    OpenDropDownAndWaitFor(worktrees, _referenceRepository.Module.WorkingDir, shouldContain: true);
+                    ContainsWorktree(worktrees, externalWorktree).Should().BeFalse();
+                    worktrees.HideDropDown();
+
+                    _referenceRepository.Module.GitExecutable.GetOutput($@"worktree add --detach ""{externalWorktree}"" HEAD");
+                    OpenDropDownAndWaitFor(worktrees, externalWorktree, shouldContain: true);
+                    worktrees.HideDropDown();
+
+                    _referenceRepository.Module.GitExecutable.GetOutput($@"worktree remove --force ""{externalWorktree}""");
+                    OpenDropDownAndWaitFor(worktrees, externalWorktree, shouldContain: false);
+                    worktrees.HideDropDown();
+                });
+        }
+        finally
+        {
+            if (Directory.Exists(externalWorktree))
+            {
+                _referenceRepository.Module.GitExecutable.GetOutput($@"worktree remove --force ""{externalWorktree}""");
+                Directory.Delete(externalWorktree, recursive: true);
+            }
+        }
+
+        return;
+
+        static void OpenDropDownAndWaitFor(ToolStripSplitButton worktrees, string path, bool shouldContain)
+        {
+            worktrees.ShowDropDown();
+            UITest.ProcessUntil(
+                $"the worktrees dropdown {(shouldContain ? "listing" : "no longer listing")} '{path}'",
+                () => worktrees.DropDown.Visible && ContainsWorktree(worktrees, path) == shouldContain,
+                maxMilliseconds: 10_000);
+        }
+
+        static bool ContainsWorktree(ToolStripSplitButton worktrees, string path)
+            => worktrees.DropDownItems
+                .OfType<ToolStripMenuItem>()
+                .Any(item => item.Tag is string itemPath && string.Equals(
+                    Path.GetFullPath(itemPath).TrimEnd(Path.DirectorySeparatorChar),
+                    Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase));
     }
 
     private static void CreateCommitWithSubject(GitModuleTestHelper helper, string subject)
@@ -465,7 +628,8 @@ public class FormBrowseTests
 
     private static void WaitForRevisionsToBeLoaded(FormBrowse form, [CallerMemberName] string caller = "")
     {
-        UITest.ProcessUntil($"{caller} loading revisions", () => form.GetTestAccessor().RevisionGrid.GetTestAccessor().IsDataLoadComplete, maxMilliseconds: 10_000);
+        RevisionGridControl.TestAccessor grid = form.GetTestAccessor().RevisionGrid.GetTestAccessor();
+        UITest.ProcessUntil($"{caller} loading revisions", () => grid.IsDataLoadComplete && !grid.IsRefreshingRevisions, maxMilliseconds: 10_000);
     }
 
     private static void WaitForCommitMessageContaining(FormBrowse form, string subjectFragment, [CallerMemberName] string caller = "")

@@ -370,6 +370,34 @@ public static partial class PathUtil
         return $@"{WslPrefix}{wslDistro}\{path}".ToNativePath();
     }
 
+    /// <summary>
+    ///  Gets the path of a program which is given by its name only, e.g. "explorer.exe" or "git",
+    ///  without relying on the current directory.
+    /// </summary>
+    /// <remarks>
+    ///  Windows would start the file in the current directory instead of the one in the system directory or PATH.
+    ///  The current directory can be the working directory of a repository, which can contain any program.
+    ///  Apart from this, the order of the directories is the same.
+    /// </remarks>
+    /// <returns>An absolute path for a bare Windows program name, otherwise the original value.</returns>
+    public static string GetProgramPath(string program)
+    {
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(program) || !IsNameOnly(program))
+        {
+            return program;
+        }
+
+        string fileName = Path.HasExtension(program) ? program : $"{program}.exe";
+        string[] directories = [AppContext.BaseDirectory, Environment.SystemDirectory, Environment.GetFolderPath(Environment.SpecialFolder.Windows)];
+
+        // If the program is not found, return a path which does not exist, so that the start fails
+        return directories.Concat(EnvironmentPathsProvider.GetEnvironmentValidPaths())
+            .Where(Path.IsPathFullyQualified)
+            .Select(directory => Path.Join(directory, fileName))
+            .FirstOrDefault(File.Exists)
+            ?? Path.Join(AppContext.BaseDirectory, fileName);
+    }
+
     public static string GetRepositoryName(string? repositoryUrl)
     {
         string name = "";
@@ -396,19 +424,30 @@ public static partial class PathUtil
         return name;
     }
 
-    public static bool TryFindFullPath(string fileName, [NotNullWhen(returnValue: true)] out string? fullPath)
+    private static bool IsNameOnly(string path)
+        => Path.GetFileName(path) == path;
+
+    /// <summary>
+    ///  Looks for an executable at the supplied path or in fully qualified directories on PATH.
+    ///  A bare executable name does not implicitly search the current directory.
+    /// </summary>
+    /// <param name="executableNameOrPath">The executable name or path, including its extension.</param>
+    /// <param name="fullPath">The full path of the executable, if found.</param>
+    /// <returns><see langword="true"/> if the executable was found; otherwise <see langword="false"/>.</returns>
+    public static bool TryFindFullPath(string executableNameOrPath, [NotNullWhen(returnValue: true)] out string? fullPath)
     {
         try
         {
-            if (File.Exists(fileName))
+            // Do not look for a name in the current directory, see GetProgramPath
+            if (!IsNameOnly(executableNameOrPath) && File.Exists(executableNameOrPath))
             {
-                fullPath = Path.GetFullPath(fileName);
+                fullPath = Path.GetFullPath(executableNameOrPath);
                 return true;
             }
 
-            foreach (string path in EnvironmentPathsProvider.GetEnvironmentValidPaths())
+            foreach (string path in EnvironmentPathsProvider.GetEnvironmentValidPaths().Where(Path.IsPathFullyQualified))
             {
-                fullPath = Path.Join(path, fileName);
+                fullPath = Path.Join(path, executableNameOrPath);
                 if (File.Exists(fullPath))
                 {
                     return true;
@@ -640,6 +679,42 @@ public static partial class PathUtil
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Checks <paramref name="checkExists"/> for every path concurrently, so a single
+    /// slow or dead path (e.g. a disconnected mapped drive) does not serialize the
+    /// blocking checks for all the others.
+    /// </summary>
+    /// <remarks>
+    ///  A check that throws for a path (e.g. an inaccessible location) is treated as
+    ///  "does not exist" so that one bad path cannot abort the whole parallel scan.
+    /// </remarks>
+    public static bool[] CheckExistsInParallel(IEnumerable<string> paths, Func<string, bool> checkExists)
+    {
+        string[] pathArray = paths.ToArray();
+        bool[] exists = new bool[pathArray.Length];
+        if (pathArray.Length == 0)
+        {
+            return exists;
+        }
+
+        Parallel.For(0, pathArray.Length, i =>
+        {
+            try
+            {
+                exists[i] = checkExists(pathArray[i]);
+            }
+            catch (Exception)
+            {
+                // A path that cannot be checked (e.g. an inaccessible or disconnected
+                // location) must not abort the whole parallel scan; treat it as "does
+                // not exist" so the worktree is reported as deleted.
+                exists[i] = false;
+            }
+        });
+
+        return exists;
     }
 
     internal readonly struct TestAccessor

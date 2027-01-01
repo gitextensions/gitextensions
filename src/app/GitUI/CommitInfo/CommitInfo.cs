@@ -742,19 +742,19 @@ public partial class CommitInfo : GitModuleControl
 
     private void showContainedInBranchesToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        AppSettings.CommitInfoShowContainedInBranchesLocal = !AppSettings.CommitInfoShowContainedInBranchesLocal;
+        AppSettings.CommitInfoShowContainedInBranchesLocal.Value = !AppSettings.CommitInfoShowContainedInBranchesLocal;
         ReloadCommitInfo();
     }
 
     private void showContainedInTagsToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        AppSettings.CommitInfoShowContainedInTags = !AppSettings.CommitInfoShowContainedInTags;
+        AppSettings.CommitInfoShowContainedInTags.Value = !AppSettings.CommitInfoShowContainedInTags;
         ReloadCommitInfo();
     }
 
     private void showTagThisCommitDerivesFromMenuItem_Click(object sender, EventArgs e)
     {
-        AppSettings.CommitInfoShowTagThisCommitDerivesFrom = !AppSettings.CommitInfoShowTagThisCommitDerivesFrom;
+        AppSettings.CommitInfoShowTagThisCommitDerivesFrom.Value = !AppSettings.CommitInfoShowTagThisCommitDerivesFrom;
         ReloadCommitInfo();
     }
 
@@ -766,19 +766,19 @@ public partial class CommitInfo : GitModuleControl
 
     private void showContainedInBranchesRemoteToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        AppSettings.CommitInfoShowContainedInBranchesRemote = !AppSettings.CommitInfoShowContainedInBranchesRemote;
+        AppSettings.CommitInfoShowContainedInBranchesRemote.Value = !AppSettings.CommitInfoShowContainedInBranchesRemote;
         ReloadCommitInfo();
     }
 
     private void showContainedInBranchesRemoteIfNoLocalToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal = !AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
+        AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal.Value = !AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
         ReloadCommitInfo();
     }
 
     private void showMessagesOfAnnotatedTagsToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        AppSettings.ShowAnnotatedTagsMessages = !AppSettings.ShowAnnotatedTagsMessages;
+        AppSettings.ShowAnnotatedTagsMessages.Value = !AppSettings.ShowAnnotatedTagsMessages;
         ReloadCommitInfo();
     }
 
@@ -861,7 +861,7 @@ public partial class CommitInfo : GitModuleControl
             clientWidth -= SystemInformation.VerticalScrollBarWidth;
         }
 
-        int width = Math.Max(clientWidth, commitInfoHeader.Width + commitInfoHeader.Margin.Horizontal);
+        int width = clientWidth;
 
         tableLayout.ColumnStyles[0].SizeType = SizeType.Absolute;
         tableLayout.ColumnStyles[0].Width = width;
@@ -913,10 +913,10 @@ public partial class CommitInfo : GitModuleControl
         {
             _currentBranch = currentBranch;
             _isDetachedHead = DetachedHeadParser.IsDetachedHead(currentBranch);
-            string[] branchRegexes = AppSettings.PrioritizedBranchNames.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            string[] branchRegexes = AppSettings.PrioritizedBranchNames.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             string[] localBranchRegexes = [.. branchRegexes.Select(regex => $"^({regex})$")];
             string[] remoteBranchRegexes = [.. branchRegexes.Select(regex => $"^{_remoteBranchPrefix}[^/]+/({regex})$")];
-            string[] remoteRegexes = [.. AppSettings.PrioritizedRemoteNames.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(regex => $"^{_remoteBranchPrefix}({regex})/")];
+            string[] remoteRegexes = [.. AppSettings.PrioritizedRemoteNames.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(regex => $"^{_remoteBranchPrefix}({regex})/")];
 
             foreach (string branch in branches)
             {

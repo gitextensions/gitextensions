@@ -118,6 +118,27 @@ public static class ArgumentBuilderExtensions
     }
 
     /// <summary>
+    ///  Adds the git argument syntax for members of the <see cref="PartialCloneFilter"/> enum.
+    /// </summary>
+    /// <param name="builder">The <see cref="ArgumentBuilder"/> to add arguments to.</param>
+    /// <param name="filter">The partial clone filter to add to the builder.</param>
+    public static void Add(this ArgumentBuilder builder, PartialCloneFilter filter)
+    {
+        builder.Add(GetArgument());
+
+        string? GetArgument()
+        {
+            return filter switch
+            {
+                PartialCloneFilter.None => null,
+                PartialCloneFilter.Blobless => "--filter=blob:none",
+                PartialCloneFilter.Treeless => "--filter=tree:0",
+                _ => throw new InvalidEnumArgumentException(nameof(filter), (int)filter, typeof(PartialCloneFilter))
+            };
+        }
+    }
+
+    /// <summary>
     /// Adds the git argument syntax for members of the <see cref="UntrackedFilesMode"/> enum.
     /// </summary>
     /// <param name="builder">The <see cref="ArgumentBuilder"/> to add arguments to.</param>
@@ -289,7 +310,7 @@ public static class ArgumentBuilderExtensions
     {
         // 3: double quotes + ' '
         // '"git.exe" ' is always included in final command line arguments
-        baseLength ??= AppSettings.GitCommand.Length + 3;
+        baseLength ??= PathUtil.GetProgramPath(AppSettings.GitCommand).Length + 3;
 
         string baseArgument = builder.ToString();
         if (baseLength + baseArgument.Length >= maxLength)

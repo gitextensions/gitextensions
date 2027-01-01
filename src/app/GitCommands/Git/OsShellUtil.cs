@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility;
+﻿using System.Diagnostics;
+using GitExtensions.Extensibility;
 
 namespace GitCommands;
 
@@ -8,7 +9,13 @@ namespace GitCommands;
 public static class OsShellUtil
 {
     private static IExecutable CreateExecutable(string command)
-        => TestAccessor.MockExecutable ?? new Executable(command);
+        => TestAccessor.ExecutableFactory?.Invoke(command) ?? new Executable(command);
+
+    /// <summary>
+    ///  Determines whether a link can be opened without asking permission to run a local application.
+    /// </summary>
+    public static bool IsBrowserLink(Uri uri)
+        => uri.IsAbsoluteUri && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeMailto);
 
     /// <summary>
     ///  Open a file with its associated default application.
@@ -50,19 +57,28 @@ public static class OsShellUtil
     /// <param name="quote">Whether to quote the <paramref name="arguments"/>.</param>
     public static void OpenWithFileExplorer(string arguments, bool quote = true)
     {
-        _ = CreateExecutable("explorer.exe").Start(quote ? arguments.Quote() : arguments);
+        _ = CreateExecutable(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+            .Start(quote ? arguments.Quote() : arguments);
     }
 
     /// <summary>
     ///  Opens the specified URL in the user's default web browser.
     /// </summary>
-    /// <param name="url">The URL to open, or <see langword="null"/> to do nothing.</param>
+    /// <param name="url">An HTTP, HTTPS or mailto URL. Other schemes and file paths are rejected.</param>
     public static void OpenUrlInDefaultBrowser(string? url)
     {
-        if (!string.IsNullOrWhiteSpace(url))
+        if (string.IsNullOrWhiteSpace(url))
         {
-            _ = CreateExecutable(url).Start(useShellExecute: true, throwOnErrorExit: false);
+            return;
         }
+
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) || !IsBrowserLink(uri))
+        {
+            Trace.WriteLine("Blocked an invalid or unsupported external link.");
+            return;
+        }
+
+        _ = CreateExecutable(uri.AbsoluteUri).Start(useShellExecute: true, throwOnErrorExit: false);
     }
 
     /// <summary>
@@ -91,6 +107,6 @@ public static class OsShellUtil
 
     internal struct TestAccessor
     {
-        public static IExecutable? MockExecutable { get; set; }
+        public static Func<string, IExecutable>? ExecutableFactory { get; set; }
     }
 }

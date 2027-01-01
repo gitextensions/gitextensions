@@ -28,10 +28,10 @@ public class SplitterPersistenceTests
         _settings = new();
 
         // Stop loading custom diff tools
-        AppSettings.ShowAvailableDiffTools = false;
+        AppSettings.ShowAvailableDiffTools.Value = false;
 
         // We don't want avatars during tests, otherwise we will be attempting to download them from gravatar....
-        AppSettings.ShowAuthorAvatarColumn = false;
+        AppSettings.ShowAuthorAvatarColumn.Value = false;
 
         _windowPositionManager = Substitute.For<IWindowPositionManager>();
 
@@ -53,7 +53,7 @@ public class SplitterPersistenceTests
     [Test]
     public async Task SplitterPositionsShouldBeDefault()
     {
-        AppSettings.CommitInfoPosition.Should().Be(CommitInfoPosition.BelowList);
+        AppSettings.CommitInfoPosition.Value.Should().Be(CommitInfoPosition.BelowList);
 
         await RunFormTestAsync(
             async form =>
@@ -69,7 +69,7 @@ public class SplitterPersistenceTests
     [TestCase(CommitInfoPosition.RightwardFromList)]
     public async Task SplitterPositionsShouldBeSaved(CommitInfoPosition commitInfoPosition)
     {
-        AppSettings.CommitInfoPosition = commitInfoPosition;
+        AppSettings.CommitInfoPosition.Value = commitInfoPosition;
 
         int leftPanelWidth = 300;
         int revisionGridHeight = 125;

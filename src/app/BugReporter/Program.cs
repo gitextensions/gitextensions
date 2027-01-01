@@ -28,10 +28,25 @@ internal static class Program
         // There's no perf hit calling Initialise() multiple times.
         UserEnvironmentInformation.Initialise(ThisAssembly.Git.Sha, ThisAssembly.Git.IsDirty);
 
+        SerializableException? exception = DecodePayload(Environment.GetCommandLineArgs());
+
+        // No specific info extracted from these exceptions
+        string exceptionInfo = "";
+        exception ??= new(new Exception("Missing error payload"));
+
+        new BugReportForm().ShowDialog(owner: null, exception, exceptionInfo, UserEnvironmentInformation.GetInformation(), canIgnore: true, showIgnore: false, focusDetails: false);
+    }
+
+    /// <summary>
+    ///  Decodes the error payload passed by <c>BugReportInvoker</c> as the single command-line argument.
+    /// </summary>
+    /// <param name="commandLineArgs">The result of <see cref="Environment.GetCommandLineArgs"/>, i.e. including the executable path.</param>
+    private static SerializableException? DecodePayload(string[] commandLineArgs)
+    {
         SerializableException? exception = null;
 
-        string[] args = Environment.GetCommandLineArgs();
-        foreach (string arg in args)
+        // The first element is the path to the executable, not a payload (refer to https://github.com/gitextensions/gitextensions/issues/13505).
+        foreach (string arg in commandLineArgs.Skip(1))
         {
             string xml;
             try
@@ -54,16 +69,17 @@ internal static class Program
             }
         }
 
-        // No specific info extracted from these exceptions
-        string exceptionInfo = "";
-        exception ??= new(new Exception("Missing error payload"));
-
-        new BugReportForm().ShowDialog(owner: null, exception, exceptionInfo, UserEnvironmentInformation.GetInformation(), canIgnore: true, showIgnore: false, focusDetails: false);
+        return exception;
     }
 
     private static string Base64Decode(string base64EncodedData)
     {
         byte[] base64EncodedBytes = Convert.FromBase64String(base64EncodedData);
         return Encoding.UTF8.GetString(base64EncodedBytes);
+    }
+
+    internal readonly struct TestAccessor
+    {
+        internal static SerializableException? DecodePayload(string[] commandLineArgs) => Program.DecodePayload(commandLineArgs);
     }
 }

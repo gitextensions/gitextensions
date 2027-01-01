@@ -36,7 +36,7 @@ public class CommitInfoTests
         serviceContainer.RemoveService<ILinkFactory>();
         serviceContainer.AddService<ILinkFactory>(_mockLinkFactory);
 
-        AppSettings.ShowGitNotes = false;
+        AppSettings.ShowGitNotes.Value = false;
         _referenceRepository = new ReferenceRepository();
         _commands = new GitUICommands(serviceContainer, _referenceRepository.Module);
 
@@ -448,7 +448,11 @@ public class CommitInfoTests
         {
             LastExecutedLinkUri = linkUri;
 
-            _linkFactory.ExecuteLink(linkUri, handleInternalLink, showAll);
+            // Forward only internal links; external (http/https) links would open the user's real browser.
+            if (linkUri?.StartsWith("gitext://", StringComparison.OrdinalIgnoreCase) is true)
+            {
+                _linkFactory.ExecuteLink(linkUri, handleInternalLink, showAll);
+            }
         }
     }
 }

@@ -252,7 +252,9 @@ internal sealed class UIReporter : IBugReporter
                 {
                     WorkingDirectory = Environment.CurrentDirectory
                 };
+#pragma warning disable RS0030 // Restart the current application after the restart request has been queued.
                 Process.Start(pi);
+#pragma warning restore RS0030
                 Environment.Exit(0);
             }
         }
@@ -261,7 +263,11 @@ internal sealed class UIReporter : IBugReporter
     private static string GetFileName(Exception exception)
     {
         string fileName;
-        if (exception is FileNotFoundException fileNotFoundException)
+        if (exception.InnerException is { } innerException)
+        {
+            fileName = GetFileName(innerException);
+        }
+        else if (exception is FileNotFoundException fileNotFoundException)
         {
             fileName = fileNotFoundException.FileName ?? "";
             int uninterestingIndex = fileName.IndexOf(", version=", StringComparison.InvariantCultureIgnoreCase);

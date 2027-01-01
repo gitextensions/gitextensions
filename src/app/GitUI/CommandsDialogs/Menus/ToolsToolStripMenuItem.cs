@@ -63,9 +63,9 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
         UICommands.Module.RunGitK();
     }
 
-    private void StartAuthenticationAgentToolStripMenuItemClick(object sender, EventArgs e)
+    private static void StartAuthenticationAgentToolStripMenuItemClick(object sender, EventArgs e)
     {
-        PuttyHelpers.StartPageant(UICommands.Module.WorkingDir);
+        PuttyHelpers.StartPageant();
     }
 
     private void GenerateOrImportKeyToolStripMenuItemClick(object sender, EventArgs e)

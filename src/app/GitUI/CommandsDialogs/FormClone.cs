@@ -25,6 +25,11 @@ public partial class FormClone : GitExtensionsDialog
     private readonly TranslationString _errorDestinationNotSupplied = new("You need to specify destination folder.");
     private readonly TranslationString _errorDestinationNotRooted = new("Destination folder must be an absolute path.");
     private readonly TranslationString _errorCloneFailed = new("Clone Failed");
+    private readonly TranslationString _partialCloneFilterNone = new("None (download all objects)");
+    private readonly TranslationString _partialCloneFilterBlobless = new("Blobless (--filter=blob:none)");
+    private readonly TranslationString _partialCloneFilterTreeless = new("Treeless (--filter=tree:0)");
+    private readonly TranslationString _partialCloneFilterToolTip = new("Create a partial clone by omitting objects until needed." + Environment.NewLine + "Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand." + Environment.NewLine + "Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.");
+    private readonly TranslationString _alsoFilterSubmodulesToolTip = new("Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).");
 
     private readonly bool _openedFromProtocolHandler;
     private readonly string? _url;
@@ -44,8 +49,24 @@ public partial class FormClone : GitExtensionsDialog
         _url = url;
         _defaultBranchItems = new[] { _branchDefaultRemoteHead.Text, _branchNone.Text };
         _NO_TRANSLATE_Branches.DataSource = _defaultBranchItems;
+        _NO_TRANSLATE_cbxPartialCloneFilter.DataSource = new[]
+        {
+            new PartialCloneFilterItem(PartialCloneFilter.None, _partialCloneFilterNone.Text),
+            new PartialCloneFilterItem(PartialCloneFilter.Blobless, _partialCloneFilterBlobless.Text),
+            new PartialCloneFilterItem(PartialCloneFilter.Treeless, _partialCloneFilterTreeless.Text),
+        };
+        ttHints.SetToolTip(_NO_TRANSLATE_cbxPartialCloneFilter, _partialCloneFilterToolTip.Text);
+        ttHints.SetToolTip(chkAlsoFilterSubmodules, _alsoFilterSubmodulesToolTip.Text);
         cbIntializeAllSubmodules.Checked = AppSettings.CloneInitializeAllSubmodules;
+        UpdateSubmoduleFilterState();
     }
+
+    private PartialCloneFilter SelectedPartialCloneFilter
+        => _NO_TRANSLATE_cbxPartialCloneFilter.SelectedItem is PartialCloneFilterItem item
+            ? item.Filter
+            : PartialCloneFilter.None;
+
+    private bool AlsoFilterSubmodules => chkAlsoFilterSubmodules.Enabled && chkAlsoFilterSubmodules.Checked;
 
     protected override void OnRuntimeLoad(EventArgs e)
     {
@@ -255,14 +276,19 @@ public partial class FormClone : GitExtensionsDialog
             // currently open module which may live on a different subsystem.
             IGitUICommands destUICommands = UICommands.WithWorkingDirectory(dirTo);
 
-            AppSettings.CloneInitializeAllSubmodules = cbIntializeAllSubmodules.Checked;
+            AppSettings.CloneInitializeAllSubmodules.Value = cbIntializeAllSubmodules.Checked;
 
-            ArgumentString cloneCmd = Commands.Clone(_NO_TRANSLATE_From.Text,
+            ArgumentString cloneCmd = Commands.Clone(
+                _NO_TRANSLATE_From.Text,
                 dirTo,
                 destUICommands.Module.GetPathForGitExecution,
                 CentralRepository.Checked,
                 cbIntializeAllSubmodules.Checked,
-                branch, depth, isSingleBranch);
+                branch,
+                depth,
+                isSingleBranch,
+                SelectedPartialCloneFilter,
+                AlsoFilterSubmodules);
             using (FormRemoteProcess fromProcess = new(destUICommands, cloneCmd))
             {
                 string sourceRepo = PathUtil.IsLocalFile(_NO_TRANSLATE_From.Text)
@@ -313,6 +339,11 @@ public partial class FormClone : GitExtensionsDialog
     {
         return MessageBoxes.Show(this, string.Format(_questionOpenRepo.Text, dirTo), _questionOpenRepoCaption.Text,
             MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+    }
+
+    private void UpdateSubmoduleFilterState(object? sender = null, EventArgs? e = null)
+    {
+        chkAlsoFilterSubmodules.Enabled = cbIntializeAllSubmodules.Checked && SelectedPartialCloneFilter != PartialCloneFilter.None;
     }
 
     private void FromBrowseClick(object sender, EventArgs e)
@@ -539,6 +570,11 @@ public partial class FormClone : GitExtensionsDialog
         return !string.IsNullOrEmpty(url);
     }
 
+    private readonly record struct PartialCloneFilterItem(PartialCloneFilter Filter, string DisplayText)
+    {
+        public override string ToString() => DisplayText;
+    }
+
     internal TestAccessor GetTestAccessor() => new(this);
 
     internal readonly struct TestAccessor
@@ -552,11 +588,18 @@ public partial class FormClone : GitExtensionsDialog
 
         public bool TryExtractUrl(string text, out string url) => FormClone.TryExtractUrl(text, out url);
 
+        public CheckBox AlsoFilterSubmodules => _form.chkAlsoFilterSubmodules;
+        public GroupBox CloneOptions => _form.gbxCloneOptions;
+        public TableLayoutPanel CloneOptionsTable => _form.tlpnlCloneOptions;
         public Button FromBrowse => _form.FromBrowse;
         public Label Info => _form.Info;
+        public CheckBox InitializeAllSubmodules => _form.cbIntializeAllSubmodules;
+        public FlowLayoutPanel OptionsPanel => _form.optionsPanel;
+        public ComboBox PartialCloneFilterComboBox => _form._NO_TRANSLATE_cbxPartialCloneFilter;
         public TableLayoutPanel RepositoryFields => _form.tableLayoutPanel1;
         public GroupBox RepositoryType => _form.groupBox1;
         public FlowLayoutPanel RepositoryTypeOptions => _form.flpnlRepositoryType;
+        public PartialCloneFilter SelectedPartialCloneFilter => _form.SelectedPartialCloneFilter;
         public Button ToBrowse => _form.ToBrowse;
     }
 }

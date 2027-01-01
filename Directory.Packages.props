@@ -55,6 +55,6 @@
     <PackageVersion Include="NUnit3TestAdapter" Version="5.0.0" />
     <PackageVersion Include="System.IO.Abstractions.TestingHelpers" Version="22.0.12" />
     <PackageVersion Include="Verify.NUnit" Version="28.16.0" />
-    <PackageVersion Include="YamlDotNet" Version="16.3.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

@@ -13,7 +13,7 @@ using Microsoft;
 namespace GitExtensions.Plugins.BackgroundFetch;
 
 [Export(typeof(IGitPlugin))]
-public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
+public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository, IUserProvidedPluginSettings
 {
     public BackgroundFetchPlugin() : base(true)
     {
@@ -38,6 +38,8 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
     private readonly BoolSetting _fetchAllSubmodules = new("Fetch all submodules", false);
     private readonly BoolSetting _fetchImmediatelyOnRepoOpening = new("Fetch immediately on repository opening", false);
 
+    IEnumerable<StringSetting> IUserProvidedPluginSettings.UserProvidedSettings => [_gitCommand];
+
     public override IEnumerable<ISetting> GetSettings()
     {
         // return all settings or introduce implementation based on reflection on GitPluginBase level
@@ -61,6 +63,13 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
 
     private void OnPostSettings(object? sender, GitUIPostActionEventArgs e)
     {
+        // Defensive workaround: This handler can still be invoked after Unregister.
+        // see https://github.com/gitextensions/gitextensions/pull/13465
+        if (_currentGitUiCommands is null)
+        {
+            return;
+        }
+
         RecreateObservable();
     }
 
