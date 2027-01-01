@@ -86,4 +86,34 @@ public class FileAssociatedIconProviderTests
             // do nothing
         }
     }
+
+    [TestCase(".txt", true)]
+    [TestCase(".TXT", true)]
+    [TestCase(".ExecuteFunction_NotRegistered_4711", false)]
+    [TestCase("", false)]
+    public void IsRegisteredExtension_should_detect_registered_file_types(string extension, bool expected)
+    {
+        FileAssociatedIconProvider.IsRegisteredExtension(extension).Should().Be(expected);
+    }
+
+    [Test]
+    public void Get_should_return_a_new_bitmap_owned_by_the_caller()
+    {
+        _iconProvider = new FileAssociatedIconProvider(); // use real file system
+        _iconProvider.ResetCache();
+
+        // the file does not exist, i.e. the provider creates and deletes a temporary file itself
+        string folder = TestContext.CurrentContext.TestDirectory;
+        string file = Path.ChangeExtension(Path.GetRandomFileName(), ".txt");
+
+        Bitmap? first = _iconProvider.Get(folder, file);
+        first.Should().NotBeNull();
+        first?.Dispose();
+
+        // disposing a returned bitmap must not affect the cached one
+        using Bitmap? second = _iconProvider.Get(folder, file);
+        second.Should().NotBeNull();
+        second.Should().NotBeSameAs(first);
+        second?.Width.Should().BeGreaterThan(0);
+    }
 }

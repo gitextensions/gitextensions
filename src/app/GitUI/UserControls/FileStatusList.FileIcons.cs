@@ -14,7 +14,7 @@ partial class FileStatusList
 
         return;
 
-        static async Task LoadFileIconsAsync(Dictionary<string, MissingIcon> missingIconsByExtension, Func<string, Icon?> loadFileIcon, Size size, Control control, CancellationToken cancellationToken)
+        static async Task LoadFileIconsAsync(Dictionary<string, MissingIcon> missingIconsByExtension, Func<string, Bitmap?> loadFileIcon, Size size, Control control, CancellationToken cancellationToken)
         {
             List<Image> icons = new(capacity: missingIconsByExtension.Count);
             foreach (KeyValuePair<string, MissingIcon> missingIcon in missingIconsByExtension)
@@ -25,8 +25,9 @@ partial class FileStatusList
                 }
 
                 missingIcon.Value.RelativeImageIndex = icons.Count;
-                icons.Add(loadFileIcon(missingIcon.Value.ExampleFileName) is Icon icon
-                    ? Scale(icon.ToBitmap(), _imageListData.IconSize, size, offsetY: 0)
+                using Bitmap? fileIcon = loadFileIcon(missingIcon.Value.ExampleFileName);
+                icons.Add(fileIcon is not null
+                    ? Scale(fileIcon, _imageListData.IconSize, size, offsetY: 0)
                     : _imageListData.DefaultFileImage);
             }
 
@@ -90,6 +91,12 @@ partial class FileStatusList
 
                 string fileName = fileStatusItem.Item.Name;
                 string extension = Path.GetExtension(fileName);
+                if (!GitCommands.FileAssociatedIconProvider.IsRegisteredExtension(extension))
+                {
+                    // keep the default file image, Windows would only provide its generic icon
+                    continue;
+                }
+
                 if (_imageListData.StateImageIndexMap.TryGetValue(extension, out int imageIndex))
                 {
                     node.ImageIndex = imageIndex;
