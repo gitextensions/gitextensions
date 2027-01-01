@@ -10102,6 +10102,13 @@ Diff selection:
 * Unchecked: not added to the menu</source>
         <target />
       </trans-unit>
+      <trans-unit id="_modernMenuHelp.Text">
+        <source>* Intermediate: in the Git Extensions menu
+* Unchecked: not added to the menu
+
+The Windows 11 context menu does not support entries at top level.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_noItems.Text">
         <source>no items</source>
         <target />
