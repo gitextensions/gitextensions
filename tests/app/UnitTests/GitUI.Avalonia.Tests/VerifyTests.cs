@@ -332,6 +332,7 @@ public sealed class VerifyTests
                 {
                     try
                     {
+                        using IDisposable clipboard = DialogTestSupport.UseNativeClipboard(editor);
                         FileViewer viewer = editor.FindControl<FileViewer>("Viewer")!;
                         editor.UpdateLayout();
                         editor.ClickControl(viewer.TextEditor.TextArea);
