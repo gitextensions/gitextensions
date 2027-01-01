@@ -250,7 +250,11 @@ EOF
         gio mime x-scheme-handler/https
     } > "$evidence_dir/mime-associations.txt"
 
-    python3 -c 'from gi.repository import Gio, GLib'
+    # The surrounding smoke may already have published its AT-SPI bus on the same X display.
+    # Bind GTK to this session's bus before launching either portal backend.
+    AT_SPI_BUS_ADDRESS=$(python3 "$(dirname -- "$0")/portal-picker.py" --bus-address)
+    export AT_SPI_BUS_ADDRESS
+    dbus-update-activation-environment AT_SPI_BUS_ADDRESS
     python3 "$repo_root/eng/avalonia/file-manager-probe.py" "$file_manager_log" "$file_manager_ready" \
         >"$evidence_dir/file-manager.log" 2>&1 &
     file_manager_pid=$!

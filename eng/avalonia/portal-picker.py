@@ -7,7 +7,6 @@ import time
 
 from gi.repository import Gio, GLib
 
-title, selection = sys.argv[1:]
 accessible = 'org.a11y.atspi.Accessible'
 root = '/org/a11y/atspi/accessible/root'
 # AT-SPI StateType indices in the first word of Accessible.GetState.
@@ -22,6 +21,11 @@ def call(bus, target, interface, method, args=None):
 
 session = Gio.bus_get_sync(Gio.BusType.SESSION)
 address = call(session, ('org.a11y.Bus', '/org/a11y/bus'), 'org.a11y.Bus', 'GetAddress')
+if sys.argv[1:] == ['--bus-address']:
+    print(address)
+    sys.exit(0)
+
+title, selection = sys.argv[1:]
 bus = Gio.DBusConnection.new_for_address_sync(
     address, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION,
     None, None)
