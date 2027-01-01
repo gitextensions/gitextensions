@@ -27,6 +27,7 @@ using GitUI;
 using GitUI.BuildServerIntegration;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using GitUI.Theming;
 using GitUI.UserControls;
@@ -96,7 +97,7 @@ public sealed class BuildServerAutoDetectionColumnTests
         GitRevision replacementRevision = new(objectId);
         grid.GetNativeTestAccessor().SetRevisions([originalRevision]);
         IBuildServerAdapter adapter = Substitute.For<IBuildServerAdapter>();
-        TaskCompletionSource<IBuildServerWatcher> initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource<(IBuildServerWatcher Watcher, Action OpenSettings)> initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource queryStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using ManualResetEventSlim releaseQuery = new();
         using Subject<BuildInfo> running = new();
@@ -110,7 +111,7 @@ public sealed class BuildServerAutoDetectionColumnTests
                 throw new InvalidOperationException("The configured project no longer exists.");
             }
 
-            initialized.TrySetResult(call.Arg<IBuildServerWatcher>());
+            initialized.TrySetResult((call.Arg<IBuildServerWatcher>(), call.Arg<Action>()));
         });
         adapter.GetRunningBuilds(Arg.Any<IScheduler>()).Returns(_ =>
         {
@@ -138,7 +139,7 @@ public sealed class BuildServerAutoDetectionColumnTests
                 return;
             }
 
-            IBuildServerWatcher adapterWatcher = await initialized.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            (IBuildServerWatcher adapterWatcher, Action openSettings) = await initialized.Task.WaitAsync(TimeSpan.FromSeconds(15));
             await queryStarted.Task.WaitAsync(TimeSpan.FromSeconds(15));
             adapterWatcher.ReplaceVariables("{cRepoShortName}").Should().Be("first");
             if (interruptPendingQuery)
@@ -170,8 +171,20 @@ public sealed class BuildServerAutoDetectionColumnTests
             running.OnNext(active);
             await WaitUntilAsync(() => ReferenceEquals(originalRevision.BuildStatus, active));
 
+            IGitUICommands commands = Substitute.For<IGitUICommands>();
+            commands.Module.Returns(first);
+            commands.GetService(typeof(ResourceManager.IHotkeySettingsLoader)).Returns(Substitute.For<ResourceManager.IHotkeySettingsLoader>());
+            IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
+            source.UICommands.Returns(commands);
+            grid.UICommandsSource = source;
+            openSettings();
+            commands.Received(1).StartSettingsDialog(typeof(BuildServerIntegrationSettingsPage));
+
             current = replacement;
             grid.GetNativeTestAccessor().SetRevisions([replacementRevision]);
+            openSettings();
+            commands.Received(1).StartSettingsDialog(typeof(BuildServerIntegrationSettingsPage));
+            commands.DidNotReceive().StartPluginSettingsDialog(Arg.Any<WinFormsShims.IWin32Window?>());
             running.OnNext(new BuildInfo { Id = "late", StartDate = DateTime.Today.AddMinutes(1), CommitHashList = [objectId] });
             Dispatcher.UIThread.RunJobs();
             replacementRevision.BuildStatus.Should().BeNull();

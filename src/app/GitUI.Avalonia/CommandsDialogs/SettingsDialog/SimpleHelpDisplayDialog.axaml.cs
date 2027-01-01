@@ -1,16 +1,20 @@
 using Avalonia.Controls;
 using GitUI.Compat;
 using ResourceManager;
+using Form = GitUI.Compat.WinFormsControls.Form;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
 // The original is a plain Form whose title and content are supplied by its caller.
 [Untranslated]
-public sealed partial class SimpleHelpDisplayDialog : GitExtensionsFormBase
+public sealed partial class SimpleHelpDisplayDialog : Form
 {
     public SimpleHelpDisplayDialog()
     {
         InitializeComponent();
+
+        // Avalonia has no ShowIcon switch for a resizable form.
+        SystemDialogChrome.Configure(this, allowClose: true, canResize: true);
         InitializeComplete();
     }
 

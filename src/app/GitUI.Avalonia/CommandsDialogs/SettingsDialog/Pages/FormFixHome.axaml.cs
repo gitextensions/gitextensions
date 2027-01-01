@@ -6,7 +6,7 @@ using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
-public sealed partial class FormFixHome : GitExtensionsFormBase
+public sealed partial class FormFixHome : GitExtensionsForm
 {
     private const string PortableHomeDescription =
         "The global config file is located using the HOME environment variable.\nChange the default behaviour only if you experience problems.";

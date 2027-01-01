@@ -77,8 +77,11 @@ public sealed partial class FormContributors : GitExtensionsForm
                     IsTabStop = false,
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                 };
+
+                // The source explicitly keeps the Window fill even when read-only.
+                textBox.Classes.Add("gitextensions-window-edit");
+                textBox.Classes.Add("gitextensions-scroll-vertical");
                 ScrollViewer.SetHorizontalScrollBarVisibility(textBox, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
-                ScrollViewer.SetVerticalScrollBarVisibility(textBox, Avalonia.Controls.Primitives.ScrollBarVisibility.Visible);
                 return textBox;
             }
 

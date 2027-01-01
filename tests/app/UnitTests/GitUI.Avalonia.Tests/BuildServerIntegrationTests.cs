@@ -3,9 +3,12 @@ using System.Net.Sockets;
 using System.Text;
 using AppVeyorIntegration;
 using AppVeyorIntegration.Settings;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -875,6 +878,195 @@ public sealed class BuildServerIntegrationTests
         credentials.Username.Should().Be(save ? "draft user" : "saved user");
         credentials.Password.Should().Be(save ? "draft password" : "saved password");
         credentials.BearerToken.Should().Be(save ? "draft token" : "saved token");
+    }
+
+    [AvaloniaTest]
+    public void Credentials_dialog_should_preserve_the_server_key_and_resize_the_anchored_controls()
+    {
+        string server = "team_a__test/" + new string('x', 150);
+        using InitializedTestForm owner = new();
+        owner.Show();
+        using FormBuildServerCredentials form = new(server);
+        form.ShowInTaskbar.Should().BeTrue();
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        form.Title.Should().Be("Enter credentials");
+        form.CanResize.Should().BeTrue();
+        form.CanMaximize.Should().BeFalse();
+        form.CanMinimize.Should().BeFalse();
+        (form.MinWidth, form.MinHeight).Should().Be((373d, 210d));
+        TextBlock header = form.FindControl<TextBlock>("labelHeader")!;
+        header.Text.Should().Be($"Please enter the credentials for the build server at {server}.");
+        header.TextTrimming.Should().Be(TextTrimming.CharacterEllipsis);
+        TextBox user = form.FindControl<TextBox>("textBoxUserName")!;
+        TextBox password = form.FindControl<TextBox>("textBoxPassword")!;
+        TextBox token = form.FindControl<TextBox>("textBoxBearerToken")!;
+        Button ok = form.FindControl<Button>("buttonOK")!;
+        Button cancel = form.FindControl<Button>("buttonCancel")!;
+        form.AcceptButton.Should().BeSameAs(ok);
+        form.CancelButton.Should().BeSameAs(cancel);
+        ClientBounds(user).Should().Be(new Avalonia.Rect(94, 122, 474, 23));
+        ClientBounds(password).Should().Be(new Avalonia.Rect(94, 148, 474, 23));
+        ClientBounds(token).Should().Be(new Avalonia.Rect(94, 177, 474, 23));
+
+        form.Width += 100;
+        form.Height += 60;
+        Dispatcher.UIThread.RunJobs();
+        ClientBounds(user).Should().Be(new Avalonia.Rect(94, 122, 574, 23));
+        ClientBounds(password).Should().Be(new Avalonia.Rect(94, 148, 574, 23));
+        ClientBounds(token).Should().Be(new Avalonia.Rect(94, 177, 574, 23));
+        ok.TranslatePoint(default, form).Should().Be(new Avalonia.Point(512, 273));
+        cancel.TranslatePoint(default, form).Should().Be(new Avalonia.Point(593, 273));
+
+        form.Width = form.MinWidth;
+        form.Height = form.MinHeight;
+        Dispatcher.UIThread.RunJobs();
+        user.Bounds.Bottom.Should().BeLessThanOrEqualTo(password.Bounds.Top);
+        password.Bounds.Bottom.Should().BeLessThanOrEqualTo(token.Bounds.Top);
+        ClientBounds(token).Bottom.Should().BeLessThanOrEqualTo(ClientBounds(ok).Top);
+        ClientBounds(cancel).Bottom.Should().BeLessThanOrEqualTo(form.ClientSize.Height);
+        return;
+
+        Rect ClientBounds(Control control) => new(control.TranslatePoint(default, form)!.Value, control.Bounds.Size);
+    }
+
+    [AvaloniaTest]
+    public void Credentials_dialog_should_visit_only_the_edits_for_the_checked_mode()
+    {
+        const string account = "team/user";
+        using FormBuildServerCredentials form = new("test")
+        {
+            BuildServerCredentials = new BuildServerCredentials
+            {
+                BuildServerCredentialsType = BuildServerCredentialsType.UsernameAndPassword,
+                Username = account,
+                Password = "password",
+                BearerToken = "token",
+            },
+        };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        RadioButton guest = form.FindControl<RadioButton>("radioButtonGuestAccess")!;
+        RadioButton authenticated = form.FindControl<RadioButton>("radioButtonAuthenticatedUser")!;
+        RadioButton bearer = form.FindControl<RadioButton>("radioButtonBearerToken")!;
+        TextBox user = form.FindControl<TextBox>("textBoxUserName")!;
+        TextBox password = form.FindControl<TextBox>("textBoxPassword")!;
+        TextBox token = form.FindControl<TextBox>("textBoxBearerToken")!;
+        user.PasswordChar.Should().Be('\0');
+        password.PasswordChar.Should().NotBe('\0');
+        token.PasswordChar.Should().NotBe('\0');
+        CheckMode(authenticated, true, false);
+
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        user.IsFocused.Should().BeTrue();
+        user.SelectedText.Should().Be(account);
+        form.PressKey(Key.Home, PhysicalKey.Home);
+        form.PressKey(Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Control | RawInputModifiers.Shift);
+        user.SelectedText.Should().Be("team");
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        password.IsFocused.Should().BeTrue();
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.AcceptButton!.IsFocused.Should().BeTrue();
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.CancelButton!.IsFocused.Should().BeTrue();
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        CheckMode(bearer, false, true);
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        token.IsFocused.Should().BeTrue();
+        form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        form.PressKey(Key.Down, PhysicalKey.ArrowDown);
+        token.IsFocused.Should().BeTrue();
+        bearer.IsChecked.Should().BeTrue();
+        form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        form.PressKey(Key.Left, PhysicalKey.ArrowLeft);
+        CheckMode(authenticated, true, false);
+        form.PressKey(Key.Up, PhysicalKey.ArrowUp);
+        CheckMode(guest, false, false);
+        form.PressKey(Key.Tab, PhysicalKey.Tab);
+        form.AcceptButton!.IsFocused.Should().BeTrue();
+        form.ClickControl(authenticated);
+        CheckMode(authenticated, true, false);
+        user.Text.Should().Be(account);
+        password.Text.Should().Be("password");
+        token.Text.Should().Be("token");
+        return;
+
+        void CheckMode(RadioButton selected, bool userEnabled, bool tokenEnabled)
+        {
+            selected.IsFocused.Should().BeTrue();
+            selected.IsChecked.Should().BeTrue();
+            user.IsEnabled.Should().Be(userEnabled);
+            password.IsEnabled.Should().Be(userEnabled);
+            token.IsEnabled.Should().Be(tokenEnabled);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(BuildServerCredentialsType.Guest)]
+    [TestCase(BuildServerCredentialsType.UsernameAndPassword)]
+    [TestCase(BuildServerCredentialsType.BearerToken)]
+    public void Credentials_dialog_should_accept_the_current_mode_and_return_empty_untouched_edits(BuildServerCredentialsType mode)
+    {
+        using FormBuildServerCredentials form = new("test");
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        form.FindControl<RadioButton>("radioButtonGuestAccess")!.IsFocused.Should().BeTrue();
+        if (mode != BuildServerCredentialsType.Guest)
+        {
+            form.ClickControl(form.FindControl<RadioButton>(mode == BuildServerCredentialsType.UsernameAndPassword
+                ? "radioButtonAuthenticatedUser" : "radioButtonBearerToken")!);
+            form.PressKey(Key.Tab, PhysicalKey.Tab);
+        }
+
+        form.PressKey(Key.Enter, PhysicalKey.Enter);
+
+        form.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        form.BuildServerCredentials!.BuildServerCredentialsType.Should().Be(mode);
+        form.BuildServerCredentials.Username.Should().BeEmpty();
+        form.BuildServerCredentials.Password.Should().BeEmpty();
+        form.BuildServerCredentials.BearerToken.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void Credentials_dialog_should_discard_the_typed_token_on_close_or_escape([Values] bool close)
+    {
+        BuildServerCredentials credentials = new() { BuildServerCredentialsType = BuildServerCredentialsType.BearerToken };
+        using FormBuildServerCredentials form = new("test") { BuildServerCredentials = credentials };
+        using InitializedTestForm owner = new();
+        owner.Show();
+        Exception? failure = null;
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                form.Owner.Should().BeSameAs(owner);
+                form.FindControl<RadioButton>("radioButtonBearerToken")!.IsFocused.Should().BeTrue();
+                form.PressKey(Key.Tab, PhysicalKey.Tab);
+                form.KeyTextInput("unsaved");
+                form.FindControl<TextBox>("textBoxBearerToken")!.Text.Should().Be("unsaved");
+                if (close)
+                {
+                    form.Close();
+                }
+                else
+                {
+                    form.PressKey(Key.Escape, PhysicalKey.Escape);
+                }
+
+                form.IsVisible.Should().BeFalse();
+            }
+            catch (Exception ex)
+            {
+                failure = ex;
+                form.Close();
+            }
+        });
+
+        form.ShowDialog(owner).Should().Be(WinFormsShims.DialogResult.Cancel);
+        failure.Should().BeNull();
+        credentials.BearerToken.Should().BeNull();
     }
 
     [AvaloniaTest]

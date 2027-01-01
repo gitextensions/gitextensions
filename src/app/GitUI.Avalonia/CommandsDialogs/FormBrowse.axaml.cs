@@ -2206,22 +2206,19 @@ public partial class FormBrowse : GitModuleForm, IBrowseRepo
             IReadOnlyDictionary<string, AheadBehindData>? aheadBehindData = await Task.Run(
                 () => _aheadBehindDataProvider.GetData(branchName),
                 cancellationToken);
-            await Dispatcher.UIThread.InvokeAsync(
-                () =>
-                {
-                    if (!ReferenceEquals(module, Module)
-                        || !string.Equals(branchName, Module.GetSelectedBranch(), StringComparison.Ordinal))
-                    {
-                        return;
-                    }
 
-                    toolStripButtonPush.DisplayAheadBehindInformation(
-                        aheadBehindData,
-                        branchName,
-                        GetShortcutKeyTooltipString(Command.Push));
-                },
-                DispatcherPriority.Normal,
-                cancellationToken);
+            // Opening settings joins the load operations before showing the dialog.
+            await _loadOperations.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+            if (!ReferenceEquals(module, Module)
+                || !string.Equals(branchName, Module.GetSelectedBranch(), StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            toolStripButtonPush.DisplayAheadBehindInformation(
+                aheadBehindData,
+                branchName,
+                GetShortcutKeyTooltipString(Command.Push));
         });
     }
 

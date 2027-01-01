@@ -215,6 +215,7 @@ internal static class InputAccessibility
         foreach (RadioButton radioButton in fields.Values.OfType<RadioButton>().Distinct())
         {
             ApplyRadioButtonTabStop(radioButton);
+            radioButton.AddHandler(InputElement.KeyDownEvent, HandleRadioButtonKey, RoutingStrategies.Tunnel);
             radioButton.IsCheckedChanged += (_, _) => ApplyRadioButtonTabStop(radioButton);
         }
 
@@ -240,6 +241,33 @@ internal static class InputAccessibility
 
     private static void ApplyRadioButtonTabStop(RadioButton radioButton)
         => KeyboardNavigation.SetIsTabStop(radioButton, radioButton.IsChecked == true);
+
+    private static void HandleRadioButtonKey(object? sender, KeyEventArgs e)
+    {
+        // WinForms arrow navigation includes unchecked radio siblings before the next enabled field.
+        if (e.KeyModifiers != KeyModifiers.None || e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down)
+            || sender is not RadioButton { Parent: { } parent } button)
+        {
+            return;
+        }
+
+        InputElement[] siblings = [.. parent.GetLogicalChildren().OfType<InputElement>()
+            .Where(item => item is { Focusable: true, IsEffectivelyVisible: true, IsEffectivelyEnabled: true })
+            .OrderBy(item => item.TabIndex)];
+        int index = Array.IndexOf(siblings, button);
+        if (index < 0 || siblings.Length < 2)
+        {
+            return;
+        }
+
+        int step = e.Key is Key.Down or Key.Right ? 1 : -1;
+        InputElement next = siblings[(index + step + siblings.Length) % siblings.Length];
+        e.Handled = next.Focus(NavigationMethod.Directional);
+        if (e.Handled && next is RadioButton radioButton)
+        {
+            radioButton.IsChecked = true;
+        }
+    }
 
     internal static bool IsActionable(Control control)
         => control is Button

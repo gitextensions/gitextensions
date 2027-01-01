@@ -4371,6 +4371,55 @@ public sealed class SettingsDialogTests
         }
     }
 
+    [AvaloniaTest]
+    public void Script_arguments_help_should_keep_the_modeless_editor_open_until_close_or_detachment()
+    {
+        ScriptsSettingsPage page = new();
+        Window owner = new() { Content = page, Width = 720, Height = 600 };
+        owner.Show();
+        try
+        {
+            Button help = page.FindControl<Button>("btnArgumentsHelp")!;
+            help.Focus().Should().BeTrue();
+            owner.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            owner.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            Dispatcher.UIThread.RunJobs();
+
+            SimpleHelpDisplayDialog dialog = owner.OwnedWindows.Single().Should().BeOfType<SimpleHelpDisplayDialog>().Which;
+            dialog.Owner.Should().BeSameAs(owner);
+            dialog.Modal.Should().BeFalse();
+            dialog.Title.Should().Be("Arguments help");
+            TextBox editor = dialog.ContentTextBox;
+            editor.IsFocused.Should().BeTrue();
+            editor.SelectionStart.Should().Be(0);
+            editor.SelectionEnd.Should().Be(0);
+            editor.Text.Should().StartWith("Use {option} for normal replacement.").And.EndWith("{ColumnNumber}");
+            editor.Text.Should().NotContain("\r\r\n");
+            dialog.KeyPress(Key.Right, RawInputModifiers.Control, PhysicalKey.ArrowRight, keySymbol: null);
+            dialog.KeyPress(Key.Right, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowRight, keySymbol: null);
+            editor.SelectedText.Should().Be("{");
+            dialog.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, keySymbol: null);
+            dialog.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+            dialog.IsVisible.Should().BeTrue();
+            editor.Text.Should().Be(dialog.ContentText);
+
+            dialog.Close();
+            owner.OwnedWindows.Should().BeEmpty();
+            help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Window replacement = owner.OwnedWindows.Single();
+            replacement.Should().NotBeSameAs(dialog);
+            owner.Content = null;
+            Dispatcher.UIThread.RunJobs();
+            replacement.IsVisible.Should().BeFalse();
+            owner.OwnedWindows.Should().BeEmpty();
+        }
+        finally
+        {
+            owner.Close();
+        }
+    }
+
     [Test]
     public void Script_icon_key_should_prefer_an_existing_file_and_fall_back_when_removed()
     {
@@ -4880,9 +4929,30 @@ public sealed class SettingsDialogTests
             dialog.Title.Should().Be("Arguments help");
             dialog.ContentTextBox.Text.Should().Be("{WorkingDir}");
             dialog.ContentTextBox.CaretIndex.Should().Be(0);
+            dialog.ClientSize.Should().Be(new Size(299, 439));
+            dialog.CanResize.Should().BeTrue();
+            dialog.CanMinimize.Should().BeFalse();
+            dialog.CanMaximize.Should().BeFalse();
+            dialog.ShowInTaskbar.Should().BeFalse();
+            dialog.Icon.Should().BeNull();
+            dialog.TryFindResource("GitExtensionsWindowTextBrush", dialog.ActualThemeVariant, out object? foreground).Should().BeTrue();
+            dialog.ContentTextBox.Foreground.Should().BeSameAs(foreground);
+            dialog.TryFindResource("GitExtensionsKnownColorInfoBrush", dialog.ActualThemeVariant, out object? background).Should().BeTrue();
+            dialog.ContentTextBox.Background.Should().BeSameAs(background);
+            dialog.ContentTextBox.IsReadOnly.Should().BeTrue();
+            dialog.ContentTextBox.AcceptsReturn.Should().BeTrue();
             dialog.ContentTextBox.TextWrapping.Should().Be(TextWrapping.Wrap);
             ScrollViewer.GetHorizontalScrollBarVisibility(dialog.ContentTextBox)
                 .Should().Be(Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
+            ScrollBar vertical = dialog.ContentTextBox.GetVisualDescendants().OfType<ScrollBar>()
+                .Single(bar => bar.Orientation == Avalonia.Layout.Orientation.Vertical);
+            vertical.IsEffectivelyVisible.Should().BeTrue();
+            vertical.AllowAutoHide.Should().BeFalse();
+            vertical.Maximum.Should().Be(0);
+            dialog.Width = 200;
+            dialog.Height = 160;
+            Dispatcher.UIThread.RunJobs();
+            dialog.ContentTextBox.Bounds.Should().Be(new Rect(0, 0, 200, 160));
             dialog.CaptureRenderedFrame().Should().NotBeNull();
         }
         finally
@@ -5088,12 +5158,45 @@ public sealed class SettingsDialogTests
                         },
                     },
                     new TextBox { Text = "Third" },
+                    new NumericUpDown { Value = 42 },
+                    new StackPanel
+                    {
+                        IsEnabled = false,
+                        Children = { new CheckBox { Content = "Disabled descendant" } },
+                    },
                 },
             },
         };
 
-        page.GetSearchKeywords().Should().Equal("First", "Third", "Second");
+        page.GetSearchKeywords().Should().Equal("Test", "First", "Third", "Second");
         page.GetSearchKeywords().Should().NotContain("Hidden descendant");
+        page.GetSearchKeywords().Should().NotContain("Disabled descendant");
+    }
+
+    [AvaloniaTest]
+    public void SettingsPageBase_should_find_a_page_by_combining_its_title_and_a_field_caption()
+    {
+        using DetailedSettingsPage page = new();
+        SettingsTreeViewUserControl tree = new();
+        tree.AddSettingsPage(page, parentPageReference: null, icon: null);
+        Window window = new() { Content = tree, Width = 320, Height = 300 };
+        window.Show();
+        try
+        {
+            TextBox search = tree.FindControl<TextBox>("textBoxFind")!;
+            TreeViewItem node = tree.FindControl<TreeView>("treeView1")!.Items.OfType<TreeViewItem>().Single();
+            search.Text = "detailed prompt";
+            Dispatcher.UIThread.RunJobs();
+            node.Classes.Should().Contain("settings-search-match");
+
+            search.Text = "detailed missing";
+            Dispatcher.UIThread.RunJobs();
+            node.Classes.Should().NotContain("settings-search-match");
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaTest]

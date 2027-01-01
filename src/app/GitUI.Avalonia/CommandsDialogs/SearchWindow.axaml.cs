@@ -3,13 +3,14 @@ using Avalonia.Controls;
 using GitUI.Compat;
 using ResourceManager;
 using AvaloniaSize = Avalonia.Size;
+using Form = GitUI.Compat.WinFormsControls.Form;
 
 namespace GitUI.CommandsDialogs;
 
 // Avalonia compiled XAML cannot target an open generic class. This non-generic visual base
 // is the framework-required shell; SearchWindow<T> below retains the original public API.
 [Untranslated]
-public partial class SearchWindow : GitExtensionsFormBase
+public partial class SearchWindow : Form
 {
     public SearchWindow()
         : this(initializeComplete: true)

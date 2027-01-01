@@ -3442,7 +3442,11 @@ public sealed class FormBrowseTests
                 && page.buildServerSettingsPanel.Content is Control);
             form.UpdateLayout();
             Control control = (Control)page.buildServerSettingsPanel.Content!;
-            ReplaceText(form, control.FindControl<TextBox>("JenkinsServerUrl")!, server);
+            TextBox serverUrl = control.FindControl<TextBox>("JenkinsServerUrl")!;
+            ReplaceText(form, serverUrl, server);
+            serverUrl.SelectAll();
+            form.PressKey(Key.Left, PhysicalKey.ArrowLeft, RawInputModifiers.Control | RawInputModifiers.Shift);
+            serverUrl.SelectedText.Should().Be("https://ci.example.");
             ReplaceText(form, control.FindControl<TextBox>("JenkinsProjectName")!, project);
             form.ClickControl(form.FindControl<Button>("buttonOk")!);
             await WaitUntilAsync(() => !form.IsVisible);

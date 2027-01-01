@@ -2792,10 +2792,12 @@ public sealed class FileStatusListTests
         object? previousHost = host.GetValue(null);
         WinFormsShims.IMessageBoxHost messages = Substitute.For<WinFormsShims.IMessageBoxHost>();
         List<string?> prompts = [];
+        List<string?> titles = [];
         using IDisposable observer = Window.WindowOpenedEvent.AddClassHandler<GitUI.ScriptsEngine.SimplePrompt>((prompt, _) =>
             Dispatcher.UIThread.Post(() =>
             {
                 TextBox text = prompt.FindControl<TextBox>("txtUserInput")!;
+                titles.Add(prompt.Title);
                 prompts.Add(text.Text);
                 if (scenario == "selection")
                 {
@@ -2826,6 +2828,7 @@ public sealed class FileStatusListTests
 
             string[] expectedPrompts = scenario == "retry" ? [oldName, existing] : [oldName];
             prompts.Should().Equal(expectedPrompts);
+            titles.Should().Equal(Enumerable.Repeat("Rename / move", expectedPrompts.Length));
             messages.Received(scenario == "retry" ? 1 : 0).Show(Arg.Any<WinFormsShims.IWin32Window?>(),
                 Arg.Any<string?>(), Arg.Any<string?>(), WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error,
                 Arg.Any<WinFormsShims.MessageBoxDefaultButton>());

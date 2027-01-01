@@ -254,8 +254,10 @@ public sealed class ScriptsEngineTests
         TestGitModuleControl control = new(ScriptOptionsProviderBase.Default) { UICommandsSource = source };
         using InitializedTestForm owner = new() { Content = control };
         using IDisposable nativeBoxes = DialogTestSupport.UseNativeMessageBoxes();
+        List<(WindowBase? Owner, string? Message)> notices = [];
         using IDisposable acknowledgeCancel = DialogTestSupport.OnMessageBoxOpened(box =>
         {
+            notices.Add((box.Owner, box.GetVisualDescendants().OfType<SelectableTextBlock>().Single().Text));
             Button ok = box.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "OK"));
             box.ClickControl(ok);
         });
@@ -310,10 +312,15 @@ public sealed class ScriptsEngineTests
             failure.Should().BeNull();
             if (accepted)
             {
+                notices.Should().BeEmpty();
                 module.GitExecutable.GetOutput("config --local --get parity.input").TrimEnd().Should().Be(value);
             }
             else
             {
+                notices.Should().ContainSingle();
+                notices[0].Owner.Should().BeSameAs(owner);
+                notices[0].Message.Should().Be(GitUI.TranslatedStrings.ScriptUserCanceledRun);
+                owner.IsActive.Should().BeTrue();
                 module.GitExecutable.RunCommand("config --local --get parity.input", throwOnErrorExit: false).Should().BeFalse();
             }
         }
@@ -370,6 +377,59 @@ public sealed class ScriptsEngineTests
         result.Should().Be(WinFormsShims.DialogResult.Cancel);
         prompt.IsVisible.Should().BeFalse();
         prompt.UserInput.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void Simple_prompt_should_handle_Escape_only_in_the_edit()
+    {
+        using InitializedTestForm owner = new();
+        owner.Show();
+        using SimplePrompt prompt = new();
+        prompt.Show(owner);
+        Dispatcher.UIThread.RunJobs();
+        prompt.FindControl<TextBox>("txtUserInput")!.IsFocused.Should().BeTrue();
+        prompt.PressKey(Key.Tab, PhysicalKey.Tab);
+        prompt.FindControl<Button>("btnOk")!.IsFocused.Should().BeTrue();
+        prompt.PressKey(Key.Escape, PhysicalKey.Escape);
+        prompt.IsVisible.Should().BeTrue();
+        prompt.DialogResult.Should().Be(WinFormsShims.DialogResult.None);
+        prompt.ShowInTaskbar.Should().BeTrue();
+        prompt.WindowStartupLocation.Should().Be(WindowStartupLocation.Manual);
+        prompt.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        prompt.FindControl<TextBox>("txtUserInput")!.IsFocused.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    public void Simple_prompt_should_collapse_either_selection_at_the_start_before_typing([Values] bool backward)
+    {
+        using SimplePrompt prompt = new("Script input", "Branch", "topic/branch");
+        prompt.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox input = prompt.FindControl<TextBox>("txtUserInput")!;
+        input.IsFocused.Should().BeTrue();
+        prompt.PressKey(backward ? Key.End : Key.Home, backward ? PhysicalKey.End : PhysicalKey.Home);
+        if (!backward)
+        {
+            prompt.PressKey(Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Control);
+            prompt.PressKey(Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Control);
+        }
+
+        prompt.PressKey(backward ? Key.Left : Key.Right, backward ? PhysicalKey.ArrowLeft : PhysicalKey.ArrowRight,
+            RawInputModifiers.Control | RawInputModifiers.Shift);
+        input.SelectedText.Should().Be("branch");
+
+        prompt.PressKey(Key.Escape, PhysicalKey.Escape);
+
+        (input.CaretIndex, input.SelectionStart, input.SelectionEnd).Should().Be((6, 6, 6));
+        prompt.IsVisible.Should().BeTrue();
+        prompt.KeyTextInput("new-");
+        prompt.PressKey(Key.Tab, PhysicalKey.Tab);
+        prompt.FindControl<Button>("btnOk")!.IsFocused.Should().BeTrue();
+        prompt.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+        input.IsFocused.Should().BeTrue();
+        prompt.PressKey(Key.O, PhysicalKey.O, RawInputModifiers.Alt, "o");
+        prompt.DialogResult.Should().Be(WinFormsShims.DialogResult.OK);
+        prompt.UserInput.Should().Be("topic/new-branch");
     }
 
     [AvaloniaTest]

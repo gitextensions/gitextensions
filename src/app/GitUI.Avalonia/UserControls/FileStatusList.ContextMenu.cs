@@ -774,7 +774,7 @@ partial class FileStatusList
             return;
         }
 
-        string? title = tsmiMove.Header?.ToString();
+        string? title = tsmiMove.Header is string caption ? AvaloniaTranslationUtils.RemoveAvaloniaMnemonics(caption) : null;
         ISimplePromptCreator promptCreator = commands.GetRequiredService<ISimplePromptCreator>();
         MoveCommand moveCommand = new(commands.Module.GitExecutable);
         string newName = oldName;

@@ -160,7 +160,7 @@ public partial class CreatePullRequestForm : GitModuleForm
         }
         finally
         {
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(this.UnMask);
+            await _remoteLoader.UnMaskAsync(this);
         }
     }
 

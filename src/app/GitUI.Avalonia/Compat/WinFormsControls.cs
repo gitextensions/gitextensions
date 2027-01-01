@@ -9,6 +9,18 @@ using Avalonia.Threading;
 namespace GitUI.Compat.WinFormsControls;
 
 /// <summary>
+///  Uses the shared Avalonia dialog lifecycle for a plain WinForms Form.
+/// </summary>
+public abstract class Form : ResourceManager.GitExtensionsFormBase
+{
+    protected Form()
+    {
+        // A plain Form keeps the framework taskbar default even when a Git Extensions window is open.
+        ShowInTaskbar = true;
+    }
+}
+
+/// <summary>
 /// Native Avalonia counterparts for WinForms controls whose source identity carries layout semantics.
 /// </summary>
 /// <remarks>

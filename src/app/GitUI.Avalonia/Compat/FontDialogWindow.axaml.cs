@@ -19,6 +19,7 @@ public partial class FontDialogWindow : GitExtensionsFormBase
         btnOk.Content = TranslatedStrings.OK;
         btnCancel.Content = TranslatedStrings.Cancel;
         AcceptButton = btnOk;
+        CancelButton = btnCancel;
         SelectedFont = font;
         PopulateFontFamilies(font, fixedPitchOnly);
         nudFontSize.Value = (decimal)font.Size;

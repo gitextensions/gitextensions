@@ -66,8 +66,6 @@ public sealed partial class FormClone : GitExtensionsDialog
     {
         _gitModuleChanged = gitModuleChanged;
 
-        // WinForms takes this open-form snapshot in its dialog base.
-        ShowInTaskbar = WindowsCloseRequests.GetOpenForms().Count == 0;
         InitializeComponent();
         HelpButton = true;
         ManualSectionAnchorName = "clone-repository";

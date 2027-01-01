@@ -1,13 +1,14 @@
 using Avalonia.Input;
 using GitUI.Compat;
 using ResourceManager;
+using Form = GitUI.Compat.WinFormsControls.Form;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.ScriptsEngine;
 
 // The original is a plain Form and deliberately has no XLF translation surface.
 [Untranslated]
-internal sealed partial class SimplePrompt : GitExtensionsForm, IUserInputPrompt
+internal sealed partial class SimplePrompt : Form, IUserInputPrompt
 {
     public string UserInput { get; private set; } = string.Empty;
 
@@ -64,7 +65,7 @@ internal sealed partial class SimplePrompt : GitExtensionsForm, IUserInputPrompt
         }
         else
         {
-            txtUserInput.SelectionEnd = txtUserInput.SelectionStart;
+            txtUserInput.CollapseSelectionToStart();
         }
 
         e.Handled = true;

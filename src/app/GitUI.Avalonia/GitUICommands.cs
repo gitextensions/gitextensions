@@ -1582,7 +1582,7 @@ public sealed class GitUICommands : IGitUICommands
             gitHoster,
             hoster =>
             {
-                ViewPullRequestsForm form = new(this, hoster);
+                ViewPullRequestsForm form = new(this, hoster) { ShowInTaskbar = true };
                 if (owner is Window { IsVisible: true } ownerWindow)
                 {
                     form.Show(ownerWindow);
@@ -1663,7 +1663,10 @@ public sealed class GitUICommands : IGitUICommands
             gitHoster,
             hoster =>
             {
-                CreatePullRequestForm form = new(this, hoster, chooseRemote, chooseBranch);
+                CreatePullRequestForm form = new(this, hoster, chooseRemote, chooseBranch)
+                {
+                    ShowInTaskbar = true
+                };
                 if (owner is Window { IsVisible: true } ownerWindow)
                 {
                     form.Show(ownerWindow);

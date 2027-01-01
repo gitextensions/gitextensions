@@ -61,6 +61,9 @@ internal sealed class NativeComboBoxInteraction : AvaloniaObject
         };
     }
 
+    internal static bool HasOpenEditableDropDown(Window owner)
+        => owner.GetVisualDescendants().OfType<ComboBox>().Any(comboBox => comboBox is { IsEditable: true, IsDropDownOpen: true });
+
     internal static void AddLeaveHandler(ComboBox comboBox, EventHandler<FocusChangedEventArgs> handler)
     {
         comboBox.LostFocus += (_, e) =>

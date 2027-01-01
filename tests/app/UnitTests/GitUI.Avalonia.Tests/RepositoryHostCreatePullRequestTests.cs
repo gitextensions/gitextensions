@@ -661,6 +661,37 @@ public sealed class RepositoryHostCreatePullRequestTests
     }
 
     [AvaloniaTest]
+    public void Hosted_pull_request_windows_should_keep_their_own_taskbar_button([Values] bool create)
+    {
+        PullRequestFixture fixture = CreateFixture();
+        fixture.Host.ConfigurationOk.Returns(true);
+        IGitModule module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(_workingDirectory);
+        module.IsValidGitWorkingDir().Returns(true);
+        module.GetSelectedBranch().Returns("main");
+        GitUICommands commands = new(_serviceContainer, module);
+        using InitializedTestForm owner = new();
+        owner.Show();
+
+        if (create)
+        {
+            commands.StartCreatePullRequest(owner, fixture.Host, "origin", "feature");
+        }
+        else
+        {
+            commands.StartPullRequestsDialog(owner, fixture.Host);
+        }
+
+        Window child = owner.OwnedWindows.Single();
+        child.Should().BeOfType(create ? typeof(CreatePullRequestForm) : typeof(ViewPullRequestsForm));
+        child.ShowInTaskbar.Should().BeTrue();
+        Panel panel = (Panel)child.Content!;
+        child.Close();
+        panel.Children.OfType<LoadingControl>().Should().BeEmpty();
+        owner.OwnedWindows.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
     public void StartCreatePullRequest_should_open_provider_configuration_when_required()
     {
         IRepositoryHostPlugin host = Substitute.For<IRepositoryHostPlugin>();

@@ -1,7 +1,11 @@
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitExtensions.Extensibility.Translations;
 using GitUI;
@@ -79,6 +83,81 @@ public sealed class AboutDialogsTests
         textBoxes.Should().OnlyContain(textBox => textBox.VerticalContentAlignment == Avalonia.Layout.VerticalAlignment.Top);
         textBoxes.Should().OnlyContain(textBox => textBox.TextWrapping == Avalonia.Media.TextWrapping.Wrap);
         textBoxes[0].Text.Should().Contain("Team:").And.Contain("Contributors:");
+        string team = GitUI.Properties.Resources.Team.ReplaceLineEndings(" ");
+        string coders = GitUI.Properties.Resources.Coders.ReplaceLineEndings(" ");
+        textBoxes[0].Text.Should().Be($"Team:\r\n{team}\r\n\r\nContributors:\r\n{coders}");
+        textBoxes[1].Text.Should().Be(GitUI.Properties.Resources.Translators.ReplaceLineEndings(" "));
+        textBoxes[2].Text.Should().Be(GitUI.Properties.Resources.Designers.ReplaceLineEndings(" "));
+    }
+
+    [AvaloniaTest]
+    public void FormAbout_should_open_contributors_as_an_owned_modal_until_Escape()
+    {
+        using FormAbout owner = new();
+        owner.Show();
+        bool modal = false;
+        bool inTaskbar = true;
+        bool escaped = false;
+        using IDisposable opened = Window.WindowOpenedEvent.AddClassHandler<FormContributors>((dialog, _) =>
+            Dispatcher.UIThread.Post(() =>
+            {
+                modal = dialog.Modal && dialog.Owner == owner;
+                inTaskbar = dialog.ShowInTaskbar;
+                dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, keySymbol: null);
+                escaped = !dialog.IsVisible;
+                if (dialog.IsVisible)
+                {
+                    dialog.Close();
+                }
+            }));
+
+        owner.FindControl<HyperlinkButton>("_NO_TRANSLATE_ThanksTo")!.Focus().Should().BeTrue();
+        owner.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+        owner.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+        modal.Should().BeTrue();
+        inTaskbar.Should().BeFalse();
+        escaped.Should().BeTrue();
+        owner.IsVisible.Should().BeTrue();
+        owner.OwnedWindows.Should().BeEmpty();
+    }
+
+    [AvaloniaTest]
+    public void FormContributors_should_navigate_the_tabs_and_select_words_in_the_read_only_editor()
+    {
+        using FormContributors dialog = new();
+        dialog.Show();
+        Dispatcher.UIThread.RunJobs();
+        dialog.Title.Should().Be("The application would not be possible without...");
+        dialog.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterOwner);
+        dialog.CanResize.Should().BeFalse();
+        dialog.CanMinimize.Should().BeFalse();
+        dialog.CanMaximize.Should().BeFalse();
+        TabControl tabs = (TabControl)dialog.Content!;
+        tabs.SelectedIndex.Should().Be(0);
+        tabs.IsKeyboardFocusWithin.Should().BeTrue();
+        TextBox editor = (TextBox)tabs.SelectedContent!;
+        dialog.TryFindResource("GitExtensionsWindowBackgroundBrush", dialog.ActualThemeVariant, out object? background).Should().BeTrue();
+        editor.Background.Should().BeSameAs(background);
+        editor.IsFocused.Should().BeFalse();
+        editor.Focus().Should().BeTrue();
+        dialog.KeyPress(Key.Home, RawInputModifiers.Control, PhysicalKey.Home, keySymbol: null);
+        dialog.KeyPress(Key.Right, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowRight, keySymbol: null);
+        editor.SelectedText.Should().Be("Team");
+        dialog.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, keySymbol: null);
+        editor.Text.Should().StartWith("Team:");
+
+        dialog.KeyPress(Key.Tab, RawInputModifiers.Control, PhysicalKey.Tab, keySymbol: null);
+        tabs.SelectedIndex.Should().Be(1);
+        tabs.IsKeyboardFocusWithin.Should().BeTrue();
+        dialog.KeyPress(Key.Tab, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.Tab, keySymbol: null);
+        tabs.SelectedIndex.Should().Be(0);
+        dialog.KeyPress(Key.PageUp, RawInputModifiers.Control, PhysicalKey.PageUp, keySymbol: null);
+        tabs.SelectedIndex.Should().Be(2);
+        dialog.KeyPress(Key.PageDown, RawInputModifiers.Control, PhysicalKey.PageDown, keySymbol: null);
+        tabs.SelectedIndex.Should().Be(0);
+        tabs.IsKeyboardFocusWithin.Should().BeTrue();
+        dialog.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, keySymbol: null);
+        dialog.IsVisible.Should().BeTrue();
     }
 
     [AvaloniaTest]

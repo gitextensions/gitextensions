@@ -198,7 +198,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
         {
             Control next = queue.Dequeue();
 
-            if (!next.IsVisible || next is NumericUpDown)
+            if (!next.IsVisible || !next.IsEffectivelyEnabled || next is NumericUpDown)
             {
                 // skip: invisible; some input controls
                 continue;
@@ -206,6 +206,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
 
             string? text = next switch
             {
+                SettingsPageBase page => page.Text,
                 TextBlock textBlock => textBlock.Text,
                 TextBox textBox => textBox.Text,
                 ComboBox comboBox => comboBox.Text ?? comboBox.SelectedItem?.ToString(),
@@ -214,7 +215,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
                 _ => null,
             };
 
-            if (next.IsEnabled && !string.IsNullOrWhiteSpace(text))
+            if (!string.IsNullOrWhiteSpace(text))
             {
                 // enabled AND not whitespace -> add
                 // also searches text boxes and comboboxes

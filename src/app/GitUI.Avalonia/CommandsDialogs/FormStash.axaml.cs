@@ -129,7 +129,7 @@ public sealed partial class FormStash : GitModuleForm
             else if (this.FindFocusedControl() is TextBox { SelectionStart: var start, SelectionEnd: var end } textBox
                      && start != end)
             {
-                textBox.SelectionEnd = textBox.SelectionStart;
+                textBox.CollapseSelectionToStart();
             }
             else
             {

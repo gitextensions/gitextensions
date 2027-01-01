@@ -12,6 +12,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Settings;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
+using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUI.Compat;
 using GitUI.HelperDialogs;
 using GitUI.UserControls;
@@ -419,8 +420,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                     if (watcher.IsCurrent)
                     {
-                        _revisionGrid.UICommands.StartPluginSettingsDialog(
-                            ApplicationForms.FindTopLevel(_revisionGridView) as WinFormsShims.IWin32Window);
+                        _revisionGrid.UICommands.StartSettingsDialog(typeof(BuildServerIntegrationSettingsPage));
                     }
                 }),
                 objectId => watcher.IsCurrent && _revisionGridInfo.GetRevision(objectId) is not null);

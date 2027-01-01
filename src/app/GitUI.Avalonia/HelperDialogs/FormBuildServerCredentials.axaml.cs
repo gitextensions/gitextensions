@@ -1,12 +1,13 @@
 using GitUI.Compat;
 using GitUIPluginInterfaces.BuildServerIntegration;
 using ResourceManager;
+using Form = GitUI.Compat.WinFormsControls.Form;
 
 namespace GitUI.HelperDialogs;
 
 // The original is a plain Form and deliberately has no XLF translation surface.
 [Untranslated]
-public sealed partial class FormBuildServerCredentials : GitExtensionsFormBase
+public sealed partial class FormBuildServerCredentials : Form
 {
     public FormBuildServerCredentials()
         : this(string.Empty)
@@ -18,6 +19,8 @@ public sealed partial class FormBuildServerCredentials : GitExtensionsFormBase
         InitializeComponent();
 
         labelHeader.Text = string.Format(labelHeader.Text ?? string.Empty, buildServerUniqueKey);
+        AcceptButton = buttonOK;
+        CancelButton = buttonCancel;
         radioButtonGuestAccess.IsCheckedChanged += authenticationMethodChanged;
         radioButtonAuthenticatedUser.IsCheckedChanged += authenticationMethodChanged;
         radioButtonBearerToken.IsCheckedChanged += authenticationMethodChanged;
@@ -32,14 +35,26 @@ public sealed partial class FormBuildServerCredentials : GitExtensionsFormBase
     private void buttonOK_Click(object? sender, EventArgs e)
     {
         BuildServerCredentials ??= new BuildServerCredentials();
-        BuildServerCredentials.BuildServerCredentialsType = radioButtonAuthenticatedUser.IsChecked == true
-            ? BuildServerCredentialsType.UsernameAndPassword
-            : radioButtonBearerToken.IsChecked == true
-                ? BuildServerCredentialsType.BearerToken
-                : BuildServerCredentialsType.Guest;
-        BuildServerCredentials.Username = textBoxUserName.Text;
-        BuildServerCredentials.Password = textBoxPassword.Text;
-        BuildServerCredentials.BearerToken = textBoxBearerToken.Text;
+
+        if (radioButtonGuestAccess.IsChecked == true)
+        {
+            BuildServerCredentials.BuildServerCredentialsType = BuildServerCredentialsType.Guest;
+        }
+
+        if (radioButtonAuthenticatedUser.IsChecked == true)
+        {
+            BuildServerCredentials.BuildServerCredentialsType = BuildServerCredentialsType.UsernameAndPassword;
+        }
+
+        if (radioButtonBearerToken.IsChecked == true)
+        {
+            BuildServerCredentials.BuildServerCredentialsType = BuildServerCredentialsType.BearerToken;
+        }
+
+        // Avalonia returns null for untouched edits while WinForms reads empty text.
+        BuildServerCredentials.Username = textBoxUserName.Text ?? string.Empty;
+        BuildServerCredentials.Password = textBoxPassword.Text ?? string.Empty;
+        BuildServerCredentials.BearerToken = textBoxBearerToken.Text ?? string.Empty;
         DialogResult = DialogResult.OK;
     }
 

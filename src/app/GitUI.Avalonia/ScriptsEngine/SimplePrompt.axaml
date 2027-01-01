@@ -3,7 +3,6 @@
         xmlns:wf="using:GitUI.Compat.WinFormsEvents"
         x:Class="GitUI.ScriptsEngine.SimplePrompt"
         Width="334" Height="76"
-        WindowStartupLocation="CenterOwner"
         Title="User input">
   <Grid RowDefinitions="21,23,*,23,3">
     <TextBlock x:Name="labelInput"

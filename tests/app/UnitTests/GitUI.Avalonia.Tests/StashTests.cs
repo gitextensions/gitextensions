@@ -303,6 +303,30 @@ public sealed class StashTests
     }
 
     [AvaloniaTest]
+    public void FormStash_should_collapse_message_selection_to_the_lower_offset_on_escape([Values] bool backward)
+    {
+        (IGitUICommands commands, IGitModule module) = CreateCommands();
+        module.GetAllChangedFiles().Returns([]);
+        module.RevParse("HEAD").Returns(HeadId);
+        using FormStash form = new(commands);
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox message = form.StashMessage;
+        message.Text = "draft";
+        message.Focus().Should().BeTrue();
+        message.CaretIndex = backward ? 3 : 2;
+        form.PressKey(backward ? Key.Left : Key.Right, backward ? PhysicalKey.ArrowLeft : PhysicalKey.ArrowRight, RawInputModifiers.Shift);
+        message.SelectedText.Should().Be("a");
+
+        form.PressKey(Key.Escape, PhysicalKey.Escape);
+
+        (message.CaretIndex, message.SelectionStart, message.SelectionEnd).Should().Be((2, 2, 2));
+        form.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.None);
+        form.PressKey(Key.Escape, PhysicalKey.Escape);
+        form.DialogResult.Should().Be(GitExtensions.Shims.WinForms.DialogResult.Cancel);
+    }
+
+    [AvaloniaTest]
     public void FormStash_should_close_the_stash_dropdown_before_cancelling_on_escape()
     {
         FormStash form = new();

@@ -2,6 +2,7 @@ using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -299,6 +300,52 @@ public sealed class PluginSettingsTests
         finally
         {
             RemovePlugin(plugin);
+        }
+    }
+
+    [AvaloniaTest]
+    public void PluginSettingsPage_should_apply_input_and_state_handlers_to_generated_settings()
+    {
+        using AppSettingsTestScope settings = new();
+        PluginSettingsPage page = PluginSettingsPage.CreateSettingsPageFromPlugin(
+            Substitute.For<ISettingsPageHost>(), CreatePlugin(), EmptyServiceProvider.Instance);
+        using InitializedTestForm form = new() { Content = page.GuiControl, Width = 600, Height = 360 };
+        form.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox editor = page.GetLogicalDescendants().OfType<TextBox>().Single();
+        editor.Focus().Should().BeTrue();
+        editor.Text = "src/Foo-bar";
+        editor.SelectAll();
+        form.KeyPress(Key.Left, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowLeft, keySymbol: null);
+        editor.SelectedText.Should().Be("src/");
+
+        ComponentStateDriver driver = new(form);
+        driver.Inspect(page);
+        driver.Issues.Should().BeEmpty();
+        driver.Controls.Should().BeGreaterThanOrEqualTo(2);
+        driver.Passed.Should().BeTrue();
+    }
+
+    [AvaloniaTest]
+    [TestCase(false, "having settings")]
+    [TestCase(true, "having settings, enumerable")]
+    public void PluginSettingsPage_should_identify_the_failed_settings_stage(bool deferred, string expected)
+    {
+        IGitPlugin plugin = CreatePlugin();
+        InvalidOperationException failure = new("Invalid plugin setting");
+        plugin.GetSettings().Returns(_ => deferred ? EnumerateSettings() : throw failure);
+        Action create = () => PluginSettingsPage.CreateSettingsPageFromPlugin(
+            Substitute.For<ISettingsPageHost>(), plugin, EmptyServiceProvider.Instance);
+
+        ExternalOperationException error = create.Should().Throw<ExternalOperationException>().Which;
+        error.InnerException.Should().BeSameAs(failure);
+        error.Command.Should().Be($"Cannot load settings for plugin {plugin.Name}: {expected}");
+        return;
+
+        IEnumerable<ISetting> EnumerateSettings()
+        {
+            yield return new BoolSetting("Enabled", false);
+            throw failure;
         }
     }
 

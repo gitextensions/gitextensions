@@ -246,7 +246,7 @@ public partial class ViewPullRequestsForm : GitModuleForm
         }
         finally
         {
-            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(this.UnMask);
+            await _loader.UnMaskAsync(this);
         }
     }
 

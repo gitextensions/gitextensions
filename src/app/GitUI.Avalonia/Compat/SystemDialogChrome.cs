@@ -7,7 +7,7 @@ using GitExtensions.Platform;
 namespace GitUI.Compat;
 
 /// <summary>
-///  Supplies the modal caption semantics of the native message and task dialogs.
+///  Supplies native caption semantics for dialogs without a title icon.
 /// </summary>
 internal static class SystemDialogChrome
 {
@@ -83,12 +83,19 @@ internal static class SystemDialogChrome
         => new(screen.X + ((Math.Max(0, screen.Width - client.Width + border) + 1) / 2),
             screen.Y + ((Math.Max(0, screen.Height - client.Height - caption - fixedFrame) + 1) / 2));
 
-    internal static void Configure(Window window, bool allowClose, bool hideCloseWhenUnavailable = false)
+    internal static void Configure(Window window, bool allowClose, bool hideCloseWhenUnavailable = false, bool canResize = false)
     {
-        window.CanResize = false;
+        window.CanResize = canResize;
         window.CanMinimize = false;
         window.CanMaximize = false;
 
+        // The preview keeps the application icon and has no native caption to configure.
+        if (Design.IsDesignMode)
+        {
+            return;
+        }
+
+        window.Icon = null;
         if (!allowClose)
         {
             window.Classes.Add(hideCloseWhenUnavailable ? HiddenCloseClass : DisabledCloseClass);

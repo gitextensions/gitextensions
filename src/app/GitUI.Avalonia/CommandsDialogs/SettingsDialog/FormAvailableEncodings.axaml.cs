@@ -3,12 +3,11 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using GitCommands;
-using ResourceManager;
 using WinFormsShims = GitExtensions.Shims.WinForms;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
-public sealed partial class FormAvailableEncodings : GitExtensionsFormBase
+public sealed partial class FormAvailableEncodings : GitExtensionsForm
 {
     private readonly ObservableCollection<Encoding> _availableEncodings = [];
     private readonly ObservableCollection<Encoding> _includedEncodings = [];
@@ -17,6 +16,7 @@ public sealed partial class FormAvailableEncodings : GitExtensionsFormBase
     {
         InitializeComponent();
         AcceptButton = ButtonOk;
+        CancelButton = ButtonCancel;
         ConfigureLists();
         WireEvents();
         InitializeComplete();

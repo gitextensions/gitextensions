@@ -32,18 +32,24 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
         try
         {
             state.Append(_gitPlugin is null ? "null" : $"{(_gitPlugin.HasSettings ? "" : "not ")}having settings");
-            ISetting[] settings = [.. GetSettings()];
-            state.Append($", enumerable with {settings.Length} setting(s)");
+
+            IEnumerable<ISetting> settings = GetSettings();
+
+            state.Append(", enumerable");
+
+            ISetting[] settingsArray = [.. settings];
+
+            state.Append($" with {settingsArray.Length} setting(s)");
 
             TableSettingsLayout layout = (TableSettingsLayout)GetSettingsLayout();
-            foreach (ISetting setting in settings)
+            foreach (ISetting setting in settingsArray)
             {
                 layout.AddSettingControl(PluginSettingControlFactory.Create(setting));
                 state.Append('.');
             }
 
-            labelNoSettings.IsVisible = settings.Length == 0;
-            layout.GetControl().IsVisible = settings.Length != 0;
+            labelNoSettings.IsVisible = settingsArray.Length == 0;
+            layout.GetControl().IsVisible = settingsArray.Length != 0;
         }
         catch (Exception exception)
         {

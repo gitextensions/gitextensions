@@ -1308,7 +1308,9 @@
   </Style>
   <Style Selector="TextBox.gitextensions-info-edit:not(:disabled)">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsKnownColorInfoBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorInfoTextBrush}" />
+  </Style>
+  <Style Selector="TextBox.gitextensions-window-edit:not(:disabled)">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsWindowBackgroundBrush}" />
   </Style>
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource GitExtensionsHighlightBackgroundBrush}" />

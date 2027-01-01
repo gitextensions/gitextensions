@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.CommandsDialogs.RepoHosting;
@@ -16,6 +17,13 @@ internal sealed class AsyncLoader
     public void FileAndForget(Func<Task> asyncAction)
     {
         _taskManager.FileAndForget(() => RunAsync(asyncAction));
+    }
+
+    public async Task UnMaskAsync(Control control)
+    {
+        // OnClosed joins this factory synchronously. A separate Avalonia dispatcher operation cannot run during that join.
+        await JoinableTaskFactory.SwitchToMainThreadAsync();
+        control.UnMask();
     }
 
     public Task JoinPendingOperationsAsync(CancellationToken cancellationToken)

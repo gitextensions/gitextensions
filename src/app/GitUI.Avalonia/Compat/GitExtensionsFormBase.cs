@@ -11,6 +11,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Extensibility.Translations.Xliff;
 using GitExtUtils;
+using GitUI.CommandsDialogs;
 using GitUI.Compat;
 using GitUI.Properties;
 using ResourceManager.Hotkey;
@@ -40,21 +41,48 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     public GitExtensionsFormBase()
     {
         _initialiser = new GitExtensionsControlInitialiser(this);
+
+        // The AXAML preview also needs the application icon without a running desktop.
         Icon = Images.ApplicationIcon;
+        if (IsDesignMode)
+        {
+            return;
+        }
+
+        // ApplicationForms tracks the open windows even without an Avalonia desktop lifetime.
+        ShowInTaskbar = !ApplicationForms.GetWindows().Any();
         Activated += GitExtensionsFormBase_Activated;
         Deactivated += (_, e) => OnDeactivate(e);
         WinFormsKeyboardCues.ObserveDialogActions(this);
         AddHandler(KeyDownEvent, (_, e) =>
         {
-            // Avalonia activates a focused CheckBox on Enter before the form can invoke its default button.
-            if (e.Source is CheckBox && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && AcceptButton is { IsEnabled: true })
+            // Avalonia activates the focused toggle on Enter before the form can invoke its default button.
+            if (e.Source is CheckBox or RadioButton && e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None && AcceptButton is not null)
             {
                 e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
             }
 
+            // The focused tab header can consume PageUp or PageDown before the form sees it.
+            if (e.Key is Key.Tab or Key.PageUp or Key.PageDown
+                && e.Source is Avalonia.Visual source
+                && source.FindAncestorOfType<FullBleedTabControl>(includeSelf: true) is { } tabs)
+            {
+                WinFormsShims.Keys keyData = KeysMapper.ToKeys(e);
+                if ((keyData & WinFormsShims.Keys.Modifiers) == WinFormsShims.Keys.Control
+                    || keyData == (WinFormsShims.Keys.Control | WinFormsShims.Keys.Shift | WinFormsShims.Keys.Tab))
+                {
+                    if (!ProcessCmdKey(e.Key, e.KeyModifiers))
+                    {
+                        tabs.SelectAdjacentTab(forward: e.Key == Key.PageDown || (e.Key == Key.Tab && !keyData.HasFlag(WinFormsShims.Keys.Shift)));
+                    }
+
+                    e.Handled = true;
+                }
+            }
+
             // Avalonia consumes Escape in an editable drop-down before the modal form sees it.
             if (_isShownModally && e.Key == Key.Escape && e.KeyModifiers == KeyModifiers.None
-                && this.GetVisualDescendants().OfType<ComboBox>().Any(comboBox => comboBox is { IsEditable: true, IsDropDownOpen: true }))
+                && NativeComboBoxInteraction.HasOpenEditableDropDown(this))
             {
                 e.Handled = ProcessCmdKey(e.Key, e.KeyModifiers);
             }
@@ -262,7 +290,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     public virtual bool ProcessHotkey(WinFormsShims.Keys keyData)
     {
         // Avalonia maps modifier-only and unsupported key events to None; None is not an assignable hotkey.
-        if (!HotkeysEnabled || keyData == WinFormsShims.Keys.None)
+        if (IsDesignMode || !HotkeysEnabled || keyData == WinFormsShims.Keys.None)
         {
             return false;
         }
@@ -370,27 +398,34 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             }
         }
 
-        if (keyData == WinFormsShims.Keys.Enter && AcceptButton is { IsEnabled: true } acceptButton)
+        if (keyData == WinFormsShims.Keys.Enter && AcceptButton is not null)
         {
-            acceptButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, acceptButton));
-            return true;
+            return PerformClick(AcceptButton);
         }
 
         if (CloseOnEscape && keyData == WinFormsShims.Keys.Escape)
         {
-            if (CancelButton is { IsEnabled: true } cancelButton)
+            if (CancelButton is not null)
             {
-                cancelButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, cancelButton));
-            }
-            else
-            {
-                Close();
+                return PerformClick(CancelButton);
             }
 
+            Close();
             return true;
         }
 
         return false;
+
+        static bool PerformClick(Button button)
+        {
+            // Avalonia RaiseEvent bypasses the enabled and visible checks in Button.PerformClick.
+            if (button.IsEffectivelyEnabled && button.IsEffectivelyVisible)
+            {
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
+            }
+
+            return true;
+        }
     }
 
     // AvaloniaEdit handles Escape at the editor before it can reach the dialog's key route.
@@ -474,7 +509,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     }
 
     /// <summary>Controls the shared Escape-to-close behavior; the repository browser opts out.</summary>
-    protected virtual bool CloseOnEscape => true;
+    protected virtual bool CloseOnEscape => CancelButton is not null || (_isShownModally && NativeComboBoxInteraction.HasOpenEditableDropDown(this));
 
     /// <summary>Raises the native form's context-help event from portable input.</summary>
     protected virtual void OnHelpButtonClicked(CancelEventArgs e)
