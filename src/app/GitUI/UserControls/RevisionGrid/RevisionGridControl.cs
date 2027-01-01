@@ -574,7 +574,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     }
 
     /// <summary>
-    ///  Prevents revisions refreshes and stops <see cref="PerformRefreshRevisions"/> from executing
+    ///  Prevents revisions refreshes and stops <see cref="PerformRefreshRevisions(Func{RefsFilter, IReadOnlyList{IGitRef}}, bool)"/> from executing
     ///  until <see cref="ResumeRefreshRevisions"/> is called.
     /// </summary>
     internal void SuspendRefreshRevisions() => ++_suspendRefreshCounter;
@@ -1005,6 +1005,12 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     /// <exception cref="Exception"></exception>
     /// <param name="forceRefreshRefs">Refresh may be required as references may be changed.</param>
     public void PerformRefreshRevisions(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs = null!, bool forceRefreshRefs = false)
+        => PerformRefreshRevisions(getRefs, forceRefreshRefs, preferHeadOnMissingSelection: false);
+
+    /// <summary>
+    ///  Refreshes the grid, optionally preferring HEAD if no selected revision is still visible.
+    /// </summary>
+    internal void PerformRefreshRevisions(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, bool forceRefreshRefs, bool preferHeadOnMissingSelection)
     {
         ThreadHelper.AssertOnUIThread();
 
@@ -1023,7 +1029,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         SuspendRefreshRevisions();
         try
         {
-            PerformRefreshRevisionsCore(getRefs, forceRefreshRefs);
+            PerformRefreshRevisionsCore(getRefs, forceRefreshRefs, preferHeadOnMissingSelection);
         }
         finally
         {
@@ -1031,7 +1037,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         }
     }
 
-    private void PerformRefreshRevisionsCore(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, bool forceRefreshRefs)
+    private void PerformRefreshRevisionsCore(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, bool forceRefreshRefs, bool preferHeadOnMissingSelection)
     {
         IGitModule capturedModule = Module;
 
@@ -1632,10 +1638,21 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
                 ObjectId? notSelected = null;
                 WithCurrentLoad(() =>
                 {
-                    if (!_gridView.PendingToBeSelected && _gridView.ToBeSelectedObjectIds.Count > 0)
+                    if (_gridView.PendingToBeSelected || _gridView.ToBeSelectedObjectIds.Count == 0)
                     {
-                        notSelected = _gridView.ToBeSelectedObjectIds[0];
+                        return;
                     }
+
+                    if (preferHeadOnMissingSelection && !CurrentCheckout.IsZero)
+                    {
+                        _gridView.SetToBeSelectedFromParents([CurrentCheckout]);
+                        if (_gridView.PendingToBeSelected)
+                        {
+                            return;
+                        }
+                    }
+
+                    notSelected = _gridView.ToBeSelectedObjectIds[0];
                 });
 
                 if (notSelected is ObjectId notSelectedId)

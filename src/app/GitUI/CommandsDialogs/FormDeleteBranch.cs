@@ -105,7 +105,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         bool success = UICommands.StartCommandLineProcessDialog(Owner, cmd);
         if (success)
         {
-            Close();
+            DialogResult = DialogResult.OK;
         }
     }
 

@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using CommonTestUtils;
 using GitCommands;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.CommandsDialogs;
@@ -101,6 +102,51 @@ public class RevisionGridControlTests
                 revisionGridControl.CurrentFilter.IsShowAllBranchesChecked.Should().BeTrue();
                 revisionGridControl.CurrentFilter.IsShowCurrentBranchOnlyChecked.Should().BeFalse();
                 revisionGridControl.CurrentFilter.IsShowFilteredBranchesChecked.Should().BeFalse();
+            });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void StartDeleteBranchDialog_should_select_head_only_if_previous_selection_disappears(bool keepTipReachable)
+    {
+        const string branchToDelete = "delete-me";
+        string currentBranch = _referenceRepository.Module.GetSelectedBranch();
+        _referenceRepository.CreateBranch(branchToDelete, _branch1Commit);
+        _referenceRepository.CheckoutBranch(branchToDelete);
+        string branchTip = _referenceRepository.CreateCommit("Commit on branch to delete");
+        _referenceRepository.CheckoutBranch(currentBranch);
+        if (keepTipReachable)
+        {
+            _referenceRepository.CreateBranch("keep-me", branchTip);
+        }
+
+        AppSettings.ShowReflogReferences.Value = false;
+        AppSettings.BranchFilterEnabled.Value = false;
+        AppSettings.ShowCurrentBranchOnly.Value = false;
+        AppSettings.CloseProcessDialog.Value = true;
+        AppSettings.DontConfirmDeleteUnmergedBranch.Value = true;
+        AppSettings.RevisionGraphShowArtificialCommits.Value = false;
+
+        UITest.RunForm<FormBrowse>(
+            showForm: () => _commands.StartBrowseDialog(owner: null).Should().BeTrue(),
+            runTestAsync: async formBrowse =>
+            {
+                var grid = formBrowse.RevisionGridControl;
+                await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
+                WaitForRevisionsToBeLoaded(grid);
+                grid.SetSelectedRevision(ObjectId.Parse(branchTip)).Should().BeTrue();
+
+                UITest.RunForm<FormDeleteBranch>(
+                    showForm: () => _commands.StartDeleteBranchDialog(formBrowse, branchToDelete).Should().BeTrue(),
+                    runTestAsync: form =>
+                    {
+                        form.AcceptButton.Should().BeOfType<Button>().Which.PerformClick();
+                        return Task.CompletedTask;
+                    });
+
+                WaitForRevisionsToBeLoaded(grid);
+                _referenceRepository.Module.GetRefs(RefsFilter.Heads).Should().NotContain(branch => branch.Name == branchToDelete);
+                grid.LatestSelectedRevision!.Guid.Should().Be(keepTipReachable ? branchTip : _headCommit);
             });
     }
 
