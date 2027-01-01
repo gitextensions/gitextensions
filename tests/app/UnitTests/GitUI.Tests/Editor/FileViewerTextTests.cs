@@ -1,9 +1,16 @@
 ﻿using System.ComponentModel.Design;
+using System.Text;
 using CommonTestUtils;
+using GitCommands;
+using GitCommands.Settings;
+using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
+using GitUI.UserControls;
+using GitUIPluginInterfaces;
 using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
 using NSubstitute;
@@ -81,6 +88,47 @@ public class FileViewerTextTests
         _fileViewer.GetTestAccessor().FileViewerInternal.GoToPreviousOccurrence();
         caretOffset = _fileViewer.GetTestAccessor().FileViewerInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
         caretOffset.Should().Be(4, "Caret should have been moved back to the first occurence of '" + textToSelect + "'");
+    }
+
+    [Test]
+    public async Task ViewChangesAsync_should_decode_difftastic_utf8_output()
+    {
+        string[] variables = ["DFT_COLOR", "DFT_BACKGROUND", "DFT_SYNTAX_HIGHLIGHT", "DFT_CONTEXT", "DFT_STRIP_CR", "DFT_WIDTH", "WSLENV"];
+        Dictionary<string, string?> previousValues = variables.ToDictionary(name => name, Environment.GetEnvironmentVariable);
+        DiffDisplayAppearance previousAppearance = AppSettings.DiffDisplayAppearance.Value;
+        try
+        {
+            IGitModule module = Substitute.For<IGitModule>();
+            module.WorkingDir.Returns("test-repository");
+            module.GetEffectiveSetting("difftool.difftastic.cmd").Returns("difft");
+
+            // The correct output would be that original==expected 'é 中 😀'.
+            // but as UTF-16 using more than one column will be incorrect
+            const string original = "file \u00e9 \u4e2d \U0001f600";
+            const string expected = "file Ã© ä¸­ ð\u009f\u0098\u0080";
+            string losslessOutput = Encoding.Latin1.GetString(Encoding.UTF8.GetBytes(original));
+            ExecutionResult result = new(Substitute.For<IExecutable>(), default, losslessOutput, "", 0);
+            module.GetSingleDifftoolAsync(Arg.Any<ObjectId>(), Arg.Any<ObjectId>(), Arg.Any<string?>(), Arg.Any<string?>(),
+                Arg.Any<ArgumentString>(), Arg.Any<bool>(), Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<bool>(), Arg.Any<CancellationToken>())
+                .Returns(result);
+            GitUICommands uiCommands = new(_serviceProvider, module);
+            _uiCommandsSource.UICommands.Returns(uiCommands);
+            _fileViewer.UICommandsSource = _uiCommandsSource;
+            AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Difftastic;
+            FileStatusItem item = new(new GitRevision(ObjectId.Random()), new GitRevision(ObjectId.Random()), new GitItemStatus("file.txt") { IsTracked = true });
+
+            await _fileViewer.ViewChangesAsync(item, CancellationToken.None);
+
+            _fileViewer.GetTestAccessor().FileViewerInternal.GetTestAccessor().TextEditor.Document.TextContent.Should().Be(expected + '\n');
+        }
+        finally
+        {
+            AppSettings.DiffDisplayAppearance.Value = previousAppearance;
+            foreach ((string name, string? value) in previousValues)
+            {
+                Environment.SetEnvironmentVariable(name, value);
+            }
+        }
     }
 
     [Test]
