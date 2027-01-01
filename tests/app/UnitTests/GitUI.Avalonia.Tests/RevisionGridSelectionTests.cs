@@ -37,6 +37,7 @@ namespace GitExtensionsTests;
 [Category("P8.6i.126")]
 public sealed class RevisionGridSelectionTests
 {
+    private readonly List<RevisionGridControl> _controls = [];
     private ServiceContainer _serviceContainer = null!;
     private string _workingDirectory = null!;
     private bool _showArtificialCommits;
@@ -304,6 +305,14 @@ public sealed class RevisionGridSelectionTests
         AppSettings.RevisionGraphShowArtificialCommits.Value = _showArtificialCommits;
         AppSettings.ShowStashes.Value = _showStashes;
         AppSettings.ShowReflogReferences.Value = _showReflogReferences;
+
+        // A running grid timer keeps an undisposed control alive, so stop its repository watchers before deleting the repository.
+        foreach (RevisionGridControl control in _controls)
+        {
+            ((IDisposable)control).Dispose();
+        }
+
+        _controls.Clear();
         _serviceContainer.Dispose();
         TestDirectory.Delete(_workingDirectory);
     }
@@ -1351,7 +1360,9 @@ public sealed class RevisionGridSelectionTests
     {
         IGitUICommandsSource source = Substitute.For<IGitUICommandsSource>();
         source.UICommands.Returns(new GitUICommands(_serviceContainer, module));
-        return new RevisionGridControl { UICommandsSource = source };
+        RevisionGridControl control = new() { UICommandsSource = source };
+        _controls.Add(control);
+        return control;
     }
 
     private void AddCommit(GitModule module, string subject)

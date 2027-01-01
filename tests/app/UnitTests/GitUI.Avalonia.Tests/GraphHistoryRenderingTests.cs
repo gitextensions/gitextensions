@@ -486,6 +486,9 @@ public sealed class GraphHistoryRenderingTests
             using CancellationTokenSource cancellation = new(TestTimeouts.Operation);
             await ThreadHelper.JoinPendingOperationsAsync(cancellation.Token);
             Dispatcher.UIThread.RunJobs();
+
+            // Stop the grid's repository watchers before the repository is deleted.
+            ((IDisposable?)grid)?.Dispose();
             Trace.Listeners.Remove(trace);
             AppSettings.RevisionGraphShowArtificialCommits.Value = previousArtificial;
             AppSettings.RenderGraphWithDiagonals.Value = previousDiagonals;
