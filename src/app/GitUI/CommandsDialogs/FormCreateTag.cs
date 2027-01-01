@@ -13,7 +13,7 @@ public sealed partial class FormCreateTag : GitModuleForm
 {
     private readonly TranslationString _messageCaption = new("Tag");
     private readonly TranslationString _noRevisionSelected = new("Select 1 revision to create the tag on.");
-    private readonly TranslationString _pushToCaption = new("Push tag to '{0}'");
+    private readonly TranslationString _pushToCaption = new("&Push tag to '{0}'");
     private static readonly TranslationString _trsLightweight = new("Lightweight tag");
     private static readonly TranslationString _trsAnnotated = new("Annotated tag");
     private static readonly TranslationString _trsSignDefault = new("Sign with default GPG");
@@ -54,12 +54,14 @@ public sealed partial class FormCreateTag : GitModuleForm
     private void FormCreateTag_Load(object sender, EventArgs e)
     {
         textBoxTagName.Select();
-        _currentRemote = Module.GetCurrentRemote();
-        if (string.IsNullOrEmpty(_currentRemote))
-        {
-            _currentRemote = "origin";
-        }
 
+        IReadOnlyList<string> remotes = Module.GetRemoteNames();
+        string currentRemote = Module.GetCurrentRemote();
+        _currentRemote = remotes.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, currentRemote))
+            ?? remotes.FirstOrDefault(remote => StringComparer.OrdinalIgnoreCase.Equals(remote, "origin"))
+            ?? remotes.FirstOrDefault()
+            ?? string.Empty;
+        pushTag.Enabled = !string.IsNullOrEmpty(_currentRemote);
         pushTag.Text = string.Format(_pushToCaption.Text, _currentRemote);
     }
 
@@ -69,7 +71,7 @@ public sealed partial class FormCreateTag : GitModuleForm
         {
             string tagName = CreateTag();
 
-            if (pushTag.Checked && !string.IsNullOrEmpty(tagName))
+            if (pushTag.Checked && pushTag.Enabled && !string.IsNullOrEmpty(tagName))
             {
                 PushTag(tagName);
             }

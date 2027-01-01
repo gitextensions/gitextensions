@@ -6,6 +6,13 @@ namespace GitUI;
 
 internal sealed class TranslatedStrings : Translate
 {
+    private readonly TranslationString _connectBuildServer = new("""
+        The repository at {0} requests a connection to this build server:
+
+        {1}
+
+        Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?
+        """);
     private readonly TranslationString _done = new("Done");
     private readonly TranslationString _error = new("Error");
     private readonly TranslationString _warning = new("Warning");
@@ -222,6 +229,11 @@ Copy error details to clipboard?");
         }
     }
 
+    /// <summary>
+    ///  Confirmation for a build server supplied by a repository.
+    /// </summary>
+    public static string ConnectBuildServer => _instance.Value._connectBuildServer.Text;
+
     public static string Done => _instance.Value._done.Text;
     public static string Error => _instance.Value._error.Text;
     public static string Warning => _instance.Value._warning.Text;
@@ -362,6 +374,14 @@ Copy error details to clipboard?");
     #region Scripts
 
     private readonly TranslationString _scriptConfirmExecuteText = new("Do you want to execute script");
+    private readonly TranslationString _scriptRememberTarget = new("&Don't ask again for this script and target until restart");
+    private readonly TranslationString _scriptConfirmOpenTarget = new("""
+        This script wants to open the following target:
+
+        {0}
+
+        Opening it may run a program on your computer. Open it anyway?
+        """);
     private readonly TranslationString _scriptErrorCantFindText = new("Unable to find script");
     private readonly TranslationString _scriptErrorFailedToExecuteText = new("Failed to execute script");
     private readonly TranslationString _scriptErrorOptionWithoutRevisionGridText = new("option is only supported when invoked from the revision grid");
@@ -371,6 +391,16 @@ Copy error details to clipboard?");
     private readonly TranslationString _scriptUserCanceledRun = new("Script not started.");
 
     public static string ScriptConfirmExecute => _instance.Value._scriptConfirmExecuteText.Text;
+
+    /// <summary>
+    ///  Confirmation for opening a script target outside the browser link policy.
+    /// </summary>
+    public static string ScriptConfirmOpenTarget => _instance.Value._scriptConfirmOpenTarget.Text;
+
+    /// <summary>
+    ///  Limits approval to the current application session.
+    /// </summary>
+    public static string ScriptRememberTarget => _instance.Value._scriptRememberTarget.Text;
     public static string ScriptErrorCantFind => _instance.Value._scriptErrorCantFindText.Text;
     public static string ScriptErrorFailedToExecute => _instance.Value._scriptErrorFailedToExecuteText.Text;
     public static string ScriptErrorOptionWithoutRevisionGridText => _instance.Value._scriptErrorOptionWithoutRevisionGridText.Text;

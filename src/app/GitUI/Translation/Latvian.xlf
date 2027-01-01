@@ -1647,6 +1647,10 @@ Lūdzu, pārliecinieties, ka Git for Windows ir instalēts, vai manuāli iestati
         <target>Pievienot žurnāla ziņojumus</target>
         
       </trans-unit>
+      <trans-unit id="btnAiDiffPromptDefault.Text">
+        <source>Overwrite with default prompt</source>
+        
+      </trans-unit>
       <trans-unit id="chkMergeGraphLanesHavingCommonParent.Text">
         <source>Merge graph lanes having common parent</source>
         <target>Apvienot grafa joslas ar kopīgu vecāku</target>
@@ -1670,6 +1674,18 @@ Lūdzu, pārliecinieties, ka Git for Windows ir instalēts, vai manuāli iestati
       <trans-unit id="gbRevisionGraph.Text">
         <source>&amp;Revision graph</source>
         <target>&amp;Versiju grafs</target>
+        
+      </trans-unit>
+      <trans-unit id="gbxAiDiffPrompt.Text">
+        <source>AI prompt for diff</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptPrefix.Text">
+        <source>Prompt prefix:</source>
+        
+      </trans-unit>
+      <trans-unit id="lblAiDiffPromptSuffix.Text">
+        <source>Prompt suffix:</source>
         
       </trans-unit>
       <trans-unit id="mergeWindowGroup.Text">
@@ -1817,6 +1833,10 @@ Galveno difftool joprojām var atlasīt, noklikšķinot uz galvenās izvēlnes i
         <target>Vertikālā lineāla pozīcija [Chars]</target>
         
       </trans-unit>
+      <trans-unit id="label2.Text">
+        <source>Max file size for diff view [MB]</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="EditNetSpell" source-language="en" target-language="lv">
@@ -1917,6 +1937,18 @@ Galveno difftool joprojām var atlasīt, noklikšķinot uz galvenās izvēlnes i
       <trans-unit id="NoFiles.Text">
         <source>No changes</source>
         <target>Bez izmaiņām</target>
+        
+      </trans-unit>
+      <trans-unit id="_aiCaption.Text">
+        <source>AI prompt</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiNoChanges.Text">
+        <source>No changes found for the selected files.</source>
+        
+      </trans-unit>
+      <trans-unit id="_aiPromptCopied.Text">
+        <source>AI prompt with {0} chars copied to clipboard.</source>
         
       </trans-unit>
       <trans-unit id="_assumeUnchangedToolTip.Text">
@@ -2133,6 +2165,10 @@ Piemērots dažiem lokāli mainītiem konfigurācijas failiem.</target>
       <trans-unit id="tsmiCommitSubmoduleChanges.Text">
         <source>&amp;Commit submodule changes</source>
         <target>&amp;Nodot apakšmoduļa izmaiņas</target>
+        
+      </trans-unit>
+      <trans-unit id="tsmiCopyAiPromptToClipboard.Text">
+        <source>Copy AI prompt with selected diffs to clipboard (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="tsmiCopyPaths.Text">
@@ -2559,6 +2595,10 @@ Piemērots dažiem lokāli mainītiem konfigurācijas failiem.</target>
         <target>&amp;Aizstāt...</target>
         
       </trans-unit>
+      <trans-unit id="resetHunkToolStripMenuItem.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
       <trans-unit id="resetSelectedLinesToolStripMenuItem.Text">
         <source>Reset selected line(s)</source>
         <target>Atiestatīt atlasīto (ās) līniju (as)</target>
@@ -2614,6 +2654,10 @@ Piemērots dažiem lokāli mainītiem konfigurācijas failiem.</target>
         <target>Rādīt sinta&amp;kses iekrāsošanu</target>
         
       </trans-unit>
+      <trans-unit id="stageHunkToolStripMenuItem.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="stageSelectedLinesToolStripMenuItem.Text">
         <source>Stage selected line(s)</source>
         <target>Atlasītās ( o) līnijas (u) stadija</target>
@@ -2622,6 +2666,10 @@ Piemērots dažiem lokāli mainītiem konfigurācijas failiem.</target>
       <trans-unit id="treatAllFilesAsTextToolStripMenuItem.Text">
         <source>&amp;Treat all files as text</source>
         <target>&amp;Uzskatīt visus failus par tekstu</target>
+        
+      </trans-unit>
+      <trans-unit id="unstageHunkToolStripMenuItem.Text">
+        <source>Unstage hunk</source>
         
       </trans-unit>
       <trans-unit id="unstageSelectedLinesToolStripMenuItem.Text">
@@ -4410,6 +4458,10 @@ Fokusējiet izvades vēsturi un (ja rādīta kā panelis) pārslēdziet tās red
         <target>Izvades vēstures dziļums (0, lai atspējotu):</target>
         
       </trans-unit>
+      <trans-unit id="lblSessionRefsFilters.Text">
+        <source>Agentic session refs filters:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormChangeLog" source-language="en" target-language="lv">
@@ -4833,6 +4885,10 @@ Vai tiešām vēlaties turpināt?</target>
         <target>Pārl&amp;ūkot</target>
         
       </trans-unit>
+      <trans-unit id="_alsoFilterSubmodulesToolTip.Text">
+        <source>Apply the selected partial clone filter to initialized submodules (--also-filter-submodules).</source>
+        
+      </trans-unit>
       <trans-unit id="_branchDefaultRemoteHead.Text">
         <source>(default: remote HEAD)</source>
         <target>(noklusējums: attālā GALVA)</target>
@@ -4874,6 +4930,24 @@ Vai tiešām vēlaties turpināt?</target>
         <target>Repozitorijs tiks klonēts uz jaunu direktoriju, kas atrodas šeit: {0}</target>
         
       </trans-unit>
+      <trans-unit id="_partialCloneFilterBlobless.Text">
+        <source>Blobless (--filter=blob:none)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterNone.Text">
+        <source>None (download all objects)</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterToolTip.Text">
+        <source>Create a partial clone by omitting objects until needed.
+Blobless (--filter=blob:none): downloads commits and trees; fetches file contents on demand.
+Treeless (--filter=tree:0): downloads commits only; fetches trees and blobs on demand.</source>
+        
+      </trans-unit>
+      <trans-unit id="_partialCloneFilterTreeless.Text">
+        <source>Treeless (--filter=tree:0)</source>
+        
+      </trans-unit>
       <trans-unit id="_questionOpenRepo.Text">
         <source>The repository has been cloned successfully.
 Do you want to open the new repository &quot;{0}&quot; now?</source>
@@ -4911,14 +4985,26 @@ Faktiskā komandrinda (ja nav atzīmēts): --depth 1 --no-single-branch</target>
         <target>Inicializēt visus apakšmoduļus</target>
         
       </trans-unit>
+      <trans-unit id="chkAlsoFilterSubmodules.Text">
+        <source>Also fil&amp;ter submodules</source>
+        
+      </trans-unit>
       <trans-unit id="destinationLabel.Text">
         <source>&amp;Destination:</source>
         <target>&amp;Galamērķis:</target>
         
       </trans-unit>
+      <trans-unit id="gbxCloneOptions.Text">
+        <source>Clone options</source>
+        
+      </trans-unit>
       <trans-unit id="groupBox1.Text">
         <source>Repository type</source>
         <target>Repozitorija tips</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPartialCloneFilter.Text">
+        <source>Partial clone &amp;filter:</source>
         
       </trans-unit>
       <trans-unit id="repositoryLabel.Text">
@@ -5286,6 +5372,10 @@ Jūs varat atcelt veidnes iestatījumu:
       <trans-unit id="_untrackedRemote.Text">
         <source>(untracked)</source>
         <target>(neizsekots)</target>
+        
+      </trans-unit>
+      <trans-unit id="_wordWrapCommitMessageBody.Text">
+        <source>&amp;Word wrap (except subject line)</source>
         
       </trans-unit>
       <trans-unit id="branchNameLabel.Text">
@@ -6927,6 +7017,10 @@ command &quot;git help shortlog&quot;</source>
         <target>&amp;Iztīrīt dzēstās darbstacijas</target>
         
       </trans-unit>
+      <trans-unit id="lblWorktreeFilter.Text">
+        <source>F&amp;ilter worktrees:</source>
+        
+      </trans-unit>
     </body>
   </file>
   <file datatype="plaintext" original="FormMergeBranch" source-language="en" target-language="lv">
@@ -7717,6 +7811,10 @@ Would you like to do it now?</source>
         <target>&amp;uz</target>
         
       </trans-unit>
+      <trans-unit id="lblBranchFilter.Text">
+        <source>F&amp;ilter branches:</source>
+        
+      </trans-unit>
       <trans-unit id="selectAllToolStripMenuItem.Text">
         <source>Select all</source>
         <target>Atlasīt visu</target>
@@ -8379,17 +8477,6 @@ Inactive remote is completely invisible to git.</source>
         <target>Aktīvs</target>
         
       </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviour.Text">
-        <source>You have added a new remote repository.
-Do you want to automatically configure the default push and pull behavior for this remote?</source>
-        <target>Esat pievienojis jaunu attālināto repozitoriju. Vai vēlaties automātiski konfigurēt šī tālvadības pults noklusējuma stumšanas un vilkšanas darbību?</target>
-        
-      </trans-unit>
-      <trans-unit id="_questionAutoPullBehaviourCaption.Text">
-        <source>New remote</source>
-        <target>Jauna tālvadības pults</target>
-        
-      </trans-unit>
       <trans-unit id="_questionDeleteRemote.Text">
         <source>Are you sure you want to delete this remote?</source>
         <target>Vai tiešām vēlaties izdzēst šo tālvadības pulti?</target>
@@ -8866,6 +8953,10 @@ Is the merge conflict solved?</source>
         <target>Neizdevās izvēlēties pamatfailu.</target>
         
       </trans-unit>
+      <trans-unit id="_chooseFileFailedDetailFormat.Text">
+        <source>File: {0}</source>
+        
+      </trans-unit>
       <trans-unit id="_chooseLocalButtonText.Text">
         <source>Choose local</source>
         <target>Izvēlēties lokālo</target>
@@ -8931,6 +9022,14 @@ Is the merge conflict solved?</source>
         <target>izdzēsts</target>
         
       </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonDescription.Text">
+        <source>Opens the difftool. This dialog stays open, so solve conflict afterwards.</source>
+        
+      </trans-unit>
+      <trans-unit id="_diffBaseWithModifiedButtonText.Text">
+        <source>Diff base with modified</source>
+        
+      </trans-unit>
       <trans-unit id="_errorStartingMergetool.Text">
         <source>Error starting mergetool: {0}</source>
         <target>Kļūda, palaižot mergetool: {0}</target>
@@ -8988,6 +9087,10 @@ Choose to delete the file or keep the modified version.</source>
 Fails ir dzēsts lokāli ({1}), bet mainīts attālināti ({2}).
 
 Izvēlieties dzēst failu vai paturēt mainīto versiju.</target>
+        
+      </trans-unit>
+      <trans-unit id="_fileDeletedLocallyAndRemotely.Text">
+        <source>The file has been deleted both locally ({0}) and remotely ({1}).</source>
         
       </trans-unit>
       <trans-unit id="_fileIsBinary.Text">
@@ -9788,6 +9891,10 @@ mezgla.
 </target>
         
       </trans-unit>
+      <trans-unit id="_lostObjectUnreadable.Text">
+        <source>Object could not be read. It may be corrupted or no longer available.</source>
+        
+      </trans-unit>
       <trans-unit id="_removeDanglingObjectsCaption.Text">
         <source>Remove</source>
         <target>Noņemt</target>
@@ -10118,44 +10225,52 @@ Context menu for additional operations</source>
         <target>Uzlabots</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxFetchPrune.Text">
+      <trans-unit id="lblCoreFsMonitor.Text">
+        <source>Run a file system monitor daemon per working directory</source>
+        
+      </trans-unit>
+      <trans-unit id="lblCoreUntrackedCache.Text">
+        <source>Cache the untracked files in the index</source>
+        
+      </trans-unit>
+      <trans-unit id="lblFetchPrune.Text">
         <source>Prune remote branches during fetch</source>
-        <target>Plūmes attālos zarus ieneses laikā</target>
         
       </trans-unit>
-      <trans-unit id="checkBoxPullRebase.Text">
-        <source>Rebase local branch when pulling (instead of merge)</source>
-        <target>Pārģenerēt vietējo atzaru vilkšanas laikā (sapludināšanas vietā)</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReAutoUpdate.Text">
-        <source>Automatically apply recorded resolution of conflicted merges</source>
-        <target>Automātiski piemērot ierakstīto konfliktējošo sapludināšanu risinājumu</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxReReReEnabled.Text">
-        <source>Reuse recorded resolution of conflicted merges</source>
-        <target>Atkārtoti izmantot ierakstīto konfliktējošo sapludināšanu risinājumu</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutosquash.Text">
-        <source>Automatically squash commits when doing an interactive rebase</source>
-        <target>Automātiski sablīvēt izpildes, veicot interaktīvu bāzēšanu no jauna</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxRebaseAutostash.Text">
-        <source>Automatically stash before doing a rebase</source>
-        <target>Automātisks statīvs pirms pārbāzes veikšanas</target>
-        
-      </trans-unit>
-      <trans-unit id="checkBoxUpdateRefs.Text">
-        <source>Rebase also dependent branches</source>
-        <target>Bāzēt no jauna arī atkarīgos zarus</target>
-        
-      </trans-unit>
-      <trans-unit id="checkboxMergeAutoStash.Text">
+      <trans-unit id="lblMergeAutoStash.Text">
         <source>Automatically stash before doing a merge</source>
-        <target>Automātiski atlicināt pirms sapludināšanas</target>
+        
+      </trans-unit>
+      <trans-unit id="lblPullFF.Text">
+        <source>Fast-forward behavior when pulling</source>
+        
+      </trans-unit>
+      <trans-unit id="lblPullRebase.Text">
+        <source>Rebase local branch when pulling (instead of merge)</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReAutoUpdate.Text">
+        <source>Automatically apply recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblReReReEnabled.Text">
+        <source>Reuse recorded resolution of conflicted merges</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutosquash.Text">
+        <source>Automatically squash commits when doing an interactive rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblRebaseAutostash.Text">
+        <source>Automatically stash before doing a rebase</source>
+        
+      </trans-unit>
+      <trans-unit id="lblStatusShowUntrackedFiles.Text">
+        <source>Show untracked files</source>
+        
+      </trans-unit>
+      <trans-unit id="lblUpdateRefs.Text">
+        <source>Rebase also dependent branches</source>
         
       </trans-unit>
     </body>
@@ -11398,6 +11513,22 @@ Atiestatiet filtru, izmantojot Skats &gt; Rādīt visus zarus.</target>
         <target>Atiestatīt atlasīto apakšmoduli</target>
         
       </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.Text">
+        <source>Show &amp;worktree</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowBranchWorktree.ToolTipText">
+        <source>Select the worktree in which this branch is checked out</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.Text">
+        <source>Show &amp;branch</source>
+        
+      </trans-unit>
+      <trans-unit id="mnubtnShowWorktreeBranch.ToolTipText">
+        <source>Select the branch checked out in this worktree</source>
+        
+      </trans-unit>
       <trans-unit id="mnubtnShowWorktreeInFolder.Text">
         <source>Show &amp;in folder</source>
         <target>Rādīt &amp;mapē</target>
@@ -11533,8 +11664,7 @@ Atiestatiet filtru, izmantojot Skats &gt; Rādīt visus zarus.</target>
         
       </trans-unit>
       <trans-unit id="txtCommitGpgInfo.Text">
-        <source>Commit is not signed</source>
-        <target>Izpilde nav parakstīta</target>
+        <source>Loading data...</source>
         
       </trans-unit>
     </body>
@@ -11686,9 +11816,8 @@ Atiestatiet filtru, izmantojot Skats &gt; Rādīt visus zarus.</target>
         <target>Rādīt attālinātos &amp;zarus</target>
         
       </trans-unit>
-      <trans-unit id="ShowSessionCheckpoints.Text">
-        <source>Show session checkpoints</source>
-        <target>Rādīt sesijas kontrolpunktus</target>
+      <trans-unit id="ShowSessionRefs.Text">
+        <source>Show agentic sessions (&amp;Q)</source>
         
       </trans-unit>
       <trans-unit id="ShowStashes.Text">
@@ -11973,6 +12102,10 @@ Atiestatiet filtru, izmantojot Skats &gt; Rādīt visus zarus.</target>
       <trans-unit id="editCommitToolStripMenuItem.Text">
         <source>&amp;Edit commit</source>
         <target>&amp;Rediģēt izpildi</target>
+        
+      </trans-unit>
+      <trans-unit id="editCommitWithFixupToolStripMenuItem.Text">
+        <source>E&amp;dit commit by creating a fixup commit and squash-rebase...</source>
         
       </trans-unit>
       <trans-unit id="fixupCommitToolStripMenuItem.Text">
@@ -12743,12 +12876,20 @@ Ja tiek izmantots OpenSSH, tiek rādīti komandrindas dialoglodziņi!
         <target>Automātiskā atlicināšana</target>
         
       </trans-unit>
+      <trans-unit id="_bisectText.Text">
+        <source>Bisect</source>
+        
+      </trans-unit>
       <trans-unit id="_bodyNotLoaded.Text">
         <source>
 
 Full message text is not present in older commits.
 Select this commit to populate the full message.</source>
         <target>Vecākās saistībās nav pilna ziņojuma teksta. Atlasiet šo uzdevumu, lai aizpildītu pilnu ziņojumu.</target>
+        
+      </trans-unit>
+      <trans-unit id="_branchCheckedOutInWorktree.Text">
+        <source>Checked out in worktree {0}</source>
         
       </trans-unit>
       <trans-unit id="_branchText.Text">
@@ -12906,6 +13047,12 @@ Select this commit to populate the full message.</source>
         <target>{0:Dzēst failu|Dzēst failus}</target>
         
       </trans-unit>
+      <trans-unit id="_deleteMainWorktreeRefused.Text">
+        <source>{0} is the main worktree of the repository.
+
+Deleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.</source>
+        
+      </trans-unit>
       <trans-unit id="_deleteWorktreeCaption.Text">
         <source>Delete worktree</source>
         <target>Dzēst darbstaciju</target>
@@ -12954,6 +13101,10 @@ Select this commit to populate the full message.</source>
       <trans-unit id="_disableMenuItem.Text">
         <source>Disable this dropdown</source>
         <target>Atspējot šo nolaižamo sarakstu</target>
+        
+      </trans-unit>
+      <trans-unit id="_done.Text">
+        <source>Done</source>
         
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -13353,6 +13504,14 @@ Attālinātais repozitorijs: {1}</target>
         <target>Atiestatīt izmaiņas</target>
         
       </trans-unit>
+      <trans-unit id="_resetHunk.Text">
+        <source>Reset hunk</source>
+        
+      </trans-unit>
+      <trans-unit id="_resetHunkConfirmation.Text">
+        <source>Are you sure you want to reset the changes in the hunk?</source>
+        
+      </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
         <source>Reset selected line(s)</source>
         <target>Atiestatīt atlasīto (ās) līniju (as)</target>
@@ -13520,6 +13679,10 @@ pēdējai atlasītajai izpildei.</target>
         <target>&amp;Kārtošanas secība</target>
         
       </trans-unit>
+      <trans-unit id="_stageHunk.Text">
+        <source>Stage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_stageSelectedLines.Text">
         <source>Stage selected line(s)</source>
         <target>Atlasītās ( o) līnijas (u) stadija</target>
@@ -13585,6 +13748,10 @@ Jā, es atļauju telemetriju!</target>
         <target>Tiek izlaisti neinteresanti fragmenti.</target>
         
       </trans-unit>
+      <trans-unit id="_unstageHunk.Text">
+        <source>Unstage hunk</source>
+        
+      </trans-unit>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Noņemt atlasīto ( ās) rindiņu ( es)</target>
@@ -13628,6 +13795,18 @@ Jā, es atļauju telemetriju!</target>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
         <target>Darbstacijas direktorija neeksistē: {0}</target>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLocked.Text">
+        <source>Locked</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreeLockedWithReason.Text">
+        <source>Locked: {0}</source>
+        
+      </trans-unit>
+      <trans-unit id="_worktreePrunable.Text">
+        <source>Prunable: {0}</source>
         
       </trans-unit>
       <trans-unit id="_worktreesText.Text">

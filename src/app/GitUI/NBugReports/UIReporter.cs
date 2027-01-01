@@ -252,7 +252,9 @@ internal sealed class UIReporter : IBugReporter
                 {
                     WorkingDirectory = Environment.CurrentDirectory
                 };
+#pragma warning disable RS0030 // Restart the current application after the restart request has been queued.
                 Process.Start(pi);
+#pragma warning restore RS0030
                 Environment.Exit(0);
             }
         }

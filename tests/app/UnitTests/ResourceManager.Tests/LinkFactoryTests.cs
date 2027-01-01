@@ -118,6 +118,14 @@ internal class LinkFactoryTests
         actualCommandEventArgs.Data.Should().Be(expectedData);
     }
 
+    [TestCase("file:///C:/docs/manual.pdf")]
+    [TestCase("custom:open")]
+    public void ExecuteLink_should_report_blocked_external_links(string link)
+    {
+        Action open = () => new LinkFactory().ExecuteLink(link);
+        open.Should().Throw<InvalidOperationException>().WithMessage(ResourceManager.TranslatedStrings.UnsupportedLink);
+    }
+
     [TestCase("gitext://command/data", "command", "data", null, "", false, true)]
     [TestCase("gitext://command/data", "command", "data", null, "", false, false)]
     [TestCase("gitext://showall/what", null, null, "what", "", true, false)]

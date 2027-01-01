@@ -1,4 +1,11 @@
 T:System.Windows.Forms.MessageBox; Use MessageBoxes instead
+M:System.Diagnostics.Process.Start; Use Executable unless a direct Process launch is essential
+M:System.Diagnostics.Process.Start(System.Diagnostics.ProcessStartInfo); Use Executable unless a direct Process launch is essential
+M:System.Diagnostics.Process.Start(System.String); Use Executable unless a direct Process launch is essential
+M:System.Diagnostics.Process.Start(System.String,System.Collections.Generic.IEnumerable{System.String}); Use Executable unless a direct Process launch is essential
+M:System.Diagnostics.Process.Start(System.String,System.String); Use Executable unless a direct Process launch is essential
+M:System.Diagnostics.Process.Start(System.String,System.String,System.Security.SecureString,System.String); Use Executable unless a direct Process launch is essential
+M:System.Diagnostics.Process.Start(System.String,System.String,System.String,System.Security.SecureString,System.String); Use Executable unless a direct Process launch is essential
 T:NUnit.Framework.Legacy.ClassicAssert; Use AwesomeAssertions .Should() methods instead
 T:NUnit.Framework.Legacy.CollectionAssert; Use AwesomeAssertions .Should() methods instead
 T:NUnit.Framework.Legacy.StringAssert; Use AwesomeAssertions .Should() methods instead

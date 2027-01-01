@@ -123,7 +123,9 @@ public class WslCommandBuilderExecutionTests
         startInfo.Environment.Remove("ENV");
         startInfo.Environment.Remove("BASH_ENV");
 
+#pragma warning disable RS0030 // The test launches the shell from its full path with its own environment and closed stdin.
         using Process process = Process.Start(startInfo)!;
+#pragma warning restore RS0030
         process.StandardInput.Close();
         Task<string> stdout = process.StandardOutput.ReadToEndAsync();
         Task<string> stderr = process.StandardError.ReadToEndAsync();

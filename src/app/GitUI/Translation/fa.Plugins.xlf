@@ -209,6 +209,12 @@ Are you sure you want to continue?</source>
         <target>برای حذف شاخه‌ها، روی چک‌باکس‌های مقابل در ستون &apos;{0}&apos; کلیک کنید.</target>
         
       </trans-unit>
+      <trans-unit id="_sessionRefsMayBeInUse.Text">
+        <source>{0} of them are agentic session refs.
+AI agents may still need these refs, e.g. for the checkpoints of an active session.
+Do not delete them while an agentic session is in progress.</source>
+        
+      </trans-unit>
       <trans-unit id="buttonSettings.Text">
         <source>Settings</source>
         <target>تنظیمات</target>
@@ -217,6 +223,10 @@ Are you sure you want to continue?</source>
       <trans-unit id="dateDataGridViewTextBoxColumn.HeaderText">
         <source>Last activity</source>
         <target>آخرین زمان فعالیت</target>
+        
+      </trans-unit>
+      <trans-unit id="includeSessionRefs.Text">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="includeUnmergedBranches.Text">
@@ -276,6 +286,10 @@ Are you sure you want to continue?</source>
       <trans-unit id="_deleteRemoteBranchesFromFlag.Caption">
         <source>Delete obsolete branches from remote</source>
         <target>شاخه های منسوخ شده را از ریموت حذف کنید</target>
+        
+      </trans-unit>
+      <trans-unit id="_includeSessionRefsFlag.Caption">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="_includeUnmergedBranchesFlag.Caption">

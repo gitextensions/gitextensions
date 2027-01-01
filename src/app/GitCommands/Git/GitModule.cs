@@ -922,6 +922,19 @@ public sealed partial class GitModule : IGitModule
         return $"(+{added}-{removed})";
     }
 
+    private static string GetGitKPath(string gitCommand)
+    {
+        // Git for Windows installs gitk in cmd even when git.exe is configured from bin.
+        FileInfo git = new(PathUtil.GetProgramPath(gitCommand));
+        DirectoryInfo directory = git.Directory ?? throw new InvalidOperationException(git.FullName);
+        if (directory.Name.Equals("bin", StringComparison.OrdinalIgnoreCase) && directory.Parent is { } root)
+        {
+            return Path.Join(root.FullName, "cmd", "gitk.exe");
+        }
+
+        return Path.Join(directory.FullName, "gitk.exe");
+    }
+
     public void RunGitK()
     {
         if (!OperatingSystem.IsWindows())
@@ -930,34 +943,21 @@ public sealed partial class GitModule : IGitModule
         }
         else
         {
-            // locate gitk based on location of git executable
-            string cmd = AppSettings.GitCommand
-                .Replace("bin\\git.exe", "cmd\\gitk")
-                .Replace("bin/git.exe", "cmd/gitk")
-                .Replace("git.exe", "gitk")
-                .Replace("git.cmd", "gitk");
-
-            new Executable("cmd.exe", WorkingDir).Start($"/c \"\"{cmd}\" --branches --tags --remotes\"");
+            new Executable(GetGitKPath(AppSettings.GitCommand), WorkingDir).Start("--branches --tags --remotes");
         }
     }
 
     public void RunGui()
     {
-        ArgumentBuilder args;
+        const string gui = "gui";
+
         if (!OperatingSystem.IsWindows())
         {
-            args = new GitArgumentBuilder("gui");
-            _ = GitExecutable.Start(args, createWindow: true);
+            _ = GitExecutable.Start(gui, createWindow: true);
         }
         else
         {
-            args =
-            [
-                "/c",
-                $"\"{AppSettings.GitCommand.QuoteNE()}",
-                "gui\""
-            ];
-            new Executable("cmd.exe", WorkingDir).Start(args);
+            _ = _executor.GitWindowsExecutable.Start(gui);
         }
     }
 
@@ -4250,5 +4250,7 @@ public sealed partial class GitModule : IGitModule
 
         public static string GetAvailableFileName(string basePath, Func<string, bool> fileExists)
             => GitModule.GetAvailableFileName(basePath, fileExists);
+
+        public static string GetGitKPath(string gitCommand) => GitModule.GetGitKPath(gitCommand);
     }
 }

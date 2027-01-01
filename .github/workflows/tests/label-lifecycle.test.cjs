@@ -177,7 +177,7 @@ for (const associations of [
 ]) {
   test(`verified fork review applies original label rules: ${JSON.stringify(associations)}`, async () => {
     const result = await run({ associations });
-    assert.deepEqual(result.operations, [['add', feedbackLabel], ['remove', noActivityLabel]]);
+    assert.deepEqual(result.operations, [['add', feedbackLabel]]);
     assert.deepEqual(result.warnings, []);
     assert.ok(result.reads.length <= 5);
   });
@@ -189,8 +189,8 @@ for (const options of [
   { state: 'approved' },
   { body: '  +1 Looks good' },
 ]) {
-  test(`non-actionable review only clears inactivity: ${JSON.stringify(options)}`, async () => {
-    assert.deepEqual((await run(options)).operations, [['remove', noActivityLabel]]);
+  test(`non-actionable review by someone else leaves labels alone: ${JSON.stringify(options)}`, async () => {
+    assert.deepEqual((await run(options)).operations, []);
   });
 }
 
@@ -202,7 +202,6 @@ test('Copilot approval adds ready and removes stale feedback', async () => {
   });
   assert.deepEqual(result.operations, [
     ['add', readyLabel],
-    ['remove', noActivityLabel],
     ['remove', feedbackLabel],
   ]);
 });
@@ -214,7 +213,7 @@ for (const options of [
   { body: '+4 open issues', state: 'CHANGES_REQUESTED', reviewer: 'copilot-pull-request-reviewer[bot]' },
 ]) {
   test(`actionable review requires feedback: ${JSON.stringify(options)}`, async () => {
-    assert.deepEqual((await run(options)).operations, [['add', feedbackLabel], ['remove', noActivityLabel]]);
+    assert.deepEqual((await run(options)).operations, [['add', feedbackLabel]]);
   });
 }
 
@@ -237,7 +236,6 @@ test('Copilot change request removes stale ready label', async () => {
   });
   assert.deepEqual(result.operations, [
     ['add', feedbackLabel],
-    ['remove', noActivityLabel],
     ['remove', readyLabel],
   ]);
 });
@@ -393,12 +391,12 @@ for (const event of ['workflow_run', 'pull_request_target', 'issue_comment']) {
 
 for (const event of ['pull_request_target', 'issue_comment']) {
   for (const actor of ['author', 'someone-else']) {
-    test(`ordinary ${event} handling is unchanged for ${actor}`, async () => {
+    test(`ordinary ${event} handling only clears labels for the author: ${actor}`, async () => {
       assert.deepEqual((await run({
         event, actor, labels: [feedbackLabel, noActivityLabel],
       })).operations, actor === 'author'
         ? [['remove', feedbackLabel], ['remove', noActivityLabel]]
-        : [['remove', noActivityLabel]]);
+        : []);
     });
   }
 }

@@ -25,6 +25,121 @@ public class ScriptsManagerScriptRunnerTests
         _commands.Module.Returns(_module);
     }
 
+    [TestCase(false, true)]
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    public void Confirm_should_not_remember_declines_or_one_time_approvals(bool approved, bool remember)
+    {
+        ScriptRunner.TestAccessor session = new();
+        ScriptInfo script = new();
+        const string target = "custom:one";
+        session.Confirm(script, target, () => (approved, remember)).Should().Be(approved);
+        session.Confirm(script, target, () => (false, false)).Should().BeFalse();
+    }
+
+    [Test]
+    public void Confirm_should_remember_only_the_same_script_and_expanded_target_in_one_session()
+    {
+        ScriptRunner.TestAccessor session = new();
+        ScriptInfo script = new() { HotkeyCommandIdentifier = 1 };
+        const string target = "custom:one";
+        session.Confirm(script, target, () => (true, true)).Should().BeTrue();
+        session.Confirm(script, "custom:two", () => (false, false)).Should().BeFalse();
+        session.Confirm(new ScriptInfo { HotkeyCommandIdentifier = 2 }, target, () => (false, false)).Should().BeFalse();
+        session.RetainUnchanged([new ScriptInfo { HotkeyCommandIdentifier = 1 }]);
+        session.Confirm(script, target, () => throw new InvalidOperationException()).Should().BeTrue();
+        new ScriptRunner.TestAccessor().Confirm(script, target, () => (false, false)).Should().BeFalse();
+    }
+
+    [Test]
+    public void Confirm_should_revoke_approval_when_script_changes_even_if_target_is_unchanged()
+    {
+        ScriptRunner.TestAccessor session = new();
+        ScriptInfo script = new() { Arguments = "{UserInput}" };
+        const string target = "custom:one";
+        session.Confirm(script, target, () => (true, true)).Should().BeTrue();
+        script.Arguments = target;
+        session.RetainUnchanged([script]);
+        session.Confirm(script, target, () => (false, false)).Should().BeFalse();
+        script.Arguments = "{UserInput}";
+        session.Confirm(script, target, () => (false, false)).Should().BeFalse();
+    }
+
+    [TestCase("file:///C:/docs/manual.pdf")]
+    [TestCase("custom:open")]
+    public void OpenScriptTarget_should_not_open_declined_targets(string target)
+    {
+        Func<string, bool> confirm = Substitute.For<Func<string, bool>>();
+        confirm(target).Returns(false);
+        Action<string> open = Substitute.For<Action<string>>();
+
+        ScriptRunner.TestAccessor.OpenScriptTarget(target, string.Empty, confirm, open, open).Should().BeFalse();
+
+        confirm.Received(1)(target);
+        open.DidNotReceiveWithAnyArgs()(target);
+    }
+
+    [Test]
+    public void OpenScriptTarget_should_not_treat_custom_protocols_as_files()
+    {
+        const string target = "custom:open";
+        Action<string> open = Substitute.For<Action<string>>();
+        ScriptRunner.TestAccessor.OpenScriptTarget(target, string.Empty, _ => true, open, _ => throw new InvalidOperationException()).Should().BeTrue();
+        open.Received(1)(target);
+    }
+
+    [TestCase("https://example.org/")]
+    [TestCase("mailto:user@example.org")]
+    public void OpenScriptTarget_should_open_browser_links_without_prompting(string target)
+    {
+        Action<string> open = Substitute.For<Action<string>>();
+        ScriptRunner.TestAccessor.OpenScriptTarget(target, string.Empty, _ => throw new InvalidOperationException(), open, _ => throw new InvalidOperationException()).Should().BeTrue();
+        open.Received(1)(target);
+    }
+
+    [Test]
+    public void OpenScriptTarget_should_resolve_relative_files_before_approval_and_opening()
+    {
+        const string fileName = "user guide.txt";
+        string first = Path.Join(Path.GetTempPath(), "first");
+        string second = Path.Join(Path.GetTempPath(), "second");
+        ScriptRunner.TestAccessor session = new();
+        ScriptInfo script = new();
+        List<string> prompts = [];
+        List<string> opened = [];
+
+        Open(first).Should().BeTrue();
+        Open(first).Should().BeTrue();
+        Open(second).Should().BeFalse();
+
+        string firstFile = Path.Join(first, fileName);
+        prompts.Should().Equal(firstFile, Path.Join(second, fileName));
+        opened.Should().Equal(firstFile, firstFile);
+        return;
+
+        bool Open(string workingDir)
+            => ScriptRunner.TestAccessor.OpenScriptTarget(
+                target: fileName,
+                workingDir: workingDir,
+                confirm: target => session.Confirm(script, target, () =>
+                {
+                    prompts.Add(target);
+                    return (workingDir == first, true);
+                }),
+                openTarget: _ => throw new InvalidOperationException(),
+                openFile: opened.Add);
+    }
+
+    [Platform(Include = "Win")]
+    [TestCase("file:///C:/docs/my%20manual.md", @"C:\docs\my manual.md")]
+    [TestCase(@"C:\docs\manual.md", @"C:\docs\manual.md")]
+    public void OpenScriptTarget_should_use_file_association_fallback_after_approval(string target, string expectedPath)
+    {
+        Action<string> openFile = Substitute.For<Action<string>>();
+        ScriptRunner.TestAccessor.OpenScriptTarget(target, string.Empty, _ => true, _ => throw new InvalidOperationException(), openFile).Should().BeTrue();
+        openFile.Received(1)(expectedPath);
+    }
+
     // Regression test for https://github.com/gitextensions/gitextensions/issues/11892
     [Test]
     public void Parse_should_not_fail_if_arguments_null()

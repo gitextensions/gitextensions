@@ -13,7 +13,7 @@ using Microsoft;
 namespace GitExtensions.Plugins.BackgroundFetch;
 
 [Export(typeof(IGitPlugin))]
-public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
+public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository, IUserProvidedPluginSettings
 {
     public BackgroundFetchPlugin() : base(true)
     {
@@ -37,6 +37,8 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
     private readonly BoolSetting _autoRefresh = new("Refresh view after fetch", false);
     private readonly BoolSetting _fetchAllSubmodules = new("Fetch all submodules", false);
     private readonly BoolSetting _fetchImmediatelyOnRepoOpening = new("Fetch immediately on repository opening", false);
+
+    IEnumerable<StringSetting> IUserProvidedPluginSettings.UserProvidedSettings => [_gitCommand];
 
     public override IEnumerable<ISetting> GetSettings()
     {
