@@ -21003,7 +21003,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/Pages/BuildServerIntegrationSettingsPage.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Pages/BuildServerIntegrationSettingsPage.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -21019,17 +21019,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/settings.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the full page and activation path. Tested discovery, pending and unavailable selections, provider control activation, the six shipped editor types, settings round-trip, report visibility and routing to the integration page only while the originating subscription is current."
         },
         "visual": {
           "status": "verified",
@@ -21075,10 +21081,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/settings.md",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/receipt.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/focused.trx",
@@ -21107,7 +21116,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for BuildServerIntegrationSettingsPage.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -26555,7 +26564,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/Plugins/PluginSettingsPage.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/Plugins/PluginSettingsPage.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -26571,17 +26580,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/settings.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the complete plugin page and generated editor pipeline. Exercised bindings, layered settings, repository persistence, plugin operations, input and state in dynamically created controls and the distinct error context when enumeration fails."
         },
         "visual": {
           "status": "verified",
@@ -26639,10 +26654,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/settings.md",
             "eng/avalonia/parity-evidence/run-20261228/composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
@@ -26655,7 +26673,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for PluginSettingsPage.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -27551,7 +27569,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/SettingsPageBase.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/SettingsPageBase.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -27567,17 +27585,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/settings.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the entire base and its consumers. Tested the binding and layer lifecycle, validation, reentrant navigation, title and field searches, breadth-first order and inherited disabled or hidden controls."
         },
         "visual": {
           "status": "notApplicable",
@@ -27614,10 +27638,13 @@
           "note": "Matched 36 disabled checkbox and radio captions across five pages in light and dark. Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. This nonvisual layout/base type has no standalone color surface; concrete consumers remain separately recorded. Native Windows 100% comparisons used light, dark, and custom profiles. The header and group layout apply the shared native settings frame."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/settings.md",
             "eng/avalonia/parity-evidence/run-20261228/composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-185205-batch/focused.trx",
@@ -27630,7 +27657,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Concrete binding and settings-shell states remain owned by P6.2/P6.3. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for AdvancedSettingsPage.axaml, AppearanceFontsSettingsPage.axaml, AppearanceSettingsPage.axaml, BlameViewerSettingsPage.axaml, BuildServerIntegrationSettingsPage.axaml, ChecklistSettingsPage.axaml, CommitDialogSettingsPage.axaml, ConfirmationsSettingsPage.axaml, ConsoleStyleSettingsPage.axaml, DetailedSettingsPage.axaml, DiffViewerSettingsPage.axaml, FormBrowseRepoSettingsPage.axaml, GeneralSettingsPage.axaml, GitConfigAdvancedSettingsPage.axaml, GitConfigSettingsPage.axaml, GitRootIntroductionPage.axaml, GitSettingsPage.axaml, HotkeysSettingsPage.axaml, RevisionLinksSettingsPage.axaml, ScriptsSettingsPage.axaml, ShellExtensionSettingsPage.axaml, SortingSettingsPage.axaml, SshSettingsPage.axaml, PluginRootIntroductionPage.axaml, PluginSettingsPage.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -28855,7 +28882,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/SettingsDialog/SimpleHelpDisplayDialog.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/SettingsDialog/SimpleHelpDisplayDialog.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -28871,17 +28898,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/help.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the dialog and Scripts settings caller. Verified title and content, translated tokens, read-only input, sizing, tab order, modeless ownership, repeat activation, Escape, closure and page removal."
         },
         "visual": {
           "status": "verified",
@@ -28929,10 +28962,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/help.md",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/focused.trx",
@@ -28949,7 +28985,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for SimpleHelpDisplayDialog.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -35619,7 +35655,7 @@
     {
       "source": "src/app/GitUI/HelperDialogs/FormBuildServerCredentials.cs",
       "twin": "src/app/GitUI.Avalonia/HelperDialogs/FormBuildServerCredentials.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -35635,17 +35671,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/prompt.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The portable bearer-token edit remains masked, so it also keeps the password input behavior. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the complete prompt, its original fields and default, radio and cancellation actions. Tested mode changes, keyboard navigation, empty and masked edits, prior credentials, header formatting, anchors and resizing."
         },
         "visual": {
           "status": "verified",
@@ -35708,10 +35750,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. theme/color behavior has not been captured for this mapped view"
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/prompt.md",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/receipt.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/focused.trx",
@@ -35741,7 +35786,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for FormBuildServerCredentials.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -45692,7 +45737,7 @@
     {
       "source": "src/app/GitUI/ScriptsEngine/SimplePrompt.cs",
       "twin": "src/app/GitUI.Avalonia/ScriptsEngine/SimplePrompt.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -45708,17 +45753,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/prompt.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the prompt, creator, script runner and rename callers. Tested initialized text and focus, resizing, dismissal, keyboard and pointer submission, reverse selection, script cancellation and the literal title in repeated file prompts."
         },
         "visual": {
           "status": "verified",
@@ -45786,10 +45837,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. The native dark and custom pairs show different edit and button border colors and no initial selection highlight in the twin. Neither file declares configurable colors; compare the inherited edit and button resources in matched focused/selected states."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/prompt.md",
             "eng/avalonia/parity-evidence/run-20261224/W5-prompt-readback.json",
             "eng/avalonia/parity-evidence/run-20261223/W6-prompt-final-cancel-observations.json",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
@@ -45821,7 +45875,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. Paired prompt close and cancel evidence covers the owned input dialog. The full script's cancellation notice and Browse reactivation remain open. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for SimplePrompt.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -71509,7 +71563,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/AboutBoxDialog/FormContributors.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/AboutBoxDialog/FormContributors.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -71525,17 +71579,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/help.md",
+            "eng/avalonia/parity-evidence/run-20270109/D/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the complete code-built window, its resources and About caller. Tested all three text lists, read-only selection, tab key routing, modal ownership, taskbar behavior and Escape."
         },
         "visual": {
           "status": "verified",
@@ -71581,10 +71641,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. Three themes include resolved colors; 455 family color diagnostics and live switching remain open."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "c5561cec1918da2d6a1c23e5e5221436ced187e1",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/D/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-011120-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/D/help.md",
             "eng/avalonia/parity-evidence/P8.6i/help-about-24/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/help-about-24/tests/linux/focused.trx",
             "eng/avalonia/parity-evidence/P8.6i/help-about-24/diff-final",
@@ -71600,7 +71663,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The default selected tab is paired; keyboard tab changes, selection, scrolling, and remaining state diagnostics stay open. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for GitUI.CommandsDialogs.AboutBoxDialog.FormContributors. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
