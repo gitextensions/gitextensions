@@ -224,7 +224,7 @@ public sealed class BuildServerAutoDetectionColumnTests
     {
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
-        using AppSettingsTestScope settings = new(useSharedCache: true);
+        using AppSettingsTestScope settings = new(autoSave: true);
         AppSettings.ShowBuildStatusIconColumn.Value = showIcon;
         AppSettings.ShowBuildStatusTextColumn.Value = showText;
         using ServiceContainer services = new();

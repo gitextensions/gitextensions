@@ -62,8 +62,7 @@ public sealed class FormBrowseSourceActionTests
             AppSettings.TestAccessor accessor = AppSettings.GetTestAccessor();
             _originalSettingsContainer = AppSettings.SettingsContainer;
             _originalApplicationDataPath = accessor.ApplicationDataPath;
-            _isolatedSettingsCache = GitExtSettingsCache.Create(
-                Path.Combine(_workingDirectory, AppSettings.SettingsFileName), useSharedCache: false);
+            _isolatedSettingsCache = AppSettingsTestScope.CreateSettingsCache(Path.Combine(_workingDirectory, AppSettings.SettingsFileName));
             accessor.ApplicationDataPath = new Lazy<string?>(() => _workingDirectory);
             SetSettingsContainer(new DistributedSettings(lowerPriority: null, _isolatedSettingsCache, SettingLevel.Unknown));
             AppSettings.RevisionGraphShowArtificialCommits.Value = false;

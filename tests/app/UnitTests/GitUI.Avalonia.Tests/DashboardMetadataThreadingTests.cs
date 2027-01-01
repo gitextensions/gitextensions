@@ -35,7 +35,7 @@ public sealed class DashboardMetadataThreadingTests
     private static async Task VerifyMetadataAsync(bool closeBeforeMetadata)
     {
         using JoinableTaskContextTestScope context = new();
-        using AppSettingsTestScope settings = new(useSharedCache: true);
+        using AppSettingsTestScope settings = new(autoSave: true);
         using ServiceContainer services = new();
         using GitModuleTestHelper historyRepo = new();
         using ManualResetEventSlim releaseMetadata = new();

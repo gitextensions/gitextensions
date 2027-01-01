@@ -768,6 +768,26 @@ public sealed class MergeBranchTests
     }
 
     [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Saving_effective_merge_settings_should_keep_the_process_dialog_preference(bool autoSave)
+    {
+        using AppSettingsTestScope settings = new(autoSave);
+        AppSettings.CloseProcessDialog.Value = true;
+        GitModule module = CreateRepositoryWithFeatureBranch(out _);
+        module.GetEffectiveSettings().Detached().NoFastForwardMerge = true;
+
+        // Force the save and reload that can fall between a rejected merge and the next attempt.
+        GitExtSettingsCache global = module.EffectiveSettings.LowerPriority!.LowerPriority!.SettingsCache;
+        global.Save();
+        AppSettings.SettingsContainer.SettingsCache.Load();
+
+        AppSettings.CloseProcessDialog.Value.Should().BeTrue();
+        AppSettings.SettingsContainer.Detached().NoFastForwardMerge.Should().BeTrue();
+        global.Should().BeSameAs(AppSettings.SettingsContainer.SettingsCache);
+    }
+
+    [AvaloniaTest]
     public async Task FormMergeBranch_should_keep_the_existing_merge_message_after_a_rejected_command()
     {
         using AppSettingsTestScope settings = new();

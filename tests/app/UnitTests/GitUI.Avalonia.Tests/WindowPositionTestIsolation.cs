@@ -57,7 +57,7 @@ public sealed class WindowPositionTestIsolation
             _originalSettingsHash = SettingsHash(_originalSettingsPath);
 
             string settingsPath = Path.Combine(_settingsDirectory, AppSettings.SettingsFileName);
-            _isolatedSettingsCache = GitExtSettingsCache.Create(settingsPath, useSharedCache: false);
+            _isolatedSettingsCache = AppSettingsTestScope.CreateSettingsCache(settingsPath);
             DistributedSettings settings = new(lowerPriority: null, _isolatedSettingsCache, SettingLevel.Unknown);
             accessor.ApplicationDataPath = new Lazy<string?>(() => _settingsDirectory);
             SetSettingsContainer(settings);
