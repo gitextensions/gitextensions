@@ -1747,6 +1747,7 @@ internal sealed class ComponentStateDriver(Window host)
                 : text.Classes.Contains("gitextensions-native-readonly-surface") ? "NativeDisabledEditBackground"
                 : text.Classes.Contains("gitextensions-control-light-light-edit") ? "KnownColorControlLightLight"
                 : stash ? "KnownColorInfo"
+                : text.Classes.Contains("gitextensions-window-edit") ? "WindowBackground"
                 : text.Classes.Contains("gitextensions-control-light-edit") ? "KnownColorControlLight"
                 : text.Classes.Contains("gitextensions-control-edit") ? "KnownColorControl"
                 : text.Classes.Contains("gitextensions-info-edit") ? "KnownColorInfo" : null;
@@ -1757,7 +1758,6 @@ internal sealed class ComponentStateDriver(Window host)
             Brush("editable", border.Background, background);
             string foreground = text.Classes.Contains("winforms-watermark") ? "KnownColorGrayText"
                 : text.Classes.Contains("gitextensions-hotkey-assigned") ? "HotkeyAssignedForeground"
-                : text.Classes.Contains("gitextensions-info-edit") ? "KnownColorInfoText"
                 : text.Classes.Contains("gitextensions-control-edit") ? "KnownColorControlText" : WindowText;
             Brush("enabled", text.Foreground, foreground);
             Brush("edit content", Part<TextPresenter>(text, "PART_TextPresenter").Foreground, foreground);

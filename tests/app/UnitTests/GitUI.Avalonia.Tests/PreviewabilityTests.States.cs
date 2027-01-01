@@ -388,6 +388,17 @@ public sealed partial class PreviewabilityTests
                 driver.Checks.Should().Contain(check => check.Contains("FileViewerTextArea# focused selection"));
             }
 
+            if (view.Path == "code/GitUI.CommandsDialogs.AboutBoxDialog.FormContributors")
+            {
+                issues.Should().BeEmpty(view.Path);
+                driver!.Checks.Count(check => check.Contains("TextBox# read only GitExtensionsWindowBackgroundBrush")).Should().Be(3);
+            }
+
+            if (view.Path.EndsWith("/SimpleHelpDisplayDialog.axaml", StringComparison.Ordinal))
+            {
+                driver!.Checks.Should().Contain(check => check.Contains("#textBox1 edit content GitExtensionsWindowTextBrush"), view.Path);
+            }
+
             string? requiredCheck = Path.GetFileName(view.Path) switch
             {
                 "GitUI.SettingControlBindings.SettingControlBindingsCaptureSurface" => "#numberTextControl disabled background GitExtensionsNativeDisabledNumberEditBackgroundBrush",
