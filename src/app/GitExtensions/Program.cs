@@ -209,6 +209,8 @@ internal static class Program
         }
 
         AppSettings.SaveSettings();
+
+        JoinPendingOperations();
     }
 
     private static string? GetWorkingDir(string[] args)
@@ -337,6 +339,20 @@ internal static class Program
 
             Environment.Exit(1);
         }
+    }
+
+    /// <summary>
+    ///  Lets pending operations finish while the UI thread can still be switched to.
+    ///  On process exit, WinForms destroys the window used for switching, and any later attempt throws.
+    /// </summary>
+    private static void JoinPendingOperations()
+    {
+        // Limited because the process stays alive without any window while waiting
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+        using CancellationTokenSource cancellationTokenSource = new(timeout);
+
+        // JoinableTaskContext.Factory does not add this task to the collection which is being joined
+        ThreadHelper.JoinableTaskContext.Factory.Run(() => ThreadHelper.JoinPendingOperationsAsync(cancellationTokenSource.Token));
     }
 
     private static bool LocateMissingGit()
