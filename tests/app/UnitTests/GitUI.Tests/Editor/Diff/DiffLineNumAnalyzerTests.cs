@@ -471,9 +471,8 @@ public class DiffLineNumAnalyzerTests
         AppSettings.ReverseGitColoring.Value = theme;
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void DifftasticHighlightService_should_not_trace_stacked_ansi_styles(bool wrappedLine)
+    [Test]
+    public void DifftasticHighlightService_should_not_trace_stacked_ansi_styles([Values] bool wrappedLine)
     {
         string rawText = wrappedLine
             ? "FileViewer.cs --- C#\n\x1b[31;1m\x1b[2m... \x1b[0m\x1b[0mremoved"
@@ -534,9 +533,8 @@ public class DiffLineNumAnalyzerTests
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void DifftasticHighlightService_should_remove_markers_inside_right_line_number(bool extendsIntoText)
+    [Test]
+    public void DifftasticHighlightService_should_remove_markers_inside_right_line_number([Values] bool extendsIntoText)
     {
         EnvironmentAbstraction env = new();
         string? previousWidth = env.GetEnvironmentVariable("DFT_WIDTH");
