@@ -9006,7 +9006,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormClone.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormClone.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -9022,23 +9022,32 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/CloneAndInitTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The filter combo selects None, Blobless or Treeless. The recursive option and an active filter jointly enable the submodule filter. The existing clone execution uses the shared argument builder. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared startup, history, branch discovery, shell integration, filters, validation and clone completion. Named tests cover argument, clipboard and recent history precedence, exact Git refs, directory completion, picker ownership, errors, recovery and execution."
         },
         "visual": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/native.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
@@ -9046,24 +9055,33 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The native pair covers the filter face, the editable combo boxes and hover on all three filter entries and twelve visible branch entries. The branch popup fits the long ref. Full layout review remains open."
+          "note": "Reviewed native light 100% and dark 150% pairs. Initial Clone, Blobless and Treeless retain aligned labels, active filter and full target in the two-line banner."
         },
         "themingAndColor": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the three-theme render and resource checks. See the report for the states exercised."
+          "note": "The static theme resource check and light, dark and custom headless renders passed on Windows and Linux for FormClone.axaml."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
             "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/allAfter.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/branchname/after.json",
             "eng/avalonia/parity-evidence/run-20270106/combo-press/branch-press-final.json",
@@ -9072,22 +9090,36 @@
             "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
           "platforms": [
-            "windows"
+            "windows",
+            "linux"
           ],
           "findingCount": 0,
-          "note": "The branch fields expose their targeted labels in the light 100 and dark 150 visits. The focused edit retains its name after closing the branch list. The held edit and arrow colors, released open state and dismissal agree on the fixture. The original briefly clears the selected default branch text while the arrow is held. The portable edit keeps the selection visible during that interval. The native pair covers popup highlights and editable-field focus. Selecting Blobless with recursive initialization enables the submodule option. The full state matrix remains open."
+          "note": "Headless state tests passed on Windows and Linux for FormClone.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270109/run-20270109-pickerFinal/proof/present/report.json",
+            "eng/avalonia/parity-evidence/run-20270109/run-20270109-pickerFinalOutside/proof/present/report.json",
+            "eng/avalonia/parity-evidence/run-20270109/A/InstalledPuttyProbe.cs",
+            "eng/avalonia/parity-evidence/gates/20261231-212222-edit/focused.trx",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/CloneAndInitTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Windows and Linux local Git, history, path, clipboard and clone process cases also ran in the installed Flatpak. Shared portal routes passed unconfined and confined, with a confined clipboard round trip. Windows exercised the Plink chooser and the installed Pageant key-loader route. Linux keeps Plink hidden."
         }
       }
     },
@@ -29421,23 +29453,32 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The filter initially has focus. Synchronous TextChanging updates the cached rows with literal case-insensitive path or branch matches. Selection falls back to the open checkout then the first visible row. Main checkout protection uses model identity. Text decorations replace the disposable strikeout font. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the complete manager and its action routes. Both systems test filtering and selected identity, the current cell, full-row clipboard formats, traversal and Enter routing, header and row opening, pruning, updates and guarded mutations."
         },
         "visual": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/native.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/input-edge-samples-afterRows.json",
             "eng/avalonia/parity-evidence/run-20270106/state-review/inputs/afterRows/cells.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
@@ -29447,46 +29488,65 @@
             "windows"
           ],
           "findingCount": 0,
-          "note": "The 100% light and 150% dark paired Worktrees filter routes retain all leading header positions on empty results and after clearing. Absolute text widths and dark GrowOnly buttons still differ. The native pair covers the footer boundary and selected and unselected grid rows, including hover across every visible column. WinForms grows three image buttons more at 150%. Full layout review remains open."
+          "note": "Reviewed native light 100% and dark 150% pairs. Current, filtered and empty worktree views retain headers, selection, object IDs and row action clearance."
         },
         "themingAndColor": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the three-theme render and resource checks. See the report for the states exercised."
+          "note": "The static theme resource check and light, dark and custom headless renders passed on Windows and Linux for FormManageWorktree.axaml."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
             "eng/avalonia/parity-evidence/run-20270106/state-review/input-edges.md",
             "eng/avalonia/parity-evidence/run-20270106/state-review/input-edge-samples-afterRows.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "eng/avalonia/parity-evidence/run-20270105/inputs/comparison.json"
           ],
           "platforms": [
-            "windows"
+            "windows",
+            "linux"
           ],
           "findingCount": 0,
-          "note": "The filter, disabled Open and Delete, Create press and cancellation, row selection and no matches are covered on the disposable fixture. ShowWorktrees_should_keep_the_last_all_cells_widths_only_while_the_filter_has_no_matches also covers resizing and a narrower subsequent result. The two-row fixture covers hover, selection, filtering, empty results, disabled actions and a cancelled Create press. The full state matrix remains open."
+          "note": "Headless state tests passed on Windows and Linux for FormManageWorktree.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Worktree grid input, action routing and clipboard cases passed on Windows, Linux and inside the installed Flatpak. No direct platform APIs. Composition awaits the full Linux suite and desktop smoke receipt."
         }
       }
     },
@@ -78348,7 +78408,7 @@
     {
       "source": "src/app/GitUI/CommandsDialogs/FormClone.Designer.cs",
       "twin": "src/app/GitUI.Avalonia/CommandsDialogs/FormClone.axaml",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -78364,62 +78424,98 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/CloneAndInitTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The original row layout and translation names include the partial clone filter choices and the recursive submodule filter. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the designer, command labels, translation keys, field order and partial clone options. Checked enlarged and translated text, drop-down state, directory completion, recursive filters and banner updates on both systems."
         },
         "visual": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/native.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "Reviewed native light 100% and dark 150% pairs. Initial Clone, Blobless and Treeless retain aligned labels, active filter and full target in the two-line banner."
         },
         "themingAndColor": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the three-theme render and resource checks. See the report for the states exercised."
+          "note": "The static theme resource check and light, dark and custom headless renders passed on Windows and Linux for FormClone.axaml."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised."
+          "note": "Headless state tests passed on Windows and Linux for FormClone.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/clone.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/run-20270109/run-20270109-pickerFinal/proof/present/report.json",
+            "eng/avalonia/parity-evidence/run-20270109/run-20270109-pickerFinalOutside/proof/present/report.json",
+            "eng/avalonia/parity-evidence/run-20270109/A/InstalledPuttyProbe.cs",
+            "eng/avalonia/parity-evidence/gates/20261231-212222-edit/focused.trx",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/CloneAndInitTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Windows and Linux local Git, history, path, clipboard and clone process cases also ran in the installed Flatpak. Shared portal routes passed unconfined and confined, with a confined clipboard round trip. Windows exercised the Plink chooser and the installed Pageant key-loader route. Linux keeps Plink hidden."
         }
       }
     },
@@ -78442,62 +78538,94 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The filter spans the first row with a label mnemonic, and the grid uses content-sized rows, ControlDark rules and a separate unselected header. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the original grid, columns, tab stops, filter, row actions, footer and button layout. Both systems exercise sizing, translations, focus order, keyboard, pointer and clipboard input."
         },
         "visual": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/native.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the full native layout review. See the report for the states exercised."
+          "note": "Reviewed native light 100% and dark 150% pairs. Current, filtered and empty worktree views retain headers, selection, object IDs and row action clearance."
         },
         "themingAndColor": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the three-theme render and resource checks. See the report for the states exercised."
+          "note": "The static theme resource check and light, dark and custom headless renders passed on Windows and Linux for FormManageWorktree.axaml."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "The new controls and menu entries still need the control state matrix. See the report for the states exercised."
+          "note": "Headless state tests passed on Windows and Linux for FormManageWorktree.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/worktree.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/WorktreeDialogTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Worktree grid input, action routing and clipboard cases passed on Windows, Linux and inside the installed Flatpak. No direct platform APIs. Composition awaits the full Linux suite and desktop smoke receipt."
         }
       }
     },
@@ -78520,18 +78648,24 @@
           "note": "The source is compiled unchanged through the project link."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/provider.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
             "tests/app/UnitTests/GitUI.Tests/CommandsDialogs/WorktreeListProviderTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "One linked provider coalesces concurrent reads, refreshes stale results and cancels on disposal for the toolbar and left panel. The consumer and linked-source evidence is scoped to this change."
+          "note": "Confirmed the compiled source link. Provider tests cover fetch publication, concurrent requests, module changes and reset. Real Git cases check locked, unavailable and prunable paths, repository switches and the Browse refresh boundary."
         },
         "visual": {
           "status": "notApplicable",
@@ -78568,16 +78702,25 @@
         },
         "platform": {
           "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "verifiedOn": "2027-01-01",
+          "commit": "9d9245ab7c7d7a6f58aadfec79e131c6bd67b6cd",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/C/provider.md",
+            "eng/avalonia/parity-evidence/run-20270109/C/cases.json",
+            "eng/avalonia/parity-evidence/gates/20261231-233949-batch/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-235924-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FormBrowseTests.cs",
             "tests/app/UnitTests/GitUI.Tests/CommandsDialogs/WorktreeListProviderTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Real Git provider, cache, repository switch and refresh cases passed on Windows, Linux and inside the installed Flatpak. No direct platform APIs. Composition awaits the full Linux suite and desktop smoke receipt."
         }
       }
     },
