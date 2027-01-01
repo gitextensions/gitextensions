@@ -2621,6 +2621,8 @@
     </Setter>
   </Style>
   <Style Selector="TabControl.gitextensions-native-tabs TabItem.gitextensions-dialog-tab">
+    <!-- The tab control is one tab stop. A page header is reached with the arrow keys. -->
+    <Setter Property="IsTabStop" Value="False" />
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeTabPageBackgroundBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource GitExtensionsKnownColorControlTextBrush}" />
     <Setter Property="Template">
@@ -4912,6 +4914,10 @@
     <Setter Property="AllowAutoHide" Value="False" />
   </Style>
   <Style Selector="ScrollBar">
+    <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeScrollBarBackgroundBrush}" />
+  </Style>
+  <!-- The visible scrollbar corner must override the background set in the ScrollViewer template. -->
+  <Style Selector="ScrollViewer /template/ Panel#PART_ScrollBarsSeparator[IsVisible=True]">
     <Setter Property="Background" Value="{DynamicResource GitExtensionsNativeScrollBarBackgroundBrush}" />
   </Style>
   <Style Selector="ScrollBar[AllowAutoHide=False] /template/ Rectangle#TrackRect">

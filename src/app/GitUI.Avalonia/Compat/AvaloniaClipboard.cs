@@ -39,15 +39,11 @@ public sealed class AvaloniaClipboard(IClassicDesktopStyleApplicationLifetime de
             item.Set(DataFormat.CreateBytesPlatformFormat(ClipboardTable.CsvIdentifier), Encoding.UTF8.GetBytes(csv));
         }
 
-        DataTransfer data = new();
-        data.Add(item);
         try
         {
-            // SetDataAsync transfers ownership to the clipboard.
             DispatcherPump.Wait(async () =>
             {
-                await clipboard.SetDataAsync(data);
-                await clipboard.FlushAsync();
+                await SetDataAndFlushAsync(clipboard, item);
                 return true;
             });
         }
@@ -57,12 +53,38 @@ public sealed class AvaloniaClipboard(IClassicDesktopStyleApplicationLifetime de
         }
     }
 
+    internal static async Task SetTextAsync(IClipboard clipboard, string text)
+    {
+        // ClipboardUtil and BugReportForm both use SetDataObject(copy: true, retryTimes: 5, retryDelay: 100).
+        for (int retry = 0; ; retry++)
+        {
+            try
+            {
+                await SetDataAndFlushAsync(clipboard, DataTransferItem.CreateText(text));
+                return;
+            }
+            catch (ExternalException) when (retry < 5)
+            {
+                await Task.Delay(100);
+            }
+        }
+    }
+
+    private static async Task SetDataAndFlushAsync(IClipboard clipboard, DataTransferItem item)
+    {
+        // SetDataAsync takes ownership. FlushAsync keeps the data available after the application exits.
+        DataTransfer data = new();
+        data.Add(item);
+        await clipboard.SetDataAsync(data);
+        await clipboard.FlushAsync();
+    }
+
     public void SetText(string text)
         => DispatcherPump.Wait(async () =>
         {
             if (PlatformClipboard is { } clipboard)
             {
-                await clipboard.SetTextAsync(text);
+                await SetTextAsync(clipboard, text);
             }
 
             return true;

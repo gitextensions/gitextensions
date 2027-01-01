@@ -6,16 +6,20 @@
 
 using GitUI.Compat;
 using ResourceManager;
+using Form = GitUI.Compat.WinFormsControls.Form;
 
 namespace BugReporter;
 
 // Framework constraint: the original plain Form has no XLF translation surface.
 [Untranslated]
-internal partial class ExceptionDetailView : GitExtensionsFormBase
+internal partial class ExceptionDetailView : Form
 {
     public ExceptionDetailView()
     {
         InitializeComponent();
+
+        // Avalonia has no SizableToolWindow border style. Use the shared resizable, icon-free caption.
+        SystemDialogChrome.Configure(this, allowClose: true, canResize: true);
         InitializeComplete();
     }
 

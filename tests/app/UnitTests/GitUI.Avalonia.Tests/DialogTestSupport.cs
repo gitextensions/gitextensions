@@ -59,6 +59,15 @@ internal static class DialogTestSupport
         window.MouseUp(point, MouseButton.Left);
     }
 
+    public static void RaiseNativeActivation(this Window window, bool active)
+    {
+        object impl = window.PlatformImpl!;
+        PropertyInfo callback = impl.GetType().GetInterfaces()
+            .Select(contract => contract.GetProperty(active ? "Activated" : "Deactivated"))
+            .First(property => property?.PropertyType == typeof(Action))!;
+        ((Action)callback.GetValue(impl)!).Invoke();
+    }
+
     public static void PressKey(this TopLevel window, Key key, PhysicalKey physical, RawInputModifiers modifiers = RawInputModifiers.None, string? symbol = null)
     {
         window.KeyPress(key, modifiers, physical, keySymbol: symbol);

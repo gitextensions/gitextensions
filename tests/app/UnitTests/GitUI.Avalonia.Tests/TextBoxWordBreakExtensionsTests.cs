@@ -132,6 +132,77 @@ public sealed class TextBoxWordBreakExtensionsTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, "src./", 5, "src.", 4)]
+    [TestCase(true, "src./", 5, "src.", 4)]
+    [TestCase(false, "src/Foo-bar", 11, "src/Foo-", 8)]
+    [TestCase(false, "src_Foo+bar  ", 13, "src_Foo+", 8)]
+    [TestCase(false, "src_Foo", 7, "src_", 4)]
+    [TestCase(false, "src.///", 7, "src.", 4)]
+    [TestCase(false, "foo bar baz", 7, "foo  baz", 4)]
+    [TestCase(false, "a\U0001F600b", 3, "ab", 1)]
+    [TestCase(false, "foo", 0, "foo", 0)]
+    public void CtrlBackspace_should_delete_one_punctuation_or_word_run(bool editableCombo, string text, int caret, string expected, int expectedCaret)
+    {
+        using InitializedTestForm window = new() { Width = 300, Height = 40 };
+        try
+        {
+            TextBox editor = ShowEditor(window, editableCombo);
+            editor.SelectAll();
+            window.KeyTextInput(text);
+            Dispatcher.UIThread.RunJobs();
+            editor.Text.Should().Be(text);
+            editor.CaretIndex = caret;
+            editor.ClearSelection();
+            window.KeyPress(Key.Back, RawInputModifiers.Control, PhysicalKey.Backspace, keySymbol: null);
+            editor.Text.Should().Be(expected);
+            (editor.SelectionStart, editor.SelectionEnd, editor.CaretIndex).Should().Be((expectedCaret, expectedCaret, expectedCaret));
+            if (editableCombo)
+            {
+                Dispatcher.UIThread.RunJobs();
+                ((ComboBox)window.Content!).Text.Should().Be(expected);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
+    public void CtrlBackspace_should_respect_read_only_and_delete_only_a_backward_selection_with_undo()
+    {
+        using InitializedTestForm window = new() { Width = 300, Height = 40 };
+        try
+        {
+            TextBox editor = ShowEditor(window, editableCombo: false);
+            editor.CaretIndex = 11;
+            editor.IsReadOnly = true;
+            window.KeyPress(Key.Back, RawInputModifiers.Control, PhysicalKey.Backspace, keySymbol: null);
+            editor.Text.Should().Be("src/Foo-bar");
+            (editor.SelectionStart, editor.SelectionEnd).Should().Be((11, 11));
+
+            editor.IsReadOnly = false;
+            window.KeyPress(Key.Left, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowLeft, keySymbol: null);
+            (editor.SelectionStart, editor.SelectionEnd).Should().Be((11, 4));
+            window.KeyPress(Key.Back, RawInputModifiers.Control, PhysicalKey.Backspace, keySymbol: null);
+            editor.Text.Should().Be("src/");
+            editor.CaretIndex.Should().Be(4);
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, keySymbol: "z");
+            editor.Text.Should().Be("src/Foo-bar");
+            editor.CaretIndex = 11;
+            editor.ClearSelection();
+            window.KeyPress(Key.Back, RawInputModifiers.Control, PhysicalKey.Backspace, keySymbol: null);
+            editor.Text.Should().Be("src/Foo-");
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, keySymbol: "z");
+            editor.Text.Should().Be("src/Foo-bar");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTest]
     [TestCase(false)]
     [TestCase(true)]
     public void Double_click_should_select_a_path_segment_and_triple_click_the_whole_text(bool editableCombo)

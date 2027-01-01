@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -334,6 +335,22 @@ public sealed class EditNetSpellTests
             AppSettings.GetTestAccessor().ApplicationExecutablePath = _originalApplicationExecutablePath;
             TestDirectory.Delete(temporaryRoot);
         }
+    }
+
+    [AvaloniaTest]
+    public void EditNetSpell_should_delete_one_punctuation_run_on_CtrlBackspace()
+    {
+        EditNetSpell control = new() { Text = "src./" };
+        using InitializedTestForm window = new() { Content = control };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        TextBox editor = control.GetSpellTestAccessor().TextBox;
+        editor.Focus().Should().BeTrue();
+        editor.CaretIndex = 5;
+        editor.ClearSelection();
+        window.PressKey(Key.Back, PhysicalKey.Backspace, RawInputModifiers.Control);
+        control.Text.Should().Be("src.");
+        editor.CaretIndex.Should().Be(4);
     }
 
     [AvaloniaTest]

@@ -3721,23 +3721,14 @@ public sealed class FormBrowseTests
         void ActivateBrowse()
         {
             // Headless windows can stay active simultaneously. Deliver the native focus return.
-            RaiseNativeActivation(browse, active: false);
+            browse.RaiseNativeActivation(active: false);
             grid.ClearReceivedCalls();
-            RaiseNativeActivation(browse, active: true);
+            browse.RaiseNativeActivation(active: true);
             browse.IsActive.Should().BeTrue();
         }
     }
 
     // The headless platform has no window manager. Raise the backend callbacks driven by WM_ACTIVATE on Windows.
-    private static void RaiseNativeActivation(Window window, bool active)
-    {
-        object impl = window.PlatformImpl!;
-        PropertyInfo callback = impl.GetType().GetInterfaces()
-            .Select(contract => contract.GetProperty(active ? "Activated" : "Deactivated"))
-            .First(property => property?.PropertyType == typeof(Action))!;
-        ((Action)callback.GetValue(impl)!).Invoke();
-    }
-
     private sealed class IdleProcessDialog(IGitUICommands commands)
         : FormProcess(commands, "version", commands.Module.WorkingDir, input: null, useDialogSettings: false)
     {
@@ -6805,7 +6796,7 @@ public sealed class FormBrowseTests
             dialog.Show();
             activeWindow = dialogHandle;
             ApplicationForms.ActiveForm.Should().BeSameAs(dialog);
-            RaiseNativeActivation(form, active: false);
+            form.RaiseNativeActivation(active: false);
             Dispatcher.UIThread.RunJobs();
             shell.AddedButtons.Select(button => button.Enabled).Should().Equal(false, false, false, true);
 
@@ -6814,7 +6805,7 @@ public sealed class FormBrowseTests
             ApplicationForms.ActiveForm.Should().BeNull();
             form.Activate();
             Dispatcher.UIThread.RunJobs();
-            RaiseNativeActivation(form, active: false);
+            form.RaiseNativeActivation(active: false);
             Dispatcher.UIThread.RunJobs();
             shell.AddedButtons.Select(button => button.Enabled).Should().Equal(!isDashboard, !isDashboard, !isDashboard, true);
         }

@@ -143,6 +143,14 @@ public partial class FileViewer : GitModuleControl
     public FileViewer()
     {
         InitializeComponent();
+
+        // The Designer seeds shared captions before translation. A missing FileViewer key keeps that default.
+        stageSelectedLinesToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.StageSelectedLines);
+        unstageSelectedLinesToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.UnstageSelectedLines);
+        stageHunkToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.StageHunk);
+        unstageHunkToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.UnstageHunk);
+        resetSelectedLinesToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.ResetSelectedLines);
+        resetHunkToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.ResetHunk);
         ignoreWhitespaceAtEol.Icon = Properties.Images.WhitespaceIgnoreEol.AdaptLightness();
         ((Image)ignoreWhitespaceAtEolToolStripMenuItem.Icon!).Source = ignoreWhitespaceAtEol.Icon;
         ignoreWhiteSpaces.Icon = Properties.Images.WhitespaceIgnore.AdaptLightness();

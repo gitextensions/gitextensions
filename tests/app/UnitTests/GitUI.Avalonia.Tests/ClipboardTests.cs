@@ -1,5 +1,6 @@
 using System.ComponentModel.Design;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -48,6 +49,32 @@ public sealed class ClipboardTests
         AvaloniaSynchronizationContext.InstallIfNeeded();
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         UserEnvironmentInformation.Initialise("9999999999999999999999999999999999abcdef", isDirty: true);
+    }
+
+    [AvaloniaTest]
+    [TestCase(0)]
+    [TestCase(5)]
+    [TestCase(6)]
+    public async Task Text_copy_should_retry_a_busy_clipboard_and_flush_only_a_successful_transfer(int failures)
+    {
+        IClipboard clipboard = Substitute.For<IClipboard>();
+        int attempts = 0;
+        clipboard.SetDataAsync(Arg.Any<IAsyncDataTransfer>()).Returns(_ =>
+            ++attempts <= failures ? Task.FromException(new ExternalException("Clipboard busy")) : Task.CompletedTask);
+        Func<Task> copy = () => AvaloniaClipboard.SetTextAsync(clipboard, "Issue details");
+
+        if (failures == 6)
+        {
+            await copy.Should().ThrowAsync<ExternalException>();
+            await clipboard.DidNotReceive().FlushAsync();
+        }
+        else
+        {
+            await copy();
+            await clipboard.Received(1).FlushAsync();
+        }
+
+        attempts.Should().Be(Math.Min(failures + 1, 6));
     }
 
     [AvaloniaTest]

@@ -676,6 +676,35 @@ public sealed class WindowAndDialogBaseTests
     }
 
     [AvaloniaTest]
+    [TestCase(false, false, WindowState.Minimized)]
+    [TestCase(true, true, WindowState.Minimized)]
+    [TestCase(true, false, WindowState.Normal)]
+    public void Activation_should_restore_only_an_unowned_minimized_form_when_configured(bool restore, bool owned, WindowState expected)
+    {
+        using AppSettingsTestScope settings = new();
+        GitCommands.AppSettings.WorkaroundActivateFromMinimize.Value = restore;
+        using LifecycleForm owner = new();
+        using LifecycleForm form = new();
+        if (owned)
+        {
+            owner.Show();
+            form.Show(owner);
+        }
+        else
+        {
+            form.Show();
+        }
+
+        form.RaiseNativeActivation(active: false);
+        form.WindowState = WindowState.Minimized;
+        form.WindowState.Should().Be(WindowState.Minimized);
+
+        form.RaiseNativeActivation(active: true);
+
+        form.WindowState.Should().Be(expected);
+    }
+
+    [AvaloniaTest]
     public void Base_window_should_take_its_taskbar_default_from_the_forms_open_at_construction()
     {
         using LifecycleForm first = new();

@@ -11,7 +11,7 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
 using GitExtensions.Extensibility.Translations.Xliff;
 using GitExtUtils;
-using GitUI.CommandsDialogs;
+using GitUI;
 using GitUI.Compat;
 using GitUI.Properties;
 using ResourceManager.Hotkey;
@@ -65,7 +65,7 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
             // The focused tab header can consume PageUp or PageDown before the form sees it.
             if (e.Key is Key.Tab or Key.PageUp or Key.PageDown
                 && e.Source is Avalonia.Visual source
-                && source.FindAncestorOfType<FullBleedTabControl>(includeSelf: true) is { } tabs)
+                && source.FindAncestorOfType<TabControl>(includeSelf: true) is { } tabs)
             {
                 WinFormsShims.Keys keyData = KeysMapper.ToKeys(e);
                 if ((keyData & WinFormsShims.Keys.Modifiers) == WinFormsShims.Keys.Control
@@ -506,6 +506,12 @@ public class GitExtensionsFormBase : Window, ITranslate, WinFormsShims.IWin32Win
     protected void InitializeComplete()
     {
         _initialiser.InitializeComplete();
+
+        // Plain WinForms forms opt in individually, even though they share this Avalonia base.
+        if (this is not GitUI.Compat.WinFormsControls.Form)
+        {
+            this.EnableRemoveWordHotkey();
+        }
     }
 
     /// <summary>Controls the shared Escape-to-close behavior; the repository browser opts out.</summary>

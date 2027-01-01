@@ -106,16 +106,6 @@
     {"typeName":"GitUI.Infrastructure.Telemetry.DiagnosticsClient","category":"members","code":"member.signature","path":"member/field:_client/signature","rationale":"The lazy client holds the initialization state and creates the upstream configuration only on consented use, keeping SDK exception modules inactive before consent.","originalPart":"Infrastructure/Telemetry/DiagnosticsClient.cs","originalAccessibility":"private","originalSignature":"TelemetryClient? _client","twinPart":"Infrastructure/Telemetry/DiagnosticsClient.cs","twinAccessibility":"private","twinSignature":"Lazy<TelemetryClient>? _client"},
     {"typeName":"GitUI.Infrastructure.Telemetry.DiagnosticsClient","category":"members","code":"member.signature","path":"member/method:Initialize/signature","rationale":"Avalonia exposes exit on IClassicDesktopStyleApplicationLifetime. The desktop instance owns the same exit event and flush.","originalPart":"Infrastructure/Telemetry/DiagnosticsClient.cs","originalAccessibility":"public","originalSignature":"void Initialize(bool isDirty)","twinPart":"Infrastructure/Telemetry/DiagnosticsClient.cs","twinAccessibility":"public","twinSignature":"void Initialize(bool isDirty, IClassicDesktopStyleApplicationLifetime desktop)"},
       {
-        "typeName": "GitUI.CommandsDialogs.FullBleedTabControl",
-        "category": "members",
-        "code": "member.extra",
-        "path": "member/method:SelectAdjacentTab",
-        "twinPart": "CommandsDialogs/FullBleedTabControl.cs",
-        "twinAccessibility": "internal",
-        "twinSignature": "void SelectAdjacentTab(bool forward)",
-        "rationale": "Avalonia removes the prior page from the selected-content presenter. The shared tab control keeps keyboard focus in the pane if the newly selected page does not take it."
-      },
-      {
         "typeName": "ResourceManager.GitExtensionsFormBase",
         "category": "members",
         "code": "member.extra",

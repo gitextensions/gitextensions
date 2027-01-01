@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AwesomeAssertions.Execution;
 using GitExtensions.Extensibility.Translations;
+using GitExtensions.Extensibility.Translations.Xliff;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -27,6 +28,80 @@ namespace GitExtensionsTests;
 public sealed class TranslationParityTests
 {
     private const string EvidencePathEnvironmentVariable = "GITEXT_TRANSLATION_PARITY_REPORT";
+
+    [Test]
+    public void TranslatedStrings_should_export_every_shared_GitUI_field_with_the_original_English_source()
+    {
+        using TranslationTestScope translationScope = new("");
+        using GitUI.TranslatedStrings strings = new();
+        TranslationCollector collector = new();
+        strings.AddTranslationItems(collector);
+
+        IEnumerable<TranslationKey> expected = typeof(GitUI.TranslatedStrings)
+            .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Where(field => field.FieldType == typeof(ResourceManager.TranslationString))
+            .Select(field => new TranslationKey(nameof(GitUI.TranslatedStrings), $"{field.Name}.Text"));
+        collector.Items.Select(item => item.Key).Should().BeEquivalentTo(expected);
+        IReadOnlyDictionary<TranslationKey, string> catalog = ReadCatalog(
+            Path.Combine(FindRepositoryRoot(), "src", "app", "GitUI", "Translation", "English.xlf"));
+        foreach (TranslationItem item in collector.Items)
+        {
+            NormalizeText(item.NeutralValue).Should().Be(NormalizeText(catalog[item.Key]), "the original key is {0}", item.Key);
+        }
+    }
+
+    [Test]
+    public void TranslatedStrings_should_use_the_current_catalog_and_refresh_cached_properties_on_reinitialization()
+    {
+        using TranslationTestScope translationScope = new("German");
+        GitUI.TranslatedStrings.Reinitialize();
+        GitUI.TranslatedStrings.Error.Should().Be("Fehler");
+        GitUI.TranslatedStrings.SortBy.Should().Be("&Sortieren nach");
+        GitUI.TranslatedStrings.SwitchWorktreeConfirmation.Should().Be("Zu Worktree bei {0} wechseln?");
+
+        GitCommands.AppSettings.CurrentTranslation = "English";
+        GitUI.TranslatedStrings.Error.Should().Be("Fehler");
+        GitUI.TranslatedStrings.Reinitialize();
+        GitUI.TranslatedStrings.Error.Should().Be("Error");
+        GitUI.TranslatedStrings.SortBy.Should().Be("&Sort by");
+        GitUI.TranslatedStrings.SwitchWorktreeConfirmation.Should().Be("Switch to worktree at {0}?");
+        GitUI.TranslatedStrings.StageHunk.Should().Be("Stage hunk");
+        GitUI.TranslatedStrings.UnstageHunk.Should().Be("Unstage hunk");
+        GitUI.TranslatedStrings.ResetHunk.Should().Be("Reset hunk");
+        GitUI.TranslatedStrings.ResetHunkConfirmation.Should().Be("Are you sure you want to reset the changes in the hunk?");
+    }
+
+    [AvaloniaTest]
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FileViewer_should_use_shared_patch_captions_when_its_own_catalog_keys_are_absent(bool localOverrides)
+    {
+        const string language = "PatchCaptions";
+        using TranslationTestScope translationScope = new(language);
+        TranslationFile catalog = new("en", "test");
+        TranslationCategory shared = catalog.FindOrAddTranslationCategory(nameof(GitUI.TranslatedStrings));
+        shared.Body.AddTranslationItem(new("_stageSelectedLines", "Text", "Stage selected line(s)", "Shared &stage lines"));
+        shared.Body.AddTranslationItem(new("_unstageSelectedLines", "Text", "Unstage selected line(s)", "Shared unstage lines"));
+        shared.Body.AddTranslationItem(new("_stageHunk", "Text", "Stage hunk", "Shared &stage_hunk"));
+        shared.Body.AddTranslationItem(new("_unstageHunk", "Text", "Unstage hunk", "Shared unstage hunk"));
+        shared.Body.AddTranslationItem(new("_resetSelectedLines", "Text", "Reset selected line(s)", "Shared reset lines"));
+        shared.Body.AddTranslationItem(new("_resetHunk", "Text", "Reset hunk", "Shared reset hunk"));
+        if (localOverrides)
+        {
+            TranslationCategory local = catalog.FindOrAddTranslationCategory(nameof(FileViewer));
+            local.Body.AddTranslationItem(new("stageHunkToolStripMenuItem", "Text", "Stage hunk", "Local &stage"));
+            local.Body.AddTranslationItem(new("resetHunkToolStripMenuItem", "Text", "Reset hunk", string.Empty));
+        }
+
+        Translator.GetTranslation(language)[string.Empty] = catalog;
+        using FileViewer viewer = new();
+        viewer.FindControl<MenuItem>("stageSelectedLinesToolStripMenuItem")!.Header.Should().Be("Shared _stage lines");
+        viewer.FindControl<MenuItem>("unstageSelectedLinesToolStripMenuItem")!.Header.Should().Be("Shared unstage lines");
+        viewer.FindControl<MenuItem>("stageHunkToolStripMenuItem")!.Header.Should().Be(localOverrides ? "Local _stage" : "Shared _stage__hunk");
+        viewer.FindControl<MenuItem>("unstageHunkToolStripMenuItem")!.Header.Should().Be("Shared unstage hunk");
+        viewer.FindControl<MenuItem>("resetSelectedLinesToolStripMenuItem")!.Header.Should().Be("Shared reset lines");
+        viewer.FindControl<MenuItem>("resetHunkToolStripMenuItem")!.Header.Should().Be(localOverrides ? "Reset hunk" : "Shared reset hunk");
+    }
 
     [AvaloniaTest]
     public void Original_tooltip_and_column_keys_should_receive_existing_German_translations()

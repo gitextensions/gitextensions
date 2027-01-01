@@ -103,25 +103,58 @@ public sealed class DesktopRouteTests
     [AvaloniaTest]
     public void Missing_PuTTY_utilities_should_report_the_missing_file_only_on_Windows()
     {
-        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        using JoinableTaskContextTestScope context = new();
         using AppSettingsTestScope settings = new();
         AppSettings.Pageant = settings.WindowPositionPath + ".pageant.exe";
         AppSettings.Puttygen = settings.WindowPositionPath + ".puttygen.exe";
-        foreach (Action action in new Action[] { PuttyHelpers.StartPageant, () => PuttyHelpers.StartPuttygen(Path.GetTempPath()) })
+        Check(PuttyHelpers.StartPageant, AppSettings.Pageant);
+        Check(() => PuttyHelpers.StartPuttygen(Path.GetTempPath()), AppSettings.Puttygen);
+
+        if (!OperatingSystem.IsWindows())
+        {
+            PuttyHelpers.StartPageantIfConfigured(() => throw new InvalidOperationException("Unexpected key request")).Should().BeFalse();
+        }
+
+        static void Check(Action action, string path)
         {
             if (OperatingSystem.IsWindows())
             {
-                action.Should().Throw<UserExternalOperationException>().WithInnerException<FileNotFoundException>();
+                UserExternalOperationException error = action.Should().Throw<UserExternalOperationException>().Which;
+                error.Message.Should().Be(TranslatedStrings.ErrorFileNotFound);
+                error.InnerException.Should().BeOfType<FileNotFoundException>();
+                error.Context.Should().Be($"'{path}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
             }
             else
             {
                 action.Should().NotThrow();
             }
         }
+    }
 
-        if (!OperatingSystem.IsWindows())
+    [AvaloniaTest]
+    public async Task PuTTY_actions_should_require_the_UI_thread_only_on_Windows()
+    {
+        using JoinableTaskContextTestScope context = new();
+        using AppSettingsTestScope settings = new();
+        AppSettings.Pageant = settings.WindowPositionPath + ".pageant.exe";
+        AppSettings.Puttygen = settings.WindowPositionPath + ".puttygen.exe";
+        Action[] actions =
+        [
+            PuttyHelpers.StartPageant,
+            () => PuttyHelpers.StartPuttygen(Path.GetTempPath()),
+            () => PuttyHelpers.StartPageantIfConfigured(() => throw new InvalidOperationException("Unexpected key request")).Should().BeFalse(),
+        ];
+        foreach (Action action in actions)
         {
-            PuttyHelpers.StartPageantIfConfigured(() => throw new InvalidOperationException("Unexpected key request")).Should().BeFalse();
+            Func<Task> worker = () => Task.Run(action);
+            if (OperatingSystem.IsWindows())
+            {
+                await worker.Should().ThrowAsync<COMException>();
+            }
+            else
+            {
+                await worker.Should().NotThrowAsync();
+            }
         }
     }
 

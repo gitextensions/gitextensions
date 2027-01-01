@@ -966,6 +966,10 @@ public sealed class BuildServerIntegrationTests
         user.SelectedText.Should().Be("team");
         form.PressKey(Key.Tab, PhysicalKey.Tab);
         password.IsFocused.Should().BeTrue();
+        form.PressKey(Key.End, PhysicalKey.End);
+        form.PressKey(Key.Back, PhysicalKey.Backspace, RawInputModifiers.Control);
+        password.Text.Should().Be("passwor");
+        form.KeyTextInput("d");
         form.PressKey(Key.Tab, PhysicalKey.Tab);
         form.AcceptButton!.IsFocused.Should().BeTrue();
         form.PressKey(Key.Tab, PhysicalKey.Tab);

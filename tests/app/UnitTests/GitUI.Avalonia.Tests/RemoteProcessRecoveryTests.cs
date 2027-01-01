@@ -134,6 +134,98 @@ public sealed class RemoteProcessRecoveryTests
     }
 
     [AvaloniaTest]
+    [TestCase("ssh.exe", false)]
+    [TestCase("TortoisePlink.exe", true)]
+    public void StartPageantIfConfigured_should_validate_the_client_and_agent_before_requesting_a_key(string client, bool plink)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.SshPath = client;
+        string path = Path.Combine(_directory, "missing agent.exe");
+        AppSettings.Pageant = path;
+        PuttyHelpers.TestAccessor.CreatePageantExecutable = _ => throw new InvalidOperationException("Unexpected agent creation");
+        bool loaded = false;
+        Action start = () => loaded = PuttyHelpers.StartPageantIfConfigured(() => throw new InvalidOperationException("Unexpected key request"));
+
+        if (!OperatingSystem.IsWindows())
+        {
+            start();
+            loaded.Should().BeFalse();
+            return;
+        }
+
+        UserExternalOperationException error = start.Should().Throw<UserExternalOperationException>().Which;
+        if (plink)
+        {
+            error.Message.Should().Be(TranslatedStrings.ErrorFileNotFound);
+            error.InnerException.Should().BeOfType<FileNotFoundException>();
+            error.Context.Should().Be($"'{path}'\r\n\r\n{TranslatedStrings.ErrorSshPuTTYInstalled}");
+        }
+        else
+        {
+            error.Message.Should().Be(TranslatedStrings.ErrorSshPuTTYNotConfigured);
+            error.Context.Should().Be(TranslatedStrings.ErrorSshPuTTYWhereConfigure);
+        }
+    }
+
+    [AvaloniaTest]
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("\t")]
+    public void StartPageantIfConfigured_should_wait_for_the_agent_before_rejecting_a_blank_key(string? key)
+    {
+        using AppSettingsTestScope settings = new();
+        AppSettings.SshPath = "plink.exe";
+        string path = Path.Combine(_directory, $"pageant-{Guid.NewGuid():N}.exe");
+        File.WriteAllText(path, string.Empty);
+        AppSettings.Pageant = path;
+        IExecutable executable = Substitute.For<IExecutable>();
+        IProcess agent = Substitute.For<IProcess>();
+        executable.Start().Returns(agent);
+        PuttyHelpers.TestAccessor.CreatePageantExecutable = _ => executable;
+        int requests = 0;
+
+        bool loaded = PuttyHelpers.StartPageantIfConfigured(() =>
+        {
+            requests++;
+            agent.Received(1).WaitForInputIdle();
+            return key;
+        });
+
+        loaded.Should().BeFalse();
+        int expected = OperatingSystem.IsWindows() ? 1 : 0;
+        requests.Should().Be(expected);
+        executable.ReceivedWithAnyArgs(expected).Start();
+    }
+
+    [AvaloniaTest]
+    [Platform(Include = "Win")]
+    public void StartPageantIfConfigured_should_reuse_a_running_agent_and_report_a_missing_key()
+    {
+        using AppSettingsTestScope settings = new();
+        // Process lookup uses the configured file's stem. Match the test host with an empty file.
+        using Process host = Process.GetCurrentProcess();
+        string path = Path.Combine(_directory, host.ProcessName + ".exe");
+        File.WriteAllText(path, string.Empty);
+        AppSettings.Pageant = path;
+        IExecutable executable = Substitute.For<IExecutable>();
+        PuttyHelpers.TestAccessor.CreatePageantExecutable = _ => executable;
+        string key = Path.Combine(_directory, "missing key.ppk");
+        int requests = 0;
+        Action start = () => PuttyHelpers.StartPageantIfConfigured(() =>
+        {
+            requests++;
+            return key;
+        });
+
+        UserExternalOperationException error = start.Should().Throw<UserExternalOperationException>().Which;
+        error.Message.Should().Be(TranslatedStrings.ErrorSshKeyNotFound);
+        error.InnerException.Should().BeOfType<FileNotFoundException>();
+        error.Context.Should().Be($"'{key}'");
+        requests.Should().Be(1);
+        executable.DidNotReceiveWithAnyArgs().Start();
+    }
+
+    [AvaloniaTest]
     [Platform(Include = "Win")]
     [TestCase(0, true)]
     [TestCase(1, false)]

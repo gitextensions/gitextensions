@@ -242,6 +242,34 @@ internal static class InputAccessibility
     private static void ApplyRadioButtonTabStop(RadioButton radioButton)
         => KeyboardNavigation.SetIsTabStop(radioButton, radioButton.IsChecked == true);
 
+    internal static void SelectAdjacentTab(this TabControl tabControl, bool forward)
+    {
+        TabItem[] tabs = [.. tabControl.Items.OfType<TabItem>().Where(tab => tab.IsVisible)];
+        if (tabs.Length == 0)
+        {
+            return;
+        }
+
+        int selectedIndex = Array.IndexOf(tabs, tabControl.SelectedItem);
+        if (selectedIndex < 0)
+        {
+            selectedIndex = forward ? -1 : 0;
+        }
+
+        IFocusManager? focusManager = TopLevel.GetTopLevel(tabControl)?.FocusManager;
+        IInputElement? previousFocus = tabControl.IsKeyboardFocusWithin ? focusManager?.GetFocusedElement() : null;
+        int offset = forward ? 1 : -1;
+        TabItem next = tabs[(selectedIndex + offset + tabs.Length) % tabs.Length];
+        tabControl.SelectedItem = next;
+
+        // WinForms retains focus on the tab pane when selection replaces the focused page.
+        if (previousFocus is not null
+            && (!tabControl.IsKeyboardFocusWithin || ReferenceEquals(focusManager?.GetFocusedElement(), previousFocus)))
+        {
+            next.Focus(NavigationMethod.Directional);
+        }
+    }
+
     private static void HandleRadioButtonKey(object? sender, KeyEventArgs e)
     {
         // WinForms arrow navigation includes unchecked radio siblings before the next enabled field.

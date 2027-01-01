@@ -387,6 +387,10 @@ public sealed class ProcessDialogTests
             TextBox password = input.Password;
             status.ClickControl(password);
             status.KeyTextInput("fixture text");
+            password.PasswordChar.Should().NotBe(default);
+            status.PressKey(Key.Back, PhysicalKey.Backspace, RawInputModifiers.Control);
+            password.Text.Should().Be("fixture ");
+            status.KeyTextInput("text");
             status.ClickControl(input.FindControl<Button>("ShowPassword")!);
             password.PasswordChar.Should().Be(default);
             status.PressKey(Key.Enter, PhysicalKey.Enter);

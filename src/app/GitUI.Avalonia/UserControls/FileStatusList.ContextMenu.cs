@@ -276,7 +276,7 @@ partial class FileStatusList
 
                 if (clipboard is not null)
                 {
-                    await clipboard.SetTextAsync(prompt.ToString());
+                    await AvaloniaClipboard.SetTextAsync(clipboard, prompt.ToString());
                     MessageBoxes.Show(GetOwner(), string.Format(_aiPromptCopied.Text, prompt.Length), _aiCaption.Text, WinFormsShims.MessageBoxButtons.OK);
                 }
             });

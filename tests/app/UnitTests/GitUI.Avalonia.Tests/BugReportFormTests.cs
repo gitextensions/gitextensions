@@ -5,7 +5,9 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using BugReporter;
@@ -56,7 +58,79 @@ public sealed class BugReportFormTests
         SerializableException? exception = BugReporter.Program.TestAccessor.DecodePayload([ExecutablePath, AvaloniaBugReportProcess.Command, "not base64!"]);
 
         exception.Should().NotBeNull();
-        exception.Message.Should().StartWith("Failed to decode the error payload");
+        exception.Message.Should().Be("Failed to decode the error payload\r\nnot base64!");
+    }
+
+    [Test]
+    public void DecodePayload_should_keep_the_last_result_including_a_malformed_XML_error()
+    {
+        const string malformed = "<incomplete>é";
+        string invalid = Convert.ToBase64String(Encoding.UTF8.GetBytes(malformed));
+        string xml = new SerializableException(new Exception("échec")).ToXmlString();
+        string valid = Convert.ToBase64String(Encoding.UTF8.GetBytes(xml));
+
+        BugReporter.Program.TestAccessor.DecodePayload([ExecutablePath, AvaloniaBugReportProcess.Command, invalid, valid])!
+            .Message.Should().Be("échec");
+        BugReporter.Program.TestAccessor.DecodePayload([ExecutablePath, valid, invalid])!
+            .Message.Should().Be("Failed to decode/parse error payload\r\n" + malformed);
+    }
+
+    [TestCase("", false)]
+    [TestCase("\t\r\n\t\t   \r   \n   \r", false)]
+    [TestCase("\t\r\n\t\t  a \r   \n   \r", true)]
+    public void CheckContainsInfo_should_require_non_whitespace_reproduction_steps(string input, bool expected)
+    {
+        BugReportForm.TestAccessor.CheckContainsInfo(input).Should().Be(expected);
+    }
+
+    [AvaloniaTest]
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Report_should_display_the_serialized_exception_and_ordered_detail_rows(bool canIgnore)
+    {
+        using AppSettingsTestScope settings = new();
+        using TranslationTestScope translation = new();
+        using BugReportForm form = new();
+        SerializableException exception = new()
+        {
+            Type = "Outer",
+            Message = "Example",
+            TargetSite = "Run @ Example",
+            InnerException = new SerializableException { Type = "Inner" },
+            Source = "Application",
+            StackTrace = "Stack",
+            ExtendedInformation = new() { ["Code"] = "123", ["Status"] = "Unknown", ["Action"] = "Open", ["Count"] = 2 },
+        };
+        bool? canceled = null;
+        form.Opened += (_, _) => Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                canceled = RequestNativeClose(form);
+            }
+            finally
+            {
+                if (form.IsVisible)
+                {
+                    form.Close();
+                }
+            }
+        });
+
+        form.ShowDialog(null, exception, "", "", canIgnore, showIgnore: true, focusDetails: false)
+            .Should().Be(WinFormsShims.DialogResult.Cancel);
+
+        canceled.Should().Be(!canIgnore);
+        form.FindControl<Button>("IgnoreButton")!.IsVisible.Should().BeTrue();
+        form.FindControl<Button>("IgnoreButton")!.IsEnabled.Should().Be(canIgnore);
+        form.GetTestAccessor().ExceptionTextBox.Text.Should().Be(exception.Type);
+        form.GetTestAccessor().ExceptionMessageTextBox.Text.Should().Be(exception.Message);
+        form.GetTestAccessor().TargetSiteTextBox.Text.Should().Be(exception.TargetSite);
+        form.GetTestAccessor().ExceptionDetails.GetTestAccessor().ExceptionDetailsListView.Items
+            .Cast<KeyValuePair<string, string>>().Select(pair => (pair.Key, pair.Value)).Should().Equal(
+                ("Exception", "Outer"), ("Message", "Example"), ("Target Site", "Run @ Example"),
+                ("Inner Exception", "Inner"), ("Source", "Application"), ("Stack Trace", "Stack"),
+                ("Code", "123"), ("Status", "Unknown"), ("Action", "Open"), ("Count", "2"));
     }
 
     [TestCase(true)]
@@ -135,6 +209,7 @@ public sealed class BugReportFormTests
 
     [AvaloniaTest]
     [TestCase("send", false)]
+    [TestCase("escape", false)]
     [TestCase("quit", false)]
     [TestCase("ignore", false)]
     [TestCase("quit", true)]
@@ -201,6 +276,18 @@ public sealed class BugReportFormTests
                     {
                         formCount++;
                         activeReport = form;
+                        AssertSizingGrip(form);
+                        Control heading = form.FindControl<Control>("pnlHeading")!;
+                        heading.Margin.Should().Be(new Thickness(3));
+                        form.CanResize.Should().BeTrue();
+                        form.MinWidth.Should().BeLessThan(form.Width);
+                        form.MinHeight.Should().BeLessThan(form.Height);
+                        form.CanMinimize.Should().BeFalse();
+                        form.Topmost.Should().BeTrue();
+                        form.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterScreen);
+                        form.ShowInTaskbar.Should().BeTrue();
+                        TabControl tabs = form.FindControl<TabControl>("mainTabs")!;
+                        tabs.Items.Should().HaveCount(2);
                         form.GetTestAccessor().ExceptionTextBox.Text.Should().Be(reported.GetType().FullName);
                         form.GetTestAccessor().ExceptionMessageTextBox.Text.Should().Be(reported.Message);
                         form.GetTestAccessor().ApplicationTextBox.Text.Should().Contain("Git Extensions");
@@ -216,6 +303,12 @@ public sealed class BugReportFormTests
                         bool external = action is "ignore" or "quit-external" or "details";
                         ignore.IsVisible.Should().Be(external && !terminating);
                         ignore.IsEnabled.Should().Be(external && !terminating);
+                        if (ignore.IsVisible)
+                        {
+                            Button send = form.FindControl<Button>("sendAndQuitButton")!;
+                            (send.Bounds.Left - ignore.Bounds.Right).Should().Be(6);
+                        }
+
                         form.FindControl<Button>("sendAndQuitButton")!.IsEnabled.Should().Be(action != "details");
                         form.FindControl<TabControl>("mainTabs")!.SelectedItem.Should().BeSameAs(
                             form.FindControl<TabItem>(action == "details" ? "exceptionTabPage" : "generalTabPage"));
@@ -238,13 +331,39 @@ public sealed class BugReportFormTests
                         }
 
                         TextBox description = form.FindControl<TextBox>("descriptionTextBox")!;
-                        if (action == "send")
+                        if (action == "escape")
                         {
+                            description.IsFocused.Should().BeTrue();
+                            tabs.SelectedIndex.Should().Be(0);
+                            form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Control);
+                            tabs.SelectedIndex.Should().Be(1);
+                            form.PressKey(Key.PageUp, PhysicalKey.PageUp, RawInputModifiers.Control);
+                            tabs.SelectedIndex.Should().Be(0);
+                            form.PressKey(Key.Escape, PhysicalKey.Escape);
+                            form.DialogResult.Should().Be(WinFormsShims.DialogResult.Abort);
+                            form.IsVisible.Should().BeFalse();
+                        }
+                        else if (action == "send")
+                        {
+                            description.IsFocused.Should().BeTrue();
+                            form.KeyTextInput("src./File-name");
+                            form.PressKey(Key.Left, PhysicalKey.ArrowLeft, RawInputModifiers.Control | RawInputModifiers.Shift);
+                            description.SelectedText.Should().Be("File-name");
+                            form.PressKey(Key.Back, PhysicalKey.Backspace, RawInputModifiers.Control);
+                            description.Text.Should().Be("src./");
+                            form.PressKey(Key.Back, PhysicalKey.Backspace, RawInputModifiers.Control);
+                            description.Text.Should().Be("src.");
+                            form.PressKey(Key.Tab, PhysicalKey.Tab);
+                            form.FindControl<Button>("btnCopy")!.IsFocused.Should().BeTrue($"focus went to {form.FocusManager!.GetFocusedElement()}");
+                            form.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+                            description.IsFocused.Should().BeTrue();
+                            description.Text = string.Empty;
                             Click(form, form.FindControl<Button>("sendAndQuitButton")!);
                             shell.DidNotReceive().TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>());
                             messages.Received(1).Show(form, Arg.Is<string>(text => text.Contains("Please provide")), Arg.Any<string>(),
                                 WinFormsShims.MessageBoxButtons.OK, WinFormsShims.MessageBoxIcon.Error, Arg.Any<WinFormsShims.MessageBoxDefaultButton>());
                             form.IsVisible.Should().BeTrue();
+                            description.IsFocused.Should().BeTrue();
                             description.Text = "Open the repository, then click Refresh.";
                             reportClipboard = form.Clipboard;
                             reportClipboard.Should().NotBeNull();
@@ -260,6 +379,8 @@ public sealed class BugReportFormTests
                             shell.DidNotReceive().TryLaunch(Arg.Any<string>(), Arg.Any<WinFormsShims.OsShellLaunchKind>());
                             form.IsVisible.Should().BeTrue();
                             Click(form, form.FindControl<Button>("sendAndQuitButton")!);
+                            messages.Received(2).Show(form, Arg.Any<string>(), Arg.Any<string>(),
+                                WinFormsShims.MessageBoxButtons.YesNo, WinFormsShims.MessageBoxIcon.Warning, WinFormsShims.MessageBoxDefaultButton.Button2);
                         }
                         else
                         {
@@ -282,8 +403,48 @@ public sealed class BugReportFormTests
                     {
                         detailCount++;
                         window.Owner.Should().BeSameAs(activeReport);
-                        window.FindControl<TextBox>("propertyTextBox")!.Text.Should().Be("Message");
-                        window.FindControl<TextBox>("propertyInformationTextBox")!.Text.Should().Be(reported.Message);
+                        window.Icon.Should().BeNull();
+                        AssertSizingGrip(window);
+                        window.Topmost.Should().BeTrue();
+                        window.WindowStartupLocation.Should().Be(WindowStartupLocation.CenterOwner);
+                        window.CanResize.Should().BeTrue();
+                        window.CanMaximize.Should().BeFalse();
+                        window.CanMinimize.Should().BeFalse();
+                        window.ShowInTaskbar.Should().BeTrue();
+                        Border strip = window.FindControl<Border>("statusStrip")!;
+                        using DialogThemeProbe palette = new();
+                        palette.Check(() => strip.BorderBrush, "GitExtensionsStatusStripTopBrush");
+                        palette.Check(() => strip.Background, "GitExtensionsKnownColorControlBrush");
+                        TextBox property = window.FindControl<TextBox>("propertyTextBox")!;
+                        TextBox information = window.FindControl<TextBox>("propertyInformationTextBox")!;
+                        property.Text.Should().Be("Message");
+                        property.IsReadOnly.Should().BeTrue();
+                        property.IsFocused.Should().BeTrue();
+                        property.SelectedText.Should().Be("Message");
+                        property.Bounds.Width.Should().Be(507);
+                        strip.Bounds.Height.Should().Be(17);
+                        information.Text.Should().Be(reported.Message);
+                        information.IsReadOnly.Should().BeTrue();
+                        information.AcceptsReturn.Should().BeTrue();
+                        information.TextWrapping.Should().Be(Avalonia.Media.TextWrapping.NoWrap);
+                        Panel corner = information.GetVisualDescendants().OfType<Panel>().Single(child => child.Name == "PART_ScrollBarsSeparator");
+                        palette.Check(() => corner.Background, "GitExtensionsNativeScrollBarBackgroundBrush");
+                        window.PressKey(Key.Tab, PhysicalKey.Tab);
+                        information.IsFocused.Should().BeTrue();
+                        window.PressKey(Key.End, PhysicalKey.End);
+                        window.PressKey(Key.Left, PhysicalKey.ArrowLeft, RawInputModifiers.Control | RawInputModifiers.Shift);
+                        information.SelectedText.Should().Be("details");
+                        window.PressKey(Key.Back, PhysicalKey.Backspace, RawInputModifiers.Control);
+                        information.Text.Should().Be(reported.Message);
+                        double width = information.Bounds.Width;
+                        window.Width += 60;
+                        Dispatcher.UIThread.RunJobs();
+                        property.Bounds.Width.Should().Be(507);
+                        information.Bounds.Width.Should().Be(width + 60);
+                        window.PressKey(Key.Tab, PhysicalKey.Tab, RawInputModifiers.Shift);
+                        property.IsFocused.Should().BeTrue();
+                        window.PressKey(Key.Escape, PhysicalKey.Escape);
+                        window.IsVisible.Should().BeTrue("the plain property dialog has no CancelButton");
                         window.Close();
                     }
                     else if (window.Classes.Contains("gitextensions-task-dialog"))
@@ -322,7 +483,8 @@ public sealed class BugReportFormTests
 
             AvaloniaBugReportProcess.TestAccessor.StartProcess = start =>
             {
-                AvaloniaBugReportProcess.TestAccessor.CommandLineArguments = () => start.ArgumentList.ToArray();
+                // Environment.GetCommandLineArgs includes the executable on apphost and the managed entry under dotnet.
+                AvaloniaBugReportProcess.TestAccessor.CommandLineArguments = () => [ExecutablePath, .. start.ArgumentList.TakeLast(2)];
                 BugReporter.Program.Run();
             };
 
@@ -389,6 +551,19 @@ public sealed class BugReportFormTests
     private sealed class SingleItemBugReportForm : BugReportForm
     {
         public void TranslateCreatedItem(string itemName, object item) => TranslateItem(itemName, item);
+    }
+
+    private static void AssertSizingGrip(Window window)
+    {
+        window.UpdateLayout();
+        NativeStatusStripSizingGrip grip = window.GetVisualDescendants().OfType<NativeStatusStripSizingGrip>().Single();
+        // A nested modal may have finished layout before its first hit-test frame.
+        using Avalonia.Media.Imaging.WriteableBitmap? frame = window.CaptureRenderedFrame();
+        frame.Should().NotBeNull();
+        Point corner = grip.TranslatePoint(new Point(grip.Bounds.Width, grip.Bounds.Height), window)!.Value;
+        corner.Should().Be(new Point(window.ClientSize.Width, window.ClientSize.Height));
+        Point inside = corner - new Point(2, 2);
+        window.InputHitTest(inside).Should().BeSameAs(grip);
     }
 
     private static bool RequestNativeClose(Window window)

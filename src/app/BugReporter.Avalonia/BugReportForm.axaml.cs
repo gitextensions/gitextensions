@@ -10,7 +10,6 @@
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
-using Avalonia.Input.Platform;
 using Avalonia.Media;
 using BugReporter.Serialization;
 using GitCommands;
@@ -22,6 +21,7 @@ using GitUI;
 using GitUI.Compat;
 using Microsoft;
 using ResourceManager;
+using Form = GitUI.Compat.WinFormsControls.Form;
 using MessageBoxes = GitUI.MessageBoxes;
 using MessageBoxDefaultButton = GitExtensions.Shims.WinForms.MessageBoxDefaultButton;
 using Report = BugReporter.Info.Report;
@@ -29,7 +29,7 @@ using ToolTip = GitUI.Compat.Components.ToolTip;
 
 namespace BugReporter;
 
-public partial class BugReportForm : GitExtensionsFormBase, ITranslate
+public partial class BugReportForm : Form, ITranslate
 {
 #pragma warning disable SX1309 // Preserve the original Designer component name.
     private readonly ToolTip toolTip = new();
@@ -82,6 +82,8 @@ Send report?");
         exceptionDetails.InformationColumnWidth = DpiUtil.Scale(350);
 
         warningLabel.TextWrapping = TextWrapping.Wrap;
+
+        this.EnableRemoveWordHotkey();
 
         const int automaticDelay = 100;
         Avalonia.Controls.ToolTip.SetShowDelay(btnCopy, automaticDelay);
@@ -140,7 +142,7 @@ Send report?");
         DialogResult result = ShowDialog(owner);
 
         // Write back the user description (as we passed 'report' as a reference since it is a reference object anyway)
-        _lastReport.GeneralInfo.UserDescription = descriptionTextBox.Text;
+        _lastReport.GeneralInfo.UserDescription = descriptionTextBox.Text ?? string.Empty;
 
         return result;
     }
@@ -211,7 +213,7 @@ Send report?");
         DispatcherPump.Wait(async () =>
         {
             var clipboard = Clipboard ?? throw new InvalidOperationException("The report window has no clipboard.");
-            await clipboard.SetTextAsync(report);
+            await AvaloniaClipboard.SetTextAsync(clipboard, report);
             return true;
         });
 
