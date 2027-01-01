@@ -589,7 +589,7 @@
   },
   "src/app/GitUI/Infrastructure/PuttyHelpers.cs": {
     "reason": "PuttyHelpers handles infrastructure services or stored data. It owns no control or visual state.",
-    "sha256": "76bdc3452aa1c8d5e3d54a774fbbf4c3dadccedb8f1e8d5888696ad7405df020"
+    "sha256": "bffc8c9a20e37baa4e4e015a1a8ae8a8ce25c4d8ee5bb6f37df50a39ed49dc3d"
   },
   "src/app/GitUI/UserControls/RevisionGrid/Columns/RefLabelHitInfo.cs": {
     "reason": "RefLabelHitInfo handles revision data, navigation or an action contract. It owns no control or visual state.",
@@ -901,7 +901,7 @@
   },
   "src/app/BugReporter/Program.cs": {
     "reason": "Program decodes the command-line error payload and hands it to BugReportForm. That form owns the controls. The entry point has no visual state.",
-    "sha256": "8ab7170b23c3df65e03c4713d7ce0ee3fe3e1337fd4021662fa7fa4ca0c1a1a0"
+    "sha256": "0c00e60055308bd58594333280f9eae63991b8b47fa7eb3e96474bec39e09a5a"
   },
   "src/app/GitUI/Theming/HighlightingExtension.cs": {
     "reason": "HighlightingExtension transforms the brushes of a supplied editor run. The caller owns the run and the editor selection. This static conversion has no control or visual state of its own.",

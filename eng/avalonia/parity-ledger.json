@@ -63341,7 +63341,7 @@
     {
       "source": "src/app/ResourceManager/GitExtensionsFormBase.cs",
       "twin": "src/app/GitUI.Avalonia/Compat/GitExtensionsFormBase.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -63357,19 +63357,25 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/form.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/ModalDialogTests.cs",
             "eng/avalonia/parity-evidence/run-20270107/message-driver/results/messageFixed/frames.csv",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change. The shared dialog action focus observer tracks secondary button focus without changing IsDefault."
+          "note": "Compared the full form base and lifecycle. Exercised construction, taskbar defaults, activation with owned and unowned minimized windows, assigned and modifier-only commands, sizing, translation, focus, nested modals, cancellation and disposal."
         },
         "visual": {
           "status": "notApplicable",
@@ -63390,10 +63396,13 @@
           "note": "This source mapping does not declare UI chrome."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/E/form.md",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/windows/focused.trx",
             "eng/avalonia/parity-evidence/PR-feedback/unmapped-shortcuts/tests/linux/focused.trx",
             "eng/avalonia/parity-evidence/run-20261228/composition.json",
@@ -63415,7 +63424,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. The common form route now distinguishes unassigned/modifier-only input from assigned shortcuts on Windows and Linux. The earlier state review predates the new input or refresh route. The Clone and Worktrees focus samples cover transfer of the default outline to a secondary push button, including a disabled accept button. The broader review remains open. Initial selection remains available without an early keyboard outline on a pointer-focused checkbox. A subsequent Tab still reveals cues. The focused button now receives its default outline even with no AcceptButton. The form keeps the configured Enter action. Isolated checks compare hover borders and the native keyboard focus texture."
+          "note": "Headless state tests passed on Windows and Linux for all 90 mapped consuming views listed in the composition report. The audit exercised realized controls and checked the applicable state styles."
         },
         "platform": {
           "status": "verified",
@@ -74051,7 +74060,7 @@
     {
       "source": "src/app/GitUI/Infrastructure/PuttyHelpers.cs",
       "twin": "src/app/GitUI.Avalonia/Infrastructure/PuttyHelpers.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -74067,18 +74076,24 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/putty.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/RemoteProcessRecoveryTests.cs",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/RemoteSshTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "Pageant starts from the Windows system directory through the platform service. An agent that exits before WaitForInputIdle can complete is handled at that call. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed all three helpers, registry callers and wired tools. Exercised agent detection, idle handoff, key requests and reuse, missing files, help paths, working directory and argument forwarding, platform exclusions and UI-thread checks."
         },
         "visual": {
           "status": "notApplicable",
@@ -74111,17 +74126,27 @@
           "note": "PuttyHelpers handles infrastructure services or stored data. It owns no control or visual state."
         },
         "platform": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/putty.md",
+            "eng/avalonia/parity-evidence/run-20270109/A/InstalledPuttyProbe.cs",
+            "eng/avalonia/parity-evidence/gates/20261231-212222-edit/focused.trx",
+            "eng/avalonia/parity-evidence/gates/20261231-214518-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20261231-214518-edit/flatpak-smoke/flatpak/routes/flatpak.trx",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/RemoteProcessRecoveryTests.cs",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/RemoteSshTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Installed Windows Pageant and PuTTYgen opened from Tools. The configured Pageant loaded a disposable key and released the working directory across repository renames. No launch code changed since these two probe cases. Windows and Linux tested the thread and availability checks. The installed Flatpak exercised OpenSSH deferral and unavailable tools."
         }
       }
     },
@@ -74969,7 +74994,7 @@
     {
       "source": "src/app/BugReporter/BugReportForm.cs",
       "twin": "src/app/BugReporter.Avalonia/BugReportForm.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -74985,17 +75010,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/reporter.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the complete reporter with its Designer and consumers. Tested serialization, validation, field population, descriptions and issue launch substitution, clipboard contention, tab and text navigation, resizing, Ignore, Quit, cancel and fatal outcomes."
         },
         "visual": {
           "status": "verified",
@@ -75036,10 +75067,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. New reporter mapping; full six-axis parity remains unverified."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/E/reporter.md",
             "eng/avalonia/parity-evidence/run-20261107-2/report.md",
             "eng/avalonia/parity-evidence/run-20261227/exit-composition.json",
             "eng/avalonia/parity-evidence/gates/20261216-034735-exit/receipt.json",
@@ -75057,7 +75091,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. New reporter mapping; full six-axis parity remains unverified. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for BugReportForm.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -75449,7 +75483,7 @@
     {
       "source": "src/app/BugReporter/ExceptionDetailView.cs",
       "twin": "src/app/BugReporter.Avalonia/ExceptionDetailView.axaml.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -75465,17 +75499,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/reporter.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "ApplicationForms registers the Avalonia text input class handlers once, including dynamically added edits and editable combo boxes. Rich and masked edits keep their own word handling. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed the complete property dialog and caller. Tested the selected exception row opening its owned detail, the two read-only fields, tab order and selection, working resize grip, status and scrollbar resources and Escape without a cancel button."
         },
         "visual": {
           "status": "verified",
@@ -75546,10 +75586,13 @@
           "note": "Verified by composition from source inspection and Windows and Linux renders in light, dark and custom themes. New reporter mapping; full six-axis parity remains unverified."
         },
         "behavioralState": {
-          "status": "partial",
-          "verifiedOn": "2026-12-16",
-          "commit": "125babb536c203c447b819afe414c074375e7e92",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/verified-views.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
+            "eng/avalonia/parity-evidence/run-20270109/E/reporter.md",
             "eng/avalonia/parity-evidence/run-20261107-2/report.md",
             "eng/avalonia/parity-evidence/run-20261225/W4-composition.json",
             "eng/avalonia/parity-evidence/run-20261225/W3-checks/receipt.json",
@@ -75580,7 +75623,7 @@
             "linux"
           ],
           "findingCount": 0,
-          "note": "Verified by composition from Windows and Linux state checks on the realized controls in each mapped view. New reporter mapping; full six-axis parity remains unverified. The earlier state review predates the new input or refresh route."
+          "note": "Headless state tests passed on Windows and Linux for ExceptionDetailView.axaml. The shared state audit checked the applicable realized controls and their styles."
         },
         "platform": {
           "status": "verified",
@@ -76368,7 +76411,7 @@
     {
       "source": "src/app/BugReporter/Program.cs",
       "twin": "src/app/BugReporter.Avalonia/Program.cs",
-      "complete": false,
+      "complete": true,
       "axes": {
         "structural": {
           "status": "verified",
@@ -76384,17 +76427,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/reporter.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BugReportFormTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "DecodePayload skips the executable and the optional apphost role before deserializing the first payload. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Compared the full startup, argument and dispatch path including the shared application host. Covered malformed XML and base64, multiple arguments, role and executable handling, fatal worker dispatch, logging and the controlled reporter."
         },
         "visual": {
           "status": "notApplicable",
@@ -76439,16 +76488,30 @@
           "note": "Program decodes the command-line error payload and hands it to BugReportForm. That form owns the controls. The entry point has no visual state."
         },
         "platform": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/reporter.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/visual.md",
+            "eng/avalonia/parity-evidence/run-20270109/fatalE3/light-96/fatal/Avalonia/Controlled_fatal_error_should_open_the_independent_reporter_and_quit_without_sending.json",
+            "eng/avalonia/parity-evidence/run-20270109/E/linux-reporter/StartupHook.cs",
+            "eng/avalonia/parity-evidence/run-20270109/E/linux-reporter/run.sh",
+            "eng/avalonia/parity-evidence/run-20270109/E/linux-reporter/ge-reporter.6KsxXDQj/run.log",
+            "eng/avalonia/parity-evidence/run-20270109/E/linux-reporter/ge-reporter.6KsxXDQj/installed.sha256",
+            "eng/avalonia/parity-evidence/run-20270109/E/linux-reporter/ge-reporter.6KsxXDQj/commit.txt",
+            "eng/avalonia/parity-evidence/gates/20270101-021010-edit/receipt.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/BugReportFormTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux",
+            "flatpak"
+          ],
           "findingCount": 0,
-          "note": "The focused Windows and Linux cases are listed separately from desktop and external process coverage in the report."
+          "note": "Controlled fatal dispatch opened the independent reporter with the same serialized exception on Windows and on native X11 and Wayland, unconfined and in the installed Flatpak. The rendered message remained visible after the parent exited. Quit closed the reporter with exit code zero. No error was sent."
         }
       }
     },
@@ -78409,17 +78472,23 @@
           "note": "The reviewed source comparison on this working tree covers the upstream change. The report identifies the receipt for the committed tree."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/word.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/TextBoxWordBreakExtensionsTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "Shared Avalonia class handlers replace Win32 edit procedures and combo-box child handle discovery for plain text input, including controls attached after initialization. The comparison and focused tests cover the upstream delta. The earlier full review predates this change."
+          "note": "Reviewed selection and caret movement against the original navigation and deletion registrations. Tested punctuation, surrogate pairs, backward selections, pointer selection, read-only and masked fields, rich edits, editable combos, undo and the reporter and settings callers."
         },
         "visual": {
           "status": "notApplicable",
@@ -78806,17 +78875,23 @@
           "note": "The source is compiled unchanged through the project link."
         },
         "functional": {
-          "status": "partial",
-          "verifiedOn": "2026-12-27",
-          "commit": "05cc2d4b487a5ea3352a091fac77b46dac2e481c",
+          "status": "verified",
+          "verifiedOn": "2027-01-01",
+          "commit": "1878ae2cd5705aa7e0860a030be1e73c33032858",
           "evidence": [
+            "eng/avalonia/parity-evidence/run-20270109/E/strings.md",
+            "eng/avalonia/parity-evidence/run-20270109/E/cases.json",
+            "eng/avalonia/parity-evidence/gates/20270101-015621-batch/receipt.json",
             "eng/avalonia/parity-evidence/run-20270105/upstream.md",
             "eng/avalonia/parity-evidence/run-20270105/report.md",
             "tests/app/UnitTests/GitUI.Avalonia.Tests/FileViewerContentTests.cs"
           ],
-          "platforms": [],
+          "platforms": [
+            "windows",
+            "linux"
+          ],
           "findingCount": 0,
-          "note": "Linked translation fields supply the hunk menu captions, reset confirmation and other shared strings. The consumer and linked-source evidence is scoped to this change."
+          "note": "Compared the complete linked class and 160 English catalog entries. Tested all emitted fields and keys, translation refresh and format arguments, sparse catalogs and per-view overrides including the file viewer patch actions."
         },
         "visual": {
           "status": "notApplicable",
