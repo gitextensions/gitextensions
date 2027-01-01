@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Text;
+using GitCommands;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
@@ -205,7 +206,7 @@ internal sealed class MinttyControl : Panel
     {
         ProcessStartInfo psi = new()
         {
-            FileName = minttyPath,
+            FileName = PathUtil.GetProgramPath(minttyPath),
             Arguments = minttyArgs,
             WorkingDirectory = workDir ?? Environment.CurrentDirectory,
             UseShellExecute = false,
@@ -218,7 +219,9 @@ internal sealed class MinttyControl : Panel
             psi.EnvironmentVariables[key] = value;
         }
 
+#pragma warning disable RS0030 // The terminal must expose its process handle for embedding and job-object lifetime management.
         Process minttyProcess = Process.Start(psi)
+#pragma warning restore RS0030
             ?? throw new InvalidOperationException("Failed to start mintty.exe");
 
         if (!_jobHandle.IsNull)

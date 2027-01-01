@@ -224,6 +224,7 @@ Diff selection:
         }
 
         AppSettings.OwnScripts.Value = _scriptsManager.SerializeIntoXml();
+        ScriptsManager.ScriptRunner.RetainUnchangedApprovals(scripts);
 
         base.PageToSettings();
     }

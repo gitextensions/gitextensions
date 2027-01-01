@@ -127,7 +127,9 @@ public static class BugReportInvoker
             SerializableException serializableException = new(exception);
             string xml = serializableException.ToXmlString();
             string encoded = Base64Encode(xml);
-            Process.Start("BugReporter.exe", encoded);
+#pragma warning disable RS0030 // The crash-report helper is bundled beside Git Extensions; do not resolve it from the repository directory.
+            Process.Start(Path.Join(AppContext.BaseDirectory, "BugReporter.exe"), encoded);
+#pragma warning restore RS0030
 
             return;
         }

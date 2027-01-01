@@ -68,12 +68,15 @@ public class RevisionGridToolTipProviderTests
         RunProviderTest(provider =>
         {
             RevisionGridToolTipProvider.TestAccessor accessor = provider.GetTestAccessor();
-            accessor.ToolTip.ShowAlways = true; // the test form need not be active
-            accessor.ToolTip.Show("tooltip", accessor.GridView, duration: 100);
+            // WinForms checks the active form even with ShowAlways, and deactivation disables the tooltip.
+            Form form = accessor.GridView.FindForm() ?? throw new InvalidOperationException();
+            form.Activate();
+            accessor.ToolTip.Active = true;
+            accessor.ToolTip.Show("tooltip", accessor.GridView, Point.Empty, duration: 100);
             UITest.ProcessUntil("Showing tooltip", () => accessor.IsShown);
 
             // Like after AutoPopDelay, the tooltip is hidden without MouseDown or MouseLeave
-            UITest.ProcessEventsFor(500);
+            UITest.ProcessUntil("Automatically hiding tooltip", () => !accessor.IsShown);
 
             provider.Hide().Should().BeFalse(
                 "Esc is consumed if a tooltip was hidden, so it would not reach the hotkeys, e.g. 'Close repository'");

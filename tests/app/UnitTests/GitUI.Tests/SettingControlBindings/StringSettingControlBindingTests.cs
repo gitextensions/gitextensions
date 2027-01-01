@@ -1,4 +1,6 @@
-﻿using GitExtensions.Extensibility.Settings;
+﻿using GitExtensions.Extensibility.Plugins;
+using GitExtensions.Extensibility.Settings;
+using GitUI;
 using GitUI.SettingControlBindings;
 using NSubstitute;
 
@@ -9,6 +11,37 @@ public sealed class StringSettingControlBindingTests
 {
     private const string SettingName = "TestSetting";
     private const string DefaultValue = "default";
+
+    [TestCase(true, false)]
+    [TestCase(false, false)]
+    [TestCase(true, true)]
+    public void CreateControlBinding_TextBox_LoadSetting_should_preserve_restrictions_when_switching_plugin_layers(bool enabled, bool readOnly)
+    {
+        StringSetting setting = new(SettingName, DefaultValue);
+        using TextBox textBox = new() { Enabled = enabled, ReadOnly = readOnly };
+        StringSettingControlBinding binding = new(setting, textBox);
+        IGitPlugin plugin = Substitute.For<IGitPlugin, IUserProvidedPluginSettings>();
+        plugin.Description.Returns("Plugin");
+        ((IUserProvidedPluginSettings)plugin).UserProvidedSettings.Returns([setting]);
+        GitPluginSettingsContainer container = new(plugin);
+        SettingsSource source = Substitute.For<SettingsSource>();
+        container.SetSettingsSource(source);
+
+        source.SettingLevel.Returns(SettingLevel.Distributed);
+        binding.LoadSetting(container);
+        textBox.ReadOnly.Should().BeTrue();
+        binding.SaveSetting(container);
+        source.DidNotReceive().SetValue(Arg.Any<string>(), Arg.Any<string?>());
+
+        source.SettingLevel.Returns(SettingLevel.Effective);
+        binding.LoadSetting(container);
+        textBox.Enabled.Should().Be(enabled);
+
+        source.SettingLevel.Returns(SettingLevel.Local);
+        binding.LoadSetting(container);
+        textBox.Enabled.Should().Be(enabled);
+        textBox.ReadOnly.Should().Be(readOnly);
+    }
 
     [Test]
     public void CreateControlBinding_TextBox_SaveSetting_should_set_null_when_TextBox_is_empty()

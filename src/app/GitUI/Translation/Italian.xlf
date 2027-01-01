@@ -4560,8 +4560,7 @@ Sei sicuro?</target>
         
       </trans-unit>
       <trans-unit id="rbCreateBranchWithCustomName.Text">
-        <source>Cr&amp;eate local branch with custom name:</source>
-        <target>&amp;Crea ramo locale con nome personalizzato:</target>
+        <source>Cre&amp;ate local branch with custom name:</source>
         
       </trans-unit>
       <trans-unit id="rbDontChange.Text">
@@ -4570,8 +4569,7 @@ Sei sicuro?</target>
         
       </trans-unit>
       <trans-unit id="rbDontCreate.Text">
-        <source>Ch&amp;eckout the commit (in detached head)</source>
-        <target>Ch&amp;eckout del commit (in detached HEAD)</target>
+        <source>Chec&amp;kout the commit (in detached head)</source>
         
       </trans-unit>
       <trans-unit id="rbMerge.Text">
@@ -5748,8 +5746,7 @@ Esempi sul nome del branch: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="_pushToCaption.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Push tag in {0}</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
       <trans-unit id="_trsAnnotated.Text">
@@ -5778,23 +5775,19 @@ Esempi sul nome del branch: &quot;feature/ABC-4587-commitMessageRegex&quot;
         
       </trans-unit>
       <trans-unit id="label1.Text">
-        <source>Tag name</source>
-        <target>Nome tag</target>
+        <source>&amp;Tag name</source>
         
       </trans-unit>
       <trans-unit id="label2.Text">
-        <source>Message</source>
-        <target>Messaggio</target>
+        <source>&amp;Message</source>
         
       </trans-unit>
       <trans-unit id="label3.Text">
-        <source>Create tag at this revision</source>
-        <target>Crea tag a questa revisione</target>
+        <source>&amp;Create tag at this revision</source>
         
       </trans-unit>
       <trans-unit id="pushTag.Text">
-        <source>Push tag to &apos;{0}&apos;</source>
-        <target>Push tag in {0}</target>
+        <source>&amp;Push tag to &apos;{0}&apos;</source>
         
       </trans-unit>
     </body>
@@ -13075,6 +13068,14 @@ Seleziona questo commit per visualizzare il messaggio completo.</target>
         <target>Autore commit</target>
         
       </trans-unit>
+      <trans-unit id="_connectBuildServer.Text">
+        <source>The repository at {0} requests a connection to this build server:
+
+{1}
+
+Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?</source>
+        
+      </trans-unit>
       <trans-unit id="_contScrollToNextFileOnlyWithAlt.Text">
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target>Abilita scorrimento continuo automatico (senza pulsante ALT)</target>
@@ -13626,6 +13627,14 @@ In alcuni casi potrebbe essere necessario riavviare anche Windows.</target>
         <target>Vuoi eseguire lo script</target>
         
       </trans-unit>
+      <trans-unit id="_scriptConfirmOpenTarget.Text">
+        <source>This script wants to open the following target:
+
+{0}
+
+Opening it may run a program on your computer. Open it anyway?</source>
+        
+      </trans-unit>
       <trans-unit id="_scriptErrorCantFindText.Text">
         <source>Unable to find script</source>
         <target>Impossibile trovare lo script</target>
@@ -13644,6 +13653,10 @@ In alcuni casi potrebbe essere necessario riavviare anche Windows.</target>
       <trans-unit id="_scriptErrorOptionWithoutRevisionText.Text">
         <source>A valid revision is required to substitute the argument options</source>
         <target>È necessaria una revisione valida per sostituire le opzioni degli argomenti</target>
+        
+      </trans-unit>
+      <trans-unit id="_scriptRememberTarget.Text">
+        <source>&amp;Don&apos;t ask again for this script and target until restart</source>
         
       </trans-unit>
       <trans-unit id="_scriptText.Text">
@@ -13835,6 +13848,10 @@ Sì, consento la telemetria!</target>
       <trans-unit id="_unstageSelectedLines.Text">
         <source>Unstage selected line(s)</source>
         <target>Rimuovi dallo stage le righe selezionate</target>
+        
+      </trans-unit>
+      <trans-unit id="_unsupportedLink.Text">
+        <source>This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.</source>
         
       </trans-unit>
       <trans-unit id="_until.Text">

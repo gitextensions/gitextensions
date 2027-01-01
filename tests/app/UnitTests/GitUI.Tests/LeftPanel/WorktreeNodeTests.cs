@@ -1,3 +1,4 @@
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI;
 using GitUI.LeftPanel;
@@ -9,6 +10,7 @@ namespace GitUITests.LeftPanel;
 [Apartment(ApartmentState.STA)]
 public sealed class WorktreeNodeTests
 {
+    private const string BranchName = "feature";
     private const string Sha = "0123456789abcdef0123456789abcdef01234567";
 
     private TreeView _treeView = null!;
@@ -32,7 +34,7 @@ public sealed class WorktreeNodeTests
     [Test]
     public void ApplyStyle_should_show_the_worktree_icon_for_a_plain_worktree()
     {
-        TreeNode node = Style(new GitWorktree(@"C:\repos\feature", GitWorktreeHeadType.Branch, Sha, "feature", IsDeleted: false));
+        TreeNode node = Style(new GitWorktree(Path.Combine("repos", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false));
 
         node.ImageKey.Should().Be(nameof(Images.WorkTree));
         node.SelectedImageKey.Should().Be(nameof(Images.WorkTree));
@@ -43,7 +45,7 @@ public sealed class WorktreeNodeTests
     [Test]
     public void ApplyStyle_should_show_the_locked_icon_and_reason_for_a_locked_worktree()
     {
-        TreeNode node = Style(new GitWorktree(@"C:\repos\feature", GitWorktreeHeadType.Branch, Sha, "feature", IsDeleted: false)
+        TreeNode node = Style(new GitWorktree(Path.Combine("repos", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false)
         {
             IsLocked = true,
             LockReason = "on USB drive"
@@ -58,7 +60,7 @@ public sealed class WorktreeNodeTests
     public void ApplyStyle_should_prefer_the_locked_icon_for_a_locked_worktree_whose_directory_is_missing()
     {
         // Locking keeps a worktree on a removable drive from being pruned while the drive is unplugged.
-        TreeNode node = Style(new GitWorktree(@"E:\repos\feature", GitWorktreeHeadType.Branch, Sha, "feature", IsDeleted: true)
+        TreeNode node = Style(new GitWorktree(Path.Combine("removable", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: true)
         {
             IsLocked = true
         });
@@ -89,6 +91,19 @@ public sealed class WorktreeNodeTests
         node.ImageKey.Should().Be(nameof(Images.DeleteFile));
         node.ForeColor.Should().Be(SystemColors.GrayText);
         node.ToolTipText.Should().EndWith("\nPrunable: gitdir file points to non-existent location");
+    }
+
+    [Test]
+    public void OnSelected_should_preview_the_worktree_head_without_a_missing_revision_dialog()
+    {
+        IBrowseRepo browseRepo = Substitute.For<IBrowseRepo>();
+        _tree.UICommands.BrowseRepo.Returns(browseRepo);
+        TreeNode node = Style(new GitWorktree(Path.Combine("repos", BranchName), GitWorktreeHeadType.Branch, Sha, BranchName, IsDeleted: false));
+
+        Node.GetNode(node).OnSelected();
+        Application.DoEvents();
+
+        browseRepo.Received(1).GoToRef(Sha, showNoRevisionMsg: Arg.Is(false), toggleSelection: Arg.Any<bool>());
     }
 
     private TreeNode Style(GitWorktree worktree)

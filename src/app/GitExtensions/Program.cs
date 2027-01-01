@@ -209,6 +209,8 @@ internal static class Program
         }
 
         AppSettings.SaveSettings();
+
+        JoinPendingOperations();
     }
 
     private static string? GetWorkingDir(string[] args)
@@ -292,14 +294,22 @@ internal static class Program
                             if (DialogResult.OK.Equals(MessageBoxes.Show(string.Format("Files have been deleted.{0}{0}Would you like to attempt to restart Git Extensions?", Environment.NewLine), "Configuration Error", MessageBoxButtons.OKCancel, MessageBoxIcon.Question)))
                             {
                                 string[] args = Environment.GetCommandLineArgs();
-                                Process p = new() { StartInfo = { FileName = args[0] } };
+                                Process p = new()
+                                {
+                                    StartInfo =
+                                    {
+                                        FileName = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot determine the application path.")
+                                    }
+                                };
                                 if (args.Length > 1)
                                 {
                                     args[0] = "";
                                     p.StartInfo.Arguments = string.Join(" ", args);
                                 }
 
+#pragma warning disable RS0030 // Restart the already-running application executable after the user confirms.
                                 p.Start();
+#pragma warning restore RS0030
                             }
                         }
                         else
@@ -329,6 +339,20 @@ internal static class Program
 
             Environment.Exit(1);
         }
+    }
+
+    /// <summary>
+    ///  Lets pending operations finish while the UI thread can still be switched to.
+    ///  On process exit, WinForms destroys the window used for switching, and any later attempt throws.
+    /// </summary>
+    private static void JoinPendingOperations()
+    {
+        // Limited because the process stays alive without any window while waiting
+        TimeSpan timeout = TimeSpan.FromSeconds(10);
+        using CancellationTokenSource cancellationTokenSource = new(timeout);
+
+        // JoinableTaskContext.Factory does not add this task to the collection which is being joined
+        ThreadHelper.JoinableTaskContext.Factory.Run(() => ThreadHelper.JoinPendingOperationsAsync(cancellationTokenSource.Token));
     }
 
     private static bool LocateMissingGit()

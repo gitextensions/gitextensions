@@ -3,6 +3,7 @@ using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Text.Json.Nodes;
 using AzureDevOpsIntegration.Settings;
+using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.BuildServerIntegration;
 using GitExtensions.Extensibility.Git;
@@ -95,7 +96,7 @@ Detail of the error:");
             throw new InvalidOperationException("Azure DevOps project URL is not a valid absolute URI.");
         }
 
-        _apiClient = new ApiClient(_projectUrl, _settings.ApiToken);
+        _apiClient = new ApiClient(_projectUrl, _settings.ApiToken, AppSettings.GitCommand);
         if (_buildsCache is null || _buildsCache.Id != CacheKey)
         {
             _buildsCache = null;

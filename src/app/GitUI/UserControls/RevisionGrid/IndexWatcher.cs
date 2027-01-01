@@ -489,7 +489,10 @@ public sealed class IndexWatcher : IDisposable
 
     private void RefreshWatcher()
     {
-        if (_gitDirPath != Module.WorkingDirGitDir || _enabled != AppSettings.ShowGitStatusInBrowseToolbar)
+        // Clear() stops the RefsWatcher, so start it again if the same repo is reopened
+        if (_gitDirPath != Module.WorkingDirGitDir
+            || _enabled != AppSettings.ShowGitStatusInBrowseToolbar
+            || (_enabled && !RefsWatcher.EnableRaisingEvents))
         {
             SetFileSystemWatcher();
         }
@@ -586,6 +589,8 @@ public sealed class IndexWatcher : IDisposable
         public DateTime LastResetUtc => indexWatcher._lastResetUtc;
 
         public bool IsIndexChanged => indexWatcher.IndexChanged;
+
+        public FileSystemWatcher RefsWatcher => indexWatcher.RefsWatcher;
 
         public static byte[]? GetIndexContentHash(byte[] index) => IndexWatcher.GetIndexContentHash(index);
 

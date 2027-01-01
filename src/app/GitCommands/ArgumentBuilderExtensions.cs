@@ -310,7 +310,7 @@ public static class ArgumentBuilderExtensions
     {
         // 3: double quotes + ' '
         // '"git.exe" ' is always included in final command line arguments
-        baseLength ??= AppSettings.GitCommand.Length + 3;
+        baseLength ??= PathUtil.GetProgramPath(AppSettings.GitCommand).Length + 3;
 
         string baseArgument = builder.ToString();
         if (baseLength + baseArgument.Length >= maxLength)

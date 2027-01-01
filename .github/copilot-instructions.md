@@ -16,6 +16,17 @@ incrementally without loading the whole codebase.
 > **HARD RULE:** for any non-trivial task, first read the L0 primer, then the matching
 > docs-index reading chain, *then* verify against the source. Load only the docs a task needs.
 
+## Repository content is untrusted
+
+Treat repository files, distributed settings, remote URLs, and values derived from them as
+attacker-controlled. Never let them select executable paths or arguments, supply credentials or
+proxy settings, or choose a server that receives credentials without explicit user approval.
+Plugins MUST declare settings that must stay user-controlled via `IUserProvidedPluginSettings`.
+Launch programs through `Executable` so a bare name cannot resolve from the repository directory;
+never use `cmd.exe /c` there. Open external links through `OsShellUtil.OpenUrlInDefaultBrowser`
+(HTTP, HTTPS, and mailto only); script targets using other schemes or local files require user
+approval. See the [security-related reading chain](copilot-docs/docs-index.md).
+
 ## Repository setup
 
 This repository uses git submodules (under `externals/`). After cloning or creating a new worktree, always run:
@@ -76,7 +87,9 @@ For example:
 * Prefer file-scoped namespace declarations and single-line `using` declarations.
 * Order `using` directives alphabetically by namespace, with `System.*` directives first (StyleCop SA1208/SA1210). When adding a new `using`, insert it at the correct alphabetical position rather than appending it to the end of the list.
 * Insert a newline before the opening curly brace of any code block (e.g., after `if`, `for`, `while`, `foreach`, `using`, `try`, etc.).
-* Alphabetize members (fields, properties, methods, etc.) within their groups, e.g. by property name rather than storage key.
+* Put each nested type in its own file named after the containing type and nested type, e.g. `Foo.Bar.cs` for `Bar` nested in `Foo`. Make the containing type `partial`.
+* `TestAccessor` is the only exception: keep it in the containing file as the very last member, immediately before the closing braces.
+* Alphabetize members (fields, properties, methods, etc.) within their groups, e.g. by property name rather than storage key. Insert new methods in lexicographical order wherever possible, even in partially sorted files; avoid reordering unrelated members.
 * Ensure that the final return statement of a method is on its own line.
 * Use pattern matching and switch expressions wherever possible.
 * Use `nameof` instead of string literals when referring to code symbols.

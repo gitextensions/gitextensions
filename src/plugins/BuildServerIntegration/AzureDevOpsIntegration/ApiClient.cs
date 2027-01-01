@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using GitCommands;
 using Microsoft;
 
 namespace AzureDevOpsIntegration;
@@ -77,7 +78,9 @@ public sealed class ApiClient : IDisposable
 
             using System.Diagnostics.Process process = new() { StartInfo = CreateCredentialFillStartInfo(gitExecutable) };
 
+#pragma warning disable RS0030 // StartInfo resolves git through PathUtil; direct process access is needed for credential I/O.
             process.Start();
+#pragma warning restore RS0030
             process.StandardInput.Write(input);
             process.StandardInput.Close();
 
@@ -131,7 +134,7 @@ public sealed class ApiClient : IDisposable
     {
         System.Diagnostics.ProcessStartInfo startInfo = new()
         {
-            FileName = gitExecutable ?? "git",
+            FileName = PathUtil.GetProgramPath(gitExecutable ?? "git"),
             Arguments = "-c credential.interactive=false credential fill",
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

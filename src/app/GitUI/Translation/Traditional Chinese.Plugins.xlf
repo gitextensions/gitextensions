@@ -213,6 +213,9 @@ Are you sure you want to continue?</source>
         <source>{0} of them are agentic session refs.
 AI agents may still need these refs, e.g. for the checkpoints of an active session.
 Do not delete them while an agentic session is in progress.</source>
+        <target>其中 {0} 個是代理程式工作階段引用。
+AI 代理程式可能仍需要這些引用（例如用於進行中工作階段的檢查點）。
+代理程式工作階段進行期間，請勿將其刪除。</target>
         
       </trans-unit>
       <trans-unit id="buttonSettings.Text">
@@ -227,6 +230,7 @@ Do not delete them while an agentic session is in progress.</source>
       </trans-unit>
       <trans-unit id="includeSessionRefs.Text">
         <source>Include agentic session refs</source>
+        <target>包含代理程式工作階段引用</target>
         
       </trans-unit>
       <trans-unit id="includeUnmergedBranches.Text">
@@ -290,6 +294,7 @@ Do not delete them while an agentic session is in progress.</source>
       </trans-unit>
       <trans-unit id="_includeSessionRefsFlag.Caption">
         <source>Include agentic session refs</source>
+        <target>包含代理程式工作階段引用</target>
         
       </trans-unit>
       <trans-unit id="_includeUnmergedBranchesFlag.Caption">

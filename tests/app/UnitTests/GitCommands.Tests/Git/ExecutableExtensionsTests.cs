@@ -3,9 +3,7 @@ using System.Reflection;
 using System.Text;
 using CommonTestUtils;
 using GitCommands;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtensions.Extensibility.Settings;
 
 namespace GitCommandsTests.Git;
 public sealed class ExecutableExtensionsTests
@@ -19,19 +17,13 @@ public sealed class ExecutableExtensionsTests
     {
         _executable = new MockExecutable();
 
-        // Work around: When running unittest, Application.UserAppDataPath always points to
-        // %APPDATA%Roaming\Microsoft Corporation\Microsoft.TestHost.x86
-        // We need to correct it to %APPDATA%\GitExtensions\GitExtensions for v3 at least
-        string userAppDataPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        string settingPath = Path.Combine(userAppDataPath, "GitExtensions\\GitExtensions\\GitExtensions.settings");
-        DistributedSettings settingContainer = new(lowerPriority: null, GitExtSettingsCache.FromCache(settingPath), SettingLevel.Unknown);
-        _appPath = settingContainer.GetString("gitcommand", "git.exe");
+        _appPath = PathUtil.GetProgramPath(AppSettings.GitCommand);
 
         // Execute process in GitExtension working directory, so that git will return success exit-code
         // git always return non-zero exit code when run git reset outside of git repository
         // NUnit working directory always default to MS test host
         string? workingDir = Path.GetDirectoryName(Assembly.GetAssembly(typeof(ExecutableExtensionsTests))!.Location);
-        _gitExecutable = new Executable(_appPath, workingDir!);
+        _gitExecutable = new Executable(AppSettings.GitCommand, workingDir!);
     }
 
     [TearDown]
@@ -86,6 +78,7 @@ public sealed class ExecutableExtensionsTests
 
     // Process argument upper bound is actually (short.MaxValue - 1)
     [TestCase(32766, 32766, 32767, 2, new int[] { 1, 1 })]
+    [TestCase(32765, 1, 32767, 2, new int[] { 1, 1 })]
     [TestCase(32764, 1, 32767, 1, new int[] { 2 })]
     public void RunBatchCommand_can_handle_max_length_arguments(int arg1Len, int arg2Len,
         int maxLength, int argCount, int[] expectedProcessedCounts)
@@ -100,9 +93,14 @@ public sealed class ExecutableExtensionsTests
         {
             GenerateStringByLength(Math.Max(1, arg1Len - appLength - len - 1)),
             GenerateStringByLength(Math.Max(1, arg2Len - appLength - len - 1))
-        }, appLength, maxLength);
+        }, maxLength: maxLength);
 
         args.Count.Should().Be(argCount);
+
+        foreach (BatchArgumentItem batch in args)
+        {
+            (appLength + batch.Argument.Length).Should().BeLessThan(maxLength);
+        }
 
         // The reset command runs in the GE repo dir, so the result depends on workTree contents
         int index = 0;
@@ -112,6 +110,7 @@ public sealed class ExecutableExtensionsTests
             eventArgs.ProcessedCount.Should().Be(expectedProcessedCounts[index]);
             index++;
         });
+        index.Should().Be(argCount);
     }
 
     [TestCase(32766 - 8, 32766 - 8, int.MaxValue)]

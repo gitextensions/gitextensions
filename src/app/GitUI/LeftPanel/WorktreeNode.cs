@@ -20,7 +20,8 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
 
         if (Worktree.Sha1 is not null)
         {
-            GoToRevision(Worktree.Sha1);
+            // A worktree can be opened even when its HEAD is hidden by a revision filter.
+            GoToRevision(Worktree.Sha1, showNoRevisionMsg: false);
         }
     }
 

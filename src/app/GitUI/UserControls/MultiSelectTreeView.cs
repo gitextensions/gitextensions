@@ -192,9 +192,10 @@ public class MultiSelectTreeView : NativeTreeView
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
-    {
-        Keys modifierKeys = ModifierKeys;
+        => OnMouseDown(e, ModifierKeys);
 
+    private void OnMouseDown(MouseEventArgs e, Keys modifierKeys)
+    {
         if (e.Button != MouseButtons.Left
 
             // or other modifier keys than for selection manipulation
@@ -509,5 +510,13 @@ public class MultiSelectTreeView : NativeTreeView
         {
             Invalidate();
         }
+    }
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(MultiSelectTreeView treeView)
+    {
+        public void OnMouseDown(MouseEventArgs e, Keys modifierKeys)
+            => treeView.OnMouseDown(e, modifierKeys);
     }
 }

@@ -95,7 +95,7 @@ public class MultiSelectTreeViewTests
         public void MouseDownOn(int index) => MouseDownOn(Nodes[index]);
 
         public void MouseDownOn(TreeNode node)
-            => OnMouseDown(new MouseEventArgs(MouseButtons.Left, clicks: 1, x: ClientSize.Width / 2, y: GetY(node), delta: 0));
+            => GetTestAccessor().OnMouseDown(new MouseEventArgs(MouseButtons.Left, clicks: 1, x: ClientSize.Width / 2, y: GetY(node), delta: 0), Keys.None);
 
         public void MouseMoveTo(int index) => MouseMoveTo(Nodes[index]);
 
