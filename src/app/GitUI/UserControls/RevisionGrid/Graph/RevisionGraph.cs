@@ -65,6 +65,11 @@ public class RevisionGraph : IRevisionGraphRowProvider
     private bool _orderedNodesCacheInvalid = true;
 
     /// <summary>
+    /// Test hook, called while <see cref="_orderedNodesCache"/> is being rebuilt.
+    /// </summary>
+    private Action? _onRebuildingOrderedNodesCache;
+
+    /// <summary>
     /// The ordered row cache contains rows with segments stored in lanes.
     /// </summary>
     /// <remarks>This cache is very expensive to build, done only for displayed rows - in a background task.</remarks>
@@ -271,8 +276,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
         {
             // This revision was added as a parent, but is now found in the log.
             // Increase the score for this revision to keep the order intact.
-            minExistingScore = revisionGraphRevision.Score;
+            // It is not in the ordered caches yet (not in _revisionByObjectId) and is appended after all revisions,
+            // so the previous score does not affect the cached order.
             revisionGraphRevision.OverrideScore(++_maxScore);
+            minExistingScore = revisionGraphRevision.Score;
             _incompleteRevisionByObjectId.Remove(revision.ObjectId);
         }
         else
@@ -990,12 +997,20 @@ public class RevisionGraph : IRevisionGraphRowProvider
             try
             {
                 // Reset flags to ensure the cache isn't marked dirty before we even got to rebuilding it.
-                _orderedNodesCacheInvalid = false;
-                _orderedNodesCache = [];
+                // If the cache is only too short, it is still valid for the rows it contains: keep it available
+                // for other threads (painting) while rebuilding, instead of forcing them to rebuild it, too.
+                if (_orderedNodesCacheInvalid)
+                {
+                    _orderedNodesCache = [];
+                    _orderedNodesCacheInvalid = false;
+                }
 
-                _orderedNodesCache = [.. _revisionByObjectId.Values.OrderBy(n => n.Score)];
+                _onRebuildingOrderedNodesCache?.Invoke();
 
-                return _orderedNodesCache;
+                ImmutableArray<RevisionGraphRevision> orderedNodesCache = [.. _revisionByObjectId.Values.OrderBy(n => n.Score)];
+                _orderedNodesCache = orderedNodesCache;
+
+                return orderedNodesCache;
             }
             catch (ArgumentException ex) when (_orderedNodesCacheInvalid && ex.Message.Contains("IComparer.Compare()"))
             {
@@ -1036,6 +1051,14 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
     internal readonly struct TestAccessor(RevisionGraph revisionGraph)
     {
+        public int OrderedNodesCacheLength => revisionGraph._orderedNodesCache.Length;
+
+        public Action? OnRebuildingOrderedNodesCache
+        {
+            get => revisionGraph._onRebuildingOrderedNodesCache;
+            set => revisionGraph._onRebuildingOrderedNodesCache = value;
+        }
+
         /// <summary>
         /// Validate the topo order in brute force.
         /// </summary>
