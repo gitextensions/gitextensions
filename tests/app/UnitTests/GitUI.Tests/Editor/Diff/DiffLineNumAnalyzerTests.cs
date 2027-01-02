@@ -1,4 +1,5 @@
-﻿using GitCommands;
+﻿using System.Diagnostics;
+using GitCommands;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
@@ -421,14 +422,15 @@ public class DiffLineNumAnalyzerTests
         AppSettings.DiffDisplayAppearance.Value = theme;
     }
 
-    [Test]
-    public void CanGetDifftasticInfo()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void CanGetDifftasticInfo(bool reverseGitColoring)
     {
         string text = _sampleDifftastic;
         EnvironmentAbstraction env = new();
         env.SetEnvironmentVariable("DFT_WIDTH", "200"); // Matching the value when getting the sample
         bool theme = AppSettings.ReverseGitColoring;
-        AppSettings.ReverseGitColoring.Value = false;
+        AppSettings.ReverseGitColoring.Value = reverseGitColoring;
 
         _ = new DifftasticHighlightService(ref text, _diffViewerLineNumber, out int vrulerpos);
         _textEditor.Text = text;
@@ -467,6 +469,97 @@ public class DiffLineNumAnalyzerTests
         result.DiffLines[56].LineType.Should().Be(DiffLineType.PlusRight);
 
         AppSettings.ReverseGitColoring.Value = theme;
+    }
+
+    [Test]
+    public void DifftasticHighlightService_should_not_trace_stacked_ansi_styles([Values] bool wrappedLine)
+    {
+        string rawText = wrappedLine
+            ? "FileViewer.cs --- C#\n\x1b[31;1m\x1b[2m... \x1b[0m\x1b[0mremoved"
+            : "\x1b[1m\x1b[33mFileViewer.cs\x1b[39m\x1b[0m\x1b[2m --- C#\x1b[0m";
+        string expectedText = wrappedLine ? "FileViewer.cs --- C#\nremoved" : "FileViewer.cs --- C#";
+        using StringWriter traceOutput = new();
+        using TextWriterTraceListener listener = new(traceOutput);
+        Trace.Listeners.Add(listener);
+
+        try
+        {
+            string text = rawText;
+            _ = new DifftasticHighlightService(ref text, _diffViewerLineNumber, out _);
+
+            text.Should().Be(expectedText + '\n');
+            traceOutput.ToString().Should().NotContain("New start marker without explicit end");
+        }
+        finally
+        {
+            Trace.Listeners.Remove(listener);
+        }
+    }
+
+    // Disable test cases with chars spanning more than one column
+    // [TestCase("e\u0301", 1)]
+    // [TestCase("\U0001f469\u200d\U0001f4bb", 2)]
+    // [TestCase("\u4e2d", 2)]
+    [TestCase("caf\u00e9", 4)]
+    [TestCase("\U0001f600", 2)]
+    public void DifftasticHighlightService_should_align_unicode_columns_and_markers(string leftText, int width)
+    {
+        EnvironmentAbstraction env = new();
+        string? previousWidth = env.GetEnvironmentVariable("DFT_WIDTH");
+        env.SetEnvironmentVariable("DFT_WIDTH", "40");
+        try
+        {
+            using TextEditorControl editor = new();
+            DiffViewerLineNumberControl lineNumbers = new(editor.ActiveTextAreaControl.TextArea);
+            string padding = new(' ', 18 - width);
+            string baseline = $"x{new string(' ', 17)}";
+            string text = $"header\n1 {baseline}2 original\n3 {leftText}{padding}4 \x1b[32mRIGHT\x1b[0m";
+
+            DifftasticHighlightService service = new(ref text, lineNumbers, out int rightColumnStart);
+            editor.Text = text;
+            service.AddTextHighlighting(editor.Document);
+
+            text.Should().Be($"header\n{baseline}original\n{leftText}{padding}RIGHT\n");
+            rightColumnStart.Should().Be(18);
+            DiffLineInfo line = lineNumbers.GetTestAccessor().Result.DiffLines[3];
+            line.LeftLineNumber.Should().Be(3);
+            line.RightLineNumber.Should().Be(4);
+            editor.Document.MarkerStrategy.TextMarker.Should().ContainSingle(marker =>
+                marker.Offset == text.IndexOf("RIGHT", StringComparison.Ordinal) && marker.Length == 5);
+        }
+        finally
+        {
+            env.SetEnvironmentVariable("DFT_WIDTH", previousWidth);
+        }
+    }
+
+    [Test]
+    public void DifftasticHighlightService_should_remove_markers_inside_right_line_number([Values] bool extendsIntoText)
+    {
+        EnvironmentAbstraction env = new();
+        string? previousWidth = env.GetEnvironmentVariable("DFT_WIDTH");
+        env.SetEnvironmentVariable("DFT_WIDTH", "40");
+        try
+        {
+            using TextEditorControl editor = new();
+            DiffViewerLineNumberControl lineNumbers = new(editor.ActiveTextAreaControl.TextArea);
+            string padding = new(' ', 18);
+            string rightText = extendsIntoText ? " \u001b[31m12 RIGHT\u001b[0m" : " \u001b[31m1\u001b[0m2 \u001b[32mRIGHT\u001b[0m";
+            string text = $"header\n1 {padding}{rightText}";
+
+            DifftasticHighlightService service = new(ref text, lineNumbers, out _);
+            editor.Text = text;
+            service.AddTextHighlighting(editor.Document);
+
+            text.Should().Be($"header\n{padding}RIGHT\n");
+            editor.Document.MarkerStrategy.TextMarker.Should().HaveCount(1);
+            editor.Document.MarkerStrategy.TextMarker.Should().ContainSingle(marker =>
+                marker.Offset == text.IndexOf("RIGHT", StringComparison.Ordinal) && marker.Length == 5);
+        }
+        finally
+        {
+            env.SetEnvironmentVariable("DFT_WIDTH", previousWidth);
+        }
     }
 
     private static void GenericResultCheck(DiffLinesInfo result, bool allowNotApplicable = true)

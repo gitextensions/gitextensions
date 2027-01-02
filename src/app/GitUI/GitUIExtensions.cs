@@ -199,7 +199,8 @@ public static partial class GitUIExtensions
                 return;
             }
 
-            await fileViewer.ViewDifftasticAsync(item.Item.Name, text: result.StandardOutput, cancellationToken: cancellationToken);
+            string difftasticOutput = GitModule.ReEncodeStringFromLossless(result.StandardOutput, Encoding.UTF8);
+            await fileViewer.ViewDifftasticAsync(item.Item.Name, text: difftasticOutput, cancellationToken: cancellationToken);
             return;
         }
 

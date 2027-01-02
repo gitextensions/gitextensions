@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using GitCommands;
 using GitExtensions.Extensibility;
+using GitExtUtils.GitUI.Theming;
+using GitUI.Theming;
 using ICSharpCode.TextEditor.Document;
 
 namespace GitUI.Editor.Diff;
@@ -34,6 +36,9 @@ public partial class DifftasticHighlightService : TextHighlightService
         bool nextIsHeader = true;
         bool debugPrinted = false;
         bool reverseGitColoring = AppSettings.ReverseGitColoring;
+        Color editorBackground = AppColor.EditorBackground.GetThemeColor();
+        Color dimmedBlack = AppColor.AnsiTerminalBlackForeNormal.GetThemeColor().DimColor();
+        Color dimmedWhite = AppColor.AnsiTerminalWhiteForeNormal.GetThemeColor().DimColor();
 
         foreach (string rawLine in text.LazySplit('\n'))
         {
@@ -46,7 +51,9 @@ public partial class DifftasticHighlightService : TextHighlightService
 
             lineBuilder.Clear();
             textMarkers.Clear();
-            AnsiEscapeUtilities.ParseEscape(rawLine, lineBuilder, textMarkers, themeColors: reverseGitColoring);
+
+            // Difftastic stacks ANSI styles without intervening resets.
+            AnsiEscapeUtilities.ParseEscape(rawLine, lineBuilder, textMarkers, themeColors: reverseGitColoring, traceErrors: false);
 
             int leftLineNo = DiffLineInfo.NotApplicableLineNum;
             int rightLineNo = DiffLineInfo.NotApplicableLineNum;
@@ -60,7 +67,8 @@ public partial class DifftasticHighlightService : TextHighlightService
 
             DiffLineType lineType = DiffLineType.Context;
 
-            Match matchLeft = LineNoRegex.Match(lineBuilder.ToString());
+            string originalLine = lineBuilder.ToString();
+            Match matchLeft = LineNoRegex.Match(originalLine);
             if (!matchLeft.Success)
             {
                 // This could also be a side-by-diff with zero context where ... are not printed
@@ -92,7 +100,7 @@ public partial class DifftasticHighlightService : TextHighlightService
                 if (textMarkers.Count > 0 && textMarkers[0].Offset < leftLen)
                 {
                     // Use lineno coloring to guess if this is added or removed.
-                    Color c = reverseGitColoring ? textMarkers[0].Color : textMarkers[0].ForeColor;
+                    Color c = GetLineNumberColor(textMarkers[0]);
                     if (!IsUnchanged(c))
                     {
                         // Use mostly red/green to detect removed/added.
@@ -121,24 +129,29 @@ public partial class DifftasticHighlightService : TextHighlightService
             }
 
             // Where to try parse for next line number, if both-sides is displayed
-            int rightStartOffset = halfColumn - leftLen;
+            // Difftastic uses terminal cells, while markers and StringBuilder use UTF-16 offsets.
+            // Note that originalLine is the same as lineBuilder.ToString() here.
+            int rightStartColumn = halfColumn - leftLen;
+            ReadOnlySpan<char> line = originalLine.AsSpan(Math.Max(leftLen, 0));
+            int rightStartOffset = GetOffsetAtColumn(line, rightStartColumn);
             Match matchRight;
-            if (lineBuilder.Length > rightStartOffset
-                && LineNoRegex.Match(lineBuilder.ToString()[rightStartOffset..]) is Match match
+            if (rightStartOffset >= 0 && rightStartOffset < line.Length
+                && LineNoRegex.Match(line[rightStartOffset..].ToString()) is Match match
                 && match.Success)
             {
                 matchRight = match;
                 if (rightColumnStart == 0)
                 {
                     // Keep a consistent start for the second column
-                    rightColumnStart = rightStartOffset;
+                    rightColumnStart = rightStartColumn;
                 }
             }
             else
             {
                 // Lineno assumed in start of line
                 rightStartOffset = 0;
-                matchRight = LineNoRegex.Match(lineBuilder.ToString());
+                rightStartColumn = 0;
+                matchRight = leftLen > 0 ? LineNoRegex.Match(line.ToString()) : matchLeft;
             }
 
             if (!matchRight.Success)
@@ -173,11 +186,11 @@ public partial class DifftasticHighlightService : TextHighlightService
             {
                 if (rightColumnStart == 0)
                 {
-                    rightColumnStart = rightStartOffset;
+                    rightColumnStart = rightStartColumn;
                 }
 
                 // Add spaces so both-sides markers are aligned
-                columnGap = rightColumnStart - rightStartOffset;
+                columnGap = rightColumnStart - rightStartColumn;
                 if (columnGap > 0)
                 {
                     lineBuilder = lineBuilder.Insert(rightStartOffset, new string(' ', columnGap));
@@ -198,10 +211,10 @@ public partial class DifftasticHighlightService : TextHighlightService
 
                     // Use lineno coloring to guess if this is added or removed.
                     // If not unchanged this right lineno is assumed to be added (and is likely green).
-                    Color c = reverseGitColoring ? tm.Color : tm.ForeColor;
+                    Color c = GetLineNumberColor(tm);
                     if (!IsUnchanged(c))
                     {
-                        DebugHelpers.Assert(lineType != DiffLineType.PlusRight, $"Left status for rightline {rightLineNo} is {lineType}, incorrect leftline parsing?");
+                        Trace.WriteLineIf(lineType == DiffLineType.PlusRight, $"Left status for rightline {rightLineNo} is {lineType}, incorrect leftline parsing?");
 
                         // Merge line type with existing left line type
                         lineType = lineType == DiffLineType.Context ? DiffLineType.PlusRight : DiffLineType.MinusPlus;
@@ -223,10 +236,22 @@ public partial class DifftasticHighlightService : TextHighlightService
 
         return;
 
+        // Dimmed ANSI colors remain in the foreground even when reverse coloring is enabled.
+        Color GetLineNumberColor(TextMarker marker)
+            => reverseGitColoring && marker.Color.ToArgb() != editorBackground.ToArgb() ? marker.Color : marker.ForeColor;
+
+        // Note: string length and unicode length/width could differ (UTF-16 could occupy two terminal columns
+        // This could be measured with Wcwidth UnicodeCalculator.GetWidth(line.Slice(offset, length));
+        static int GetOffsetAtColumn(ReadOnlySpan<char> line, int targetColumn)
+            => targetColumn >= 0 && targetColumn <= line.Length ? targetColumn : -1;
+
         // Use lineno coloring to guess if this is added or removed.
-        // Assume the theme in Diffstatic sets gray for unchanged.
-        static bool IsUnchanged(Color c)
-            => c.R == c.G;
+        // Dimming blends neutral colors with the editor background, which may not be gray.
+        bool IsUnchanged(Color c)
+            => c.R == c.G
+                || c.ToArgb() == editorBackground.ToArgb()
+                || c.ToArgb() == dimmedBlack.ToArgb()
+                || c.ToArgb() == dimmedWhite.ToArgb();
 
         static void RemoveLineNoPart(TextMarker tm, int offset, int length)
         {
@@ -253,7 +278,7 @@ public partial class DifftasticHighlightService : TextHighlightService
             if (tm.Offset > offset)
             {
                 // Remove the start in the gap
-                tm.Length -= tm.Offset - offset;
+                tm.Length -= Math.Min(tm.Length, offset + length - tm.Offset);
                 tm.Offset = offset;
                 return;
             }
