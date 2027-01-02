@@ -56,8 +56,11 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
                     list =>
                     {
                         cbxBranches.Text = string.Empty;
-                        cbxBranches.DataSource = list;
-                        cbxBranches.DisplayMember = nameof(IGitRef.Name);
+
+                        // Bind the concrete type: data binding does not find the inherited IGitRef.Name
+                        // in a list of IGitRef and would display the complete ref name instead.
+                        cbxBranches.DataSource = list.OfType<GitRef>().ToList();
+                        cbxBranches.DisplayMember = nameof(GitRef.Name);
                     });
 
                 await this.SwitchToMainThreadAsync();
