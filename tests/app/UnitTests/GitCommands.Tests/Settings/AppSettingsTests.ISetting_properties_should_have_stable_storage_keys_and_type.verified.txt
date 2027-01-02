@@ -117,6 +117,7 @@ IntegerSetting MaxTopRepositories = MaxMostRecentRepositories
 BooleanSetting MergeGraphLanesHavingCommonParent = Appearance.RevisionGraph.MergeGraphLanesHavingCommonParent
 BooleanSetting MessageEditorWordWrap = Detailed.MessageEditorWordWrap
 BooleanSetting MulticolorBranches = multicolorbranches
+BooleanSetting OmitSecondsInRevisionGridDate = Appearance.OmitSecondsInRevisionGridDate
 BooleanSetting OmitUninterestingDiff = OmitUninterestingDiff
 BooleanSetting OpenSubmoduleDiffInSeparateWindow = opensubmodulediffinseparatewindow
 IntegerSetting OutputHistoryDepth = Detailed.OutputHistoryDepth

@@ -47,6 +47,7 @@ partial class FormBrowseRepoSettingsPage
         lblOutputHistoryDepth = new Label();
         _NO_TRANSLATE_OutputHistoryDepth = new NumericUpDown();
         chkShowRevisionGridTooltip = new SettingsCheckBox();
+        chkOmitSecondsInRevisionGridDate = new SettingsCheckBox();
         lblSessionRefsFilters = new Label();
         txtSessionRefsFilters = new TextBox();
         tlpnlMain.SuspendLayout();
@@ -193,6 +194,22 @@ partial class FormBrowseRepoSettingsPage
         txtSessionRefsFilters.Size = new Size(400, 23);
         txtSessionRefsFilters.TabIndex = 7;
         // 
+        // chkOmitSecondsInRevisionGridDate
+        // 
+        chkOmitSecondsInRevisionGridDate.AutoSize = true;
+        chkOmitSecondsInRevisionGridDate.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        chkOmitSecondsInRevisionGridDate.Checked = false;
+        chkOmitSecondsInRevisionGridDate.Dock = DockStyle.Fill;
+        chkOmitSecondsInRevisionGridDate.Location = new Point(4, 187);
+        chkOmitSecondsInRevisionGridDate.ManualSectionAnchorName = null;
+        chkOmitSecondsInRevisionGridDate.Margin = new Padding(4, 3, 4, 3);
+        chkOmitSecondsInRevisionGridDate.Name = "chkOmitSecondsInRevisionGridDate";
+        chkOmitSecondsInRevisionGridDate.Size = new Size(249, 19);
+        chkOmitSecondsInRevisionGridDate.TabIndex = 8;
+        chkOmitSecondsInRevisionGridDate.Text = "Omit seconds in the commit list timestamp";
+        chkOmitSecondsInRevisionGridDate.ToolTipIcon = UserControls.Settings.ToolTipIcon.Information;
+        chkOmitSecondsInRevisionGridDate.ToolTipText = null;
+        // 
         // tlpnlMain
         // 
         tlpnlMain.ColumnCount = 1;
@@ -240,10 +257,12 @@ partial class FormBrowseRepoSettingsPage
         tlpnlGeneral.Controls.Add(chkShowRevisionGridTooltip, 0, 4);
         tlpnlGeneral.Controls.Add(lblSessionRefsFilters, 0, 5);
         tlpnlGeneral.Controls.Add(txtSessionRefsFilters, 1, 5);
+        tlpnlGeneral.Controls.Add(chkOmitSecondsInRevisionGridDate, 0, 6);
         tlpnlGeneral.Dock = DockStyle.Fill;
         tlpnlGeneral.Location = new Point(8, 24);
         tlpnlGeneral.Name = "tlpnlGeneral";
-        tlpnlGeneral.RowCount = 6;
+        tlpnlGeneral.RowCount = 7;
+        tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
@@ -251,7 +270,7 @@ partial class FormBrowseRepoSettingsPage
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
-        tlpnlGeneral.Size = new Size(700, 179);
+        tlpnlGeneral.Size = new Size(700, 209);
         tlpnlGeneral.TabIndex = 0;
         // 
         // gbTabs
@@ -368,6 +387,7 @@ partial class FormBrowseRepoSettingsPage
     private Label lblOutputHistoryDepth;
     private NumericUpDown _NO_TRANSLATE_OutputHistoryDepth;
     private SettingsCheckBox chkShowRevisionGridTooltip;
+    private SettingsCheckBox chkOmitSecondsInRevisionGridDate;
     private Label lblSessionRefsFilters;
     private TextBox txtSessionRefsFilters;
 }
