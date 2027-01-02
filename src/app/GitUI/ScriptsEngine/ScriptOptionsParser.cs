@@ -87,7 +87,7 @@ public sealed partial class ScriptOptionsParser
         return option.StartsWith('s');
     }
 
-    public static (string? arguments, bool abort) Parse(string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider)
+    public static (string? arguments, bool abort) Parse(string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider, bool forPowerShell = false)
     {
         if (string.IsNullOrWhiteSpace(arguments))
         {
@@ -152,7 +152,7 @@ public sealed partial class ScriptOptionsParser
                 }
             }
 
-            arguments = ParseScriptArguments(arguments, option, owner, scriptOptionsProvider, uiCommands, allSelectedRevisions, selectedTags, selectedBranches, selectedLocalBranches, selectedRemoteBranches, selectedRemotes, selectedRevision!, currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision!, currentRemote);
+            arguments = ParseScriptArguments(arguments, option, owner, scriptOptionsProvider, uiCommands, allSelectedRevisions, selectedTags, selectedBranches, selectedLocalBranches, selectedRemoteBranches, selectedRemotes, selectedRevision!, currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision!, currentRemote, forPowerShell);
             if (arguments is null)
             {
                 return (arguments: null, abort: true);
@@ -291,7 +291,7 @@ public sealed partial class ScriptOptionsParser
         in IList<IGitRef> selectedTags, in IList<IGitRef> selectedBranches, in IList<IGitRef> selectedLocalBranches,
         in IList<IGitRef> selectedRemoteBranches, in IList<string> selectedRemotes, GitRevision selectedRevision,
         in IList<IGitRef> currentTags, in IList<IGitRef> currentBranches, in IList<IGitRef> currentLocalBranches,
-        in IList<IGitRef> currentRemoteBranches, GitRevision currentRevision, string currentRemote)
+        in IList<IGitRef> currentRemoteBranches, GitRevision currentRevision, string currentRemote, bool forPowerShell)
     {
         IEnumerable<string>? newStrings = null;
         string? newString = null;
@@ -483,6 +483,8 @@ public sealed partial class ScriptOptionsParser
                 break;
         }
 
+        // Values from the options provider (e.g. SelectedRelativePaths) are escaped for the command line already; built-in options are raw.
+        bool preEscaped = newString is null;
         if (newString is not null)
         {
             newStrings = [newString];
@@ -492,7 +494,7 @@ public sealed partial class ScriptOptionsParser
             return arguments;
         }
 
-        return ReplaceOption(option, arguments, [.. newStrings]);
+        return ReplaceOption(option, arguments, [.. newStrings], forPowerShell, preEscaped);
 
         static string? EscapeLinefeeds(string? multiLine) => multiLine?.Replace("\n", "\\n");
 
@@ -501,19 +503,45 @@ public sealed partial class ScriptOptionsParser
         string SelectOneString(IList<string> strings) => SelectOne(strings, uiCommands, owner);
     }
 
-    internal static string ReplaceOption(string option, string arguments, string[] newStrings)
+    internal static string ReplaceOption(string option, string arguments, string[] newStrings, bool forPowerShell = false, bool preEscaped = false, bool isCommandLine = false)
     {
         return arguments
-            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(value => Quote(value))))
+            .Replace(CreateOption(option, quoted: true), string.Join(' ', newStrings.Select(QuoteValue)))
             .Replace(CreateOption(option, quoted: false), string.Join(' ', newStrings));
+
+        string QuoteValue(string value)
+        {
+            if (!forPowerShell)
+            {
+                return Quote(value);
+            }
+
+            // isCommandLine: the value is already a Windows command line (e.g. the quoted file names of FormFilePrompt)
+            if (isCommandLine)
+            {
+                return PowerShellHelper.QuoteForPowerShell(value);
+            }
+
+            return preEscaped ? PowerShellHelper.QuoteForPowerShell(Quote(value)) : PowerShellHelper.QuoteLiteral(value);
+        }
 
         static string Quote(string newString)
         {
             string newStringQuoted = QuoteRegex.Replace(newString, "\\\"");
             newStringQuoted = '"' + newStringQuoted;
-            if (newStringQuoted.EndsWith('\\'))
+
+            // Double the trailing backslashes so that the closing quote is not
+            // interpreted as escaped (BCL ProcessStartInfo behavior: N trailing
+            // backslashes become 2N, matching PasteArguments).
+            int trailingBackslashes = 0;
+            for (int i = newStringQuoted.Length - 1; i >= 0 && newStringQuoted[i] == '\\'; i--)
             {
-                newStringQuoted += '\\';
+                trailingBackslashes++;
+            }
+
+            if (trailingBackslashes > 0)
+            {
+                newStringQuoted += new string('\\', trailingBackslashes);
             }
 
             newStringQuoted += '"';
@@ -572,9 +600,9 @@ public sealed partial class ScriptOptionsParser
             IGitUICommands uiCommands, IReadOnlyList<GitRevision> allSelectedRevisions, List<IGitRef> selectedTags, List<IGitRef> selectedBranches,
             List<IGitRef> selectedLocalBranches, List<IGitRef> selectedRemoteBranches, List<string> selectedRemotes, GitRevision selectedRevision,
             List<IGitRef> currentTags, List<IGitRef> currentBranches, List<IGitRef> currentLocalBranches, List<IGitRef> currentRemoteBranches,
-            GitRevision currentRevision, string currentRemote)
+            GitRevision currentRevision, string currentRemote, bool forPowerShell = false)
             => ScriptOptionsParser.ParseScriptArguments(arguments, option, owner, scriptOptionsProvider, uiCommands, allSelectedRevisions,
                 selectedTags, selectedBranches, selectedLocalBranches, selectedRemoteBranches, selectedRemotes, selectedRevision,
-                currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision, currentRemote);
+                currentTags, currentBranches, currentLocalBranches, currentRemoteBranches, currentRevision, currentRemote, forPowerShell);
     }
 }

@@ -401,6 +401,17 @@ public class ScriptOptionsParserTests
     }
 
     [Test]
+    public void ParseScriptArguments_resolve_QuotedWithMultipleBackslashesAtEnd()
+    {
+        _module.WorkingDir.Returns("C:\\test path\\\\\\");
+
+        string? result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments("{{WorkingDir}} \"{WorkingDir}\"", "WorkingDir", null!, null!, _commands, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!, null!);
+
+        // {{option}}: the whole trailing run (3 backslashes) is doubled so the closing quote is not escaped; {option} is left unchanged
+        result.Should().Be("\"C:\\test path\\\\\\\\\\\\\" \"C:\\test path\\\\\\\"");
+    }
+
+    [Test]
     public void ParseScriptArguments_resolve_StringWithDoubleQuotes()
     {
         GitRevision gitRevision = new(ObjectId.Random())

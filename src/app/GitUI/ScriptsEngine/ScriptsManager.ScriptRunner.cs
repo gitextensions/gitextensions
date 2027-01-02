@@ -115,7 +115,7 @@ partial class ScriptsManager
             return originalCommand;
         }
 
-        internal static (string? arguments, bool abort, bool cancel) ParseUserInputs(string scriptName, string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider)
+        internal static (string? arguments, bool abort, bool cancel) ParseUserInputs(string scriptName, string? arguments, IGitUICommands uiCommands, IWin32Window owner, IScriptOptionsProvider scriptOptionsProvider, bool forPowerShell = false)
         {
             if (arguments is null)
             {
@@ -131,7 +131,7 @@ partial class ScriptsManager
                 Group defaultValueMatch = match.Groups["defaultValue"];
                 (string? arguments, bool abort) defaultValue = defaultValueMatch is null
                     ? (string.Empty, false)
-                    : ScriptOptionsParser.Parse(defaultValueMatch.Value ?? string.Empty, uiCommands, owner, scriptOptionsProvider);
+                    : ScriptOptionsParser.Parse(defaultValueMatch.Value ?? string.Empty, uiCommands, owner, scriptOptionsProvider, forPowerShell);
 
                 if (defaultValue.abort)
                 {
@@ -147,8 +147,8 @@ partial class ScriptsManager
                     return (arguments: null, abort: false, cancel: true);
                 }
 
-                arguments = ScriptOptionsParser.ReplaceOption($"UserInput:{label}", arguments, [prompt.UserInput]);
-                arguments = ScriptOptionsParser.ReplaceOption(match.Value[1..^1], arguments, [prompt.UserInput]);
+                arguments = ScriptOptionsParser.ReplaceOption($"UserInput:{label}", arguments, [prompt.UserInput], forPowerShell);
+                arguments = ScriptOptionsParser.ReplaceOption(match.Value[1..^1], arguments, [prompt.UserInput], forPowerShell);
             }
 
             if (ScriptOptionsParser.Contains(arguments, userInput))
@@ -161,7 +161,7 @@ partial class ScriptsManager
                     return (arguments: null, abort: false, cancel: true);
                 }
 
-                arguments = ScriptOptionsParser.ReplaceOption(userInput, arguments, [prompt.UserInput]);
+                arguments = ScriptOptionsParser.ReplaceOption(userInput, arguments, [prompt.UserInput], forPowerShell);
             }
 
             if (ScriptOptionsParser.Contains(arguments, userFiles))
@@ -172,7 +172,7 @@ partial class ScriptsManager
                     return (arguments: null, abort: false, cancel: true);
                 }
 
-                arguments = ScriptOptionsParser.ReplaceOption(userFiles, arguments, [prompt.UserInput]);
+                arguments = ScriptOptionsParser.ReplaceOption(userFiles, arguments, [prompt.UserInput], forPowerShell, isCommandLine: true);
             }
 
             return (arguments, abort: false, cancel: false);
@@ -225,7 +225,7 @@ partial class ScriptsManager
 
             string? originalCommand = script.Command;
 
-            (arguments, bool abort, bool cancelled) = ParseUserInputs(script.GetDisplayName() ?? "<_nameless_script_>", script.Arguments, uiCommands, owner, scriptOptionsProvider);
+            (arguments, bool abort, bool cancelled) = ParseUserInputs(script.GetDisplayName() ?? "<_nameless_script_>", script.Arguments, uiCommands, owner, scriptOptionsProvider, forPowerShell: script.IsPowerShell);
 
             if (cancelled)
             {
@@ -235,7 +235,7 @@ partial class ScriptsManager
 
             (string? argument, abort) = abort
                 ? (null, true)
-                : ScriptOptionsParser.Parse(arguments, uiCommands, owner, scriptOptionsProvider);
+                : ScriptOptionsParser.Parse(arguments, uiCommands, owner, scriptOptionsProvider, forPowerShell: script.IsPowerShell);
             if (abort)
             {
                 throw new UserExternalOperationException($"{TranslatedStrings.ScriptText}: '{script.GetDisplayName()}'{Environment.NewLine}{TranslatedStrings.ScriptErrorOptionWithoutRevisionText}",
