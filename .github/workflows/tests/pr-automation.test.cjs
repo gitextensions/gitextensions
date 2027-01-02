@@ -44,8 +44,8 @@ async function run(existingMilestone) {
   return { messages, updates };
 }
 
-for (const existingMilestone of [undefined, { title: 'long list' }]) {
-  test(`merged PR with ${existingMilestone ? 'backlog' : 'no'} milestone is assigned to vNext`, async () => {
+for (const existingMilestone of [undefined, { title: 'long list' }, { title: 'vNext+1' }]) {
+  test(`merged PR with ${existingMilestone ? `milestone '${existingMilestone.title}'` : 'no milestone'} is assigned to vNext`, async () => {
     const result = await run(existingMilestone);
     assert.deepEqual(result.updates, [{
       owner: 'gitextensions',
@@ -56,7 +56,7 @@ for (const existingMilestone of [undefined, { title: 'long list' }]) {
   });
 }
 
-for (const title of ['vNext', 'v7.3.1', 'v8.0']) {
+for (const title of ['vNext', 'v7.3.1', 'v8.0', '4.2', '3.00-RC1']) {
   test(`merged PR with milestone '${title}' keeps its milestone`, async () => {
     const result = await run({ title });
     assert.deepEqual(result.updates, []);
