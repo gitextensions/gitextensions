@@ -269,14 +269,16 @@ public sealed class UIReporterTests
     }
 
     [Test]
-    public void CreateFailedToLoadAnAssemblyReport_should_show_expander_with_exception_message()
+    public void CreateFailedToLoadAnAssemblyReport_should_show_nested_exception_messages_in_expander()
     {
-        DllNotFoundException exception = new("Unable to load DLL 'vcruntime140_cor3.dll'");
+        const string outerMessage = "Plugin initialization failed.";
+        const string innerMessage = "Unable to load DLL 'vcruntime140_cor3.dll'";
+        InvalidOperationException exception = new(outerMessage, new DllNotFoundException(innerMessage));
 
         TaskDialogPage page = UIReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, isTerminating: false);
 
         page.Expander.Should().NotBeNull();
-        page.Expander!.Text.Should().Be(exception.Message);
+        page.Expander!.Text.Should().Be($"{outerMessage}{Environment.NewLine}  {innerMessage}");
     }
 
     [Test]

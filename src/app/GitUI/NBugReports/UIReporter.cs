@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Reflection;
 using System.Text;
 using BugReporter;
 using BugReporter.Serialization;
@@ -6,6 +7,7 @@ using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;
+using GitUIPluginInterfaces;
 
 namespace GitUI.NBugReports;
 
@@ -40,6 +42,12 @@ internal interface IBugReporter
     ///  These are transient errors typically caused by Windows updates.
     /// </remarks>
     bool ReportFailedToLoadAnAssembly(Exception exception, bool isTerminating);
+
+    /// <summary>
+    ///  Reports a nonfatal binary loading error originating in a known user plugin.
+    /// </summary>
+    /// <returns><see langword="true" /> if the exception was handled; otherwise, <see langword="false" />.</returns>
+    bool ReportUserPluginFailure(Exception exception, bool isTerminating);
 }
 
 /// <summary>
@@ -226,7 +234,7 @@ internal sealed class UIReporter : IBugReporter
             CollapsedButtonText = TranslatedStrings.SeeErrorMessage,
             ExpandedButtonText = TranslatedStrings.HideErrorMessage,
             Position = TaskDialogExpanderPosition.AfterFootnote,
-            Text = exception.Message
+            Text = exception.GetNestedMessages(),
         };
 
         return page;
@@ -369,6 +377,18 @@ internal sealed class UIReporter : IBugReporter
            || (exception.InnerException is not null && HasFailedToLoadAnAssembly(exception.InnerException));
     }
 
+    public bool ReportUserPluginFailure(Exception exception, bool isTerminating)
+    {
+        if (TryCreateUserPluginFailureReport(exception, isTerminating, ManagedExtensibility.IsUserPluginAssembly) is not { } page)
+        {
+            return false;
+        }
+
+        TaskDialog.ShowDialog(OwnerFormHandle, page);
+
+        return true;
+    }
+
     private static void ShowGitRepo(Form? ownerForm, string? workingDir)
     {
         if (ownerForm is FormBrowse formBrowse)
@@ -397,6 +417,43 @@ internal sealed class UIReporter : IBugReporter
         }
     }
 
+    private static TaskDialogPage? TryCreateUserPluginFailureReport(Exception exception, bool isTerminating, Func<Assembly, bool> isUserPluginAssembly)
+    {
+        if (isTerminating || (exception.GetType() != typeof(TypeLoadException) && exception is not MissingMethodException))
+        {
+            return null;
+        }
+
+        // A user plugin farther down the stack could have called back into failing host code.
+        Assembly? assembly = new StackTrace(exception).GetFrame(0)?.GetMethod()?.Module.Assembly;
+        if (assembly is null || !isUserPluginAssembly(assembly) || assembly.GetName().Name is not { Length: > 0 } pluginName)
+        {
+            return null;
+        }
+
+        TaskDialogPage page = new()
+        {
+            Icon = TaskDialogIcon.Warning,
+            Caption = TranslatedStrings.PluginCommandFailed,
+            Heading = string.Format(TranslatedStrings.PluginCommandFailedHeading, pluginName),
+            Text = TranslatedStrings.PluginCommandFailedText,
+            AllowCancel = true,
+            SizeToContent = true,
+            Expander = new TaskDialogExpander
+            {
+                CollapsedButtonText = TranslatedStrings.SeeErrorMessage,
+                ExpandedButtonText = TranslatedStrings.HideErrorMessage,
+
+                // Unlike a footnote, this position widens the dialog, so that fewer message lines wrap.
+                Position = TaskDialogExpanderPosition.AfterText,
+                Text = exception.GetNestedMessages(),
+            },
+        };
+        page.Buttons.Add(TaskDialogButton.OK);
+
+        return page;
+    }
+
     internal readonly struct TestAccessor
     {
         internal static TaskDialogPage CreateDubiousOwnershipReport(ExternalOperationException exception) => UIReporter.CreateDubiousOwnershipReport(exception);
@@ -405,5 +462,7 @@ internal sealed class UIReporter : IBugReporter
         internal static string GetFileName(Exception exception) => UIReporter.GetFileName(exception);
         internal static bool IsDotNetFrameworkAssembly(string assemblyName) => UIReporter.IsDotNetFrameworkAssembly(assemblyName);
         internal static bool IsVCRuntimeDll(string dllName) => UIReporter.IsVCRuntimeDll(dllName);
+        internal static TaskDialogPage? TryCreateUserPluginFailureReport(Exception exception, bool isTerminating, Func<Assembly, bool> isUserPluginAssembly)
+            => UIReporter.TryCreateUserPluginFailureReport(exception, isTerminating, isUserPluginAssembly);
     }
 }

@@ -98,6 +98,11 @@ public static class BugReportInvoker
             return;
         }
 
+        if (_bugReporter.ReportUserPluginFailure(exception, isTerminating))
+        {
+            return;
+        }
+
         // Ignore accessibility-specific exception (refer to https://github.com/gitextensions/gitextensions/issues/11385)
         if (exception is InvalidOperationException && exception.StackTrace?.Contains("ListViewGroup.get_AccessibilityObject") is true)
         {

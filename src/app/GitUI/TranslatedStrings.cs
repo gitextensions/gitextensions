@@ -197,6 +197,7 @@ To be able to open this repository, you need to either:
 
     private readonly TranslationString _seeErrorMessage = new("See error message...");
     private readonly TranslationString _hideErrorMessage = new("Hide error message...");
+    private readonly TranslationString _moreErrorMessages = new("(more...)");
     private readonly TranslationString _reportIssue = new("Report the issue");
     private readonly TranslationString _reportReproducedIssueDescription = new("If you can consistently reproduce the issue, please report it.");
     private readonly TranslationString _restartApplication = new($"Restart {AppSettings.ApplicationName}");
@@ -212,6 +213,10 @@ To be able to open this repository, you need to either:
 {0}
 
 Copy error details to clipboard?");
+
+    private readonly TranslationString _pluginCommandFailed = new("Plugin command failed");
+    private readonly TranslationString _pluginCommandFailedHeading = new("A command from plugin '{0}' could not run.");
+    private readonly TranslationString _pluginCommandFailedText = new("Update or remove the plugin, then restart Git Extensions.");
 
     // public only because of FormTranslate
     public TranslatedStrings()
@@ -443,6 +448,7 @@ Copy error details to clipboard?");
 
     public static string SeeErrorMessage => _instance.Value._seeErrorMessage.Text;
     public static string HideErrorMessage => _instance.Value._hideErrorMessage.Text;
+    public static string MoreErrorMessages => _instance.Value._moreErrorMessages.Text;
     public static string ReportIssue => _instance.Value._reportIssue.Text;
     public static string ReportReproducedIssueDescription => _instance.Value._reportReproducedIssueDescription.Text;
     public static string RestartApplication => _instance.Value._restartApplication.Text;
@@ -453,4 +459,8 @@ Copy error details to clipboard?");
     public static string NotConfigured => _instance.Value._notConfigured.Text;
     public static string FailedToLoadPlugin => _instance.Value._failedToLoadPlugin.Text;
     public static string FailedToLoadPluginPopupText => _instance.Value._failedToLoadPluginPopupText.Text;
+
+    public static string PluginCommandFailed => _instance.Value._pluginCommandFailed.Text;
+    public static string PluginCommandFailedHeading => _instance.Value._pluginCommandFailedHeading.Text;
+    public static string PluginCommandFailedText => _instance.Value._pluginCommandFailedText.Text;
 }

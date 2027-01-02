@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.Loader;
 using GitUI;
@@ -8,6 +9,7 @@ namespace GitUIPluginInterfaces;
 
 public static class ManagedExtensibility
 {
+    private static readonly ConcurrentDictionary<Assembly, byte> _userPluginAssemblies = new(ReferenceEqualityComparer.Instance);
     private static ComposableCatalog? _aggregateCatalog;
     private static Lazy<ExportProvider>? _exportProvider;
 
@@ -65,8 +67,8 @@ public static class ManagedExtensibility
         }
         else
         {
-            Assembly[] assemblies = [.. pluginFiles.Union(userPluginFiles)
-                                               .Select(TryLoadAssembly)
+            Assembly[] assemblies = [.. pluginFiles.Select(file => TryLoadAssembly(file, isUserPlugin: false))
+                                               .Concat(userPluginFiles.Select(file => TryLoadAssembly(file, isUserPlugin: true)))
                                                .WhereNotNull()];
 
             PartDiscovery? discovery = PartDiscovery.Combine(
@@ -93,7 +95,7 @@ public static class ManagedExtensibility
 
         return exportProviderFactory.CreateExportProvider();
 
-        static Assembly? TryLoadAssembly(FileInfo file)
+        static Assembly? TryLoadAssembly(FileInfo file, bool isUserPlugin)
         {
             try
             {
@@ -104,6 +106,12 @@ public static class ManagedExtensibility
                 // at load time but throw ReflectionTypeLoadException here when any
                 // referenced type cannot be found in the currently loaded dependencies.
                 _ = assembly.GetTypes();
+
+                // The load context may have already resolved this identity from a different path.
+                if (isUserPlugin && string.Equals(assembly.Location, file.FullName, StringComparison.OrdinalIgnoreCase))
+                {
+                    _userPluginAssemblies.TryAdd(assembly, value: default);
+                }
 
                 return assembly;
             }
@@ -148,6 +156,12 @@ public static class ManagedExtensibility
     {
         return GetOrCreateLazyExportProvider(null).Value.GetExports<T, TMetadataView>();
     }
+
+    /// <summary>
+    ///  Determines whether the assembly was discovered and loaded from the user plugins directory.
+    /// </summary>
+    public static bool IsUserPluginAssembly(Assembly assembly)
+        => _userPluginAssemblies.ContainsKey(assembly);
 
     public static void SetTestExportProvider(ExportProvider exportProvider)
     {
