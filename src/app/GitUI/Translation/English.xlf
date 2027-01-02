@@ -10723,6 +10723,14 @@ To be able to open this repository, you need to either:
         <source>{0:Message|Messages}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_methodNotFoundInAssemblyFormat.Text">
+        <source>Method not found: '{0}'.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_methodNotFoundInAssemblyText.Text">
+        <source>A required method was not found in the assembly, likely due to a version mismatch or an incomplete installation. Reinstalling the application should resolve the issue.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_minutesAgo.Text">
         <source>{0} {1:minute|minutes} ago</source>
         <target />

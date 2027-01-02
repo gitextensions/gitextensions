@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using GitExtensions.Extensibility;
+using GitUI;
 using GitUI.NBugReports;
 
 namespace GitUITests.NBugReports;
@@ -63,6 +64,17 @@ public sealed class UIReporterTests
             yield return new TestCaseData(
                 new FileNotFoundException("Assembly not found", fileName: ", version=1.0.0.0"),
                 ", version=1.0.0.0");
+
+            // MissingMethodException
+            yield return new TestCaseData(
+                new MissingMethodException("ICSharpCode.TextEditor.TextAreaControl", "get_VScrollBar"),
+                "ICSharpCode.TextEditor.TextAreaControl.get_VScrollBar");
+            yield return new TestCaseData(
+                new MissingMethodException("MyAssembly.MyType", "MyMethod"),
+                "MyAssembly.MyType.MyMethod");
+            yield return new TestCaseData(
+                new MissingMethodException(),
+                "unknown");
 
             yield return new TestCaseData(
                 new InvalidOperationException("outer", new FileNotFoundException("inner", "System.Data.Common, Version=9.0.0.0")),
@@ -279,6 +291,33 @@ public sealed class UIReporterTests
 
         page.Expander.Should().NotBeNull();
         page.Expander!.Text.Should().Be($"{outerMessage}{Environment.NewLine}  {innerMessage}");
+    }
+
+    [Test]
+    public void CreateFailedToLoadAnAssemblyReport_should_use_method_not_found_text_for_MissingMethodException()
+    {
+        MissingMethodException exception = new("ICSharpCode.TextEditor.TextAreaControl", "get_VScrollBar");
+
+        TaskDialogPage page = UIReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, isTerminating: false);
+
+        page.Icon.Should().Be(TaskDialogIcon.Warning);
+        page.AllowCancel.Should().BeFalse();
+        page.Heading.Should().Contain("ICSharpCode.TextEditor.TextAreaControl.get_VScrollBar");
+        // Report button should appear because ICSharpCode.TextEditor is not a .NET framework or VC runtime assembly
+        page.Buttons.Should().HaveCount(2);
+        page.Expander.Should().NotBeNull();
+        page.Expander!.Text.Should().Be(exception.Message);
+    }
+
+    [Test]
+    public void CreateFailedToLoadAnAssemblyReport_should_use_method_not_found_text_for_wrapped_MissingMethodException()
+    {
+        InvalidOperationException exception = new("outer", new MissingMethodException("ICSharpCode.TextEditor.TextAreaControl", "get_VScrollBar"));
+
+        TaskDialogPage page = UIReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, isTerminating: false);
+
+        page.Heading.Should().Be(string.Format(TranslatedStrings.MethodNotFoundInAssemblyFormat, "ICSharpCode.TextEditor.TextAreaControl.get_VScrollBar"));
+        page.Text.Should().Be(TranslatedStrings.MethodNotFoundInAssemblyText);
     }
 
     [Test]

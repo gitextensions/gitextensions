@@ -205,12 +205,15 @@ internal sealed class UIReporter : IBugReporter
     {
         string fileName = GetFileName(exception);
 
+        bool isMissingMethod = IsMissingMethodException(exception);
         TaskDialogPage page = new()
         {
             Icon = TaskDialogIcon.Warning,
             Caption = TranslatedStrings.FailedToLoadAnAssembly,
-            Heading = string.Format(TranslatedStrings.FailedToLoadFileOrAssemblyFormat, fileName),
-            Text = TranslatedStrings.FailedToLoadFileOrAssemblyText,
+            Heading = string.Format(
+                isMissingMethod ? TranslatedStrings.MethodNotFoundInAssemblyFormat : TranslatedStrings.FailedToLoadFileOrAssemblyFormat,
+                fileName),
+            Text = isMissingMethod ? TranslatedStrings.MethodNotFoundInAssemblyText : TranslatedStrings.FailedToLoadFileOrAssemblyText,
             AllowCancel = false,
             SizeToContent = true,
         };
@@ -266,6 +269,12 @@ internal sealed class UIReporter : IBugReporter
                 Environment.Exit(0);
             }
         }
+
+        // Mirrors GetFileName, which takes the name from the innermost exception.
+        static bool IsMissingMethodException(Exception exception)
+            => exception.InnerException is { } innerException
+                ? IsMissingMethodException(innerException)
+                : exception is MissingMethodException;
     }
 
     private static string GetFileName(Exception exception)
@@ -297,6 +306,15 @@ internal sealed class UIReporter : IBugReporter
                     fileName = fileName.Substring(startIndex + 1, endIndex - startIndex - 1);
                 }
             }
+        }
+        else if (exception is MissingMethodException missingMethodException)
+        {
+            string message = missingMethodException.Message;
+            int startIndex = message.IndexOf('\'');
+            int endIndex = startIndex < 0 ? -1 : message.IndexOf('\'', startIndex + 1);
+            fileName = endIndex > startIndex
+                ? message[(startIndex + 1)..endIndex]
+                : "unknown";
         }
         else
         {
@@ -374,6 +392,7 @@ internal sealed class UIReporter : IBugReporter
         static bool HasFailedToLoadAnAssembly(Exception exception)
            => (exception is FileNotFoundException fileNotFoundException && fileNotFoundException.Message.StartsWith("Could not load file or assembly"))
            || (exception is DllNotFoundException dllNotFoundException && IsVCRuntimeDll(dllNotFoundException.Message))
+           || exception is MissingMethodException
            || (exception.InnerException is not null && HasFailedToLoadAnAssembly(exception.InnerException));
     }
 
