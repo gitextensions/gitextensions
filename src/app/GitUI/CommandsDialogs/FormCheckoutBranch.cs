@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.Config;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -189,22 +190,23 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     private void PopulateBranches()
     {
+        string previousBranch = Branches.Text;
         Branches.Items.Clear();
 
-        IEnumerable<string> branchNames;
+        string[] branchNames;
 
         if (_containObjectIds is null)
         {
             IEnumerable<IGitRef> branches = LocalBranch.Checked ? GetLocalBranches() : GetRemoteBranches();
 
-            branchNames = branches.Select(b => b.Name);
+            branchNames = [.. branches.Select(b => b.Name).Where(name => !string.IsNullOrWhiteSpace(name))];
         }
         else
         {
-            branchNames = GetContainsObjectIdBranches();
+            branchNames = [.. GetContainsObjectIdBranches().Where(name => !string.IsNullOrWhiteSpace(name))];
         }
 
-        Branches.Items.AddRange([.. branchNames.Where(name => !string.IsNullOrWhiteSpace(name))]);
+        Branches.Items.AddRange(branchNames);
 
         if (_containObjectIds is not null && Branches.Items.Count == 1)
         {
@@ -212,7 +214,17 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         }
         else
         {
-            Branches.Text = null;
+            string preferredRemote = LocalBranch.Checked ? "" : GetPreferredRemote(previousBranch);
+            string translatedBranch = TranslateBranchName(previousBranch, branchNames, preferredRemote, Module.GetRemoteNames());
+            int branchIndex = Branches.Items.IndexOf(translatedBranch);
+            if (branchIndex >= 0)
+            {
+                Branches.SelectedIndex = branchIndex;
+            }
+            else
+            {
+                Branches.Text = translatedBranch;
+            }
         }
 
         IReadOnlyList<string> GetContainsObjectIdBranches()
@@ -244,6 +256,80 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
             return result.ToList();
         }
+
+        string GetPreferredRemote(string branchName)
+        {
+            return Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, branchName));
+        }
+    }
+
+    /// <summary>
+    ///  Keeps the typed branch name when the branch list is repopulated, translating it between the
+    ///  local (<c>feature</c>) and the remote-prefixed (<c>origin/feature</c>) form when possible.
+    ///  Branch names are matched case-insensitively, keeping the branch's own spelling.
+    /// </summary>
+    /// <param name="previousBranchName">The branch name typed before the list was repopulated.</param>
+    /// <param name="branchNamesInNewMode">The branch names available in the new mode.</param>
+    /// <param name="preferredRemote">The remote the branch tracks, preferred over the other remotes; <c>.</c> (tracking a local branch) is ignored.</param>
+    /// <param name="remoteNames">The known remote names (which may contain slashes themselves); a prefix is only stripped when it is one of them, and the fallback only matches a known remote prefix.</param>
+    /// <returns>The name to keep in the selection box; the unchanged name when no translation applies.</returns>
+    private static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+    {
+        if (string.IsNullOrWhiteSpace(previousBranchName))
+        {
+            return "";
+        }
+
+        // Branch names are matched case-insensitively and the result keeps the spelling of the
+        // branch from the list, so the caller can select the exact item. The ComboBox.Text setter
+        // would silently pick a case-insensitive match on its own, turning a name that differs
+        // only in case into a selection the user did not type.
+        Dictionary<string, string> branchNames = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string branchName in branchNamesInNewMode)
+        {
+            branchNames.TryAdd(branchName, branchName);
+        }
+
+        if (branchNames.TryGetValue(previousBranchName, out string? matchedName))
+        {
+            return matchedName;
+        }
+
+        IReadOnlyCollection<string> knownRemotes = remoteNames ?? [];
+
+        // Remote-prefixed name -> local name: strip the complete known remote prefix.
+        // The remote name itself may contain slashes (e.g. "team/origin"), so the prefix
+        // cannot be derived by cutting the name at its first slash.
+        string remoteName = GitRefName.GetRemoteName(previousBranchName, knownRemotes);
+        if (!string.IsNullOrEmpty(remoteName))
+        {
+            string strippedName = previousBranchName[(remoteName.Length + 1)..];
+            if (branchNames.TryGetValue(strippedName, out string? localName))
+            {
+                return localName;
+            }
+        }
+
+        // Local name -> remote-prefixed name: the tracked remote wins over the other remotes.
+        // "." means the upstream is another local branch, which is irrelevant for the remote branch list.
+        if (!string.IsNullOrEmpty(preferredRemote) && preferredRemote != ".")
+        {
+            string preferredName = string.Concat(preferredRemote, "/", previousBranchName);
+            if (branchNames.TryGetValue(preferredName, out string? preferredMatch))
+            {
+                return preferredMatch;
+            }
+        }
+
+        // Fallback: only accept a candidate whose text before the suffix is a complete known
+        // remote name. Branch names in a local list may contain slashes as namespaces
+        // (e.g. "bugfix/zzz"), which must not swallow the typed free text ("zzz").
+        // The suffix is matched case-insensitively, keeping the branch's own spelling.
+        string suffix = string.Concat("/", previousBranchName);
+        return branchNamesInNewMode.FirstOrDefault(branchName =>
+                   branchName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) &&
+                   GitRefName.GetRemoteName(branchName, knownRemotes) == branchName[..^suffix.Length])
+               ?? previousBranchName;
     }
 
     private void OkClick(object sender, EventArgs e)
@@ -448,6 +534,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         lbChanges.Text = "";
 
         string branch = Branches.Text;
+
         if (string.IsNullOrWhiteSpace(branch) || !Remotebranch.Checked)
         {
             _remoteName = string.Empty;
@@ -478,7 +565,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             lbChanges.Text = "";
         }
-        else
+        else if (Branches.Items.Contains(branch))
         {
             ThreadHelper.FileAndForget(async () =>
             {
@@ -495,6 +582,11 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
                 lbChanges.Text = aheadBehindInfo;
             });
+        }
+        else
+        {
+            // A free-text name that is not an existing branch: querying it would only fail.
+            lbChanges.Text = "";
         }
 
         return;
@@ -568,5 +660,11 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     private void Branches_TextChanged(object sender, EventArgs e)
     {
         Errors.SetError(Branches, "");
+    }
+
+    internal readonly struct TestAccessor
+    {
+        public static string TranslateBranchName(string previousBranchName, IReadOnlyCollection<string> branchNamesInNewMode, string preferredRemote = "", IReadOnlyCollection<string>? remoteNames = null)
+            => FormCheckoutBranch.TranslateBranchName(previousBranchName, branchNamesInNewMode, preferredRemote, remoteNames);
     }
 }
