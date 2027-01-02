@@ -50,7 +50,8 @@ public class FormResolveConflictsTests
         string gitDir = Path.Combine(_referenceRepository.Module.WorkingDir, ".git");
         string diffedBase = Path.Combine(gitDir, "diffed-base.txt");
         string diffedModified = Path.Combine(gitDir, "diffed-modified.txt");
-        UseDifftoolCopyingItsInputsTo(gitDir, diffedBase, diffedModified);
+        string difftoolDone = Path.Combine(gitDir, "difftool-done");
+        UseDifftoolCopyingItsInputsTo(gitDir, diffedBase, diffedModified, difftoolDone);
         CreateModifyDeleteConflict(deletedLocally);
         ConflictData item = ThreadHelper.JoinableTaskFactory.Run(() => _referenceRepository.Module.GetConflictAsync(_fileName));
 
@@ -93,7 +94,8 @@ public class FormResolveConflictsTests
             dialogStayedOpenAfterDiff.Should().BeTrue();
 
             // The difftool was started with the two versions which exist, and the conflict is still there.
-            for (int i = 0; i < 100 && !(File.Exists(diffedBase) && File.Exists(diffedModified)); ++i)
+            // Wait for the sentinel rather than the copies: a copy exists before cp has finished writing and closing it.
+            for (int i = 0; i < 100 && !File.Exists(difftoolDone); ++i)
             {
                 await Task.Delay(100);
             }
@@ -105,7 +107,7 @@ public class FormResolveConflictsTests
         });
     }
 
-    private void UseDifftoolCopyingItsInputsTo(string gitDir, string localCopy, string remoteCopy)
+    private void UseDifftoolCopyingItsInputsTo(string gitDir, string localCopy, string remoteCopy, string doneMarker)
     {
         // The form insists on a mergetool with an existing executable, which is not run by the test.
         string cmdPath = (Environment.GetEnvironmentVariable("COMSPEC") ?? "C:/WINDOWS/system32/cmd.exe").ToPosixPath();
@@ -114,7 +116,7 @@ public class FormResolveConflictsTests
             [diff]
             guitool = copy
             [difftool "copy"]
-            cmd = cp "\"$LOCAL\"" "\"{localCopy.ToPosixPath()}\"" && cp "\"$REMOTE\"" "\"{remoteCopy.ToPosixPath()}\""
+            cmd = cp "\"$LOCAL\"" "\"{localCopy.ToPosixPath()}\"" && cp "\"$REMOTE\"" "\"{remoteCopy.ToPosixPath()}\"" && touch "\"{doneMarker.ToPosixPath()}\""
             [merge]
             tool = cmd
             guitool = cmd
