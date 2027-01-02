@@ -15,8 +15,6 @@ jobs:
   tagcheck:
     name: Check HEAD has a version tag
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     # Releases are only produced from the upstream repository, never from forks.
     if: ${{ github.repository_owner == 'gitextensions' }}
     outputs:
@@ -36,8 +34,6 @@ jobs:
   build:
     name: ${{ matrix.os }}
     needs: tagcheck
-    permissions:
-      contents: read
     # Releases are only produced from the upstream repository, never from forks.
     if: ${{ needs.tagcheck.outputs.proceed == 'true' }}
     strategy:

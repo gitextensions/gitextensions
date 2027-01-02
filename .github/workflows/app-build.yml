@@ -43,8 +43,6 @@ jobs:
   build-and-test:
     name: ${{ matrix.os }}
     needs: setup
-    permissions:
-      contents: read
     # 'release' defaults to false, so this is a CI build: it runs tests and does not package.
     strategy:
       fail-fast: false
@@ -61,7 +59,6 @@ jobs:
   build-gate:
     name: Build gate
     runs-on: ubuntu-latest
-    permissions: {}
     needs: build-and-test
     if: always()
     steps:
