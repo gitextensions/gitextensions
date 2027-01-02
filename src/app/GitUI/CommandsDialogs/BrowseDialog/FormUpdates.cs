@@ -201,7 +201,9 @@ public partial class FormUpdates : GitExtensionsDialog
         int length = versionText2.Length;
         linkRequiredDotNetRuntime.LinkArea = new LinkArea(start, length);
 
-        _netRuntimeDownloadUrl = $@"https://aka.ms/dotnet-core-applaunch?missing_runtime=true&arch={RuntimeInformation.OSArchitecture}&rid=win-{RuntimeInformation.OSArchitecture}&apphost_version={requiredNetRuntimeVersion.ToString(fieldCount: 3)}&gui=true";
+        // The aka.ms/dotnet-core-applaunch URL expects the architecture and RID in lowercase (e.g. x64, arm64).
+        string arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+        _netRuntimeDownloadUrl = $@"https://aka.ms/dotnet-core-applaunch?missing_runtime=true&arch={arch}&rid=win-{arch}&apphost_version={requiredNetRuntimeVersion.ToString(fieldCount: 3)}&gui=true";
 
         linkRequiredDotNetRuntime.Visible = true;
     }
@@ -276,9 +278,11 @@ public partial class FormUpdates : GitExtensionsDialog
             {
                 Process process = new();
                 process.StartInfo.UseShellExecute = false;
-                process.StartInfo.FileName = "msiexec.exe";
+                process.StartInfo.FileName = Path.Join(Environment.SystemDirectory, "msiexec.exe");
                 process.StartInfo.Arguments = string.Format("/i \"{0}\\{1}\" /qb LAUNCH=1", Environment.GetEnvironmentVariable("TEMP"), fileName);
+#pragma warning disable RS0030 // The installer path is explicitly rooted in the Windows system directory.
                 process.Start();
+#pragma warning restore RS0030
 
                 await this.SwitchToMainThreadAsync();
                 progressBar1.Visible = false;

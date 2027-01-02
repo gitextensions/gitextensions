@@ -35,8 +35,8 @@ you'll want to browse our [wiki](https://github.com/gitextensions/gitextensions/
 
 Good places to start contributing include:
 
-- Open [bugs](https://github.com/gitextensions/gitextensions/labels/%3Abeetle%3A%20type%3A%20bug)
-- Open issues marked [good first issue](https://github.com/gitextensions/gitextensions/labels/%3Anerd_face%3A%20good%20first%20issue)
+- Open [bugs](https://github.com/gitextensions/gitextensions/labels/type%3A%20bug)
+- Open issues marked [good first issue](https://github.com/gitextensions/gitextensions/labels/good%20first%20issue)
 - Open issues marked [up-for-grabs](https://github.com/gitextensions/gitextensions/labels/up-for-grabs)
 
 It's a good idea to mention that you're picking something up by commenting on its issue.
@@ -60,6 +60,34 @@ When filing a pull request, you should be prepared to answer questions about you
 and to perform additional work on the changes in response to review feedback.
 
 [Learn how we deal with translations](https://github.com/gitextensions/gitextensions/wiki/Translations).
+
+## Running tests
+
+Build the solution in Visual Studio 2026 and use Test Explorer, or run `dotnet test` from the
+repository root with the .NET 10 SDK. Both use NUnit on Microsoft.Testing.Platform.
+See the [testing guide](.github/copilot-docs/L2-core-platform/testing-guide.md) for filtering and reporting options.
+
+### Running integration tests in worktrees
+
+From each worktree's root, initialize its submodules and build its own test binaries:
+
+```powershell
+git submodule update --init --recursive
+dotnet build -c Release
+```
+
+Run the fixture you're changing, or omit `--filter` to run the whole UI integration project:
+
+```powershell
+$uiTests = '.\tests\app\IntegrationTests\UI.IntegrationTests\UI.IntegrationTests.csproj'
+dotnet test --project $uiTests -c Release --no-build --filter 'FullyQualifiedName~RunCommandTests'
+```
+
+Before discovery, each test process selects private Git Extensions settings files, registry storage,
+and a temporary directory (`TEMP`/`TMP`). The UI integration host also has its own global Git config.
+You can run the same command in two
+worktrees at once. Keep WinForms cases sequential **within** each host: they share the UI thread,
+open forms, and static settings.
 
 ## Git Blame
 

@@ -43,12 +43,14 @@ public partial class GourceStart : ResourceManager.GitExtensionsFormBase
     {
         try
         {
+#pragma warning disable RS0030 // Gource is a user-configured executable and this form launches it detached.
             Process.Start(new ProcessStartInfo
             {
                 FileName = "\"" + cmd + "\"",
                 Arguments = arguments,
                 WorkingDirectory = WorkingDir.Text
             });
+#pragma warning restore RS0030
         }
         catch (Exception e)
         {

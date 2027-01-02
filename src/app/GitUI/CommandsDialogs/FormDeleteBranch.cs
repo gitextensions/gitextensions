@@ -94,24 +94,10 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             // always treat branches as unmerged if there is no current branch (HEAD is detached)
             bool hasUnmergedBranches = _currentBranch is null || DetachedHeadParser.IsDetachedHead(_currentBranch)
                 || selectedBranches.Any(branch => !_mergedBranches.Contains(branch.Name));
-            if (hasUnmergedBranches)
+            if (hasUnmergedBranches
+                && !MessageBoxes.ConfirmSuppressible(this, _deleteBranchQuestion.Text, _deleteBranchConfirmTitle.Text, AppSettings.DontConfirmDeleteUnmergedBranch, icon: TaskDialogIcon.Warning, footnote: _useReflogHint.Text, defaultNo: true))
             {
-                TaskDialogPage page = new()
-                {
-                    Text = _deleteBranchQuestion.Text,
-                    Caption = _deleteBranchConfirmTitle.Text,
-                    Icon = TaskDialogIcon.Warning,
-                    Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
-                    DefaultButton = TaskDialogButton.No,
-                    Footnote = _useReflogHint.Text,
-                    SizeToContent = true,
-                };
-
-                bool isConfirmed = TaskDialog.ShowDialog(Handle, page) == TaskDialogButton.Yes;
-                if (!isConfirmed)
-                {
-                    return;
-                }
+                return;
             }
         }
 
@@ -184,19 +170,15 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                 Icon = TaskDialogIcon.Warning,
                 Buttons = { TaskDialogButton.Yes, TaskDialogButton.No },
                 DefaultButton = TaskDialogButton.No,
+                AllowCancel = true,
                 SizeToContent = true,
             };
 
             if (TaskDialog.ShowDialog(Handle, page) == TaskDialogButton.Yes)
             {
-                bool anyDeleted = false;
                 foreach ((IGitRef branch, GitWorktree worktree) in classification.LinkedWorktreeBranches)
                 {
-                    if (worktree.Path.TryDeleteDirectory(out string? errorMessage))
-                    {
-                        anyDeleted = true;
-                    }
-                    else
+                    if (!Module.TryRemoveWorktree(worktree.Path, out string? errorMessage))
                     {
                         MessageBoxes.Show(
                             this,
@@ -206,11 +188,6 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                             MessageBoxIcon.Error);
                         excludedBranches.Add(branch.Name);
                     }
-                }
-
-                if (anyDeleted)
-                {
-                    UICommands.StartCommandLineProcessDialog(Owner, command: null, "worktree prune");
                 }
             }
             else

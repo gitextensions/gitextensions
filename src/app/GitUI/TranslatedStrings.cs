@@ -6,6 +6,14 @@ namespace GitUI;
 
 internal sealed class TranslatedStrings : Translate
 {
+    private readonly TranslationString _connectBuildServer = new("""
+        The repository at {0} requests a connection to this build server:
+
+        {1}
+
+        Connecting may send your access token or Windows credentials to this server. Allow this connection for this repository until you close the current Git Extensions window?
+        """);
+    private readonly TranslationString _done = new("Done");
     private readonly TranslationString _error = new("Error");
     private readonly TranslationString _warning = new("Warning");
     private readonly TranslationString _yes = new("Yes");
@@ -40,6 +48,7 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _stashesText = new("Stashes");
     private readonly TranslationString _submodulesText = new("Submodules");
     private readonly TranslationString _worktreesText = new("Worktrees");
+    private readonly TranslationString _bisectText = new("Bisect");
     private readonly TranslationString _bodyNotLoaded = new("\n\nFull message text is not present in older commits.\nSelect this commit to populate the full message.");
     private readonly TranslationString _searchingFor = new("Searching for: ");
     private readonly TranslationString _loadingDataText = new("Loading data...");
@@ -103,8 +112,12 @@ the last selected commit.");
 
     private readonly TranslationString _stageSelectedLines = new("Stage selected line(s)");
     private readonly TranslationString _unstageSelectedLines = new("Unstage selected line(s)");
+    private readonly TranslationString _stageHunk = new("Stage hunk");
+    private readonly TranslationString _unstageHunk = new("Unstage hunk");
     private readonly TranslationString _resetSelectedLines = new("Reset selected line(s)");
     private readonly TranslationString _resetSelectedLinesConfirmation = new("Are you sure you want to reset the changes to the selected lines?");
+    private readonly TranslationString _resetHunk = new("Reset hunk");
+    private readonly TranslationString _resetHunkConfirmation = new("Are you sure you want to reset the changes in the hunk?");
     private readonly TranslationString _resetChangesCaption = new("Reset changes");
 
     private readonly TranslationString _rotInactive = new("[ Inactive ]");
@@ -148,11 +161,16 @@ the last selected commit.");
     private readonly TranslationString _deleteWorktreeConfirmation = new("Are you sure you want to delete the worktree at {0}?");
     private readonly TranslationString _deleteWorktreeCaption = new("Delete worktree");
     private readonly TranslationString _deleteWorktreeFailed = new("Failed to delete worktree: {0}");
+    private readonly TranslationString _deleteMainWorktreeRefused = new("{0} is the main worktree of the repository.\n\nDeleting it would delete the repository itself, with all of its branches and stashes, so git refuses to remove it as well.");
 
     private readonly TranslationString _createWorktree = new("Create worktree...");
     private readonly TranslationString _pruneWorktrees = new("Prune worktrees");
     private readonly TranslationString _manageWorktrees = new("Manage worktrees...");
     private readonly TranslationString _worktreeDirectoryNotFound = new("Worktree directory does not exist: {0}");
+    private readonly TranslationString _worktreeLocked = new("Locked");
+    private readonly TranslationString _worktreeLockedWithReason = new("Locked: {0}");
+    private readonly TranslationString _worktreePrunable = new("Prunable: {0}");
+    private readonly TranslationString _branchCheckedOutInWorktree = new("Checked out in worktree {0}");
 
     private readonly TranslationString _nonexistingGitRevision = new("Git revision does not exist");
     private readonly TranslationString _ignoringReference = new("\"{0}\" is not a Git revision and will be ignored.");
@@ -213,6 +231,12 @@ Copy error details to clipboard?");
         }
     }
 
+    /// <summary>
+    ///  Confirmation for a build server supplied by a repository.
+    /// </summary>
+    public static string ConnectBuildServer => _instance.Value._connectBuildServer.Text;
+
+    public static string Done => _instance.Value._done.Text;
     public static string Error => _instance.Value._error.Text;
     public static string Warning => _instance.Value._warning.Text;
     public static string Yes => _instance.Value._yes.Text;
@@ -249,6 +273,7 @@ Copy error details to clipboard?");
     public static string Stashes => _instance.Value._stashesText.Text;
     public static string Submodules => _instance.Value._submodulesText.Text;
     public static string Worktrees => _instance.Value._worktreesText.Text;
+    public static string Bisect => _instance.Value._bisectText.Text;
 
     public static string BodyNotLoaded => _instance.Value._bodyNotLoaded.Text;
     public static string SearchingFor => _instance.Value._searchingFor.Text;
@@ -312,8 +337,12 @@ Copy error details to clipboard?");
 
     public static string StageSelectedLines => _instance.Value._stageSelectedLines.Text;
     public static string UnstageSelectedLines => _instance.Value._unstageSelectedLines.Text;
+    public static string StageHunk => _instance.Value._stageHunk.Text;
+    public static string UnstageHunk => _instance.Value._unstageHunk.Text;
     public static string ResetSelectedLines => _instance.Value._resetSelectedLines.Text;
     public static string ResetSelectedLinesConfirmation => _instance.Value._resetSelectedLinesConfirmation.Text;
+    public static string ResetHunk => _instance.Value._resetHunk.Text;
+    public static string ResetHunkConfirmation => _instance.Value._resetHunkConfirmation.Text;
     public static string ResetChangesCaption => _instance.Value._resetChangesCaption.Text;
 
     public static string Inactive => _instance.Value._rotInactive.Text;
@@ -347,6 +376,14 @@ Copy error details to clipboard?");
     #region Scripts
 
     private readonly TranslationString _scriptConfirmExecuteText = new("Do you want to execute script");
+    private readonly TranslationString _scriptRememberTarget = new("&Don't ask again for this script and target until restart");
+    private readonly TranslationString _scriptConfirmOpenTarget = new("""
+        This script wants to open the following target:
+
+        {0}
+
+        Opening it may run a program on your computer. Open it anyway?
+        """);
     private readonly TranslationString _scriptErrorCantFindText = new("Unable to find script");
     private readonly TranslationString _scriptErrorFailedToExecuteText = new("Failed to execute script");
     private readonly TranslationString _scriptErrorOptionWithoutRevisionGridText = new("option is only supported when invoked from the revision grid");
@@ -356,6 +393,16 @@ Copy error details to clipboard?");
     private readonly TranslationString _scriptUserCanceledRun = new("Script not started.");
 
     public static string ScriptConfirmExecute => _instance.Value._scriptConfirmExecuteText.Text;
+
+    /// <summary>
+    ///  Confirmation for opening a script target outside the browser link policy.
+    /// </summary>
+    public static string ScriptConfirmOpenTarget => _instance.Value._scriptConfirmOpenTarget.Text;
+
+    /// <summary>
+    ///  Limits approval to the current application session.
+    /// </summary>
+    public static string ScriptRememberTarget => _instance.Value._scriptRememberTarget.Text;
     public static string ScriptErrorCantFind => _instance.Value._scriptErrorCantFindText.Text;
     public static string ScriptErrorFailedToExecute => _instance.Value._scriptErrorFailedToExecuteText.Text;
     public static string ScriptErrorOptionWithoutRevisionGridText => _instance.Value._scriptErrorOptionWithoutRevisionGridText.Text;
@@ -375,11 +422,16 @@ Copy error details to clipboard?");
     public static string DeleteWorktreeConfirmation => _instance.Value._deleteWorktreeConfirmation.Text;
     public static string DeleteWorktreeCaption => _instance.Value._deleteWorktreeCaption.Text;
     public static string DeleteWorktreeFailed => _instance.Value._deleteWorktreeFailed.Text;
+    public static string DeleteMainWorktreeRefused => _instance.Value._deleteMainWorktreeRefused.Text;
 
     public static string CreateWorktree => _instance.Value._createWorktree.Text;
     public static string PruneWorktrees => _instance.Value._pruneWorktrees.Text;
     public static string ManageWorktrees => _instance.Value._manageWorktrees.Text;
     public static string WorktreeDirectoryNotFound => _instance.Value._worktreeDirectoryNotFound.Text;
+    public static string WorktreeLocked => _instance.Value._worktreeLocked.Text;
+    public static string WorktreeLockedWithReason => _instance.Value._worktreeLockedWithReason.Text;
+    public static string WorktreePrunable => _instance.Value._worktreePrunable.Text;
+    public static string BranchCheckedOutInWorktree => _instance.Value._branchCheckedOutInWorktree.Text;
     public static string NonexistingGitRevision => _instance.Value._nonexistingGitRevision.Text;
     public static string IgnoringReference => _instance.Value._ignoringReference.Text;
 

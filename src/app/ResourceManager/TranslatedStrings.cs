@@ -9,6 +9,7 @@ namespace ResourceManager;
 public sealed class TranslatedStrings : Translate
 {
     private readonly TranslationString _autostash = new("Autostash");
+    private readonly TranslationString _unsupportedLink = new("This link was blocked. Only HTTP, HTTPS and mailto links can be opened here.");
     private readonly TranslationString _secondsAgo = new("{0} {1:second|seconds} ago");
     private readonly TranslationString _minutesAgo = new("{0} {1:minute|minutes} ago");
     private readonly TranslationString _hoursAgo = new("{0} {1:hour|hours} ago");
@@ -72,6 +73,11 @@ Yes, I allow telemetry!");
     }
 
     public static string Autostash => _instance.Value._autostash.Text;
+
+    /// <summary>
+    ///  Explains why an external link was blocked.
+    /// </summary>
+    public static string UnsupportedLink => _instance.Value._unsupportedLink.Text;
     public static string FindGitExecutable => _instance.Value._findGitExecutable.Text;
     public static string InstallGitInstructions => _instance.Value._installGitInstructions.Text;
     public static string GitExecutableNotFound => _instance.Value._gitExecutableNotFoundText.Text;

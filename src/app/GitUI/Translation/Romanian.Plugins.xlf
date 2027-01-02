@@ -209,6 +209,12 @@ Sigur vrei să continui?</target>
         <target>Selectează ramurile de șters folosind casetele de bifare din coloana &apos;{0}&apos;.</target>
         
       </trans-unit>
+      <trans-unit id="_sessionRefsMayBeInUse.Text">
+        <source>{0} of them are agentic session refs.
+AI agents may still need these refs, e.g. for the checkpoints of an active session.
+Do not delete them while an agentic session is in progress.</source>
+        
+      </trans-unit>
       <trans-unit id="buttonSettings.Text">
         <source>Settings</source>
         <target>Setări</target>
@@ -217,6 +223,10 @@ Sigur vrei să continui?</target>
       <trans-unit id="dateDataGridViewTextBoxColumn.HeaderText">
         <source>Last activity</source>
         <target>Ultima activitate</target>
+        
+      </trans-unit>
+      <trans-unit id="includeSessionRefs.Text">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="includeUnmergedBranches.Text">
@@ -276,6 +286,10 @@ Sigur vrei să continui?</target>
       <trans-unit id="_deleteRemoteBranchesFromFlag.Caption">
         <source>Delete obsolete branches from remote</source>
         <target>Șterge ramurile perimate de pe depozitul la distanță</target>
+        
+      </trans-unit>
+      <trans-unit id="_includeSessionRefsFlag.Caption">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="_includeUnmergedBranchesFlag.Caption">

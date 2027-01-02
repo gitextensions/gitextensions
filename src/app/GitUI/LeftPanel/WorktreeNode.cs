@@ -20,7 +20,8 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
 
         if (Worktree.Sha1 is not null)
         {
-            GoToRevision(Worktree.Sha1);
+            // A worktree can be opened even when its HEAD is hidden by a revision filter.
+            GoToRevision(Worktree.Sha1, showNoRevisionMsg: false);
         }
     }
 
@@ -57,12 +58,15 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
     {
         base.ApplyStyle();
 
-        if (Worktree.IsDeleted)
+        if (Worktree.IsDeleted || Worktree.IsPrunable)
         {
             TreeViewNode.ForeColor = SystemColors.GrayText;
         }
 
-        TreeViewNode.ImageKey = TreeViewNode.SelectedImageKey = nameof(Images.WorkTree);
+        // A locked worktree may be missing on purpose (e.g. on a removable drive), so the lock wins.
+        TreeViewNode.ImageKey = TreeViewNode.SelectedImageKey = Worktree.IsLocked ? nameof(Images.Lock)
+            : Worktree.IsDeleted || Worktree.IsPrunable ? nameof(Images.DeleteFile)
+            : nameof(Images.WorkTree);
         TreeViewNode.ToolTipText = GetToolTipText();
 
         return;
@@ -79,9 +83,23 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
                 : Worktree.HeadType is GitWorktreeHeadType.Detached ? $"detached at {shortSha}"
                 : Worktree.Branch ?? "unknown";
 
-            return shortSha is not null
+            string toolTip = shortSha is not null
                 ? $"{Worktree.Path}{status}\nBranch: {branchLine}\nHEAD: {shortSha}"
                 : $"{Worktree.Path}{status}\nBranch: {branchLine}";
+
+            if (Worktree.IsLocked)
+            {
+                toolTip += "\n" + (Worktree.LockReason is not null
+                    ? string.Format(TranslatedStrings.WorktreeLockedWithReason, Worktree.LockReason)
+                    : TranslatedStrings.WorktreeLocked);
+            }
+
+            if (Worktree.IsPrunable)
+            {
+                toolTip += "\n" + string.Format(TranslatedStrings.WorktreePrunable, Worktree.PrunableReason);
+            }
+
+            return toolTip;
         }
     }
 

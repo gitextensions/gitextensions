@@ -50,7 +50,7 @@ public class GitRefsSortOrderContextMenuItemTests
         GitRefsSortOrder original = AppSettings.RefsSortOrder;
         try
         {
-            AppSettings.RefsSortOrder = order;
+            AppSettings.RefsSortOrder.Value = order;
 
             // invoke the requery method to reselect the proper sub item
             _itemUnderTest.GetTestAccessor().RaiseDropDownOpening();
@@ -59,7 +59,7 @@ public class GitRefsSortOrderContextMenuItemTests
         }
         finally
         {
-            AppSettings.RefsSortOrder = original;
+            AppSettings.RefsSortOrder.Value = original;
         }
     }
 
@@ -70,7 +70,7 @@ public class GitRefsSortOrderContextMenuItemTests
         try
         {
             // Reset to the default
-            AppSettings.RefsSortOrder = GitRefsSortOrder.Descending;
+            AppSettings.RefsSortOrder.Value = GitRefsSortOrder.Descending;
 
             foreach (ToolStripMenuItem item in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>())
             {
@@ -81,7 +81,7 @@ public class GitRefsSortOrderContextMenuItemTests
         }
         finally
         {
-            AppSettings.RefsSortOrder = original;
+            AppSettings.RefsSortOrder.Value = original;
         }
     }
 

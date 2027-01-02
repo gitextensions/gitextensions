@@ -27,19 +27,33 @@ internal abstract class BaseRefTree : BaseRevisionTree
         base.OnAttached();
     }
 
-    private async Task<Nodes> LoadNodesAsync(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, CancellationToken token)
+    private async Task<Nodes> LoadNodesAsync(Func<RefsFilter, IReadOnlyList<IGitRef>>? getRefs, CancellationToken token)
     {
         await TaskScheduler.Default;
         token.ThrowIfCancellationRequested();
 
+        await PreloadAsync(token);
+        token.ThrowIfCancellationRequested();
+
         if (_loadedRefs is null)
         {
+            if (getRefs is null)
+            {
+                throw new InvalidOperationException("getRefs is required when refs have not been loaded yet.");
+            }
+
             _loadedRefs = getRefs(_refsFilter);
             token.ThrowIfCancellationRequested();
         }
 
         return FillTree(_loadedRefs, token);
     }
+
+    /// <summary>
+    /// Optional async preload hook running on a background thread before refs are read.
+    /// Used to fetch data like remotes without blocking the UI thread.
+    /// </summary>
+    protected virtual Task PreloadAsync(CancellationToken token) => Task.CompletedTask;
 
     protected abstract Nodes FillTree(IReadOnlyList<IGitRef> branches, CancellationToken token);
 

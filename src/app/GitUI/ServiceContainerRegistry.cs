@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.Design;
+using System.Runtime.InteropServices;
 using GitCommands;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
@@ -10,6 +11,7 @@ using GitUI.ConsoleEmulation.Mintty;
 using GitUI.Hotkey;
 using GitUI.Models;
 using GitUI.ScriptsEngine;
+using GitUI.Shells;
 using ResourceManager;
 
 namespace GitUI;
@@ -21,7 +23,7 @@ public static class ServiceContainerRegistry
         ScriptsManager scriptsManager = new();
         HotkeySettingsManager hotkeySettingsManager = new(scriptsManager);
 
-        OutputHistoryModel outputHistoryModel = new(AppSettings.OutputHistoryDepth.Value);
+        OutputHistoryModel outputHistoryModel = new(AppSettings.OutputHistoryDepth);
         serviceContainer.GetRequiredService<ISubscribableTraceListener>().TraceReceived += (in string message) =>
         {
             // In release builds, all Trace.Write* output is recorded.
@@ -51,9 +53,15 @@ public static class ServiceContainerRegistry
         serviceContainer.AddService<IInvalidRepositoryRemover>(invalidRepositoryRemover);
         serviceContainer.AddService<IRepositoryHistoryUIService>(new RepositoryHistoryUIService(serviceContainer.GetRequiredService<IGitExecutorProvider>(), branchNameCache, invalidRepositoryRemover));
 
+        serviceContainer.AddService<IShellProvider>(new ShellProvider());
+
+        IConsoleEmulator[] consoleEmulators
+            = OperatingSystem.IsWindows() && RuntimeInformation.OSArchitecture == Architecture.X64
+                ? [new ConEmuConsoleEmulator(serviceContainer.GetRequiredService<IShellProvider>()), new MinttyConsoleEmulator()]
+                : [];
         serviceContainer.AddService<IConsoleEmulatorsRegistry>(
             new ConsoleEmulatorsRegistry(
-                consoleEmulators: [new ConEmuConsoleEmulator(), new MinttyConsoleEmulator()],
+                consoleEmulators,
                 useConsoleEmulation: AppSettings.UseConsoleEmulatorForCommands,
                 consoleEmulatorName: AppSettings.ConsoleEmulatorName,
                 consoleEmulatorTheme: AppSettings.ConEmuStyle,

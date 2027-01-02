@@ -20,6 +20,10 @@ public class PathUtilTest
     [TestCase('~', false)]
     [TestCase('^', false)]
     [TestCase(':', false)]
+    [TestCase('"', false)]
+    [TestCase('<', false)]
+    [TestCase('>', false)]
+    [TestCase('|', false)]
     [TestCase('\0', false)]
     [TestCase('\t', false)]
     [TestCase('\n', false)]
@@ -199,6 +203,36 @@ public class PathUtilTest
             "GitExtensions".Should().Be(PathUtil.GetFileName("/Work/GitExtensions"));
             "".Should().Be(PathUtil.GetFileName("/Work/GitExtensions/"));
         }
+    }
+
+    [Test]
+    [NonParallelizable]
+    [Platform(Include = "Win")]
+    public void GetProgramPath_should_ignore_executables_in_the_current_directory()
+    {
+        WithExecutableInCurrentDirectory(path =>
+        {
+            const string command = "cmd.exe";
+            File.WriteAllText(command, string.Empty);
+            string name = Path.GetFileName(path);
+            string expected = Path.Join(AppContext.BaseDirectory, name);
+
+            PathUtil.GetProgramPath(name).Should().Be(expected);
+            PathUtil.GetProgramPath(Path.GetFileNameWithoutExtension(name)).Should().Be(expected);
+            PathUtil.GetProgramPath(path).Should().Be(path);
+            PathUtil.GetProgramPath(command).Should().Be(Path.Join(Environment.SystemDirectory, command));
+        });
+    }
+
+    [TestCase("")]
+    [TestCase("git", ExcludePlatform = "Win")]
+    [TestCase("git.exe", ExcludePlatform = "Win")]
+    [TestCase(@"C:\Windows\System32\cmd.exe", IncludePlatform = "Win")]
+    [TestCase(@"C:\this\directory\does\not\exist\git.exe", IncludePlatform = "Win")]
+    [TestCase(@"directory\git.exe", IncludePlatform = "Win")]
+    public void GetProgramPath_should_return_input_unchanged(string program)
+    {
+        PathUtil.GetProgramPath(program).Should().Be(program);
     }
 
     [Test]
@@ -404,6 +438,18 @@ public class PathUtilTest
         PathUtil.TryFindFullPath(fileName!, out _).Should().BeFalse();
     }
 
+    [Test]
+    [NonParallelizable]
+    public void TryFindFullPath_should_require_an_explicit_path_for_an_executable_in_the_current_directory()
+    {
+        WithExecutableInCurrentDirectory(path =>
+        {
+            PathUtil.TryFindFullPath(Path.GetFileName(path), out _).Should().BeFalse();
+            PathUtil.TryFindFullPath(path, out string? fullPath).Should().BeTrue();
+            fullPath.Should().Be(path);
+        });
+    }
+
     private static IEnumerable<string> GetInvalidPaths()
     {
         if (Path.DirectorySeparatorChar == '\\')
@@ -416,6 +462,24 @@ public class PathUtilTest
         else
         {
             // I am not able to figure out any invalid (giving exception) path under mono
+        }
+    }
+
+    private static void WithExecutableInCurrentDirectory(Action<string> check)
+    {
+        string previousDirectory = Environment.CurrentDirectory;
+        string directory = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string path = Path.Join(directory, "only-in-current-directory.exe");
+            File.WriteAllText(path, string.Empty);
+            Environment.CurrentDirectory = directory;
+            check(path);
+        }
+        finally
+        {
+            Environment.CurrentDirectory = previousDirectory;
+            Directory.Delete(directory, recursive: true);
         }
     }
 
@@ -481,6 +545,71 @@ public class PathUtilTest
         shellPath.Should().BeNull();
     }
 
+    [TestCase("", "git-bash.exe")]
+    [TestCase("bin", "sh.exe")]
+    [TestCase("usr/bin", "bash.exe")]
+    public void TryFindShellInGitDir_should_find_a_shell_shipped_with_git(string subDirectory, string shell)
+    {
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string shellDir = Path.Combine(gitDir, subDirectory.Replace('/', Path.DirectorySeparatorChar));
+
+        try
+        {
+            Directory.CreateDirectory(shellDir);
+            string expected = Path.Combine(shellDir, shell);
+            File.WriteAllText(expected, "");
+
+            PathUtil.TryFindShellInGitDir(gitDir, shell, out string? shellPath).Should().BeTrue();
+            shellPath.Should().Be(expected);
+        }
+        finally
+        {
+            if (Directory.Exists(gitDir))
+            {
+                Directory.Delete(gitDir, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public void TryFindShellInGitDir_should_prefer_usr_bin_over_bin_for_the_same_shell_name()
+    {
+        // "bin\bash.exe" is a thin compatibility wrapper around the real MSYS2 bash shipped in
+        // "usr\bin\bash.exe"; running mintty against the wrapper breaks its detection of when an
+        // interactive git command has finished. Regression test for #13312.
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string binDir = Path.Combine(gitDir, "bin");
+        string usrBinDir = Path.Combine(gitDir, "usr", "bin");
+
+        try
+        {
+            Directory.CreateDirectory(binDir);
+            Directory.CreateDirectory(usrBinDir);
+            File.WriteAllText(Path.Combine(binDir, "bash.exe"), "");
+            string expected = Path.Combine(usrBinDir, "bash.exe");
+            File.WriteAllText(expected, "");
+
+            PathUtil.TryFindShellInGitDir(gitDir, "bash.exe", out string? shellPath).Should().BeTrue();
+            shellPath.Should().Be(expected);
+        }
+        finally
+        {
+            if (Directory.Exists(gitDir))
+            {
+                Directory.Delete(gitDir, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public void TryFindShellInGitDir_should_not_find_a_shell_which_is_not_there()
+    {
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+
+        PathUtil.TryFindShellInGitDir(gitDir, "sh.exe", out string? shellPath).Should().BeFalse();
+        shellPath.Should().BeNull();
+    }
+
     [TestCase(@"C:\Users\Acker Liu\Git\bash.exe", @"""C:\Users\Acker Liu\Git\bash.exe""")]
     [TestCase(@"C:\Program Files\Git\bash.exe", @"""C:\Program Files\Git\bash.exe""")]
     [TestCase(@"C:\NoSpaces\bash.exe", @"""C:\NoSpaces\bash.exe""")]
@@ -523,5 +652,78 @@ public class PathUtilTest
     public void CanBeGitURL(string? url, bool expected)
     {
         PathUtil.CanBeGitURL(url).Should().Be(expected);
+    }
+
+    private const string ExistingPath = "exists";
+
+    [Test]
+    public void CheckExistsInParallel_should_check_paths_concurrently()
+    {
+        // A check that blocks while "in flight"; if the checks ran serially, only one would
+        // ever be in flight at a time, so the observed concurrency would never exceed 1.
+        int inFlight = 0;
+        int maxInFlight = 0;
+
+        Func<string, bool> check = path =>
+        {
+            int current = Interlocked.Increment(ref inFlight);
+            int observed = Volatile.Read(ref maxInFlight);
+            while (current > observed && Interlocked.CompareExchange(ref maxInFlight, current, observed) != observed)
+            {
+                observed = Volatile.Read(ref maxInFlight);
+            }
+
+            Thread.Sleep(100);
+            Interlocked.Decrement(ref inFlight);
+            return true;
+        };
+
+        string[] paths = ["a", "b", "c", "d", "e", "f", "g", "h"];
+
+        bool[] result = PathUtil.CheckExistsInParallel(paths, check);
+
+        result.Should().HaveCount(paths.Length);
+        result.Count(b => b).Should().Be(paths.Length);
+        maxInFlight.Should().BeGreaterThanOrEqualTo(2);
+    }
+
+    [Test]
+    public void CheckExistsInParallel_should_return_empty_for_no_paths()
+    {
+        bool[] result = PathUtil.CheckExistsInParallel([], path => true);
+
+        result.Should().BeEmpty();
+    }
+
+    [Test]
+    public void CheckExistsInParallel_should_return_results_in_input_order()
+    {
+        Func<string, bool> check = path => path != "missing";
+
+        string[] paths = [ExistingPath, "missing", ExistingPath];
+
+        bool[] result = PathUtil.CheckExistsInParallel(paths, check);
+
+        result.Should().Equal(true, false, true);
+    }
+
+    [Test]
+    public void CheckExistsInParallel_should_treat_a_throwing_check_as_not_existing()
+    {
+        Func<string, bool> check = path =>
+        {
+            if (path == "throws")
+            {
+                throw new InvalidOperationException();
+            }
+
+            return true;
+        };
+
+        string[] paths = [ExistingPath, "throws", ExistingPath];
+
+        bool[] result = PathUtil.CheckExistsInParallel(paths, check);
+
+        result.Should().Equal(true, false, true);
     }
 }

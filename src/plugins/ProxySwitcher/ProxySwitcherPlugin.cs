@@ -8,7 +8,7 @@ using GitExtensions.Plugins.ProxySwitcher.Properties;
 namespace GitExtensions.Plugins.ProxySwitcher;
 
 [Export(typeof(IGitPlugin))]
-public class ProxySwitcherPlugin : GitPluginBase
+public class ProxySwitcherPlugin : GitPluginBase, IUserProvidedPluginSettings
 {
     public readonly StringSetting Username = new("Username", string.Empty);
     public readonly StringSetting Password = new("Password", string.Empty);
@@ -22,6 +22,8 @@ public class ProxySwitcherPlugin : GitPluginBase
         Translate(AppSettings.CurrentTranslation);
         Icon = Resources.IconProxySwitcher;
     }
+
+    IEnumerable<StringSetting> IUserProvidedPluginSettings.UserProvidedSettings => [HttpProxy, HttpProxyPort, Username, Password];
 
     public override IEnumerable<ISetting> GetSettings()
     {

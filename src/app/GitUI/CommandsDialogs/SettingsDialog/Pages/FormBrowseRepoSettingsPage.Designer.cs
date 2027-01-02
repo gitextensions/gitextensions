@@ -47,6 +47,8 @@ partial class FormBrowseRepoSettingsPage
         lblOutputHistoryDepth = new Label();
         _NO_TRANSLATE_OutputHistoryDepth = new NumericUpDown();
         chkShowRevisionGridTooltip = new SettingsCheckBox();
+        lblSessionRefsFilters = new Label();
+        txtSessionRefsFilters = new TextBox();
         tlpnlMain.SuspendLayout();
         groupBox1.SuspendLayout();
         tlpnlGeneral.SuspendLayout();
@@ -172,6 +174,25 @@ partial class FormBrowseRepoSettingsPage
         chkShowRevisionGridTooltip.ToolTipIcon = UserControls.Settings.ToolTipIcon.Information;
         chkShowRevisionGridTooltip.ToolTipText = "";
         // 
+        // lblSessionRefsFilters
+        // 
+        lblSessionRefsFilters.AutoSize = true;
+        lblSessionRefsFilters.Dock = DockStyle.Fill;
+        lblSessionRefsFilters.Location = new Point(3, 157);
+        lblSessionRefsFilters.Name = "lblSessionRefsFilters";
+        lblSessionRefsFilters.Size = new Size(251, 27);
+        lblSessionRefsFilters.TabIndex = 6;
+        lblSessionRefsFilters.Text = "Agentic session refs filters:";
+        lblSessionRefsFilters.TextAlign = ContentAlignment.MiddleLeft;
+        // 
+        // txtSessionRefsFilters
+        // 
+        txtSessionRefsFilters.Dock = DockStyle.Fill;
+        txtSessionRefsFilters.Location = new Point(260, 157);
+        txtSessionRefsFilters.Name = "txtSessionRefsFilters";
+        txtSessionRefsFilters.Size = new Size(400, 23);
+        txtSessionRefsFilters.TabIndex = 7;
+        // 
         // tlpnlMain
         // 
         tlpnlMain.ColumnCount = 1;
@@ -199,7 +220,7 @@ partial class FormBrowseRepoSettingsPage
         groupBox1.Location = new Point(3, 3);
         groupBox1.Name = "groupBox1";
         groupBox1.Padding = new Padding(8);
-        groupBox1.Size = new Size(716, 159);
+        groupBox1.Size = new Size(716, 184);
         groupBox1.TabIndex = 0;
         groupBox1.TabStop = false;
         groupBox1.Text = "General";
@@ -217,17 +238,20 @@ partial class FormBrowseRepoSettingsPage
         tlpnlGeneral.Controls.Add(chkUseDiffViewerForBlame, 0, 2);
         tlpnlGeneral.Controls.Add(chkShowFindInCommitFilesGitGrep, 0, 3);
         tlpnlGeneral.Controls.Add(chkShowRevisionGridTooltip, 0, 4);
+        tlpnlGeneral.Controls.Add(lblSessionRefsFilters, 0, 5);
+        tlpnlGeneral.Controls.Add(txtSessionRefsFilters, 1, 5);
         tlpnlGeneral.Dock = DockStyle.Fill;
         tlpnlGeneral.Location = new Point(8, 24);
         tlpnlGeneral.Name = "tlpnlGeneral";
-        tlpnlGeneral.RowCount = 5;
+        tlpnlGeneral.RowCount = 6;
+        tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
-        tlpnlGeneral.Size = new Size(700, 154);
+        tlpnlGeneral.Size = new Size(700, 179);
         tlpnlGeneral.TabIndex = 0;
         // 
         // gbTabs
@@ -236,7 +260,7 @@ partial class FormBrowseRepoSettingsPage
         gbTabs.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         gbTabs.Controls.Add(tlpnlTabs);
         gbTabs.Dock = DockStyle.Fill;
-        gbTabs.Location = new Point(3, 168);
+        gbTabs.Location = new Point(3, 193);
         gbTabs.Name = "gbTabs";
         gbTabs.Padding = new Padding(8);
         gbTabs.Size = new Size(716, 136);
@@ -344,4 +368,6 @@ partial class FormBrowseRepoSettingsPage
     private Label lblOutputHistoryDepth;
     private NumericUpDown _NO_TRANSLATE_OutputHistoryDepth;
     private SettingsCheckBox chkShowRevisionGridTooltip;
+    private Label lblSessionRefsFilters;
+    private TextBox txtSessionRefsFilters;
 }

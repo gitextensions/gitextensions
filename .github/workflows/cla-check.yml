@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NEEDS_CLA_LABEL: ":scroll: status: needs cla"
+  NEEDS_CLA_LABEL: "status: needs cla"
   CONTRIBUTORS_FILE: "contributors.txt"
   # Commit status context that branch protection should require.
   CLA_STATUS_CONTEXT: "CLA"

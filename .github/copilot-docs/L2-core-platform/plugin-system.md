@@ -12,6 +12,7 @@ the `UserPlugins` folder.
 **Key files:** [IGitPlugin.cs](../../../src/app/GitExtensions.Extensibility/Plugins/IGitPlugin.cs) ·
 [GitPluginBase.cs](../../../src/app/GitExtensions.Extensibility/Plugins/GitPluginBase.cs) ·
 [PluginRegistry.cs](../../../src/app/GitUI/Plugin/PluginRegistry.cs) ·
+[IUserProvidedPluginSettings.cs](../../../src/app/GitExtensions.Extensibility/Plugins/IUserProvidedPluginSettings.cs) ·
 [ManagedExtensibility.cs](../../../src/plugins/GitUIPluginInterfaces/ManagedExtensibility.cs)
 
 ## Why
@@ -31,6 +32,8 @@ registration list to edit.
 - **`GitPluginBase`** — convenience base class most plugins derive from.
 - **`IRepositoryHostPlugin`** — repo hosts (GitHub, Bitbucket) with PR/remote features.
 - **`IGitPluginSettingsContainer`** — how a plugin reads/writes its own settings.
+- **`IUserProvidedPluginSettings`** — optional contract for plugins to exclude sensitive settings
+  (e.g. executable paths, arguments, credentials and proxy settings) from repository configuration.
 
 ### Legacy interfaces (`src/plugins/GitUIPluginInterfaces/`)
 
@@ -44,11 +47,12 @@ registration list to edit.
   exports via `ManagedExtensibility.GetExports<T>()`.
 - **`FailedPluginWrapper`** — wraps a plugin that threw during load so one bad plugin can't crash
   the app.
-- **`GitPluginSettingsContainer`** — concrete settings bridge.
+- **`GitPluginSettingsContainer`** — for user-provided settings, skip the distributed layer.
+  Check the current key locally and globally before falling back to the legacy key in the same order.
 
 ### Built-in plugins (`src/plugins/*`)
 
-`BackgroundFetch`, `AutoCompileSubmodules`, `Bitbucket`, `GitHub3`, `GitFlow`,
+`BackgroundFetch`, `AutoCompileSubmodules`, `Bitbucket`, `GitHub3`,
 `BuildServerIntegration`, `Statistics`, `Gource`, `FindLargeFiles`, `ProxySwitcher`,
 `CreateLocalBranches`, `DeleteUnusedBranches`, `ReleaseNotesGenerator`.
 
@@ -70,6 +74,8 @@ public sealed class MyPlugin : GitPluginBase { ... }
 - Plugins depend **only** on the interface assemblies (`Extensibility` / `GitUIPluginInterfaces`) — never on `GitUI` internals.
 - Changes to `GitExtensions.Extensibility/Plugins/` alter the **public plugin interface version** — note it in the commit message.
 - **NEVER** let a plugin throw during load uncaught — the host wraps failures in `FailedPluginWrapper`; keep it that way.
+- Built-in plugin settings controlling programs, arguments, credentials, or proxies MUST be listed
+  in `IUserProvidedPluginSettings.UserProvidedSettings`; do not trust repository-distributed values for them.
 - `Execute()` MUST return whether the `RevisionGrid` should refresh.
 
 **Next:** [translation-system](translation-system.md) — plugin UI strings are localised too.

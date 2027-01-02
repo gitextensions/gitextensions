@@ -3,6 +3,7 @@
 namespace GitCommandsTests.Remote;
 public class GitHostingRemoteParserTests
 {
+#pragma warning disable S5332 // HTTP URLs are parser inputs, not network requests.
     [TestCase("https://github.com/owner/repo.git", "github.com")]
     [TestCase("http://github.com/owner/repo.git", "github.com")]
     [TestCase("https://github.com/owner/repo", "github.com")]
@@ -10,12 +11,13 @@ public class GitHostingRemoteParserTests
     [TestCase("git@github.com/owner/repo.git", "github.com")]
     [TestCase("git@framagit.org:owner/repo.git", "framagit.org")]
     [TestCase("https://framagit.org/owner/repo.git", "framagit.org")]
-    [TestCase("https://github.com/owner/repo.git", "github.com")]
+    [TestCase("http://github.com/owner/repo", "github.com")]
     [TestCase("git@github.com:owner/repo.git", "github.com")]
     [TestCase("https://git.sr.ht/owner/repo", "git.sr.ht")]
     [TestCase("git@git.sr.ht:owner/repo", "git.sr.ht")]
     [TestCase("https://gitlab.freedesktop.org/owner/repo.git", "gitlab.freedesktop.org")]
     [TestCase("git@gitlab.freedesktop.org:owner/repo.git", "gitlab.freedesktop.org")]
+#pragma warning restore S5332
     public void TryExtractGitHubDataFromRemoteUrl(string url, string expectedGitHosting)
     {
         new GitHostingRemoteParser().TryExtractGitHostingDataFromRemoteUrl(url, out string? gitHosting, out string? owner, out string? repository).Should().BeTrue();

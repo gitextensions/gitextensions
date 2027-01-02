@@ -148,7 +148,6 @@ internal sealed class UIReporter : IBugReporter
             Icon = operationInfo.Icon,
             Caption = TranslatedStrings.Error,
             Heading = rootError,
-            AllowCancel = true,
             SizeToContent = true
         };
 
@@ -256,7 +255,9 @@ internal sealed class UIReporter : IBugReporter
                 {
                     WorkingDirectory = Environment.CurrentDirectory
                 };
+#pragma warning disable RS0030 // Restart the current application after the restart request has been queued.
                 Process.Start(pi);
+#pragma warning restore RS0030
                 Environment.Exit(0);
             }
         }
@@ -265,7 +266,11 @@ internal sealed class UIReporter : IBugReporter
     private static string GetFileName(Exception exception)
     {
         string fileName;
-        if (exception is FileNotFoundException fileNotFoundException)
+        if (exception.InnerException is { } innerException)
+        {
+            fileName = GetFileName(innerException);
+        }
+        else if (exception is FileNotFoundException fileNotFoundException)
         {
             fileName = fileNotFoundException.FileName ?? "";
             int uninterestingIndex = fileName.IndexOf(", version=", StringComparison.InvariantCultureIgnoreCase);
@@ -290,14 +295,12 @@ internal sealed class UIReporter : IBugReporter
         }
         else if (exception is MissingMethodException missingMethodException)
         {
-            // Combine ClassName and MemberName so the heading names the exact missing method.
-            // Both are populated by the runtime when a version-mismatch triggers the exception
-            // (e.g. ClassName="ICSharpCode.TextEditor.TextAreaControl", MemberName="get_VScrollBar").
-            string? className = missingMethodException.ClassName;
-            string? memberName = missingMethodException.MemberName;
-            fileName = (!string.IsNullOrEmpty(className) && !string.IsNullOrEmpty(memberName))
-                ? $"{className}.{memberName}"
-                : className ?? memberName ?? "unknown";
+            string message = missingMethodException.Message;
+            int startIndex = message.IndexOf('\'');
+            int endIndex = startIndex < 0 ? -1 : message.IndexOf('\'', startIndex + 1);
+            fileName = endIndex > startIndex
+                ? message[(startIndex + 1)..endIndex]
+                : "unknown";
         }
         else
         {

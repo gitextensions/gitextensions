@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using GitCommands;
+using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -133,7 +134,7 @@ public record FilterInfo
     public bool ShowOnlyFirstParent
     {
         get => AppSettings.ShowOnlyFirstParent;
-        set => AppSettings.ShowOnlyFirstParent = value;
+        set => AppSettings.ShowOnlyFirstParent.Value = value;
     }
 
     public bool ShowReflogReferences
@@ -145,25 +146,25 @@ public record FilterInfo
     public bool ShowSimplifyByDecoration
     {
         get => AppSettings.ShowSimplifyByDecoration;
-        set => AppSettings.ShowSimplifyByDecoration = value;
+        set => AppSettings.ShowSimplifyByDecoration.Value = value;
     }
 
     public bool HideMergeCommits
     {
         get => AppSettings.HideMergeCommits;
-        set => AppSettings.HideMergeCommits = value;
+        set => AppSettings.HideMergeCommits.Value = value;
     }
 
     public bool ShowFullHistory
     {
         get => AppSettings.FullHistoryInFileHistory;
-        set => AppSettings.FullHistoryInFileHistory = value;
+        set => AppSettings.FullHistoryInFileHistory.Value = value;
     }
 
     public bool ShowSimplifyMerges
     {
         get => AppSettings.SimplifyMergesInFileHistory;
-        set => AppSettings.SimplifyMergesInFileHistory = value;
+        set => AppSettings.SimplifyMergesInFileHistory.Value = value;
     }
 
     /// <summary>
@@ -468,20 +469,7 @@ public record FilterInfo
             // (so included for --reflog/--all, not explicitly added for other)
             // --exclude is ignored for --reflog, notes/stash below only applicable with --all
             // Similar but unhandled refs include Gerrit refs like refs/for/ and refs/changes/
-            if (!AppSettings.ShowGitNotes)
-            {
-                filter.Add($"--exclude={GitRefName.RefsNotesPrefix}");
-            }
-
-            if (!AppSettings.ShowStashes)
-            {
-                filter.Add($"--exclude={GitRefName.RefsStashPrefix}");
-            }
-
-            if (!AppSettings.ShowSessionRefs)
-            {
-                filter.Add($"--exclude={GitRefName.RefsSessionsPrefix}**");
-            }
+            filter.AddOptionalRefsFilters();
 
             // All refs/
             filter.Add("--all");

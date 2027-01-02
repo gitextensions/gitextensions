@@ -20,7 +20,7 @@ public class LocalRepositoryManagerTests
     {
         // backup the user setting, will restore it at the end of the test run
         _userSetting = AppSettings.RecentRepositoriesHistorySize;
-        AppSettings.RecentRepositoriesHistorySize = 30;
+        AppSettings.RecentRepositoriesHistorySize.Value = 30;
 
         _repositoryStorage = Substitute.For<IRepositoryStorage>();
         _repositoryHistoryMigrator = Substitute.For<IRepositoryHistoryMigrator>();
@@ -30,7 +30,7 @@ public class LocalRepositoryManagerTests
     [TearDown]
     public void TearDown()
     {
-        AppSettings.RecentRepositoriesHistorySize = _userSetting;
+        AppSettings.RecentRepositoriesHistorySize.Value = _userSetting;
     }
 
     [Test]
@@ -158,7 +158,7 @@ public class LocalRepositoryManagerTests
     public async Task LoadRecentHistoryAsync_should_trim_history_per_settings()
     {
         const int size = 3;
-        AppSettings.RecentRepositoriesHistorySize = size;
+        AppSettings.RecentRepositoriesHistorySize.Value = size;
         List<Repository> history =
         [
             new Repository("path1") { Category = "my" },
@@ -175,6 +175,49 @@ public class LocalRepositoryManagerTests
 
         repositories.Should().HaveCount(size);
         repositories.Select(r => r.Path).Should().ContainInOrder("path1", "path2", "path3");
+    }
+
+    [Test]
+    public async Task LoadRecentHistoryAsync_should_keep_anchored_repositories_when_trimming()
+    {
+        const int size = 3;
+        AppSettings.RecentRepositoriesHistorySize.Value = size;
+        List<Repository> history =
+        [
+            new Repository("path1"),
+            new Repository("path2"),
+            new Repository("path3"),
+            new Repository("path4"),
+            new Repository("path5") { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository("path6") { Anchor = Repository.RepositoryAnchor.AnchoredInRecent },
+        ];
+        _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
+
+        IList<Repository> repositories = await _manager.LoadRecentHistoryAsync();
+
+        repositories.Should().HaveCount(size);
+        repositories.Select(r => r.Path).Should().ContainInOrder("path1", "path5", "path6");
+        repositories.Select(r => r.Path).Should().NotContain(["path2", "path3", "path4"]);
+    }
+
+    [Test]
+    public async Task LoadRecentHistoryAsync_should_keep_all_anchored_repositories_when_they_exceed_size()
+    {
+        const int size = 2;
+        AppSettings.RecentRepositoriesHistorySize.Value = size;
+        List<Repository> history =
+        [
+            new Repository("path1"),
+            new Repository("path2") { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository("path3") { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+            new Repository("path4") { Anchor = Repository.RepositoryAnchor.AnchoredInTop },
+        ];
+        _repositoryStorage.Load(KeyRecentHistory).Returns(x => history);
+
+        IList<Repository> repositories = await _manager.LoadRecentHistoryAsync();
+
+        repositories.Select(r => r.Path).Should().ContainInOrder("path2", "path3", "path4");
+        repositories.Select(r => r.Path).Should().NotContain("path1");
     }
 
     [Test]
@@ -312,7 +355,7 @@ public class LocalRepositoryManagerTests
     public async Task SaveRecentHistoryAsync_should_trim_history_size()
     {
         const int size = 3;
-        AppSettings.RecentRepositoriesHistorySize = size;
+        AppSettings.RecentRepositoriesHistorySize.Value = size;
         List<Repository> history =
         [
             new Repository("path1"),

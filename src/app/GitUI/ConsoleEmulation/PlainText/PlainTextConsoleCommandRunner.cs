@@ -145,7 +145,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
                 RedirectStandardError = true,
                 StandardOutputEncoding = outputEncoding,
                 StandardErrorEncoding = outputEncoding,
-                FileName = command,
+                FileName = PathUtil.GetProgramPath(command),
                 Arguments = arguments,
                 WorkingDirectory = workDir
             };
@@ -215,7 +215,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
 
                         await this.SwitchToMainThreadAsync();
                         operation.LogProcessEnd(exitCode);
-                        WriteOutputText("Done");
+                        WriteOutputText(TranslatedStrings.Done);
                         _process.Dispose();
                         _process = null;
                         await _input!.DisposeAsync();
@@ -225,7 +225,9 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
                     });
             };
 
+#pragma warning disable RS0030 // ProcessStartInfo uses PathUtil.GetProgramPath and this runner needs redirected streams.
             _process.Start();
+#pragma warning restore RS0030
             operation.SetProcessId(_process.Id);
             _input = _process.StandardInput;
             outputReader = new AsyncStreamReader(_process.StandardOutput, ForwardOutput);

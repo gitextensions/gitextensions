@@ -25,14 +25,14 @@ public class OsShellUtilTests
             Arg.Any<CancellationToken>())
             .Returns(_process);
 
-        OsShellUtil.TestAccessor.MockExecutable = _executable;
+        OsShellUtil.TestAccessor.ExecutableFactory = _ => _executable;
     }
 
     [TearDown]
     public void TearDown()
     {
         _process?.Dispose();
-        OsShellUtil.TestAccessor.MockExecutable = null;
+        OsShellUtil.TestAccessor.ExecutableFactory = null;
     }
 
     [Test]
@@ -104,7 +104,48 @@ public class OsShellUtilTests
             Arg.Any<CancellationToken>());
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    [TestCase("file:///C:/Windows/win.ini")]
+    [TestCase(@"\\server\share\file.txt")]
+    [TestCase("file.txt")]
+    [TestCase("ms-settings:about")]
+    public void OpenUrlInDefaultBrowser_should_not_start_when_url_is_not_a_web_url(string? url)
+    {
+        OsShellUtil.OpenUrlInDefaultBrowser(url);
+
+        _executable.DidNotReceive().Start(
+            Arg.Any<ArgumentString>(),
+            Arg.Any<bool>(),
+            Arg.Any<bool>(),
+            Arg.Any<bool>(),
+            Arg.Any<Encoding?>(),
+            Arg.Any<bool>(),
+            Arg.Any<bool>(),
+            Arg.Any<CancellationToken>());
+    }
+
+    [TestCase("https://example.com")]
+    [TestCase("http://example.com")]
+    [TestCase("mailto:user@example.com")]
+    public void OpenUrlInDefaultBrowser_should_start_with_shell_execute(string url)
+    {
+        OsShellUtil.OpenUrlInDefaultBrowser(url);
+
+        _executable.Received(1).Start(
+            Arg.Is<ArgumentString>(a => a.Length == 0),
+            createWindow: false,
+            redirectInput: false,
+            redirectOutput: false,
+            outputEncoding: null,
+            useShellExecute: true,
+            throwOnErrorExit: false,
+            Arg.Any<CancellationToken>());
+    }
+
     [Test]
+    [Platform(Include = "Win")]
     public void SelectPathInFileExplorer_should_pass_quoted_path_with_select()
     {
         OsShellUtil.SelectPathInFileExplorer(@"C:\some\file.txt");
@@ -121,10 +162,19 @@ public class OsShellUtilTests
     }
 
     [Test]
+    [Platform(Include = "Win")]
     public void OpenWithFileExplorer_should_quote_arguments_by_default()
     {
+        string? program = null;
+        OsShellUtil.TestAccessor.ExecutableFactory = command =>
+        {
+            program = command;
+            return _executable;
+        };
+
         OsShellUtil.OpenWithFileExplorer(@"C:\some\folder");
 
+        program.Should().Be(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => ((string)a) == @"""C:\some\folder"""),
             Arg.Any<bool>(),
@@ -137,46 +187,13 @@ public class OsShellUtilTests
     }
 
     [Test]
+    [Platform(Include = "Win")]
     public void OpenWithFileExplorer_should_not_quote_when_quote_is_false()
     {
         OsShellUtil.OpenWithFileExplorer(@"/select, ""C:\some\file.txt""", quote: false);
 
         _executable.Received(1).Start(
             Arg.Is<ArgumentString>(a => ((string)a) == @"/select, ""C:\some\file.txt"""),
-            Arg.Any<bool>(),
-            Arg.Any<bool>(),
-            Arg.Any<bool>(),
-            Arg.Any<Encoding?>(),
-            Arg.Any<bool>(),
-            Arg.Any<bool>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    [Test]
-    public void OpenUrlInDefaultBrowser_should_start_with_shell_execute()
-    {
-        OsShellUtil.OpenUrlInDefaultBrowser("https://example.com");
-
-        _executable.Received(1).Start(
-            Arg.Is<ArgumentString>(a => a.Length == 0),
-            createWindow: false,
-            redirectInput: false,
-            redirectOutput: false,
-            outputEncoding: null,
-            useShellExecute: true,
-            throwOnErrorExit: false,
-            Arg.Any<CancellationToken>());
-    }
-
-    [TestCase(null)]
-    [TestCase("")]
-    [TestCase("   ")]
-    public void OpenUrlInDefaultBrowser_should_not_start_when_url_is_null_or_whitespace(string? url)
-    {
-        OsShellUtil.OpenUrlInDefaultBrowser(url);
-
-        _executable.DidNotReceive().Start(
-            Arg.Any<ArgumentString>(),
             Arg.Any<bool>(),
             Arg.Any<bool>(),
             Arg.Any<bool>(),

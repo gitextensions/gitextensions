@@ -209,6 +209,12 @@ Deseja realmente continuar?</target>
         <target>Selecione os branches a serem removidos usando as caixas de seleção na coluna &apos;{0}&apos;.</target>
         
       </trans-unit>
+      <trans-unit id="_sessionRefsMayBeInUse.Text">
+        <source>{0} of them are agentic session refs.
+AI agents may still need these refs, e.g. for the checkpoints of an active session.
+Do not delete them while an agentic session is in progress.</source>
+        
+      </trans-unit>
       <trans-unit id="buttonSettings.Text">
         <source>Settings</source>
         <target>Configurações</target>
@@ -217,6 +223,10 @@ Deseja realmente continuar?</target>
       <trans-unit id="dateDataGridViewTextBoxColumn.HeaderText">
         <source>Last activity</source>
         <target>Última atividade</target>
+        
+      </trans-unit>
+      <trans-unit id="includeSessionRefs.Text">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="includeUnmergedBranches.Text">
@@ -276,6 +286,10 @@ Deseja realmente continuar?</target>
       <trans-unit id="_deleteRemoteBranchesFromFlag.Caption">
         <source>Delete obsolete branches from remote</source>
         <target>Remover branches remotos obsoletos</target>
+        
+      </trans-unit>
+      <trans-unit id="_includeSessionRefsFlag.Caption">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="_includeUnmergedBranchesFlag.Caption">

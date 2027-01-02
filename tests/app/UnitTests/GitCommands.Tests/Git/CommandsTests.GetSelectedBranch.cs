@@ -70,6 +70,22 @@ partial class CommandsTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GetSelectedBranch_should_return_unknown_without_starting_git_when_the_folder_does_not_exist(bool isReftableRepo)
+    {
+        string missingDir = Path.Combine(_tempDir, "deleted");
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
+        gitExecutor.IsReftableRepo.Returns(isReftableRepo);
+        gitExecutor.WorkingDir.Returns(missingDir);
+        gitExecutor.GetGitDirectory().Returns(missingDir);
+
+        string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
+
+        branch.Should().Be(GitCommands.Git.DetachedHeadParser.UnknownBranchName);
+        _ = gitExecutor.DidNotReceive().GitExecutable;
+    }
+
     [Test]
     public void GetSelectedBranch_should_fallback_to_git_command_when_reftable_repo()
     {

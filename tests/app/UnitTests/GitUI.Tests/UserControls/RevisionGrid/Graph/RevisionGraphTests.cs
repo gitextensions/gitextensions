@@ -138,6 +138,54 @@ public class RevisionGraphTests
         _revisionGraph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
     }
 
+    [Test]
+    public async Task Add_should_reorder_out_of_order_parent_within_timeout()
+    {
+        /* A chain of merges, loaded in topo order, newest first:
+         *
+         *   m0 ---------.
+         *   |           b0 -- r0
+         *   m1 <-------´
+         *   |  ...
+         *   mN
+         *
+         * Every mainline merge m(i) reaches m(i+1) both directly and via the branch commit b(i),
+         * which merges the unrelated root r(i).
+         * A new head which has m0 as parent requires the scores of all existing revisions to be raised.
+         * If the direct path is followed first, the remainder of the chain is traversed again
+         * for every merge, i.e. O(N^2) instead of O(N).
+         */
+        const int mergeCount = 50_000;
+
+        List<GitRevision> mainline = [.. Enumerable.Range(0, mergeCount + 1).Select(_ => new GitRevision(ObjectId.Random()) { ParentIds = [] })];
+        List<GitRevision> revisions = [];
+        List<GitRevision> roots = [];
+        for (int i = 0; i < mergeCount; ++i)
+        {
+            GitRevision root = new(ObjectId.Random()) { ParentIds = [] };
+            GitRevision branchCommit = new(ObjectId.Random()) { ParentIds = [mainline[i + 1].ObjectId, root.ObjectId] };
+            mainline[i].ParentIds = [branchCommit.ObjectId, mainline[i + 1].ObjectId];
+            revisions.Add(mainline[i]);
+            revisions.Add(branchCommit);
+            roots.Add(root);
+        }
+
+        revisions.Add(mainline[mergeCount]);
+        revisions.AddRange(roots);
+
+        RevisionGraph revisionGraph = new();
+        foreach (GitRevision revision in revisions)
+        {
+            revisionGraph.Add(revision);
+        }
+
+        GitRevision newHead = new(ObjectId.Random()) { ParentIds = [mainline[0].ObjectId] };
+
+        await Task.Run(() => revisionGraph.Add(newHead)).WaitAsync(TimeSpan.FromSeconds(10));
+
+        revisionGraph.GetTestAccessor().ValidateTopoOrder().Should().BeTrue();
+    }
+
     [Test] // https://github.com/gitextensions/gitextensions/issues/6193
     public void CacheEmptyGraph([Values] bool mergeGraphLanesHavingCommonParent)
     {

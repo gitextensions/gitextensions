@@ -7,17 +7,19 @@ namespace GitUI.LeftPanel;
 
 internal abstract class Tree : NodeBase, IDisposable
 {
+    // Long enough for the revision grid to be painted first, short enough not to wait for the revision details,
+    // the diff and the file list, which can keep the UI thread from being idle for seconds after a refresh.
+    private static readonly TimeSpan _maxWaitForIdle = TimeSpan.FromMilliseconds(300);
+
     private readonly IGitUICommandsSource _uiCommandsSource;
     private readonly ExclusiveTaskRunner _reloadTaskRunner = ThreadHelper.CreateExclusiveTaskRunner();
     private bool _firstReloadNodesSinceModuleChanged = true;
     protected TaskCompletionSource LoadingCompleted = new();
 
     protected Tree(TreeNode treeNode, IGitUICommandsSource uiCommands)
+        : base(treeNode)
     {
-        Nodes = new Nodes(this);
         _uiCommandsSource = uiCommands;
-        TreeViewNode = treeNode;
-        treeNode.Tag = this;
 
         uiCommands.UICommandsChanged += (a, e) =>
         {
@@ -93,7 +95,7 @@ internal abstract class Tree : NodeBase, IDisposable
     // Invoke from child class to reload nodes for the current Tree. Clears Nodes, invokes
     // input async function that should populate Nodes, then fills the tree view with its contents,
     // making sure to disable/enable the control.
-    protected JoinableTask ReloadNodesDetached(Func<Func<RefsFilter, IReadOnlyList<IGitRef>>, CancellationToken, Task<Nodes>> loadNodesTask, Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs)
+    protected JoinableTask ReloadNodesDetached(Func<Func<RefsFilter, IReadOnlyList<IGitRef>>?, CancellationToken, Task<Nodes>> loadNodesTask, Func<RefsFilter, IReadOnlyList<IGitRef>>? getRefs)
     {
         TreeView? treeView = TreeViewNode.TreeView;
 
@@ -113,6 +115,12 @@ internal abstract class Tree : NodeBase, IDisposable
 
                 await treeView.SwitchToMainThreadAsync(cancellationToken);
 
+                // The nodes are added to the tree view in one go, which can take seconds for thousands of refs.
+                // Posted messages, like the continuation of this task, are handled before painting, so wait for
+                // the UI thread to be idle (for a short while at most) to let the rest of the window
+                // (e.g. the revision grid) be painted first.
+                await WaitForIdleAsync(cancellationToken);
+
                 // Check again after switch to main thread
                 treeView = TreeViewNode.TreeView;
 
@@ -120,6 +128,8 @@ internal abstract class Tree : NodeBase, IDisposable
                 {
                     return;
                 }
+
+                OnNodesReplacing();
 
                 // remember multi-selected nodes
                 HashSet<int> multiSelected = [.. GetSelectedNodes().Select(node => node.GetHashCode())];
@@ -159,6 +169,40 @@ internal abstract class Tree : NodeBase, IDisposable
         });
     }
 
+    /// <summary>
+    ///  Completes when the UI thread has no more messages to handle, i.e. after the pending painting is done,
+    ///  or after <see cref="_maxWaitForIdle"/> at most.
+    /// </summary>
+    /// <param name="cancellationToken">The token to cancel waiting.</param>
+    private static async Task WaitForIdleAsync(CancellationToken cancellationToken)
+    {
+        // Application.Idle is not raised without a message loop, like in unit tests.
+        if (!Application.MessageLoop)
+        {
+            return;
+        }
+
+        TaskCompletionSource idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Application.Idle += OnIdle;
+
+        try
+        {
+            using (cancellationToken.Register(() => idle.TrySetCanceled(cancellationToken)))
+            {
+                await Task.WhenAny(idle.Task, Task.Delay(_maxWaitForIdle, cancellationToken));
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+        }
+        finally
+        {
+            Application.Idle -= OnIdle;
+        }
+
+        return;
+
+        void OnIdle(object? sender, EventArgs e) => idle.TrySetResult();
+    }
+
     private void FillTreeViewNode(string? originalSelectedNodeFullNamePath, bool firstTime)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
@@ -181,6 +225,12 @@ internal abstract class Tree : NodeBase, IDisposable
         TreeViewNode.RestoreExpandedNodesState(expandedNodesState);
     }
 
+    // Called on the UI thread when the reloaded nodes are about to replace Nodes, while the TreeView still shows the old ones.
+    // A good place to remember state of the old nodes that PostFillTreeViewNode restores.
+    protected virtual void OnNodesReplacing()
+    {
+    }
+
     // Called after the TreeView has been populated from Nodes. A good place to update properties
     // of the TreeViewNode, such as it's name (TreeViewNode.Text), Expand/Collapse state, and
     // to set selected node (TreeViewNode.TreeView.SelectedNode).
@@ -198,5 +248,23 @@ internal abstract class Tree : NodeBase, IDisposable
         // If no selected node, just make sure that the first node is visible
         TreeNode node = TreeViewNode.TreeView.SelectedNode ?? TreeViewNode.TreeView.Nodes[0];
         node.EnsureVerticallyVisible();
+    }
+
+    // Not named GetTestAccessor, which derived trees use for their own.
+    internal TreeTestAccessor GetTreeTestAccessor()
+        => new(this);
+
+    internal readonly struct TreeTestAccessor(Tree tree)
+    {
+        /// <summary>
+        ///  Replaces the nodes like <see cref="ReloadNodesDetached"/> does once they are loaded.
+        /// </summary>
+        public void ReplaceNodes(Nodes newNodes, bool firstTime)
+        {
+            tree.OnNodesReplacing();
+            tree.Nodes.Clear();
+            tree.Nodes.AddNodes(newNodes);
+            tree.FillTreeViewNode(tree.TreeViewNode.TreeView?.SelectedNode?.GetFullNamePath(), firstTime);
+        }
     }
 }

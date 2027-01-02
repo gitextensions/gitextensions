@@ -26,18 +26,18 @@ public sealed partial class RevisionDataGridView
         {
             lock (_lock)
             {
-                if (!_executing)
-                {
-                    // if not running, start it
-                    _executing = true;
-                    _taskManager.FileAndForget(WrappedOperationAsync);
-                }
-                else
+                if (_executing)
                 {
                     // if currently running make sure it runs again
                     _rerunRequested = true;
+                    return;
                 }
+
+                _executing = true;
             }
+
+            // The operation can run inline and depend on the UI thread scheduling another update.
+            _taskManager.FileAndForget(WrappedOperationAsync);
         }
 
         private async Task WrappedOperationAsync()
@@ -50,17 +50,17 @@ public sealed partial class RevisionDataGridView
             {
                 await Task.Delay(_cooldownMilliseconds);
 
+                bool rerun;
                 lock (_lock)
                 {
-                    if (_rerunRequested)
-                    {
-                        _taskManager.FileAndForget(WrappedOperationAsync);
-                        _rerunRequested = false;
-                    }
-                    else
-                    {
-                        _executing = false;
-                    }
+                    rerun = _rerunRequested;
+                    _rerunRequested = false;
+                    _executing = rerun;
+                }
+
+                if (rerun)
+                {
+                    _taskManager.FileAndForget(WrappedOperationAsync);
                 }
             }
         }

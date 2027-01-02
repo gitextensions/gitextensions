@@ -10,7 +10,7 @@ description: '**EXECUTION (runbook) SKILL** — Build and run the Git Extensions
 1. **Build first:** `dotnet build /v:q` (tests won't be meaningful over a broken build).
 2. **Run the suite:** `dotnet test` (the default VS Code "test" task). Or scope it:
    ```
-   dotnet test .\tests\app\UnitTests\<Project>\<Project>.csproj
+   dotnet test --project .\tests\app\UnitTests\<Project>\<Project>.csproj
    ```
 3. **Read failures:** note the test name (its snake_case suffix describes the expected behavior) and
    the AwesomeAssertions message.
@@ -21,7 +21,7 @@ description: '**EXECUTION (runbook) SKILL** — Build and run the Git Extensions
 - Test names keep the method name and add a snake_case suffix (`MyMethod_should_do_x`).
 - Substitute `IExecutable`/`IProcess` so tests don't spawn real `git`.
 - `Verify.NUnit` snapshots use `.verified.*` files — review diffs when they change.
-- Reach private members via a class's `TestAccessor`.
+- **NEVER** widen production visibility for a test. When a test needs a private member, use a forwarding member on the owning type's nested `TestAccessor`.
 
 ## Diagnosing a failure
 

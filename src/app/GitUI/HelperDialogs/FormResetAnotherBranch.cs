@@ -1,4 +1,4 @@
-using GitCommands;
+﻿using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -40,7 +40,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
         InitializeComplete();
 
-        cbxCheckoutBranch.Checked = AppSettings.CheckoutOtherBranchAfterReset.Value;
+        cbxCheckoutBranch.Checked = AppSettings.CheckoutOtherBranchAfterReset;
         cbxCheckoutBranch.CheckedChanged += (s, e) => AppSettings.CheckoutOtherBranchAfterReset.Value = cbxCheckoutBranch.Checked;
 
         Ok.Enabled = false;
@@ -164,7 +164,12 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
         ThreadHelper.FileAndForget(async () =>
         {
-            ArgumentString command = Commands.PushLocal(gitRefToReset.CompleteName, _revision.ObjectId, Module.WorkingDir, Module.GetPathForGitExecution, ForceReset.Checked, dryRun: true);
+            ArgumentString command = new GitExtUtils.GitArgumentBuilder("merge-base")
+            {
+                "--is-ancestor",
+                gitRefToReset.CompleteName.QuoteNE(),
+                _revision.ObjectId,
+            };
             ExecutionResult executionResult = await Module.GitExecutable.ExecuteAsync(command, throwOnErrorExit: false, cancellationToken: cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);

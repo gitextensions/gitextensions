@@ -74,7 +74,7 @@ public static class PluginRegistry
                     Validates.NotNull(plugin.Description);
 
                     // Description for old plugin setting processing as key
-                    plugin.SettingsContainer = new GitPluginSettingsContainer(plugin.Id, plugin.Description);
+                    plugin.SettingsContainer = new GitPluginSettingsContainer(plugin);
 
                     if (plugin is IRepositoryHostPlugin repositoryHostPlugin && !GitHosters.Contains(repositoryHostPlugin))
                     {

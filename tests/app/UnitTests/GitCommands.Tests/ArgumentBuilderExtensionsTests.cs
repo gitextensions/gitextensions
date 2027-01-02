@@ -197,6 +197,7 @@ public sealed class ArgumentBuilderExtensionsTests
     public void Handles_all_enum_members()
     {
         Test<ForcePushOptions>();
+        Test<PartialCloneFilter>();
         Test<UntrackedFilesMode>();
         Test<IgnoreSubmodulesMode>();
         Test<GitBisectOption>();
@@ -236,6 +237,17 @@ public sealed class ArgumentBuilderExtensionsTests
         {
             ObjectId.CombinedDiffId
         })).Should().Throw<ArgumentException>();
+    }
+
+    [Test]
+    public void Add_PartialCloneFilter_ensure_all_switches_are_handled()
+    {
+        new ArgumentBuilder { PartialCloneFilter.None }.ToString().Should().BeEmpty();
+        new ArgumentBuilder { PartialCloneFilter.Blobless }.ToString().Should().Be("--filter=blob:none");
+        new ArgumentBuilder { PartialCloneFilter.Treeless }.ToString().Should().Be("--filter=tree:0");
+
+        ((Action)(() => _ = new ArgumentBuilder { (PartialCloneFilter)999 }))
+            .Should().Throw<System.ComponentModel.InvalidEnumArgumentException>();
     }
 
     [Test]

@@ -489,5 +489,43 @@ public class RevisionDiffControllerTests
         _controller.ShouldShowSubmoduleMenus(selectionInfo).Should().Be(expected);
     }
 
+    [TestCase(1, true, false, false, true)]
+    [TestCase(1, true, false, true, true)]
+    [TestCase(1, true, true, false, true)]
+    [TestCase(1, false, false, true, false)]
+    [TestCase(1, false, true, true, false)]
+    [TestCase(2, true, false, true, false)]
+    [TestCase(2, true, true, true, false)]
+    public void ShouldShowMenuStopTracking_should_include_submodules_in_worktree_view(int selectedGitItemCount, bool isAnyTracked, bool isAnySubmodule, bool isAnyItemIndex, bool expected)
+    {
+        GitRevision rev = new(isAnyItemIndex ? ObjectId.IndexId : ObjectId.WorkTreeId);
+        ContextMenuSelectionInfo selectionInfo = CreateContextMenuSelectionInfo(rev, selectedGitItemCount: selectedGitItemCount, isAnyTracked: isAnyTracked, isAnySubmodule: isAnySubmodule, isAnyItemWorkTree: !isAnyItemIndex, isAnyItemIndex: isAnyItemIndex);
+        _controller.ShouldShowMenuStopTracking(selectionInfo).Should().Be(expected);
+    }
+
+    [Test]
+    public void ShouldShowMenuStopTracking_should_exclude_submodule_in_historical_revision()
+    {
+        GitRevision rev = new(ObjectId.Random());
+        ContextMenuSelectionInfo selectionInfo = CreateContextMenuSelectionInfo(rev, isAnyTracked: true, isAnySubmodule: true);
+        _controller.ShouldShowMenuStopTracking(selectionInfo).Should().BeFalse();
+    }
+
+    [Test]
+    public void ShouldShowMenuStopTracking_should_include_file_in_historical_revision_unchanged()
+    {
+        GitRevision rev = new(ObjectId.Random());
+        ContextMenuSelectionInfo selectionInfo = CreateContextMenuSelectionInfo(rev, isAnyTracked: true, isAnySubmodule: false);
+        _controller.ShouldShowMenuStopTracking(selectionInfo).Should().BeTrue();
+    }
+
+    [Test]
+    public void ShouldShowMenuStopTracking_should_exclude_folder_selection_with_single_submodule()
+    {
+        GitRevision rev = new(ObjectId.WorkTreeId);
+        ContextMenuSelectionInfo selectionInfo = CreateContextMenuSelectionInfo(rev, relativePath: new RelativePath("folder/"), isAnyTracked: true, isAnySubmodule: true, isAnyItemWorkTree: true);
+        _controller.ShouldShowMenuStopTracking(selectionInfo).Should().BeFalse();
+    }
+
     #endregion
 }

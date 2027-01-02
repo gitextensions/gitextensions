@@ -209,6 +209,12 @@ Sei sicuro di voler continuare?</target>
         <target>Seleziona i branch da eliminare mettendo le spunte nella colonna &apos;{0}&apos;.</target>
         
       </trans-unit>
+      <trans-unit id="_sessionRefsMayBeInUse.Text">
+        <source>{0} of them are agentic session refs.
+AI agents may still need these refs, e.g. for the checkpoints of an active session.
+Do not delete them while an agentic session is in progress.</source>
+        
+      </trans-unit>
       <trans-unit id="buttonSettings.Text">
         <source>Settings</source>
         <target>Impostazioni</target>
@@ -217,6 +223,10 @@ Sei sicuro di voler continuare?</target>
       <trans-unit id="dateDataGridViewTextBoxColumn.HeaderText">
         <source>Last activity</source>
         <target>Ultima attività</target>
+        
+      </trans-unit>
+      <trans-unit id="includeSessionRefs.Text">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="includeUnmergedBranches.Text">
@@ -276,6 +286,10 @@ Sei sicuro di voler continuare?</target>
       <trans-unit id="_deleteRemoteBranchesFromFlag.Caption">
         <source>Delete obsolete branches from remote</source>
         <target>Elimina branch obsoleti dal remote</target>
+        
+      </trans-unit>
+      <trans-unit id="_includeSessionRefsFlag.Caption">
+        <source>Include agentic session refs</source>
         
       </trans-unit>
       <trans-unit id="_includeUnmergedBranchesFlag.Caption">
@@ -560,12 +574,12 @@ Sei sicuro di voler continuare?</target>
       </trans-unit>
       <trans-unit id="GitHubHost.Caption">
         <source>GitHub (Enterprise) hostname</source>
-        <target>GitHub (Enterprise) hostname</target>
+        <target>Hostname di GitHub (Enterprise)</target>
         
       </trans-unit>
       <trans-unit id="PersonalAccessToken.Caption">
         <source>Personal Access Token</source>
-        <target>Personal Access Token</target>
+        <target>Token di accesso personale</target>
         
       </trans-unit>
       <trans-unit id="_error.Text">
@@ -629,22 +643,27 @@ Sei sicuro di voler continuare?</target>
     <body>
       <trans-unit id="lblApiToken.Text">
         <source>API &amp;Token</source>
+        <target>API &amp;Token</target>
         
       </trans-unit>
       <trans-unit id="lblApiUrl.Text">
         <source>&amp;API URL</source>
+        <target>&amp;URL API</target>
         
       </trans-unit>
       <trans-unit id="lblOwner.Text">
         <source>&amp;Owner</source>
+        <target>&amp;Proprietario</target>
         
       </trans-unit>
       <trans-unit id="lblRepository.Text">
         <source>&amp;Repository</source>
+        <target>&amp;Repository</target>
         
       </trans-unit>
       <trans-unit id="lnkTokenManagement.Text">
         <source>Create a GitHub personal access token</source>
+        <target>Crea un token di accesso personale GitHub</target>
         
       </trans-unit>
     </body>
@@ -682,7 +701,7 @@ Sei sicuro di voler continuare?</target>
       </trans-unit>
       <trans-unit id="label2.Text">
         <source>Api Token</source>
-        <target>Api Token</target>
+        <target>Token API</target>
         
       </trans-unit>
       <trans-unit id="label3.Text">
@@ -820,7 +839,7 @@ Vuoi reimpostare il percorso configurato?</target>
       </trans-unit>
       <trans-unit id="button1.Text">
         <source>Start</source>
-        <target>Start</target>
+        <target>Avvia</target>
         
       </trans-unit>
       <trans-unit id="label1.Text">
