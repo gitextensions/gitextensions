@@ -1946,6 +1946,29 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     private void DeleteRef()
     {
+        IReadOnlyList<GitRevision> selectedRevisions = GetSelectedRevisions();
+        if (selectedRevisions.Count > 1)
+        {
+            // FormDeleteBranch deletes several branches in one go, so collect the local branches of all selected revisions.
+            // Tags and remote branches have their own dialogs and are not included.
+            string currentBranch = CurrentBranch.Value;
+            string[] localBranches =
+            [
+                .. selectedRevisions
+                    .Where(revision => !revision.IsArtificial)
+                    .SelectMany(revision => new GitRefListsForRevision(revision).GetDeletableLocalBranches(currentBranch))
+                    .Select(gitRef => gitRef.Name)
+                    .Distinct()
+            ];
+
+            if (localBranches.Length > 0)
+            {
+                UICommands.StartDeleteBranchDialog(ParentForm, localBranches);
+            }
+
+            return;
+        }
+
         GitRevision? selectedRevision = LatestSelectedRevision;
         if (selectedRevision is null)
         {

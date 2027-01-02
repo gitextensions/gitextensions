@@ -36,6 +36,14 @@ internal sealed class GitRefListsForRevision
     public IReadOnlyList<IGitRef> BranchesWithNoIdenticalRemotes => _branchesWithNoIdenticalRemotes;
 
     /// <summary>
+    ///  Returns the local branches other than the current branch.
+    /// </summary>
+    public IReadOnlyList<IGitRef> GetDeletableLocalBranches(string currentBranch)
+    {
+        return Array.FindAll(_localBranches, b => b.Name != currentBranch);
+    }
+
+    /// <summary>
     /// Returns the collection of branches and tags which can be deleted.
     /// </summary>
     public IReadOnlyList<IGitRef> GetDeletableRefs(string currentBranch)

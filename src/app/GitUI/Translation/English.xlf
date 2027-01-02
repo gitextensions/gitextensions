@@ -4756,6 +4756,10 @@ Do you want to delete the worktrees and branches together?</source>
 Proceed?</source>
         <target />
       </trans-unit>
+      <trans-unit id="_deleteMultipleBranchesTitle.Text">
+        <source>Delete {0} branches</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_useReflogHint.Text">
         <source>Did you know you can use reflog to restore deleted branches?</source>
         <target />
