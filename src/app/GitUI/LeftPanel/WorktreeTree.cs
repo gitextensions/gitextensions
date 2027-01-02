@@ -12,7 +12,7 @@ namespace GitUI.LeftPanel;
 internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCommands) : Tree(treeNode, uiCommands)
 {
     // Whether each folder was expanded before the reload, by directory.
-    private Dictionary<string, bool>? _foldersBeforeReload;
+    private (string MainWorktreePath, Dictionary<string, bool> Folders)? _foldersBeforeReload;
 
     // The worktree or folder selected before the reload, by path.
     private (bool IsFolder, string Path)? _selectedBeforeReload;
@@ -41,20 +41,16 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         => ReloadNodesDetached((_, cancellationToken) => LoadNodesAsync(worktreesTask, cancellationToken), getRefs: _ => []);
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
-    /// <summary>
-    ///  Remembers the expanded folders and the selected node by their path on disk. Unlike their path in the tree, which
-    ///  the base tree restores them by, it stays the same when a refresh splits or compacts a folder chain, or when
-    ///  a worktree added or deleted elsewhere changes the common prefix of the paths shown.
-    /// </summary>
+    public override void ClearTree()
+    {
+        // A worktree switch clears the displayed nodes before the next reload can read their state.
+        RememberFolders();
+        base.ClearTree();
+    }
+
     protected override void OnNodesReplacing()
     {
-        Dictionary<string, bool> folders = [];
-        foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
-        {
-            folders[folder.Directory] = folder.TreeViewNode.IsExpanded;
-        }
-
-        _foldersBeforeReload = folders;
+        RememberFolders();
         _selectedBeforeReload = TreeViewNode.TreeView?.SelectedNode?.Tag switch
         {
             WorktreeNode worktree => (IsFolder: false, worktree.Worktree.Path),
@@ -63,21 +59,40 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
         };
     }
 
+    /// <summary>
+    ///  Remembers the folders by their path on disk, which stays the same when a refresh splits or compacts
+    ///  a folder chain or changes the common prefix of the displayed paths.
+    /// </summary>
+    private void RememberFolders()
+    {
+        if (TreeViewNode.Nodes.Count > 0)
+        {
+            Dictionary<string, bool> folders = [];
+            foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
+            {
+                folders[folder.Directory] = folder.TreeViewNode.IsExpanded;
+            }
+
+            _foldersBeforeReload = (GetMainWorktreePath(), folders);
+        }
+    }
+
     private void RestoreFolders()
     {
-        if (_foldersBeforeReload is not { } foldersBefore)
+        var previous = _foldersBeforeReload;
+        _foldersBeforeReload = null;
+
+        if (previous is not { } state || Nodes.Count == 0 || state.MainWorktreePath != GetMainWorktreePath())
         {
             return;
         }
 
-        _foldersBeforeReload = null;
-
         foreach (WorktreeFolderNode folder in DepthEnumerator<WorktreeFolderNode>())
         {
             // A folder split out of an expanded chain stays expanded.
-            bool expand = foldersBefore.TryGetValue(folder.Directory, out bool wasExpanded)
+            bool expand = state.Folders.TryGetValue(folder.Directory, out bool wasExpanded)
                 ? wasExpanded
-                : foldersBefore.Any(pair => pair.Value && IsInDirectory(pair.Key, folder.Directory));
+                : state.Folders.Any(pair => pair.Value && IsInDirectory(pair.Key, folder.Directory));
 
             if (expand)
             {
@@ -537,15 +552,14 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUICommandsSource uiCom
     protected override void PostFillTreeViewNode(bool firstTime)
     {
         BranchWorktreesChanged?.Invoke(GetWorktreeByBranch(DepthEnumerator<WorktreeNode>()));
+        RestoreFolders();
 
         if (!firstTime)
         {
-            RestoreFolders();
             RestoreSelection();
             return;
         }
 
-        _foldersBeforeReload = null;
         _selectedBeforeReload = null;
 
         if (TreeViewNode.Nodes.Count > 1)

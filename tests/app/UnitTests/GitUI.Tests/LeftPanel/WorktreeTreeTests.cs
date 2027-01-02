@@ -270,6 +270,52 @@ public sealed class WorktreeTreeTests
     }
 
     [Test]
+    public void FillTree_should_keep_expanded_folders_when_switching_worktrees()
+    {
+        const string release = @"C:\repos\project.worktrees\release\two";
+        GitWorktree[] worktrees =
+        [
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\project.worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\project.worktrees\agent\nested\three", "three"),
+            Worktree(release, "two"),
+            Worktree(@"C:\repos\project.worktrees\scratch\four", "four"),
+        ];
+        FillTree(Main, worktrees);
+        FindFolder("agent").Expand();
+        FindFolder("agent", "nested").Expand();
+
+        _tree.ClearTree();
+        FillTree(release, worktrees);
+
+        FindFolder("agent").IsExpanded.Should().BeTrue();
+        FindFolder("agent", "nested").IsExpanded.Should().BeTrue();
+        FindFolder("release").IsExpanded.Should().BeTrue();
+        FindFolder("scratch").IsExpanded.Should().BeFalse();
+    }
+
+    [Test]
+    public void FillTree_should_not_keep_expanded_folders_when_switching_repositories()
+    {
+        const string otherMain = @"C:\repos\other";
+        FillTree(
+            Main,
+            Worktree(Main, "main"),
+            Worktree(@"C:\repos\worktrees\agent\one", "one"),
+            Worktree(@"C:\repos\worktrees\release\two", "two"));
+        FindFolder("agent").Expand();
+
+        _tree.ClearTree();
+        FillTree(
+            otherMain,
+            Worktree(otherMain, "main") with { IsMain = true },
+            Worktree(@"C:\repos\worktrees\agent\three", "three"),
+            Worktree(@"C:\repos\worktrees\release\four", "four"));
+
+        FindFolder("agent").IsExpanded.Should().BeFalse();
+    }
+
+    [Test]
     public void FillTree_should_give_folders_their_directory()
     {
         FillTree(

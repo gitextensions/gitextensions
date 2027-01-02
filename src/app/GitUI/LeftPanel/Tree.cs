@@ -78,7 +78,10 @@ internal abstract class Tree : NodeBase, IDisposable
     {
     }
 
-    public void ClearTree()
+    /// <summary>
+    ///  Removes the displayed nodes before switching repositories.
+    /// </summary>
+    public virtual void ClearTree()
     {
         TreeViewNode.Nodes.Clear();
     }
