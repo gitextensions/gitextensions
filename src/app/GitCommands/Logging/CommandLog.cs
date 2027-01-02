@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitUI;
 
@@ -161,9 +162,12 @@ public sealed partial class CommandLogEntry
         get
         {
             bool quoteFileName = FileName.Contains(' ') && !FileName.StartsWith('"') && !FileName.StartsWith("wsl ");
-            return quoteFileName
+            string commandLine = quoteFileName
                 ? $"\"{FileName}\" {Arguments}"
                 : $"{FileName} {Arguments}";
+
+            // The copied line is meant to be pasted into a shell; the rc wrapper of WSL commands only works with CreateProcess quoting.
+            return FileName.StartsWith(AppSettings.WslCommand) ? WslCommandBuilder.RemoveRcWrapper(commandLine) : commandLine;
         }
     }
 

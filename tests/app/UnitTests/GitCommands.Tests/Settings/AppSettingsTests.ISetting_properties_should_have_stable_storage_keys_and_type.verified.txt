@@ -241,3 +241,4 @@ BooleanSetting WriteErrorLog = WriteErrorLog
 TextSetting WslCommand = WslCommand
 TextSetting WslGitCommand = WslGitCommand
 BooleanSetting WslGitEnabled = WslGitEnabled
+BooleanSetting WslSourceShellRc = WslSourceShellRc

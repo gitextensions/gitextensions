@@ -1,4 +1,5 @@
 ﻿using GitCommands;
+using GitCommands.Git;
 using GitCommands.Logging;
 
 namespace GitCommandsTests;
@@ -58,5 +59,20 @@ public class CommandLogTests
         commandLogEntry.ColumnLine.Should().Be($"00:00:00.000   running         UI     {fileName} {expectedMainArguments}");
 
         AppSettings.GitCommandValue = origGitCommandValue;
+    }
+
+    [TestCase("/bin/bash")]
+    [TestCase("/usr/bin/zsh")]
+    [TestCase("/usr/bin/fish")]
+    [TestCase("/bin/tcsh")]
+    public void CommandLogEntry_CommandLine_should_omit_the_wsl_rc_wrapper(string shell)
+    {
+        const string workingDir = @"\\wsl$\Ubuntu\home\user\repo";
+        const string gitArguments = @"-c ""core.x=a b"" log --format=""%H""";
+        string wslPrefix = WslCommandBuilder.TestAccessor.GetWslExecPrefix("Ubuntu", workingDir, shell);
+        string expected = $@"wsl -d Ubuntu --cd ""{workingDir}"" --exec git {gitArguments}";
+
+        new CommandLogEntry($"wsl {wslPrefix} git", gitArguments, workingDir, DateTime.MinValue, isOnMainThread: true).CommandLine.Should().Be(expected);
+        new CommandLogEntry("wsl", $"{wslPrefix} git {gitArguments}", workingDir, DateTime.MinValue, isOnMainThread: true).CommandLine.Should().Be(expected);
     }
 }
