@@ -38,6 +38,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         chkContScrollToNextFileOnlyWithAlt.Checked = AppSettings.AutomaticContinuousScroll;
         chkShowDiffForAllParents.Checked = AppSettings.ShowDiffForAllParents;
         chkShowAllCustomDiffTools.Checked = AppSettings.ShowAvailableDiffTools;
+        chkEnableTemporaryLabels.Checked = AppSettings.TemporaryLabelsEnabled;
         VerticalRulerPosition.Value = AppSettings.DiffVerticalRulerPosition.Value;
         MaxDiffFileSize.Value = Math.Clamp(AppSettings.MaxDiffFileSizeMb, MaxDiffFileSize.Minimum, MaxDiffFileSize.Maximum);
         chkUseGitColoring.Checked = AppSettings.UseGitColoring;
@@ -60,6 +61,7 @@ public partial class DiffViewerSettingsPage : SettingsPageWithHeader
         AppSettings.AutomaticContinuousScroll.Value = chkContScrollToNextFileOnlyWithAlt.Checked;
         AppSettings.ShowDiffForAllParents.Value = chkShowDiffForAllParents.Checked;
         AppSettings.ShowAvailableDiffTools.Value = chkShowAllCustomDiffTools.Checked;
+        AppSettings.TemporaryLabelsEnabled.Value = chkEnableTemporaryLabels.Checked;
         AppSettings.DiffVerticalRulerPosition.Value = (int)VerticalRulerPosition.Value;
         AppSettings.MaxDiffFileSizeMb.Value = (int)MaxDiffFileSize.Value;
         AppSettings.UseGitColoring.Value = chkUseGitColoring.Checked;

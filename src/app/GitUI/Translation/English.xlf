@@ -1395,6 +1395,15 @@ and must be explicitly saved to become persistent defaults.</source>
         <source>Enable automatic continuous scroll (without ALT button)</source>
         <target />
       </trans-unit>
+      <trans-unit id="chkEnableTemporaryLabels.Text">
+        <source>Enable temporary labels for files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="chkEnableTemporaryLabels.ToolTipText">
+        <source>Show the temporary labels drop-down in the file list toolbar.
+Labels can be toggled with the hotkeys 1-9, 0 clears.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="chkOmitUninterestingDiff.Text">
         <source>Omit uninteresting changes from combined diff</source>
         <target />
@@ -1672,6 +1681,10 @@ Suitable for some config files modified locally.</source>
         <source>Toggle 'Find in commit files using git-grep'</source>
         <target />
       </trans-unit>
+      <trans-unit id="btnLabels.ToolTipText">
+        <source>Temporary labels for files (hotkeys 1-9, 0 clears)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="btnOnlyA.Text">
         <source>A</source>
         <target />
@@ -1738,6 +1751,14 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="tsmiCherryPickChanges.Text">
         <source>Cherr&amp;y pick changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiClearAllTemporaryLabels.Text">
+        <source>Clear all labels</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiClearTemporaryLabel.Text">
+        <source>Clear label (0)</source>
         <target />
       </trans-unit>
       <trans-unit id="tsmiCommitSubmoduleChanges.Text">
@@ -1962,6 +1983,42 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="tsmiStopTracking.Text">
         <source>Stop tracking this file</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel1.Text">
+        <source>Toggle label 1</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel2.Text">
+        <source>Toggle label 2</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel3.Text">
+        <source>Toggle label 3</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel4.Text">
+        <source>Toggle label 4</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel5.Text">
+        <source>Toggle label 5</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel6.Text">
+        <source>Toggle label 6</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel7.Text">
+        <source>Toggle label 7</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel8.Text">
+        <source>Toggle label 8</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="tsmiTemporaryLabel9.Text">
+        <source>Toggle label 9</source>
         <target />
       </trans-unit>
       <trans-unit id="tsmiToolbar.Text">
