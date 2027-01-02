@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using GitExtensions.Extensibility;
+using GitUI;
 using GitUI.NBugReports;
 
 namespace GitUITests.NBugReports;
@@ -304,6 +305,17 @@ public sealed class UIReporterTests
         page.Buttons.Should().HaveCount(2);
         page.Expander.Should().NotBeNull();
         page.Expander!.Text.Should().Be(exception.Message);
+    }
+
+    [Test]
+    public void CreateFailedToLoadAnAssemblyReport_should_use_method_not_found_text_for_wrapped_MissingMethodException()
+    {
+        InvalidOperationException exception = new("outer", new MissingMethodException("ICSharpCode.TextEditor.TextAreaControl", "get_VScrollBar"));
+
+        TaskDialogPage page = UIReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, isTerminating: false);
+
+        page.Heading.Should().Be(string.Format(TranslatedStrings.MethodNotFoundInAssemblyFormat, "ICSharpCode.TextEditor.TextAreaControl.get_VScrollBar"));
+        page.Text.Should().Be(TranslatedStrings.MethodNotFoundInAssemblyText);
     }
 
     [Test]

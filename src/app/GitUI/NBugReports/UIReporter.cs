@@ -197,7 +197,7 @@ internal sealed class UIReporter : IBugReporter
     {
         string fileName = GetFileName(exception);
 
-        bool isMissingMethod = exception is MissingMethodException;
+        bool isMissingMethod = IsMissingMethodException(exception);
         TaskDialogPage page = new()
         {
             Icon = TaskDialogIcon.Warning,
@@ -261,6 +261,12 @@ internal sealed class UIReporter : IBugReporter
                 Environment.Exit(0);
             }
         }
+
+        // Mirrors GetFileName, which takes the name from the innermost exception.
+        static bool IsMissingMethodException(Exception exception)
+            => exception.InnerException is { } innerException
+                ? IsMissingMethodException(innerException)
+                : exception is MissingMethodException;
     }
 
     private static string GetFileName(Exception exception)
