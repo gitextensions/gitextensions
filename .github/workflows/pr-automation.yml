@@ -49,12 +49,18 @@ jobs:
         with:
           script: |
             const milestoneTitle = 'vNext';
+            const releaseMilestonePattern = /^v?\d+\.\d+/i;
             const pr = context.payload.pull_request;
 
-            // Do not override a milestone that has already been set manually.
-            if (pr.milestone) {
+            // Preserve release milestones chosen by a maintainer; backlog buckets (e.g. 'long list')
+            // are not release targets, so a merged PR must move out of them into 'vNext'.
+            if (pr.milestone && (pr.milestone.title === milestoneTitle || releaseMilestonePattern.test(pr.milestone.title))) {
               core.info(`PR #${pr.number} already has milestone '${pr.milestone.title}'.`);
               return;
+            }
+
+            if (pr.milestone) {
+              core.info(`Replacing non-release milestone '${pr.milestone.title}' with '${milestoneTitle}' for PR #${pr.number}.`);
             }
 
             const milestones = await github.paginate(github.rest.issues.listMilestones, {
