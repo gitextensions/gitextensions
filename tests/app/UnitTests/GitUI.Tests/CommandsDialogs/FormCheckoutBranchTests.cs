@@ -119,6 +119,30 @@ public sealed class FormCheckoutBranchTests
     }
 
     [Test]
+    public void Name_differing_only_in_case_should_match_the_existing_local_branch()
+    {
+        Translate(previousBranchName: "Feature", branchNamesInNewMode: ["main", "feature"]).Should().Be("feature");
+    }
+
+    [Test]
+    public void A_case_differing_remote_branch_should_be_matched_in_the_fallback()
+    {
+        Translate(previousBranchName: "Feature", branchNamesInNewMode: ["main", "origin/feature"], remoteNames: ["origin"]).Should().Be("origin/feature");
+    }
+
+    [Test]
+    public void A_case_differing_tracked_remote_should_be_preferred()
+    {
+        Translate(previousBranchName: "Feature", branchNamesInNewMode: ["upstream/feature", "origin/feature"], preferredRemote: "origin", remoteNames: ["upstream", "origin"]).Should().Be("origin/feature");
+    }
+
+    [Test]
+    public void A_case_differing_local_branch_should_be_matched_when_stripping_the_remote_prefix()
+    {
+        Translate(previousBranchName: "origin/Feature", branchNamesInNewMode: ["main", "feature"], remoteNames: ["origin"]).Should().Be("feature");
+    }
+
+    [Test]
     public void Name_with_an_unrelated_shorter_local_branch_should_be_kept_as_free_text()
     {
         Translate(previousBranchName: "origin/feature/login", branchNamesInNewMode: ["login"], remoteNames: ["origin"]).Should().Be("origin/feature/login");

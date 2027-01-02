@@ -266,6 +266,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     /// <summary>
     ///  Keeps the typed branch name when the branch list is repopulated, translating it between the
     ///  local (<c>feature</c>) and the remote-prefixed (<c>origin/feature</c>) form when possible.
+    ///  Branch names are matched case-insensitively, keeping the branch's own spelling.
     /// </summary>
     /// <param name="previousBranchName">The branch name typed before the list was repopulated.</param>
     /// <param name="branchNamesInNewMode">The branch names available in the new mode.</param>
@@ -279,11 +280,19 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return "";
         }
 
-        HashSet<string> branchNames = [.. branchNamesInNewMode];
-
-        if (branchNames.Contains(previousBranchName))
+        // Branch names are matched case-insensitively and the result keeps the spelling of the
+        // branch from the list, so the caller can select the exact item. The ComboBox.Text setter
+        // would silently pick a case-insensitive match on its own, turning a name that differs
+        // only in case into a selection the user did not type.
+        Dictionary<string, string> branchNames = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string branchName in branchNamesInNewMode)
         {
-            return previousBranchName;
+            branchNames.TryAdd(branchName, branchName);
+        }
+
+        if (branchNames.TryGetValue(previousBranchName, out string? matchedName))
+        {
+            return matchedName;
         }
 
         IReadOnlyCollection<string> knownRemotes = remoteNames ?? [];
@@ -295,9 +304,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         if (!string.IsNullOrEmpty(remoteName))
         {
             string strippedName = previousBranchName[(remoteName.Length + 1)..];
-            if (branchNames.Contains(strippedName))
+            if (branchNames.TryGetValue(strippedName, out string? localName))
             {
-                return strippedName;
+                return localName;
             }
         }
 
@@ -306,18 +315,19 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         if (!string.IsNullOrEmpty(preferredRemote) && preferredRemote != ".")
         {
             string preferredName = string.Concat(preferredRemote, "/", previousBranchName);
-            if (branchNames.Contains(preferredName))
+            if (branchNames.TryGetValue(preferredName, out string? preferredMatch))
             {
-                return preferredName;
+                return preferredMatch;
             }
         }
 
         // Fallback: only accept a candidate whose text before the suffix is a complete known
         // remote name. Branch names in a local list may contain slashes as namespaces
         // (e.g. "bugfix/zzz"), which must not swallow the typed free text ("zzz").
+        // The suffix is matched case-insensitively, keeping the branch's own spelling.
         string suffix = string.Concat("/", previousBranchName);
         return branchNamesInNewMode.FirstOrDefault(branchName =>
-                   branchName.EndsWith(suffix, StringComparison.Ordinal) &&
+                   branchName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) &&
                    GitRefName.GetRemoteName(branchName, knownRemotes) == branchName[..^suffix.Length])
                ?? previousBranchName;
     }
