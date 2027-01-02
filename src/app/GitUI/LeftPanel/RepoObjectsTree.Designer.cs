@@ -518,18 +518,21 @@ partial class RepoObjectsTree
         // 
         // mnubtnCreateWorktreeFromRootNode
         // 
+        mnubtnCreateWorktreeFromRootNode.Image = Properties.Images.FileStatusAdded;
         mnubtnCreateWorktreeFromRootNode.Name = "mnubtnCreateWorktreeFromRootNode";
         mnubtnCreateWorktreeFromRootNode.Size = new Size(266, 26);
         mnubtnCreateWorktreeFromRootNode.Text = "&Create worktree...";
         // 
         // mnubtnPruneWorktreesFromRootNode
         // 
+        mnubtnPruneWorktreesFromRootNode.Image = Properties.Images.CleanupRepo;
         mnubtnPruneWorktreesFromRootNode.Name = "mnubtnPruneWorktreesFromRootNode";
         mnubtnPruneWorktreesFromRootNode.Size = new Size(266, 26);
         mnubtnPruneWorktreesFromRootNode.Text = "&Prune worktrees";
         // 
         // mnubtnManageWorktreesFromRootNode
         // 
+        mnubtnManageWorktreesFromRootNode.Image = Properties.Images.WorkTree;
         mnubtnManageWorktreesFromRootNode.Name = "mnubtnManageWorktreesFromRootNode";
         mnubtnManageWorktreesFromRootNode.Size = new Size(266, 26);
         mnubtnManageWorktreesFromRootNode.Text = "&Manage worktrees...";
@@ -549,6 +552,7 @@ partial class RepoObjectsTree
         // 
         // mnubtnDeleteWorktree
         // 
+        mnubtnDeleteWorktree.Image = Properties.Images.DeleteFile;
         mnubtnDeleteWorktree.Name = "mnubtnDeleteWorktree";
         mnubtnDeleteWorktree.Size = new Size(266, 26);
         mnubtnDeleteWorktree.Text = "&Delete worktree...";
