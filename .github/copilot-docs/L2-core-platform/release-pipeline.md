@@ -1,11 +1,11 @@
 <!-- L2 CORE PLATFORM. Agentic doc: TL;DR at top, Why→What→How, code pointers not code, ~100 lines. -->
 # Release Pipeline (L2)
 
-**TL;DR:** Pushing a `v[0-9]*` tag triggers [app-release.yml](../../../.github/workflows/app-release.yml).
-It calls the reusable [_app-build-core.yml](../../../.github/workflows/_app-build-core.yml) with
-`release=true` on an **x64 + arm64** matrix to build and package MSI + portable artifacts, then
-submits them to **SignPath** for code signing. Releases only run from the upstream
-`gitextensions` repo, never forks.
+**TL;DR:** [app-release.yml](../../../.github/workflows/app-release.yml) runs on pushes to the
+`release` branches or by manual dispatch. For a branch push, it only builds when `HEAD` has a
+`v*` tag; a manual dispatch skips that tag check. It builds MSI and portable artifacts for **x64 +
+arm64** through [_app-build-core.yml](../../../.github/workflows/_app-build-core.yml). The
+optional SignPath hand-off runs only in the upstream repository when explicitly enabled.
 
 **Related:** [ci-workflows](ci-workflows.md) · [build-and-installer](build-and-installer.md) · [translation-system](translation-system.md) · [L0 primer](../L0-foundations/gitextensions-primer.md)
 
@@ -22,8 +22,9 @@ Two jobs:
 
 | Job | Purpose |
 | --- | --- |
-| `build` | Matrix `[windows-latest, windows-11-arm]`, calls `_app-build-core.yml` with `release: true`. Gated by `github.repository_owner == 'gitextensions'`. |
-| `trigger-signing` | Downloads the packaged artifacts and submits a SignPath signing request. Gated additionally by `vars.ARTIFACT_SIGNING_ENABLED == 'true'`. |
+| `tagcheck` | On branch pushes, checks whether `HEAD` has a version tag. Manual dispatch bypasses this check. |
+| `build` | Matrix `[windows-latest, windows-11-arm]`, calls `_app-build-core.yml` with `release: true`. Runs only when the tag check passes. |
+| `trigger-signing` | Downloads the packaged artifacts and submits a SignPath signing request. Gated by `vars.ARTIFACT_SIGNING_ENABLED == 'true'`. |
 
 ## How the core packages a release (`release=true`)
 
@@ -38,7 +39,8 @@ role of the shared job:
 
 ## Versioning (`resolve` step)
 
-- Base version is `BUILD_VERSION_BASE` (`7.3.0`), joined with `github.run_number` → e.g. `7.3.0.123`.
+- The base version is `BUILD_VERSION_BASE` in `_app-build-core.yml`, joined with the workflow
+  run number. The workflow is the source of truth for the current value and suffix logic.
 - Informational suffix by ref:
   - release build → **no suffix** (stable),
   - `refs/heads/release` or `release/**` → `-preview`,
@@ -58,7 +60,9 @@ role of the shared job:
 
 ## Hard rules
 
-- Releases are cut by **pushing a `v…` tag** to the upstream repo — never by editing artifacts by hand.
+- A `v…` tag on `HEAD` gates an automatic release-branch build; a tag push by itself does not
+  trigger this workflow.
+- Do not create or publish release artifacts by hand.
 - Bump `BUILD_VERSION_BASE` in `_app-build-core.yml` (single source of truth) when the major/minor changes.
 - The `repository_owner` guard **MUST** stay — forks must never produce signed releases.
 - Signing secrets (`SIGNPATH_API_TOKEN`) live in repo secrets; never inline them in a workflow.

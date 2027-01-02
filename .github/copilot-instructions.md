@@ -52,7 +52,7 @@ tree.
 ## General
 
 * Make only high confidence suggestions when reviewing code changes.
-* Always use the latest version C#, currently C# 13 features.
+* Always use the latest version C#, currently C# 14 features.
 * Files must have CRLF line endings.
 * When creating or modifying code, follow all StyleCop analyzer rules.
 * Test changes locally or verify StyleCop compliance before committing when possible.

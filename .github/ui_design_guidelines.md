@@ -69,6 +69,7 @@ When there is no browse button, use a **two-column** layout:
 ## Browse buttons
 
 - Use the `FolderBrowserButton` user control or a standard `Button` with the `Properties.Images.BrowseFileExplorer` icon.
+- Prefer `FolderBrowserButton` for folder selection; its `PathShowingControl` keeps the selected path synchronized with the associated input.
 - Anchor to the right of the row: `Anchor = AnchorStyles.Right`.
 - Set `ImageAlign = ContentAlignment.MiddleLeft` and show text such as `"&Browse"` or `"B&rowse"`.
 
@@ -86,9 +87,10 @@ When there is no browse button, use a **two-column** layout:
 
 ## DPI and scaling
 
+- Use the WinForms designer's 96-DPI baseline; do not require changing Windows scaling to 100% to edit UI.
 - Set `AutoScaleDimensions = new SizeF(96F, 96F)` and `AutoScaleMode = AutoScaleMode.Dpi` on the form.
 - Never use fixed pixel sizes that assume 96 DPI for margins or control dimensions at runtime; use `DpiUtil.Scale` helpers when computing sizes in code.
-- The designer records sizes at 96 DPI; `AutoScaleMode.Dpi` handles the rest.
+- The designer records sizes at 96 DPI; `AutoScaleMode.Dpi` handles scaling. Verify the form at the supported runtime DPI settings.
 
 ## Form properties
 

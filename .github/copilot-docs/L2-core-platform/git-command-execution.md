@@ -36,6 +36,9 @@ also makes execution **mockable** in tests (substitute a fake `IExecutable`/`IPr
 
 ### Supporting pieces
 
+- **External operations** — [ExternalOperationException](../../../src/app/GitExtensions.Extensibility/ExternalOperationException.cs)
+  carries command, arguments, working-directory, exit-code, and inner-exception context; preserve
+  it for error reporting rather than swallowing it.
 - **`GitModule`** — per-repository facade; most git operations are methods here that call the
   extensions above. One instance per repo/submodule.
   [GitModule.cs](../../../src/app/GitCommands/Git/GitModule.cs).

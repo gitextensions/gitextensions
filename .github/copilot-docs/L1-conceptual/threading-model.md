@@ -39,7 +39,12 @@ await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();  // now safe t
 ```
 
 - Background → UI: `await …SwitchToMainThreadAsync()` before touching controls.
-- Fire-and-forget UI work: run via `JoinableTaskFactory.Run(...)` / `RunAsync(...)`, not raw `Task.Run`.
+- Detached background work: use `ThreadHelper.FileAndForget(...)`; it starts the operation on
+  the thread pool and reports unhandled exceptions on the UI thread.
+- Detached work that must start on the UI thread: use `Control.InvokeAndForget(...)`; it switches
+  to the UI thread before invoking the operation, honors its cancellation token, and reports
+  unhandled exceptions on the UI thread. Both helpers ignore cancellation exceptions.
+- For operations that must be awaited, keep them awaited rather than detaching them.
 - Loading grids/panels: prefer `AsyncLoader` so cancellation + UI marshaling are handled for you.
 - Synchronously waiting on async: use `ThreadHelper.JoinableTaskFactory.Run(...)` (deadlock-safe),
   never `.Result`/`.Wait()`.

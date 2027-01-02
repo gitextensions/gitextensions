@@ -1,15 +1,16 @@
 <!-- L3 FLOW. Agentic doc: TL;DR + key files at top, code pointers not code, ~80 lines. -->
 # Revision Grid Loading Flow (L3)
 
-**TL;DR:** `RevisionGridControl` loads history by running `RevisionReader` against the current
-`GitModule` (plus `GetStashes()`), on a background thread guarded by a `CancellationTokenSequence`.
-It raises `RevisionsLoading`/`RevisionsLoaded` events, builds the commit-graph model
-(`RevisionGraphRow`s), and renders lanes/labels. This is the engine behind the browse window.
+**TL;DR:** `RevisionGridControl` loads history with `RevisionReader` and stashes on a background
+thread guarded by a `CancellationTokenSequence`. `RevisionGraph` orders the loaded revisions and
+caches graph rows incrementally for display; each row builds lane information on demand. The
+control renders those rows and raises loading events as the graph is refreshed.
 
 **Related:** [browse-flow](browse-flow.md) · [git-output-parsing](../L2-core-platform/git-output-parsing.md) · [domain-model](../L1-conceptual/domain-model.md) · [L0 primer](../L0-foundations/gitextensions-primer.md)
 
 **Key files:** [RevisionGridControl.cs](../../../src/app/GitUI/UserControls/RevisionGrid/RevisionGridControl.cs) ·
 [RevisionReader.cs](../../../src/app/GitCommands/RevisionReader.cs) ·
+[RevisionGraph.cs](../../../src/app/GitUI/UserControls/RevisionGrid/Graph/RevisionGraph.cs) ·
 [RevisionGraphRow.cs](../../../src/app/GitUI/UserControls/RevisionGrid/Graph/RevisionGraphRow.cs)
 
 ## Why
@@ -27,8 +28,9 @@ background reader + cancellation + incremental graph building.
    `GetStashes()`.
 3. **Signal** — `RevisionsLoading` fires at start, `RevisionsLoaded` at completion; consumers
    (commit details, toolbars) react.
-4. **Build graph** — revisions become `RevisionGraphRow`s with lane segments to parents; the
-   control draws rows, refs, and the graph.
+4. **Build and render graph** — `RevisionGraph` orders revisions and prepares cached rows up to
+   the visible region plus a look-ahead for lane straightening. `RevisionGraphRow` builds and
+   caches lane data when a row is rendered, avoiding work for rows the user never sees.
 
 ## Quirks
 
