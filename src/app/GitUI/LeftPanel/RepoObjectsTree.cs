@@ -746,9 +746,39 @@ public sealed partial class RepoObjectsTree : GitModuleControl
     {
         switch ((Command)cmd)
         {
-            case Command.Delete: Node.OnNode<Node>(treeMain.SelectedNode, node => node.OnDelete()); return true;
-            case Command.Rename: Node.OnNode<Node>(treeMain.SelectedNode, node => node.OnRename()); return true;
-            case Command.Search: OnBtnSearchClicked(this, EventArgs.Empty); return true;
+            case Command.Delete:
+            {
+                LocalBranchNode[] selectedBranches = [.. GetSelectedNodes().OfType<LocalBranchNode>()];
+                if (selectedBranches.Length > 1)
+                {
+                    string[] branches =
+                    [
+                        .. selectedBranches
+                            .Where(branch => !branch.IsCurrent)
+                            .Select(branch => branch.FullPath)
+                            .Distinct()
+                    ];
+
+                    if (branches.Length > 0)
+                    {
+                        UICommands.StartDeleteBranchDialog(treeMain.FindForm(), branches);
+                    }
+
+                    return true;
+                }
+
+                Node.OnNode<Node>(treeMain.SelectedNode, node => node.OnDelete());
+                return true;
+            }
+
+            case Command.Rename:
+                Node.OnNode<Node>(treeMain.SelectedNode, node => node.OnRename());
+                return true;
+
+            case Command.Search:
+                OnBtnSearchClicked(this, EventArgs.Empty);
+                return true;
+
             case Command.MultiSelect:
             case Command.MultiSelectWithChildren:
                 OnNodeClick(this, new TreeNodeMouseClickEventArgs(treeMain.SelectedNode, MouseButtons.Left, clicks: 1, x: 0, y: 0));
@@ -870,6 +900,9 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             _repoObjectsTree.contextMenu_Opening(ContextMenu, new CancelEventArgs());
             _repoObjectsTree.contextMenu_Opened(ContextMenu, new EventArgs());
         }
+
+        public bool ExecuteCommand(Command command)
+            => _repoObjectsTree.ExecuteCommand((int)command);
 
         /// <summary>Simulates a left click on the <see cref="TreeNode"/> in <see cref="TreeView"/>
         /// identified by the path of <paramref name="nodeTexts"/> for UI tests.</summary>
