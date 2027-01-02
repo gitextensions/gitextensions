@@ -33,6 +33,7 @@ public sealed class GitUICommands : IGitUICommands
     private readonly ICommitTemplateManager _commitTemplateManager;
     private readonly IFullPathResolver _fullPathResolver;
     private readonly IFindFilePredicateProvider _findFilePredicateProvider;
+    private int _branchesDeleted;
 
     public static IServiceProvider EmptyServiceProvider = new ServiceContainer();
 
@@ -49,8 +50,7 @@ public sealed class GitUICommands : IGitUICommands
         Module = module;
 
         _commitTemplateManager = new CommitTemplateManager(() => module);
-        RepoChangedNotifier = new ActionNotifier(
-            () => InvokeEvent(null, PostRepositoryChanged));
+        RepoChangedNotifier = new ActionNotifier(NotifyRepositoryChanged);
 
         _fullPathResolver = new FullPathResolver(() => Module.WorkingDir);
         _findFilePredicateProvider = new FindFilePredicateProvider();
@@ -151,7 +151,12 @@ public sealed class GitUICommands : IGitUICommands
         return DoActionOnRepo(owner, action: () =>
         {
             using FormDeleteBranch form = new(this, branches);
-            form.ShowDialog(owner);
+            if (form.ShowDialog(owner) == DialogResult.OK)
+            {
+                // The process dialog requested a refresh; it is deferred until DoActionOnRepo unlocks the notifier.
+                Interlocked.Exchange(ref _branchesDeleted, 1);
+            }
+
             return true;
         }, changesRepo: false);
     }
@@ -1416,13 +1421,13 @@ public sealed class GitUICommands : IGitUICommands
         return DoActionOnRepo(owner, Action, changesRepo: false);
     }
 
-    private bool InvokeEvent(IWin32Window? ownerForm, EventHandler<GitUIEventArgs>? gitUIEventHandler)
+    private bool InvokeEvent(IWin32Window? ownerForm, EventHandler<GitUIEventArgs>? gitUIEventHandler, GitUIEventArgs? eventArgs = null)
     {
         if (gitUIEventHandler is not null)
         {
             try
             {
-                GitUIEventArgs e = new(ownerForm, this);
+                GitUIEventArgs e = eventArgs ?? new(ownerForm, this);
                 gitUIEventHandler.Invoke(this, e);
                 return !e.Cancel;
             }
@@ -1442,6 +1447,12 @@ public sealed class GitUICommands : IGitUICommands
             GitUIPostActionEventArgs e = new(ownerForm, this, actionDone);
             gitUIEventHandler(this, e);
         }
+    }
+
+    private void NotifyRepositoryChanged()
+    {
+        bool branchesDeleted = Interlocked.Exchange(ref _branchesDeleted, 0) != 0;
+        InvokeEvent(ownerForm: null, PostRepositoryChanged, eventArgs: branchesDeleted ? new BranchesDeletedEventArgs(this) : null);
     }
 
     private void WrapRepoHostingCall(string name, IRepositoryHostPlugin gitHoster, Action<IRepositoryHostPlugin> call)

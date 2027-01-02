@@ -29,6 +29,8 @@ and extra guards, while create/rename stay simple.
 - **Rename** can auto-normalise the branch name (if `AutoNormaliseBranchName` is enabled).
 - **Delete** checks worktrees, prevents deleting the current branch, and distinguishes
   merged vs unmerged (force). It may run `worktree prune` afterward.
+- After a successful delete, the [revision grid](revision-grid-flow.md) keeps any surviving
+  selection. If none survives, it prefers visible HEAD before falling back to an ancestor.
 
 ## Hard rules
 

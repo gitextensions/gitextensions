@@ -695,6 +695,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void UICommands_PostRepositoryChanged(object? sender, GitUIEventArgs e)
     {
+        bool preferHeadOnMissingSelection = e is BranchesDeletedEventArgs;
+
         // Note that this called in most FormBrowse context to "be sure"
         // that the repo has not been updated externally.
 
@@ -704,12 +706,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             ThreadHelper.JoinableTaskFactory.Run(async () =>
                 {
                     await this.SwitchToMainThreadAsync();
-                    RefreshRevisions(e.GetRefs);
+                    RefreshRevisions(e.GetRefs, preferHeadOnMissingSelection);
                 });
             return;
         }
 
-        RefreshRevisions(e.GetRefs);
+        RefreshRevisions(e.GetRefs, preferHeadOnMissingSelection);
     }
 
     /// <summary>
@@ -724,7 +726,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     /// Refresh revisions, also handling changes external to GE.
     /// </summary>
     /// <param name="getRefs">(Lazy) func to get refs.</param>
-    private void RefreshRevisions(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs)
+    /// <param name="preferHeadOnMissingSelection">Whether to try HEAD before ancestors of a missing selection.</param>
+    private void RefreshRevisions(Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs, bool preferHeadOnMissingSelection = false)
     {
         if (RevisionGrid.IsDisposed || IsDisposed || Disposing)
         {
@@ -753,7 +756,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // Pre-warm the ahead/behind cache in the background so the revision grid can pick it up synchronously. GetData checks the AppSetting itself.
         ThreadHelper.FileAndForget(() => _ = _aheadBehindDataProvider?.GetData());
 
-        RevisionGrid.PerformRefreshRevisions(getRefs, forceRefreshRefs: true);
+        RevisionGrid.PerformRefreshRevisions(getRefs, forceRefreshRefs: true, preferHeadOnMissingSelection);
 
         InternalInitialize();
         ToolStripFilters.RefreshRevisionFunction(getRefs);
