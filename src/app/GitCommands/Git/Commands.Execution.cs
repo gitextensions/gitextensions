@@ -308,19 +308,7 @@ public static partial class Commands
     /// <returns><see langword="true"/> if the worktree has been removed; otherwise <see langword="false"/>.</returns>
     public static bool TryRemoveWorktree(this IGitModule module, string worktreePath, [NotNullWhen(returnValue: false)] out string? errorMessage)
     {
-        // Let git delete the directory: WSL git runs inside the distro and can delete symlinks in a
-        // \\wsl$ worktree (e.g. those of a Python venv), which Windows cannot open. Windows git (used if
-        // WSL git is disabled or the WSL file system is mapped to a drive) fails on them like
-        // Directory.Delete does, so the fallback below then reports the same error as before.
-        // git also removes the administrative files, so no prune is needed.
-        // --force also removes a worktree with local changes or submodules.
-        GitArgumentBuilder args = new("worktree")
-        {
-            "remove",
-            "--force",
-            module.GetPathForGitExecution(worktreePath).Quote()
-        };
-        ExecutionResult result = module.GitExecutable.Execute(args, throwOnErrorExit: false);
+        ExecutionResult result = module.RemoveWorktreeByGit(worktreePath);
         if (result.ExitedSuccessfully)
         {
             errorMessage = null;
@@ -328,9 +316,8 @@ public static partial class Commands
         }
 
         // git refuses e.g. a locked worktree, which Git Extensions has always deleted regardless.
-        if (!worktreePath.TryDeleteDirectory(out string? deleteErrorMessage))
+        if (!TryDeleteWorktreeDirectory(worktreePath, result, out errorMessage))
         {
-            errorMessage = $"{result.StandardError.Trim()}\n{deleteErrorMessage}".Trim();
             return false;
         }
 
@@ -341,8 +328,64 @@ public static partial class Commands
             return false;
         }
 
-        errorMessage = null;
         return true;
+    }
+
+    /// <summary>
+    ///  Removes a worktree with its directory, but not if git refuses, e.g. because the worktree is locked.
+    ///  Unlike <see cref="TryRemoveWorktree"/>, it does not prune, which would make git forget all other missing worktrees, too.
+    /// </summary>
+    public static bool TryRemoveWorktreeUnlessRefused(this IGitModule module, string worktreePath, [NotNullWhen(returnValue: false)] out string? errorMessage)
+    {
+        // git dies with this code before it deletes anything, e.g. if the worktree is locked or not known to git (any more).
+        const int refusedExitCode = 128;
+
+        ExecutionResult result = module.RemoveWorktreeByGit(worktreePath);
+        if (result.ExitedSuccessfully)
+        {
+            errorMessage = null;
+            return true;
+        }
+
+        // If git fails to delete the directory, e.g. because of a long path, it removes the administrative files nevertheless.
+        // So what is left can be deleted, unless the worktree is still listed.
+        if (result.ExitCode == refusedExitCode
+            || module.GetWorktrees().Any(worktree => string.Equals(worktree.Path, worktreePath, StringComparison.OrdinalIgnoreCase)))
+        {
+            errorMessage = result.StandardError.Trim();
+            return false;
+        }
+
+        return TryDeleteWorktreeDirectory(worktreePath, result, out errorMessage);
+    }
+
+    private static bool TryDeleteWorktreeDirectory(string worktreePath, ExecutionResult gitResult, [NotNullWhen(returnValue: false)] out string? errorMessage)
+    {
+        if (worktreePath.TryDeleteDirectory(out string? deleteErrorMessage))
+        {
+            errorMessage = null;
+            return true;
+        }
+
+        errorMessage = $"{gitResult.StandardError.Trim()}\n{deleteErrorMessage}".Trim();
+        return false;
+    }
+
+    private static ExecutionResult RemoveWorktreeByGit(this IGitModule module, string worktreePath)
+    {
+        // Let git delete the directory: WSL git runs inside the distro and can delete symlinks in a
+        // \\wsl$ worktree (e.g. those of a Python venv), which Windows cannot open. Windows git (used if
+        // WSL git is disabled or the WSL file system is mapped to a drive) fails on them like
+        // Directory.Delete does, so the fallback of the callers then reports the same error as before.
+        // git also removes the administrative files, so no prune is needed.
+        // --force also removes a worktree with local changes or submodules.
+        GitArgumentBuilder args = new("worktree")
+        {
+            "remove",
+            "--force",
+            module.GetPathForGitExecution(worktreePath).Quote()
+        };
+        return module.GitExecutable.Execute(args, throwOnErrorExit: false);
     }
 
     private static bool SupportNewGitConfigSyntax(this IExecutable gitExecutable) => GitVersion.CurrentVersion(gitExecutable).SupportNewGitConfigSyntax;
