@@ -18,6 +18,7 @@ Create a new dialog that matches the codebase's conventions. Follow in order.
    `Form<Name>.Designer.cs`, `Form<Name>.resx`.
 3. **Name controls** per [ui_design_guidelines.md](../../ui_design_guidelines.md):
    `btn`, `lbl`, `txt`, `cbx`, `chk`, `rb`, `gbx`, `tlpnl`, `flpnl`, `lnk`, …
+   For folder selection, prefer the existing `FolderBrowserButton` and its `PathShowingControl` property.
 4. **Talk to git** only through `UICommands` / `Module`; build commands with `Commands.*` (structured
    `IGitCommand` preferred). **NEVER** `new` a `GitModule` or spawn `git` directly.
 5. **Localize:** make every user-facing string a `TranslationString`, then run the

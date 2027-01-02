@@ -67,7 +67,7 @@ verifying against the actual source files referenced in the docs.
   L0 primer → [translation-system](L2-core-platform/translation-system.md) → verify with `update-loc.cmd` + `English.xlf`.
 - **"How is the commit graph rendered?"**
   L0 primer → [architecture-overview](L1-conceptual/architecture-overview.md) → [revision-grid-flow](L3-flows/revision-grid-flow.md) → verify in `RevisionGrid`.
-- **"How does CI build/test a PR, or how are releases built and signed?"**
+- **"How does CI build/test a PR, or how are release builds packaged and signed?"**
   L0 primer → [ci-workflows](L2-core-platform/ci-workflows.md) → [release-pipeline](L2-core-platform/release-pipeline.md) → [build-and-installer](L2-core-platform/build-and-installer.md) → verify in `.github/workflows/_app-build-core.yml`.
 
 ## Cross-cutting
