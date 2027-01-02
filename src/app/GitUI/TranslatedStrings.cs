@@ -197,6 +197,7 @@ To be able to open this repository, you need to either:
 
     private readonly TranslationString _seeErrorMessage = new("See error message...");
     private readonly TranslationString _hideErrorMessage = new("Hide error message...");
+    private readonly TranslationString _moreErrorMessages = new("(more...)");
     private readonly TranslationString _reportIssue = new("Report the issue");
     private readonly TranslationString _reportReproducedIssueDescription = new("If you can consistently reproduce the issue, please report it.");
     private readonly TranslationString _restartApplication = new($"Restart {AppSettings.ApplicationName}");
@@ -447,6 +448,7 @@ Copy error details to clipboard?");
 
     public static string SeeErrorMessage => _instance.Value._seeErrorMessage.Text;
     public static string HideErrorMessage => _instance.Value._hideErrorMessage.Text;
+    public static string MoreErrorMessages => _instance.Value._moreErrorMessages.Text;
     public static string ReportIssue => _instance.Value._reportIssue.Text;
     public static string ReportReproducedIssueDescription => _instance.Value._reportReproducedIssueDescription.Text;
     public static string RestartApplication => _instance.Value._restartApplication.Text;

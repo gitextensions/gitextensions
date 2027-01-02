@@ -10731,6 +10731,10 @@ To be able to open this repository, you need to either:
         <source>{0} {1:month|months} ago</source>
         <target />
       </trans-unit>
+      <trans-unit id="_moreErrorMessages.Text">
+        <source>(more...)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_no.Text">
         <source>No</source>
         <target />

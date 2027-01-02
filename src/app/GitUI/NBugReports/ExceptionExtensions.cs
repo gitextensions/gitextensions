@@ -47,4 +47,37 @@ internal static class ExceptionExtensions
             }
         }
     }
+
+    /// <summary>
+    ///  Gets the messages of the exception and its inner exceptions, indented by nesting level.
+    /// </summary>
+    /// <param name="exception">An Exception to describe.</param>
+    /// <remarks>
+    ///  The number of messages is limited because the text is shown in a task dialog, which cannot scroll.
+    /// </remarks>
+    internal static string GetNestedMessages(this Exception exception)
+    {
+        const int indentSize = 2;
+        const int maxMessages = 3;
+
+        List<string> messages = [];
+        Exception? current = exception;
+        for (; current is not null && messages.Count < maxMessages; current = current.InnerException)
+        {
+            messages.Add(Indent(current.Message, messages.Count));
+        }
+
+        if (current is not null)
+        {
+            messages.Add(Indent(TranslatedStrings.MoreErrorMessages, messages.Count));
+        }
+
+        return string.Join(Environment.NewLine, messages);
+
+        static string Indent(string message, int level)
+        {
+            string indentation = new(' ', level * indentSize);
+            return indentation + message.ReplaceLineEndings(Environment.NewLine + indentation);
+        }
+    }
 }
