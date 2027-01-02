@@ -84,6 +84,7 @@ For example:
 ## Formatting
 
 * Apply code-formatting style defined in `.editorconfig`.
+* Use named arguments when passing literal values (e.g. `null`, `true`/`false`, numbers, `default`), e.g. `CreateNode(parentNode: null, isVisible: true)`.
 * Prefer file-scoped namespace declarations and single-line `using` declarations.
 * Order `using` directives alphabetically by namespace, with `System.*` directives first (StyleCop SA1208/SA1210). When adding a new `using`, insert it at the correct alphabetical position rather than appending it to the end of the list.
 * Insert a newline before the opening curly brace of any code block (e.g., after `if`, `for`, `while`, `foreach`, `using`, `try`, etc.).
