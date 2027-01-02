@@ -234,7 +234,7 @@ internal sealed class UIReporter : IBugReporter
             CollapsedButtonText = TranslatedStrings.SeeErrorMessage,
             ExpandedButtonText = TranslatedStrings.HideErrorMessage,
             Position = TaskDialogExpanderPosition.AfterFootnote,
-            Text = exception.Message
+            Text = exception.GetNestedMessages(),
         };
 
         return page;
