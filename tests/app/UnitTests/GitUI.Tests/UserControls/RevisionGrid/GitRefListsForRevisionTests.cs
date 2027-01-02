@@ -55,6 +55,16 @@ public class GitRefListsForRevisionTests
     }
 
     [Test]
+    public void GetDeletableLocalBranches_must_exclude_current_branch_remotes_and_tags()
+    {
+        IGitRef otherBranch = new GitRef(_module, ObjectId.Random(), $"{GitRefName.RefsHeadsPrefix}branch2");
+        GitRefListsForRevision grl = new(new GitRevision(ObjectId.Random()) { Refs = [.. _refs, otherBranch] });
+
+        grl.GetDeletableLocalBranches("branch1").Should().BeEquivalentTo([otherBranch]);
+        grl.GetDeletableLocalBranches("master").Should().BeEquivalentTo([_refs[1], otherBranch]);
+    }
+
+    [Test]
     public void GetDeletableRefs_must_return_branches_names()
     {
         GitRefListsForRevision grl = new(_revision);

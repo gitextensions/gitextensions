@@ -4,6 +4,7 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using Microsoft;
 using ResourceManager;
+using SmartFormat;
 
 namespace GitUI.CommandsDialogs;
 
@@ -13,11 +14,13 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     private readonly TranslationString _cannotDeleteCurrentBranchMessage = new("Cannot delete the branch “{0}” which you are currently on.");
     private readonly TranslationString _deleteBranchConfirmTitle = new("Delete Confirmation");
     private readonly TranslationString _deleteBranchQuestion = new("The selected branch(es) have not been merged into HEAD.\r\nProceed?");
+    private readonly TranslationString _deleteMultipleBranchesTitle = new("Delete {0} branches");
     private readonly TranslationString _useReflogHint = new("Did you know you can use reflog to restore deleted branches?");
     private readonly TranslationString _branchUsedByWorktreeQuestion = new("The following branches are checked out in worktrees and cannot be deleted directly:\n\n{0}\n\nDo you want to delete the worktrees and branches together?");
     private readonly TranslationString _cannotDeleteBranchInMainWorktree = new("The branch \u201c{0}\u201d cannot be deleted because it is checked out in the main worktree at:\n{1}");
 
     private readonly IEnumerable<string> _defaultBranches;
+    private readonly string _defaultTitle;
     private string? _currentBranch;
     private HashSet<string>? _mergedBranches;
 
@@ -31,6 +34,9 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         MinimumSize = new Size(Width, PreferredMinimumHeight);
 
         InitializeComplete();
+
+        _defaultTitle = Text;
+        Branches.SelectedTextChanged += (_, _) => UpdateTitle();
     }
 
     protected override void OnRuntimeLoad(EventArgs e)
@@ -204,6 +210,14 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             : selectedBranches;
     }
 
+    private void UpdateTitle()
+    {
+        int branchCount = Branches.GetSelectedBranchCount();
+        Text = branchCount > 1
+            ? Smart.Format(AppSettings.CurrentCultureInfo, _deleteMultipleBranchesTitle.Text, branchCount)
+            : _defaultTitle;
+    }
+
     /// <summary>
     ///  Classifies selected branches by how they relate to worktrees: in the main worktree,
     ///  in a linked worktree, or in a deleted (stale) worktree. Branches in the current
@@ -267,4 +281,13 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         bool HasDeletedWorktrees,
         IReadOnlyList<(IGitRef Branch, GitWorktree Worktree)> MainWorktreeBranches,
         IReadOnlyList<(IGitRef Branch, GitWorktree Worktree)> LinkedWorktreeBranches);
+
+    internal TestAccessor GetTestAccessor() => new(this);
+
+    internal readonly struct TestAccessor(FormDeleteBranch form)
+    {
+        public BranchComboBox Branches => form.Branches;
+
+        public void RaiseRuntimeLoad() => form.OnRuntimeLoad(EventArgs.Empty);
+    }
 }

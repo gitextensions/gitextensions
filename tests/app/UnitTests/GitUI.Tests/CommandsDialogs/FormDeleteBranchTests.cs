@@ -1,6 +1,9 @@
-﻿using GitExtensions.Extensibility.Git;
+﻿using GitExtensions.Extensibility;
+using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;
+using GitUI.ScriptsEngine;
 using NSubstitute;
+using ResourceManager;
 
 namespace GitUITests.CommandsDialogs;
 public sealed class FormDeleteBranchTests
@@ -181,6 +184,34 @@ public sealed class FormDeleteBranchTests
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, @"C:\repos\feature");
 
         result.LinkedWorktreeBranches.Should().BeEmpty();
+    }
+
+    [Test]
+    [Apartment(ApartmentState.STA)]
+    public void Text_should_show_the_count_only_when_multiple_branches_are_selected()
+    {
+        IGitRef[] branches = [CreateBranch("one"), CreateBranch("two"), CreateBranch("three")];
+        IGitModule module = Substitute.For<IGitModule>();
+        module.GetRefs(RefsFilter.Heads).Returns(branches);
+        IGitUICommands commands = Substitute.For<IGitUICommands>();
+        commands.Module.Returns(module);
+        commands.GetService(typeof(IHotkeySettingsLoader)).Returns(Substitute.For<IHotkeySettingsLoader>());
+        commands.GetService(typeof(IScriptsRunner)).Returns(Substitute.For<IScriptsRunner>());
+
+        using FormDeleteBranch form = new(commands, ["one", "two"]);
+        FormDeleteBranch.TestAccessor accessor = form.GetTestAccessor();
+        accessor.RaiseRuntimeLoad();
+
+        form.Text.Should().Be("Delete 2 branches");
+
+        accessor.Branches.SetSelectedText("one two three two");
+        form.Text.Should().Be("Delete 3 branches");
+
+        accessor.Branches.SetSelectedText("one unresolved");
+        form.Text.Should().Be("Delete branch");
+
+        accessor.Branches.SetSelectedText(string.Empty);
+        form.Text.Should().Be("Delete branch");
     }
 
     private static IGitRef CreateBranch(string name)

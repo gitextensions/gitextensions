@@ -18,7 +18,13 @@ public partial class BranchComboBox : GitExtensionsControl
         InitializeComplete();
 
         branches.DisplayMember = nameof(IGitRef.Name);
+        branches.TextChanged += (_, e) => SelectedTextChanged?.Invoke(this, e);
     }
+
+    /// <summary>
+    ///  Occurs whenever the text in the branch selector changes, including while typing.
+    /// </summary>
+    internal event EventHandler? SelectedTextChanged;
 
     /// <summary>
     /// Occurs whenever the branch selection has changed.
@@ -50,7 +56,16 @@ public partial class BranchComboBox : GitExtensionsControl
         }
     }
 
+    /// <summary>
+    ///  Counts distinct selected branches without prompting about invalid names while editing.
+    /// </summary>
+    internal int GetSelectedBranchCount()
+        => GetSelectedBranches(reportInvalidBranches: false).DistinctBy(branch => branch.Name).Count();
+
     public IEnumerable<IGitRef> GetSelectedBranches()
+        => GetSelectedBranches(reportInvalidBranches: true);
+
+    private IEnumerable<IGitRef> GetSelectedBranches(bool reportInvalidBranches)
     {
         if (_branchesToSelect is null)
         {
@@ -60,13 +75,13 @@ public partial class BranchComboBox : GitExtensionsControl
         foreach (string branch in branches.Text.LazySplit(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             IGitRef? gitHead = _branchesToSelect.FirstOrDefault(g => g.Name == branch);
-            if (gitHead is null)
-            {
-                MessageBoxes.Show(string.Format(_branchCheckoutError.Text, branch), TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            else
+            if (gitHead is not null)
             {
                 yield return gitHead;
+            }
+            else if (reportInvalidBranches)
+            {
+                MessageBoxes.Show(string.Format(_branchCheckoutError.Text, branch), TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

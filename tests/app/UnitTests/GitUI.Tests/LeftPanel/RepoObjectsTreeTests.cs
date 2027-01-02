@@ -18,27 +18,28 @@ public sealed class RepoObjectsTreeTests
     private RepoObjectsTree _tree = null!;
     private RepoObjectsTree.TestAccessor _testAccessor = default!;
     private IRevisionGridInfo _revisionGridInfo = null!;
+    private IGitUICommands _commands = null!;
     private CommandsHost _host = null!;
 
     [SetUp]
     public void SetUp()
     {
         IGitModule module = Substitute.For<IGitModule>();
-        IGitUICommands commands = Substitute.For<IGitUICommands>();
-        commands.Module.Returns(module);
-        commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(Substitute.For<ISubmoduleStatusProvider>());
+        _commands = Substitute.For<IGitUICommands>();
+        _commands.Module.Returns(module);
+        _commands.GetService(typeof(ISubmoduleStatusProvider)).Returns(Substitute.For<ISubmoduleStatusProvider>());
 
         // The context menu of a local branch lists the user scripts.
         IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns(new BindingList<ScriptInfo>());
-        commands.GetService(typeof(IScriptsManager)).Returns(scriptsManager);
-        commands.GetService(typeof(ResourceManager.IHotkeySettingsLoader)).Returns(Substitute.For<ResourceManager.IHotkeySettingsLoader>());
+        _commands.GetService(typeof(IScriptsManager)).Returns(scriptsManager);
+        _commands.GetService(typeof(ResourceManager.IHotkeySettingsLoader)).Returns(Substitute.For<ResourceManager.IHotkeySettingsLoader>());
 
         _revisionGridInfo = Substitute.For<IRevisionGridInfo>();
         _revisionGridInfo.GetCurrentBranch().Returns("main");
 
         // Initialize gets the command source from the parent, so that the trees are created with the grid info.
-        _host = new CommandsHost(commands);
+        _host = new CommandsHost(_commands);
         _tree = new RepoObjectsTree();
         _host.Controls.Add(_tree);
         _tree.Initialize(
@@ -162,6 +163,25 @@ public sealed class RepoObjectsTreeTests
         _testAccessor.ContextMenu.Items["mnubtnOpenWorktree"]!.Enabled.Should().BeTrue();
         _testAccessor.ContextMenu.Items["mnubtnDeleteWorktree"]!.Enabled.Should().BeTrue();
         _testAccessor.ContextMenu.Items["mnubtnCopyWorktreePath"]!.Enabled.Should().BeTrue();
+    }
+
+    [Test]
+    public void Delete_should_delete_multiple_selected_local_branches_together_and_skip_current_branch()
+    {
+        FillBranches("main", "feature/one", "feature/two");
+        string branches = _testAccessor.BranchTree.TreeViewNode.Text;
+
+        _testAccessor.SelectNode<LocalBranchNode>([branches, "main"]);
+        _testAccessor.SelectNode<LocalBranchNode>([branches, "feature", "one"], multiple: true);
+        _testAccessor.SelectNode<LocalBranchNode>([branches, "feature", "two"], multiple: true);
+
+        _testAccessor.ExecuteCommand(RepoObjectsTree.Command.Delete).Should().BeTrue();
+
+        _commands.Received(1).StartDeleteBranchDialog(
+            Arg.Any<IWin32Window?>(),
+            Arg.Is<IEnumerable<string>>(selectedBranches =>
+                selectedBranches.Count() == 2
+                && selectedBranches.ToHashSet().SetEquals(new[] { "feature/one", "feature/two" })));
     }
 
     [Test]
