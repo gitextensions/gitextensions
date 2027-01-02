@@ -20,7 +20,7 @@ Read the [L0 primer](../L0-foundations/gitextensions-primer.md) first.
 | Doc | One-line description | Status |
 | --- | --- | --- |
 | [settings-system.md](settings-system.md) | Layered settings/config, including the trust boundary for repository-provided settings. | done |
-| [plugin-system.md](plugin-system.md) | Plugin loading, interfaces, and user-only settings policy. | done |
+| [plugin-system.md](plugin-system.md) | Plugin loading, compatibility errors, interfaces, and user-only settings policy. | done |
 | [translation-system.md](translation-system.md) | Localization: `TranslatedStrings`, `English.xlf`, `update-loc.cmd`, `TranslationApp`. | done |
 | [theming-system.md](theming-system.md) | Themes & colors: `Theming/`, `Themes/`, high-contrast handling. | done |
 | [hotkey-system.md](hotkey-system.md) | Hotkey registration and dispatch (`GitUI/Hotkey/`). | done |

@@ -47,6 +47,11 @@ registration list to edit.
   exports via `ManagedExtensibility.GetExports<T>()`.
 - **`FailedPluginWrapper`** — wraps a plugin that threw during load so one bad plugin can't crash
   the app.
+- **Deferred binary compatibility failures** — discovery can succeed even if the first call to a
+  plugin action fails when JIT-compiled. [UIReporter](../../../src/app/GitUI/NBugReports/UIReporter.cs)
+  shows an update/remove warning for nonfatal type or method load failures only when the top stack
+  frame belongs to an assembly discovered in `UserPlugins`. Unattributed and terminating errors use
+  the normal reporting path.
 - **`GitPluginSettingsContainer`** — for user-provided settings, skip the distributed layer.
   Check the current key locally and globally before falling back to the legacy key in the same order.
 

@@ -213,6 +213,10 @@ To be able to open this repository, you need to either:
 
 Copy error details to clipboard?");
 
+    private readonly TranslationString _pluginCommandFailed = new("Plugin command failed");
+    private readonly TranslationString _pluginCommandFailedHeading = new("A command from plugin '{0}' could not run.");
+    private readonly TranslationString _pluginCommandFailedText = new("Update or remove the plugin, then restart Git Extensions.");
+
     // public only because of FormTranslate
     public TranslatedStrings()
     {
@@ -453,4 +457,8 @@ Copy error details to clipboard?");
     public static string NotConfigured => _instance.Value._notConfigured.Text;
     public static string FailedToLoadPlugin => _instance.Value._failedToLoadPlugin.Text;
     public static string FailedToLoadPluginPopupText => _instance.Value._failedToLoadPluginPopupText.Text;
+
+    public static string PluginCommandFailed => _instance.Value._pluginCommandFailed.Text;
+    public static string PluginCommandFailedHeading => _instance.Value._pluginCommandFailedHeading.Text;
+    public static string PluginCommandFailedText => _instance.Value._pluginCommandFailedText.Text;
 }

@@ -10783,6 +10783,18 @@ To be able to open this repository, you need to either:
         <source>Path filter</source>
         <target />
       </trans-unit>
+      <trans-unit id="_pluginCommandFailed.Text">
+        <source>Plugin command failed</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pluginCommandFailedHeading.Text">
+        <source>A command from plugin '{0}' could not run.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pluginCommandFailedText.Text">
+        <source>Update or remove the plugin, then restart Git Extensions.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_pruneWorktrees.Text">
         <source>Prune worktrees</source>
         <target />
