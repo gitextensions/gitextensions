@@ -224,7 +224,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         splitRight.Panel2MinSize = DpiUtil.Scale(100);
 
-        _commitMessageManager = new CommitMessageManager(this, Module.WorkingDirGitDir, Module.CommitEncoding, commitMessage);
+        _commitMessageManager = new CommitMessageManager(this, () => Module, commitMessage);
 
         Message.TextChanged += Message_TextChanged;
         Message.TextAssigned += Message_TextAssigned;
@@ -1253,7 +1253,8 @@ public sealed partial class FormCommit : GitModuleForm
                     ThreadHelper.JoinableTaskFactory.Run(
                         () => _commitMessageManager.WriteCommitMessageToFileAsync(Message.Text, CommitMessageType.Normal,
                                                                                   usingCommitTemplate: !string.IsNullOrEmpty(_commitTemplate),
-                                                                                  ensureCommitMessageSecondLineEmpty: AppSettings.EnsureCommitMessageSecondLineEmpty));
+                                                                                  ensureCommitMessageSecondLineEmpty: AppSettings.EnsureCommitMessageSecondLineEmpty,
+                                                                                  commentString: _commitMessageManager.GetConfiguredCommentString()));
                 }
 
                 bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this);
