@@ -1,6 +1,7 @@
 ﻿using System.CodeDom.Compiler;
 using System.Reflection;
 using System.Text;
+using CommonTestUtils;
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
@@ -118,5 +119,25 @@ internal sealed class AppSettingsTests
 
             return type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ISetting<>));
         }
+    }
+
+    [TestCaseSource(nameof(TemporaryDirectoriesDuringDiscovery))]
+    public void TestAppSettingsAttribute_should_isolate_temporary_storage_before_discovery(string tempPath, string? temp, string? tmp)
+    {
+        string expected = Path.Combine(TestAppSettingsAttribute.DataDirectory, "tmp");
+        Path.TrimEndingDirectorySeparator(tempPath).Should().Be(expected);
+        temp.Should().Be(expected);
+        tmp.Should().Be(expected);
+    }
+
+    private static IEnumerable<TestCaseData> TemporaryDirectoriesDuringDiscovery()
+    {
+#pragma warning disable S5443 // Read the isolated paths for assertions; no files are created here.
+        yield return new TestCaseData(
+            Path.GetTempPath(),
+            Environment.GetEnvironmentVariable("TEMP"),
+            Environment.GetEnvironmentVariable("TMP"))
+            .SetName(nameof(TestAppSettingsAttribute_should_isolate_temporary_storage_before_discovery));
+#pragma warning restore S5443
     }
 }

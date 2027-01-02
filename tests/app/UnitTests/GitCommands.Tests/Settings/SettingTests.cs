@@ -1130,6 +1130,9 @@ internal sealed class SettingTests
         public int Int { get; set; }
 
         public float Float { get; set; }
+
+        // NUnit uses this display value to distinguish parameterized cases in Test Explorer.
+        public override readonly string ToString() => JsonSerializer.Serialize(this);
     }
 
     #endregion Struct Setting

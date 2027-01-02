@@ -10,5 +10,6 @@
 
   <ItemGroup>
     <Using Include="AwesomeAssertions" />
+    <Compile Condition="'$(IsTestProject)' == 'true'" Include="$(MSBuildThisFileDirectory)TestEnvironmentInitializer.cs" Link="Properties\TestEnvironmentInitializer.cs" />
   </ItemGroup>
 </Project>

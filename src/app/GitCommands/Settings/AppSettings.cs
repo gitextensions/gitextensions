@@ -18,6 +18,8 @@ namespace GitCommands;
 
 public static partial class AppSettings
 {
+    private const string ApplicationExecutableName = "GitExtensions.exe";
+
     // semi-constants
     public static Version AppVersion => Assembly.GetCallingAssembly().GetName().Version!;
     public static string ProductVersion => Application.ProductVersion;
@@ -45,7 +47,19 @@ public static partial class AppSettings
     static AppSettings()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        ApplicationDataPath = new Lazy<string?>(() =>
+        Lazy<string?>? testDataDirectory = Storage.DataDirectory;
+        if (testDataDirectory is not null)
+        {
+            // A test runner's executable need not be in the directory containing the application resources.
+            _applicationExecutablePath = Path.Combine(AppContext.BaseDirectory, ApplicationExecutableName);
+        }
+        else if (DebugHelpers.IsTestRunning)
+        {
+            // Never fall back to the user's profile if a test host starts without its module initializer.
+            throw new InvalidOperationException("Test storage must be configured before AppSettings is initialized.");
+        }
+
+        ApplicationDataPath = testDataDirectory ?? new Lazy<string?>(() =>
         {
             if (IsPortable())
             {
@@ -57,7 +71,7 @@ public static partial class AppSettings
                                               .Replace(ApplicationName, ApplicationId); // 'GitExtensions' has been changed to 'Git Extensions' in v3.0
         });
 
-        LocalApplicationDataPath = new Lazy<string?>(() =>
+        LocalApplicationDataPath = testDataDirectory ?? new Lazy<string?>(() =>
         {
             if (IsPortable())
             {
@@ -77,7 +91,7 @@ public static partial class AppSettings
 
         SettingsContainer = new DistributedSettings(lowerPriority: null, GitExtSettingsCache.FromCache(SettingsFilePath), SettingLevel.Unknown);
 
-        if (newFile || !File.Exists(SettingsFilePath))
+        if (testDataDirectory is null && (newFile || !File.Exists(SettingsFilePath)))
         {
             ImportFromRegistry();
         }
@@ -750,7 +764,7 @@ public static partial class AppSettings
             bool isExpectedExe =
 
                 // The app's entry point is GitExtensions.exe
-                _applicationExecutablePath.EndsWith("GitExtensions.exe", StringComparison.InvariantCultureIgnoreCase) ||
+                _applicationExecutablePath.EndsWith(ApplicationExecutableName, StringComparison.InvariantCultureIgnoreCase) ||
 
                 // Tests are run by testhost.exe
                 _applicationExecutablePath.EndsWith("testhost.exe", StringComparison.InvariantCultureIgnoreCase) ||
@@ -774,20 +788,14 @@ public static partial class AppSettings
         return Path.GetDirectoryName(GetGitExtensionsFullPath());
     }
 
-    private static RegistryKey? _versionIndependentRegKey;
+    private static RegistryKey VersionIndependentRegKey => Storage.RegistryKey.Value;
 
-    private static RegistryKey VersionIndependentRegKey
+    // Test modules must select their storage without triggering the AppSettings initializer, which reads and migrates settings.
+    private static class Storage
     {
-        get
-        {
-            if (_versionIndependentRegKey is null)
-            {
-                _versionIndependentRegKey = Registry.CurrentUser.CreateSubKey("Software\\GitExtensions", RegistryKeyPermissionCheck.ReadWriteSubTree);
-                Validates.NotNull(_versionIndependentRegKey);
-            }
-
-            return _versionIndependentRegKey;
-        }
+        internal static Lazy<string?>? DataDirectory { get; set; }
+        internal static Lazy<RegistryKey> RegistryKey { get; set; } = new(() =>
+            Registry.CurrentUser.CreateSubKey(@"Software\GitExtensions", RegistryKeyPermissionCheck.ReadWriteSubTree));
     }
 
     public static IEnumerable<string> CustomGenericRemoteNames
@@ -963,6 +971,12 @@ public static partial class AppSettings
 
     internal struct TestAccessor
     {
+        public static void ConfigureStorage(Lazy<string?> dataDirectory, Lazy<RegistryKey> registryKey)
+        {
+            Storage.DataDirectory = dataDirectory;
+            Storage.RegistryKey = registryKey;
+        }
+
         public readonly string ApplicationExecutablePath
         {
             get => _applicationExecutablePath;

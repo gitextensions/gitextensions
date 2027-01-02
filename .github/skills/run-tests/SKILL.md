@@ -10,7 +10,7 @@ description: '**EXECUTION (runbook) SKILL** — Build and run the Git Extensions
 1. **Build first:** `dotnet build /v:q` (tests won't be meaningful over a broken build).
 2. **Run the suite:** `dotnet test` (the default VS Code "test" task). Or scope it:
    ```
-   dotnet test .\tests\app\UnitTests\<Project>\<Project>.csproj
+   dotnet test --project .\tests\app\UnitTests\<Project>\<Project>.csproj
    ```
 3. **Read failures:** note the test name (its snake_case suffix describes the expected behavior) and
    the AwesomeAssertions message.
