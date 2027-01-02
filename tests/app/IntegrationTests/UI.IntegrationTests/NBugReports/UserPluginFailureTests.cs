@@ -101,7 +101,7 @@ public sealed class UserPluginFailureTests
         page.Icon.Should().Be(TaskDialogIcon.Warning);
         page.Heading.Should().Contain(_pluginName);
         page.Text.Should().Contain("Update or remove");
-        (page.Expander?.Text).Should().Be(error.ToString());
+        (page.Expander?.Text).Should().Be(error.Message);
 
         UIReporter.TestAccessor.TryCreateUserPluginFailureReport(error, isTerminating: true, IsFixturePlugin).Should().BeNull();
         UIReporter.TestAccessor.TryCreateUserPluginFailureReport(error, isTerminating: false, ManagedExtensibility.IsUserPluginAssembly).Should().BeNull();
