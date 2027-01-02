@@ -156,6 +156,7 @@ IntegerSetting RepoObjectsTreeStashesIndex = RepoObjectsTree.StashesIndex
 IntegerSetting RepoObjectsTreeSubmodulesIndex = RepoObjectsTree.SubmodulesIndex
 IntegerSetting RepoObjectsTreeTagsIndex = RepoObjectsTree.TagsIndex
 IntegerSetting RepoObjectsTreeWorktreesIndex = RepoObjectsTree.WorktreesIndex
+TextSetting ReservedLanesBranchNames = Appearance.RevisionGraph.ReservedLanesBranchNames
 BooleanSetting ReverseGitColoring = Appearance.ReverseGitColoring
 BooleanSetting RevisionGraphDrawAlternateBackColor = RevisionGraphDrawAlternateBackColor
 BooleanSetting RevisionGraphDrawNonRelativesGray = revisiongraphdrawnonrelativesgray

@@ -918,6 +918,12 @@ public partial class CommitInfo : GitModuleControl
             string[] remoteBranchRegexes = [.. branchRegexes.Select(regex => $"^{_remoteBranchPrefix}[^/]+/({regex})$")];
             string[] remoteRegexes = [.. AppSettings.PrioritizedRemoteNames.Value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(regex => $"^{_remoteBranchPrefix}({regex})/")];
 
+            string[] localBranches = [.. branches.Where(b => !IsRemote(b))];
+            string[] remoteBranches = [.. branches.Where(IsRemote)];
+            IReadOnlyDictionary<string, int> localBranchPriorities = localBranches.GetPriorityMapping(x => x, localBranchRegexes);
+            IReadOnlyDictionary<string, int> remoteBranchPriorities = remoteBranches.GetPriorityMapping(x => x, remoteBranchRegexes);
+            IReadOnlyDictionary<string, int> remotePriorities = remoteBranches.GetPriorityMapping(x => x, remoteRegexes);
+
             foreach (string branch in branches)
             {
                 _orderByBranch[branch] = GetBranchOrder(branch);
@@ -938,9 +944,9 @@ public partial class CommitInfo : GitModuleControl
                 // length of "current branch" group
                 order += 1;
 
-                if (IsLocalBranch())
+                if (!IsRemote(branch))
                 {
-                    if (!TryGetOrder(branch, localBranchRegexes, out int localBranchOrder))
+                    if (!TryGetOrder(branch, localBranchRegexes, localBranchPriorities, out int localBranchOrder))
                     {
                         // Non prioritized local branches added after prioritized remote branches
                         // localBranchOrder==localBranchRegexes.Length, an extra priority level
@@ -956,7 +962,7 @@ public partial class CommitInfo : GitModuleControl
                 // Remote branches after local prioritized branches
                 order += localBranchRegexes.Length;
 
-                if (!TryGetOrder(branch, remoteBranchRegexes, out int remoteBranchOrder))
+                if (!TryGetOrder(branch, remoteBranchRegexes, remoteBranchPriorities, out int remoteBranchOrder))
                 {
                     // after non priority local branches (that are inserted after remote prioritzed branches)
                     const int localNonprioritizedBranchesLength = 1;
@@ -964,11 +970,9 @@ public partial class CommitInfo : GitModuleControl
                 }
 
                 // Group by branch priority then order by remote
-                order += (remoteBranchOrder * remotesGroupLength()) + GetOrder(branch, remoteRegexes);
+                order += (remoteBranchOrder * remotesGroupLength()) + GetOrder(branch, remoteRegexes, remotePriorities);
 
                 return order;
-
-                bool IsLocalBranch() => !branch.StartsWith(_remoteBranchPrefix);
 
                 // The groups for a prioritized remote branch adds the unprioritized remotes to the regexes
                 int remotesGroupLength() => remoteRegexes.Length + 1;
@@ -978,30 +982,25 @@ public partial class CommitInfo : GitModuleControl
 
                 // Get the index of the match for prioritized sorting,
                 // set order to regexes.Length at no match
-                bool TryGetOrder(string branch, string[] regexes, out int order)
+                bool TryGetOrder(string branch, string[] regexes, IReadOnlyDictionary<string, int> priorities, out int order)
                 {
-                    int currentOrder = 0;
-                    foreach (string regex in regexes)
+                    if (priorities.TryGetValue(branch, out order))
                     {
-                        if (Regex.IsMatch(branch, regex, RegexOptions.ExplicitCapture))
-                        {
-                            order = currentOrder;
-                            return true;
-                        }
-
-                        currentOrder++;
+                        return true;
                     }
 
-                    order = currentOrder;
+                    order = regexes.Length;
                     return false;
                 }
 
-                int GetOrder(string branch, string[] regexes)
+                int GetOrder(string branch, string[] regexes, IReadOnlyDictionary<string, int> priorities)
                 {
-                    TryGetOrder(branch, regexes, out int order);
+                    TryGetOrder(branch, regexes, priorities, out int order);
                     return order;
                 }
             }
+
+            static bool IsRemote(string branch) => branch.StartsWith(_remoteBranchPrefix);
         }
 
         public int Compare(string? a, string? b)

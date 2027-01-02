@@ -36,17 +36,18 @@ internal sealed class LaneNodeLocator : ILaneNodeLocator
             return (row.Revision, isAtNode: true, singleChild: null);
         }
 
-        IEnumerable<RevisionGraphSegment> segmentsForLane = row.GetSegmentsForIndex(lane);
-        if (segmentsForLane.Any())
+        // Reserved lane placeholders are invisible, so they must not be found either
+        List<RevisionGraphSegment> segmentsForLane = row.GetSegmentsForIndex(lane).Where(segment => !segment.IsReservedLanePlaceholder).ToList();
+        if (segmentsForLane.Count > 0)
         {
-            RevisionGraphSegment firstSegment = segmentsForLane.First();
+            RevisionGraphSegment firstSegment = segmentsForLane[0];
             RevisionGraphRevision firstParent = firstSegment.Parent;
 #if DEBUG
             if (segmentsForLane.Any(segment => segment.Parent != firstParent))
             {
                 throw new Exception(string.Format("All segments for a lane should have the same parent.\n"
                                                   + "Not fulfilled for rowIndex {0} lane {1} with {2} segments.",
-                                                  rowIndex, lane, segmentsForLane.Count()));
+                                                  rowIndex, lane, segmentsForLane.Count));
             }
 #endif
             return (firstParent, isAtNode: false, firstSegment.Child);

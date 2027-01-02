@@ -17,6 +17,28 @@ internal static class GraphRenderer
 
     private const int _noLane = -10;
 
+    /// <summary>
+    ///  Returns whether all rows which <see cref="DrawItem"/> needs to render the row <paramref name="index"/> are available.
+    /// </summary>
+    /// <param name="finalRowCount">The number of rows in the graph if it is completely loaded, else <see langword="null"/>.</param>
+    /// <param name="getSegmentsForRow">Returns the segments of a row, or <see langword="null"/> if not available.
+    ///  The available rows must be contiguous from row 0.</param>
+    public static bool CanDrawItem(RevisionGraphConfig config, int index, int? finalRowCount, Func<int, IRevisionGraphRow?> getSegmentsForRow)
+    {
+        // The segments in the next row are needed to render the lower half of the row.
+        // With diagonals, also the segments in the row after (for the bow / junction offset of the next row).
+        // Rows beyond the end of the graph are not needed, but only once the end is known.
+        // The available rows are contiguous, so the previous rows are available if the last needed row is available.
+        int rowsBelowNeeded = config.RenderGraphWithDiagonals ? 2 : 1;
+        int lastNeededRow = index + rowsBelowNeeded;
+        if (finalRowCount is int rowCount)
+        {
+            lastNeededRow = Math.Max(index, Math.Min(lastNeededRow, rowCount - 1));
+        }
+
+        return getSegmentsForRow(lastNeededRow) is not null;
+    }
+
     public static void DrawItem(RevisionGraphConfig config, Graphics g, int index, int rowHeight,
         Func<int, IRevisionGraphRow?> getSegmentsForRow,
         RevisionGraphDrawStyle revisionGraphDrawStyle,
@@ -48,6 +70,7 @@ internal static class GraphRenderer
             LaneInfo? currentRowRevisionLaneInfo = null;
 
             foreach (RevisionGraphSegment revisionGraphSegment in currentRow.Segments.Reverse()
+                .Where(s => !s.IsReservedLanePlaceholder)
                 .OrderBy(s => s.Child.IsRelative)
                 .ThenBy(s => hoverHighlightedIds?.Contains(s.Child.Objectid) is true
                           || hoverHighlightedIds?.Contains(s.Parent.Objectid) is true))
